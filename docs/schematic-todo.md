@@ -3,7 +3,6 @@
 Result: 26 unique BOM lines (budget 26, bom/budget.txt). ERC: 0 errors. Warnings (non-failing, listed):
 204 lib_symbol_issues + 26 footprint_link_issues (the generated `gen:` symbols and `imx8nano:` footprint are not in a
 library table yet; resolve when sym/fp libs are installed in the project).
-nets whose SoC side is not mapped yet, see below).
 
 Every refdes carries LCSC. Parts with LCSC `unverified` (SoC, PCA9450BHNY, LPDDR4, RTL8201F) are new and need sourcing checks.
 No new BOM values were added. Derived values: 240R = 2x120R (DRAM ZN, LPDDR4 ZQ0/ZQ1); PHY RBIAS 6k2 = 4k7+1k5;
