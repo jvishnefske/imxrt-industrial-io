@@ -1,421 +1,421 @@
-ball,name,power_group,ball_type,default_mode,default_function,reset_state,kicad_type,group
-A1,VSS,,POWER,,,,power_in,GND
-A2,DRAM_DQS0_P,NVCC_DRAM,DDRCLK,—,—,Input,passive,DDR
-A3,DRAM_DQ06,NVCC_DRAM,DDR,—,—,Input,bidirectional,DDR
-A4,DRAM_DM0,NVCC_DRAM,DDR,—,—,Input,bidirectional,DDR
-A5,DRAM_DQ00,NVCC_DRAM,DDR,—,—,Input,bidirectional,DDR
-A6,ECSPI2_SS0,NVCC_ECSPI,GPIO,ALT5,GPIO5.IO[13],Input with PD,bidirectional,SPI
-A7,ECSPI1_MISO,NVCC_ECSPI,GPIO,ALT5,GPIO5.IO[8],Input with PD,bidirectional,SPI
-A8,ECSPI2_MISO,NVCC_ECSPI,GPIO,ALT5,GPIO5.IO[12],Input with PD,bidirectional,SPI
-A9,MIPI_DSI_D0_N,VDD_MIPI_1P8,PHY,—,—,Output low,passive,MIPI_DSI
-A10,MIPI_DSI_D1_N,VDD_MIPI_1P8,PHY,—,—,Output low,passive,MIPI_DSI
-A11,MIPI_DSI_CLK_N,VDD_MIPI_1P8,PHY,—,—,Output low,passive,MIPI_DSI
-A12,MIPI_DSI_D2_N,VDD_MIPI_1P8,PHY,—,—,Output low,passive,MIPI_DSI
-A13,MIPI_DSI_D3_N,VDD_MIPI_1P8,PHY,—,—,Output low,passive,MIPI_DSI
-A14,MIPI_CSI_D0_N,VDD_MIPI_1P8,PHY,—,—,Input,passive,MIPI_CSI
-A15,MIPI_CSI_D1_N,VDD_MIPI_1P8,PHY,—,—,Input,passive,MIPI_CSI
-A16,MIPI_CSI_CLK_N,VDD_MIPI_1P8,PHY,—,—,Input,passive,MIPI_CSI
-A17,MIPI_CSI_D2_N,VDD_MIPI_1P8,PHY,—,—,Input,passive,MIPI_CSI
-A18,MIPI_CSI_D3_N,VDD_MIPI_1P8,PHY,—,—,Input,passive,MIPI_CSI
-A22,USB1_DN,VDD_USB_3P3,PHY,—,—,Input,passive,USB
-A24,PMIC_ON_REQ,NVCC_SNVS_1P8,GPIO,ALT0,snvsmix.PMIC_ON_REQ,Open-drain,bidirectional,SYSTEM
-A25,ONOFF,NVCC_SNVS_1P8,GPIO,ALT0,snvsmix.ONOFF,Input without,bidirectional,SYSTEM
-A26,RTC_XTALI,NVCC_SNVS_1P8,ANALOG,ALT0,snvsmix.RTC,Input,passive,SYSTEM
-A27,VSS,,POWER,,,,power_in,GND
-B1,DRAM_DQ05,NVCC_DRAM,DDR,—,—,Input,bidirectional,DDR
-B2,DRAM_DQS0_N,NVCC_DRAM,—,—,—,Input,passive,DDR
-B3,VSS,,POWER,,,,power_in,GND
-B4,DRAM_DQ07,NVCC_DRAM,DDR,—,—,Input,bidirectional,DDR
-B5,DRAM_DQ01,NVCC_DRAM,DDR,—,—,Input,bidirectional,DDR
-B6,ECSPI1_SS0,NVCC_ECSPI,GPIO,ALT5,GPIO5.IO[9],Input with PD,bidirectional,SPI
-B7,ECSPI1_MOSI,NVCC_ECSPI,GPIO,ALT5,GPIO5.IO[7],Input with PD,bidirectional,SPI
-B8,ECSPI2_MOSI,NVCC_ECSPI,GPIO,ALT5,GPIO5.IO[11],Input with PD,bidirectional,SPI
-B9,MIPI_DSI_D0_P,VDD_MIPI_1P8,PHY,—,—,Output low,passive,MIPI_DSI
-B10,MIPI_DSI_D1_P,VDD_MIPI_1P8,PHY,—,—,Output low,passive,MIPI_DSI
-B11,MIPI_DSI_CLK_P,VDD_MIPI_1P8,PHY,—,—,Output low,passive,MIPI_DSI
-B12,MIPI_DSI_D2_P,VDD_MIPI_1P8,PHY,—,—,Output low,passive,MIPI_DSI
-B13,MIPI_DSI_D3_P,VDD_MIPI_1P8,PHY,—,—,Output low,passive,MIPI_DSI
-B14,MIPI_CSI_D0_P,VDD_MIPI_1P8,PHY,—,—,Input,passive,MIPI_CSI
-B15,MIPI_CSI_D1_P,VDD_MIPI_1P8,PHY,—,—,Input,passive,MIPI_CSI
-B16,MIPI_CSI_CLK_P,VDD_MIPI_1P8,PHY,—,—,Input,passive,MIPI_CSI
-B17,MIPI_CSI_D2_P,VDD_MIPI_1P8,PHY,—,—,Input,passive,MIPI_CSI
-B18,MIPI_CSI_D3_P,VDD_MIPI_1P8,PHY,—,—,Input,passive,MIPI_CSI
-B22,USB1_DP,VDD_USB_3P3,PHY,—,—,Input,passive,USB
-B24,POR_B,NVCC_SNVS_1P8,GPIO,ALT0,snvsmix.POR_B,Input without,bidirectional,SYSTEM
-B25,RTC_XTALO,NVCC_SNVS_1P8,ANALOG,—,—,"Output,",passive,SYSTEM
-B26,VSS,,POWER,,,,power_in,GND
-B27,24M_XTALI,NVCC_CLK,ANALOG,—,—,Input,passive,CLOCK
-C1,DRAM_DQ04,NVCC_DRAM,DDR,—,—,Input,bidirectional,DDR
-C2,VSS,,POWER,,,,power_in,GND
-C5,VSS,,POWER,,,,power_in,GND
-C6,VSS,,POWER,,,,power_in,GND
-C9,VSS,,POWER,,,,power_in,GND
-C10,VSS,,POWER,,,,power_in,GND
-C13,VSS,,POWER,,,,power_in,GND
-C14,VSS,,POWER,,,,power_in,GND
-C15,VSS,,POWER,,,,power_in,GND
-C18,VSS,,POWER,,,,power_in,GND
-C19,VSS,,POWER,,,,power_in,GND
-C22,VSS,,POWER,,,,power_in,GND
-C23,VSS,,POWER,,,,power_in,GND
-C26,24M_XTALO,NVCC_CLK,ANALOG,—,—,Output,passive,CLOCK
-C27,BOOT_MODE2,NVCC_JTAG,GPIO,ALT0,ccmsrcgpcmix.BOOT_MODE[2],Input with PD,bidirectional,BOOT
-D1,DRAM_DQ03,NVCC_DRAM,DDR,—,—,Input,bidirectional,DDR
-D2,DRAM_DQ02,NVCC_DRAM,DDR,—,—,Input,bidirectional,DDR
-D5,DRAM_AC11,NVCC_DRAM,DDR,—,—,Input,bidirectional,DDR
-D6,ECSPI1_SCLK,NVCC_ECSPI,GPIO,ALT5,GPIO5.IO[6],Input with PD,bidirectional,SPI
-D9,I2C2_SDA,NVCC_I2C,GPIO,ALT5,GPIO5.IO[17],Input with PD,bidirectional,I2C
-D10,I2C2_SCL,NVCC_I2C,GPIO,ALT5,GPIO5.IO[16],Input with PD,bidirectional,I2C
-D13,I2C4_SCL,NVCC_I2C,GPIO,ALT5,GPIO5.IO[20],Input with PD,bidirectional,I2C
-D15,MIPI_VREG_CAP,0.35 - 0.45 V,PHY,—,—,Output,passive,MISC
-D18,UART3_TXD,NVCC_UART,GPIO,ALT5,GPIO5.IO[27],Input with PD,bidirectional,UART
-D22,USB1_ID,VDD_USB_1P8,PHY,—,—,Input,passive,USB
-D26,BOOT_MODE3,NVCC_JTAG,GPIO,ALT0,ccmsrcgpcmix.BOOT_MODE[3],Input with PD,bidirectional,BOOT
-D27,JTAG_MOD,NVCC_JTAG,GPIO,ALT0,cjtag_wrapper.MOD,Input with PD,bidirectional,JTAG
-E1,DRAM_DQ14,NVCC_DRAM,DDR,—,—,Input,bidirectional,DDR
-E2,DRAM_DQ15,NVCC_DRAM,DDR,—,—,Input,bidirectional,DDR
-E3,VSS,,POWER,,,,power_in,GND
-E4,DRAM_AC10,NVCC_DRAM,DDR,—,—,Input,bidirectional,DDR
-E6,ECSPI2_SCLK,NVCC_ECSPI,GPIO,ALT5,GPIO5.IO[10],Input with PD,bidirectional,SPI
-E9,I2C1_SCL,NVCC_I2C,GPIO,ALT5,GPIO5.IO[14],Input with PD,bidirectional,I2C
-E10,I2C3_SCL,NVCC_I2C,GPIO,ALT5,GPIO5.IO[18],Input with PD,bidirectional,I2C
-E13,I2C4_SDA,NVCC_I2C,GPIO,ALT5,GPIO5.IO[21],Input with PD,bidirectional,I2C
-E14,UART1_RXD,NVCC_UART,GPIO,ALT5,GPIO5.IO[22],Input with PD,bidirectional,UART
-E15,UART2_TXD,NVCC_UART,GPIO,ALT5,GPIO5.IO[25],Input with PD,bidirectional,UART
-E18,UART3_RXD,NVCC_UART,GPIO,ALT5,GPIO5.IO[26],Input with PD,bidirectional,UART
-E19,USB1_TXRTUNE,VDD_USB_1P8,PHY,—,—,—,passive,USB
-E24,PMIC_STBY_REQ,NVCC_SNVS_1P8,GPIO,ALT0,ccmsrcgpcmix.PMIC_STBY_RE,Output low,bidirectional,SYSTEM
-E25,VSS,,POWER,,,,power_in,GND
-E26,JTAG_TDO,NVCC_JTAG,GPIO,ALT0,cjtag_wrapper.TDO,Input with PU,bidirectional,JTAG
-E27,JTAG_TDI,NVCC_JTAG,GPIO,ALT0,cjtag_wrapper.TDI,Input with PU,bidirectional,JTAG
-F1,DRAM_DM1,NVCC_DRAM,DDR,—,—,Input,bidirectional,DDR
-F2,DRAM_DQ08,NVCC_DRAM,DDR,—,—,Input,bidirectional,DDR
-F3,VSS,,POWER,,,,power_in,GND
-F4,DRAM_AC00,NVCC_DRAM,DDR,—,—,Output low,bidirectional,DDR
-F5,DRAM_AC01,NVCC_DRAM,DDR,—,—,Output low,bidirectional,DDR
-F6,DRAM_AC06,NVCC_DRAM,DDR,—,—,Input,bidirectional,DDR
-F9,I2C1_SDA,NVCC_I2C,GPIO,ALT5,GPIO5.IO[15],Input with PD,bidirectional,I2C
-F10,I2C3_SDA,NVCC_I2C,GPIO,ALT5,GPIO5.IO[19],Input with PD,bidirectional,I2C
-F13,UART1_TXD,NVCC_UART,GPIO,ALT5,GPIO5.IO[23],Input with PD,bidirectional,UART
-F15,UART2_RXD,NVCC_UART,GPIO,ALT5,GPIO5.IO[24],Input with PD,bidirectional,UART
-F18,UART4_TXD,NVCC_UART,GPIO,ALT5,GPIO5.IO[29],Input with PD,bidirectional,UART
-F19,UART4_RXD,NVCC_UART,GPIO,ALT5,GPIO5.IO[28],Input with PD,bidirectional,UART
-F22,USB1_VBUS,VDD_USB_3P3,PHY,—,—,—,passive,USB
-F24,RTC_RESET_B,NVCC_SNVS_1P8,GPIO,ALT0,snvsmix.RTC_POR_B,Input without,bidirectional,SYSTEM
-F25,VSS,,POWER,,,,power_in,GND
-F26,JTAG_TCK,NVCC_JTAG,GPIO,ALT0,cjtag_wrapper.TCK,Input with PU,bidirectional,JTAG
-F27,JTAG_TMS,NVCC_JTAG,GPIO,ALT0,cjtag_wrapper.TMS,Input with PU,bidirectional,JTAG
-G1,DRAM_DQS1_P,NVCC_DRAM,DDRCLK,—,—,Input,passive,DDR
-G2,DRAM_DQ09,NVCC_DRAM,DDR,—,—,Input,bidirectional,DDR
-G7,VSS,,POWER,,,,power_in,GND
-G9,VSS,,POWER,,,,power_in,GND
-G10,VSS,,POWER,,,,power_in,GND
-G13,VSS,,POWER,,,,power_in,GND
-G15,VSS,,POWER,,,,power_in,GND
-G18,VSS,,POWER,,,,power_in,GND
-G19,VSS,,POWER,,,,power_in,GND
-G21,VSS,,POWER,,,,power_in,GND
-G26,BOOT_MODE0,NVCC_JTAG,GPIO,ALT0,ccmsrcgpcmix.BOOT_MODE[0],Input with PD,bidirectional,BOOT
-G27,BOOT_MODE1,NVCC_JTAG,GPIO,ALT0,ccmsrcgpcmix.BOOT_MODE[1],Input with PD,bidirectional,BOOT
-H1,DRAM_DQS1_N,NVCC_DRAM,—,—,—,Input,passive,DDR
-H2,VSS,,POWER,,,,power_in,GND
-H10,NVCC_ECSPI,,POWER,,,,power_in,POWER
-H13,VDD_MIPI_1P8,,POWER,,,,power_in,POWER
-H15,VDD_USB_1P8,,POWER,,,,power_in,POWER
-H18,VSS,,POWER,,,,power_in,GND
-H26,CLKOUT1,NVCC_CLK,GPIO,—,—,Output low,bidirectional,CLOCK
-H27,CLKIN1,NVCC_CLK,GPIO,—,—,Input without,bidirectional,CLOCK
-J1,DRAM_DQ10,NVCC_DRAM,DDR,—,—,Input,bidirectional,DDR
-J2,DRAM_DQ11,NVCC_DRAM,DDR,—,—,Input,bidirectional,DDR
-J3,VSS,,POWER,,,,power_in,GND
-J4,DRAM_AC03,NVCC_DRAM,DDR,—,—,Input,bidirectional,DDR
-J5,DRAM_AC07,NVCC_DRAM,DDR,—,—,Input,bidirectional,DDR
-J6,DRAM_AC08,NVCC_DRAM,DDR,—,—,Input,bidirectional,DDR
-J7,VSS,,POWER,,,,power_in,GND
-J10,VDD_DRAM,,POWER,,,,power_in,POWER
-J11,NVCC_I2C,,POWER,,,,power_in,POWER
-J12,NVCC_UART,,POWER,,,,power_in,POWER
-J13,PVCC2_1P8,,POWER,,,,power_in,POWER
-J14,VDD_MIPI_0P8,,POWER,,,,power_in,POWER
-J15,VDD_MIPI_1P2,,POWER,,,,power_in,POWER
-J17,VDD_USB_0P8,,POWER,,,,power_in,POWER
-J21,VSS,,POWER,,,,power_in,GND
-J22,NVCC_SNVS_1P8,,POWER,,,,power_in,POWER
-J23,TSENSOR_TEST_OUT,VDD_ANA1_1P8,ANALOG,—,—,Output low,passive,ANALOG
-J24,TSENSOR_RES_EXT,VDD_ANA1_1P8,ANALOG,—,—,—,passive,ANALOG
-J25,VSS,,POWER,,,,power_in,GND
-J26,CLKOUT2,NVCC_CLK,GPIO,—,—,Output low,bidirectional,CLOCK
-J27,CLKIN2,NVCC_CLK,GPIO,—,—,Input without,bidirectional,CLOCK
-K1,DRAM_DQ13,NVCC_DRAM,DDR,—,—,Input,bidirectional,DDR
-K2,DRAM_DQ12,NVCC_DRAM,DDR,—,—,Input,bidirectional,DDR
-K3,VSS,,POWER,,,,power_in,GND
-K4,DRAM_AC02,NVCC_DRAM,DDR,—,—,Input,bidirectional,DDR
-K5,DRAM_AC14,NVCC_DRAM,DDR,—,—,Input,bidirectional,DDR
-K6,DRAM_AC09,NVCC_DRAM,DDR,—,—,Input,bidirectional,DDR
-K7,VSS,,POWER,,,,power_in,GND
-K8,NVCC_DRAM,,POWER,,,,power_in,POWER
-K9,NVCC_DRAM,,POWER,,,,power_in,POWER
-K15,VDD_SOC,,POWER,,,,power_in,POWER
-K16,VDD_SOC,,POWER,,,,power_in,POWER
-K19,VDD_USB_3P3,,POWER,,,,power_in,POWER
-K20,VSS,,POWER,,,,power_in,GND
-K21,VSS,,POWER,,,,power_in,GND
-K22,VDD_SNVS_0P8,,POWER,,,,power_in,POWER
-K23,NAND_DATA02,NVCC_NAND,GPIO,ALT5,GPIO3.IO[8],Input with PD,bidirectional,NAND
-K24,NAND_DATA01,NVCC_NAND,GPIO,ALT5,GPIO3.IO[7],Input with PD,bidirectional,NAND
-K25,VSS,,POWER,,,,power_in,GND
-K26,NAND_DATA06,NVCC_NAND,GPIO,ALT5,GPIO3.IO[12],Input with PD,bidirectional,NAND
-K27,NAND_CLE,NVCC_NAND,GPIO,ALT5,GPIO3.IO[5],Input with PD,bidirectional,NAND
-L1,DRAM_AC05,NVCC_DRAM,DDR,—,—,Input,bidirectional,DDR
-L2,DRAM_AC04,NVCC_DRAM,DDR,—,—,Input,bidirectional,DDR
-L9,NVCC_DRAM,,POWER,,,,power_in,POWER
-L10,VDD_DRAM,,POWER,,,,power_in,POWER
-L12,VSS,,POWER,,,,power_in,GND
-L15,VDD_SOC,,POWER,,,,power_in,POWER
-L16,VSS,,POWER,,,,power_in,GND
-L17,VDD_ANA_0P8,,POWER,,,,power_in,POWER
-L18,VDD_SOC,,POWER,,,,power_in,POWER
-L19,NVCC_JTAG,,POWER,,,,power_in,POWER
-L26,NAND_DATA05,NVCC_NAND,GPIO,ALT5,GPIO3.IO[11],Input with PD,bidirectional,NAND
-L27,NAND_CE3_B,NVCC_NAND,GPIO,ALT5,GPIO3.IO[4],Input with PD,bidirectional,NAND
-M1,DRAM_AC16,NVCC_DRAM,DDR,—,—,Input,bidirectional,DDR
-M2,DRAM_AC17,NVCC_DRAM,DDR,—,—,Input,bidirectional,DDR
-M9,NVCC_DRAM,,POWER,,,,power_in,POWER
-M12,VSS,,POWER,,,,power_in,GND
-M15,VDD_SOC,,POWER,,,,power_in,POWER
-M16,VSS,,POWER,,,,power_in,GND
-M19,NVCC_CLK,,POWER,,,,power_in,POWER
-M26,NAND_DATA04,NVCC_NAND,GPIO,ALT5,GPIO3.IO[10],Input with PD,bidirectional,NAND
-M27,NAND_CE2_B,NVCC_NAND,GPIO,ALT5,GPIO3.IO[3],Input with PD,bidirectional,NAND
-N1,DRAM_AC26,NVCC_DRAM,DDR,—,—,Input,bidirectional,DDR
-N2,DRAM_AC19,NVCC_DRAM,DDR,—,—,Input,bidirectional,DDR
-N3,VSS,,POWER,,,,power_in,GND
-N4,DRAM_AC12,NVCC_DRAM,DDR,—,—,Input,bidirectional,DDR
-N5,DRAM_AC13,NVCC_DRAM,DDR,—,—,Input,bidirectional,DDR
-N6,DRAM_AC15,NVCC_DRAM,DDR,—,—,Input,bidirectional,DDR
-N7,VSS,,POWER,,,,power_in,GND
-N8,NVCC_DRAM,,POWER,,,,power_in,POWER
-N9,NVCC_DRAM,,POWER,,,,power_in,POWER
-N10,VDD_DRAM,,POWER,,,,power_in,POWER
-N12,VSS,,POWER,,,,power_in,GND
-N13,VDD_SOC,,POWER,,,,power_in,POWER
-N15,VDD_SOC,,POWER,,,,power_in,POWER
-N16,VSS,,POWER,,,,power_in,GND
-N17,VDD_ANA_0P8,,POWER,,,,power_in,POWER
-N18,VDD_SOC,,POWER,,,,power_in,POWER
-N19,VDD_24M_XTAL_1P8,,POWER,,,,power_in,POWER
-N20,VDD_ANA1_1P8,,POWER,,,,power_in,POWER
-N21,VSS,,POWER,,,,power_in,GND
-N22,NAND_ALE,NVCC_NAND,GPIO,ALT5,GPIO3.IO[0],Input with PD,bidirectional,NAND
-N23,NAND_DATA03,NVCC_NAND,GPIO,ALT5,GPIO3.IO[9],Input with PD,bidirectional,NAND
-N24,NAND_CE0_B,NVCC_NAND,GPIO,ALT5,GPIO3.IO[1],Input with PD,bidirectional,NAND
-N25,VSS,,POWER,,,,power_in,GND
-N26,NAND_DATA07,NVCC_NAND,GPIO,ALT5,GPIO3.IO[13],Input with PD,bidirectional,NAND
-N27,NAND_RE_B,NVCC_NAND,GPIO,ALT5,GPIO3.IO[15],Input with PD,bidirectional,NAND
-P1,DRAM_VREF,NVCC_DRAM,DDR,—,—,—,bidirectional,DDR
-P2,DRAM_ZN,NVCC_DRAM,DDR,—,—,—,bidirectional,DDR
-P3,VSS,,POWER,,,,power_in,GND
-P5,VDD_DRAM_PLL_1P8,,POWER,,,,power_in,POWER
-P7,NVCC_DRAM,,POWER,,,,power_in,POWER
-P9,VDD_DRAM_PLL_0P8,,POWER,,,,power_in,POWER
-P12,VDD_GPU,,POWER,,,,power_in,POWER
-P13,VSS,,POWER,,,,power_in,GND
-P15,VSS,,POWER,,,,power_in,GND
-P16,VDD_ARM_PLL_0P8,,POWER,,,,power_in,POWER
-P19,VDD_ANA1_1P8,,POWER,,,,power_in,POWER
-P21,VSS,,POWER,,,,power_in,GND
-P23,NAND_DATA00,NVCC_NAND,GPIO,ALT5,GPIO3.IO[6],Input with PD,bidirectional,NAND
-P25,VSS,,POWER,,,,power_in,GND
-P26,NAND_READY_B,NVCC_NAND,GPIO,ALT5,GPIO3.IO[16],Input with PD,bidirectional,NAND
-P27,NAND_CE1_B,NVCC_NAND,GPIO,ALT5,GPIO3.IO[2],Input with PD,bidirectional,NAND
-R1,DRAM_RESET_N,NVCC_DRAM,DDR,—,—,Output low,bidirectional,DDR
-R2,DRAM_ALERT_N,NVCC_DRAM,DDR,—,—,Input,bidirectional,DDR
-R3,VSS,,POWER,,,,power_in,GND
-R4,DRAM_AC32,NVCC_DRAM,DDR,—,—,Input,bidirectional,DDR
-R5,DRAM_AC33,NVCC_DRAM,DDR,—,—,Input,bidirectional,DDR
-R6,DRAM_AC27,NVCC_DRAM,DDR,—,—,Input,bidirectional,DDR
-R7,VSS,,POWER,,,,power_in,GND
-R8,NVCC_DRAM,,POWER,,,,power_in,POWER
-R9,NVCC_DRAM,,POWER,,,,power_in,POWER
-R10,VDD_DRAM,,POWER,,,,power_in,POWER
-R11,VDD_GPU,,POWER,,,,power_in,POWER
-R12,VSS,,POWER,,,,power_in,GND
-R13,VDD_ARM,,POWER,,,,power_in,POWER
-R15,VDD_ARM,,POWER,,,,power_in,POWER
-R16,VSS,,POWER,,,,power_in,GND
-R17,VDD_SOC,,POWER,,,,power_in,POWER
-R18,VDD_SOC,,POWER,,,,power_in,POWER
-R19,VDD_ARM_PLL_1P8,,POWER,,,,power_in,POWER
-R20,VSS,,POWER,,,,power_in,GND
-R21,VSS,,POWER,,,,power_in,GND
-R22,NAND_DQS,NVCC_NAND,GPIO,ALT5,GPIO3.IO[14],Input with PD,bidirectional,NAND
-R23,SD1_RESET_B,NVCC_SD1,GPIO,ALT5,GPIO2.IO[10],Input with PD,bidirectional,SD
-R24,SD1_STROBE,NVCC_SD1,GPIO,ALT5,GPIO2.IO[11],Input with PD,bidirectional,SD
-R25,VSS,,POWER,,,,power_in,GND
-R26,NAND_WE_B,NVCC_NAND,GPIO,ALT5,GPIO3.IO[17],Input with PD,bidirectional,NAND
-R27,NAND_WP_B,NVCC_NAND,GPIO,ALT5,GPIO3.IO[18],Input with PD,bidirectional,NAND
-T1,DRAM_AC34,NVCC_DRAM,DDR,—,—,Input,bidirectional,DDR
-T2,DRAM_AC35,NVCC_DRAM,DDR,—,—,Input,bidirectional,DDR
-T9,NVCC_DRAM,,POWER,,,,power_in,POWER
-T12,VSS,,POWER,,,,power_in,GND
-T13,VDD_ARM,,POWER,,,,power_in,POWER
-T14,VDD_ARM,,POWER,,,,power_in,POWER
-T15,VDD_ARM,,POWER,,,,power_in,POWER
-T16,VSS,,POWER,,,,power_in,GND
-T19,PVCC1_1P8,,POWER,,,,power_in,POWER
-T26,SD1_DATA3,NVCC_SD1,GPIO,ALT5,GPIO2.IO[5],Input with PD,bidirectional,SD
-T27,SD1_DATA2,NVCC_SD1,GPIO,ALT5,GPIO2.IO[4],Input with PD,bidirectional,SD
-U1,DRAM_AC25,NVCC_DRAM,DDR,—,—,Input,bidirectional,DDR
-U2,DRAM_AC24,NVCC_DRAM,DDR,—,—,Input,bidirectional,DDR
-U9,NVCC_DRAM,,POWER,,,,power_in,POWER
-U10,VDD_DRAM,,POWER,,,,power_in,POWER
-U11,VDD_GPU,,POWER,,,,power_in,POWER
-U12,VSS,,POWER,,,,power_in,GND
-U13,VDD_ARM,,POWER,,,,power_in,POWER
-U15,VDD_ARM,,POWER,,,,power_in,POWER
-U16,VSS,,POWER,,,,power_in,GND
-U17,VDD_SOC,,POWER,,,,power_in,POWER
-U18,VDD_SOC,,POWER,,,,power_in,POWER
-U19,NVCC_NAND,,POWER,,,,power_in,POWER
-U26,SD1_DATA5,NVCC_SD1,GPIO,ALT5,GPIO2.IO[7],Input with PD,bidirectional,SD
-U27,SD1_DATA4,NVCC_SD1,GPIO,ALT5,GPIO2.IO[6],Input with PD,bidirectional,SD
-V3,VSS,,POWER,,,,power_in,GND
-V4,DRAM_AC23,NVCC_DRAM,DDR,—,—,Input,bidirectional,DDR
-V5,DRAM_AC36,NVCC_DRAM,DDR,—,—,Input,bidirectional,DDR
-V6,DRAM_AC29,NVCC_DRAM,DDR,—,—,Input,bidirectional,DDR
-V7,VSS,,POWER,,,,power_in,GND
-V8,NVCC_DRAM,,POWER,,,,power_in,POWER
-V9,NVCC_DRAM,,POWER,,,,power_in,POWER
-V12,VDD_GPU,,POWER,,,,power_in,POWER
-V13,VDD_ARM,,POWER,,,,power_in,POWER
-V15,VDD_ARM,,POWER,,,,power_in,POWER
-V16,VDD_ARM,,POWER,,,,power_in,POWER
-V19,NVCC_SAI2,,POWER,,,,power_in,POWER
-V20,NVCC_SD1,,POWER,,,,power_in,POWER
-V21,VSS,,POWER,,,,power_in,GND
-V22,NVCC_SD2,,POWER,,,,power_in,POWER
-V23,SD2_DATA3,NVCC_SD2,GPIO,ALT5,GPIO2.IO[18],Input with PD,bidirectional,SD
-V24,SD2_DATA2,NVCC_SD2,GPIO,ALT5,GPIO2.IO[17],Input with PD,bidirectional,SD
-V25,VSS,,POWER,,,,power_in,GND
-V26,SD1_CLK,NVCC_SD1,GPIO,ALT5,GPIO2.IO[0],Input with PD,bidirectional,SD
-V27,SD1_CMD,NVCC_SD1,GPIO,ALT5,GPIO2.IO[1],Input with PD,bidirectional,SD
-W3,VSS,,POWER,,,,power_in,GND
-W4,DRAM_AC22,NVCC_DRAM,DDR,—,—,Input,bidirectional,DDR
-W5,DRAM_AC37,NVCC_DRAM,DDR,—,—,Input,bidirectional,DDR
-W6,DRAM_AC28,NVCC_DRAM,DDR,—,—,Input,bidirectional,DDR
-W7,VSS,,POWER,,,,power_in,GND
-W10,VDD_DRAM,,POWER,,,,power_in,POWER
-W11,VDD_GPU,,POWER,,,,power_in,POWER
-W12,NVCC_GPIO1,,POWER,,,,power_in,POWER
-W13,VDD_ARM,,POWER,,,,power_in,POWER
-W14,VDD_ARM,,POWER,,,,power_in,POWER
-W15,VDD_ARM,,POWER,,,,power_in,POWER
-W16,VDD_ARM,,POWER,,,,power_in,POWER
-W17,NVCC_SAI5,,POWER,,,,power_in,POWER
-W21,VSS,,POWER,,,,power_in,GND
-W22,NVCC_ENET,,POWER,,,,power_in,POWER
-W23,SD2_CLK,NVCC_SD2,GPIO,ALT5,GPIO2.IO[13],Input with PD,bidirectional,SD
-W24,SD2_CMD,NVCC_SD2,GPIO,ALT5,GPIO2.IO[14],Input with PD,bidirectional,SD
-W25,VSS,,POWER,,,,power_in,GND
-W26,SD1_DATA7,NVCC_SD1,GPIO,ALT5,GPIO2.IO[9],Input with PD,bidirectional,SD
-W27,SD1_DATA6,NVCC_SD1,GPIO,ALT5,GPIO2.IO[8],Input with PD,bidirectional,SD
-Y2,VSS,,POWER,,,,power_in,GND
-Y10,NVCC_SAI3,,POWER,,,,power_in,POWER
-Y13,VSS,,POWER,,,,power_in,GND
-Y15,VDD_ANA0_1P8,,POWER,,,,power_in,POWER
-Y18,VSS,,POWER,,,,power_in,GND
-Y26,SD1_DATA1,NVCC_SD1,GPIO,ALT5,GPIO2.IO[3],Input with PD,bidirectional,SD
-Y27,SD1_DATA0,NVCC_SD1,GPIO,ALT5,GPIO2.IO[2],Input with PD,bidirectional,SD
-AA7,VSS,,POWER,,,,power_in,GND
-AA9,VSS,,POWER,,,,power_in,GND
-AA10,VSS,,POWER,,,,power_in,GND
-AA13,VSS,,POWER,,,,power_in,GND
-AA14,VDD_ANA0_1P8,,POWER,,,,power_in,POWER
-AA15,VSS,,POWER,,,,power_in,GND
-AA18,VSS,,POWER,,,,power_in,GND
-AA19,VSS,,POWER,,,,power_in,GND
-AA21,VSS,,POWER,,,,power_in,GND
-AA26,SD2_CD_B,NVCC_SD2,GPIO,ALT5,GPIO2.IO[12],Input with PD,bidirectional,SD
-AA27,SD2_WP,NVCC_SD2,GPIO,ALT5,GPIO2.IO[20],Input with PD,bidirectional,SD
-AB3,VSS,,POWER,,,,power_in,GND
-AB4,DRAM_AC20,NVCC_DRAM,DDR,—,—,Output low,bidirectional,DDR
-AB5,DRAM_AC21,NVCC_DRAM,DDR,—,—,Output low,bidirectional,DDR
-AB6,DRAM_AC38,NVCC_DRAM,DDR,—,—,Input,bidirectional,DDR
-AB9,GPIO1_IO15,NVCC_GPIO1,GPIO,ALT0,GPIO1.IO[15],Input with PD,bidirectional,GPIO
-AB10,GPIO1_IO12,NVCC_GPIO1,GPIO,ALT0,GPIO1.IO[12],Input with PD,bidirectional,GPIO
-AB13,PVCC0_1P8,,POWER,,,,power_in,POWER
-AB15,SAI5_RXFS,NVCC_SAI5,GPIO,ALT5,GPIO3.IO[19],Input with PD,bidirectional,AUDIO
-AB22,SAI2_RXC,NVCC_SAI2,GPIO,ALT5,GPIO4.IO[22],Input with PD,bidirectional,AUDIO
-AB23,SD2_DATA0,NVCC_SD2,GPIO,ALT5,GPIO2.IO[15],Input with PD,bidirectional,SD
-AB24,SD2_DATA1,NVCC_SD2,GPIO,ALT5,GPIO2.IO[16],Input with PD,bidirectional,SD
-AB25,VSS,,POWER,,,,power_in,GND
-AB26,SD2_RESET_B,NVCC_SD2,GPIO,ALT5,GPIO2.IO[19],Input with PD,bidirectional,SD
-AB27,ENET_MDIO,NVCC_ENET,GPIO,ALT5,GPIO1.IO[17],Input with PD,bidirectional,ENET
-AC3,VSS,,POWER,,,,power_in,GND
-AC4,DRAM_AC30,NVCC_DRAM,DDR,—,—,Input,bidirectional,DDR
-AC6,SAI3_TXFS,NVCC_SAI3,GPIO,ALT5,GPIO4.IO[31],Input with PD,bidirectional,AUDIO
-AC9,GPIO1_IO14,NVCC_GPIO1,GPIO,ALT0,GPIO1.IO[14],Input with PD,bidirectional,GPIO
-AC10,GPIO1_IO11,NVCC_GPIO1,GPIO,ALT0,GPIO1.IO[11],Input with PD,bidirectional,GPIO
-AC13,SAI5_RXD3,NVCC_SAI5,GPIO,ALT5,GPIO3.IO[24],Input with PD,bidirectional,AUDIO
-AC14,SAI5_RXD1,NVCC_SAI5,GPIO,ALT5,GPIO3.IO[22],Input with PD,bidirectional,AUDIO
-AC15,SAI5_RXC,NVCC_SAI5,GPIO,ALT5,GPIO3.IO[20],Input with PD,bidirectional,AUDIO
-AC19,SAI2_RXFS,NVCC_SAI2,GPIO,ALT5,GPIO4.IO[21],Input with PD,bidirectional,AUDIO
-AC22,SAI2_TXD0,NVCC_SAI2,GPIO,ALT5,GPIO4.IO[26],Input with PD,bidirectional,AUDIO
-AC24,SAI2_RXD0,NVCC_SAI2,GPIO,ALT5,GPIO4.IO[23],Input with PD,bidirectional,AUDIO
-AC25,VSS,,POWER,,,,power_in,GND
-AC26,ENET_RD3,NVCC_ENET,GPIO,ALT5,GPIO1.IO[29],Input with PD,bidirectional,ENET
-AC27,ENET_MDC,NVCC_ENET,GPIO,ALT5,GPIO1.IO[16],Input with PD,bidirectional,ENET
-AD5,DRAM_AC31,NVCC_DRAM,DDR,—,—,Input,bidirectional,DDR
-AD6,SAI3_MCLK,NVCC_SAI3,GPIO,ALT5,GPIO5.IO[2],Input with PD,bidirectional,AUDIO
-AD9,GPIO1_IO13,NVCC_GPIO1,GPIO,ALT0,GPIO1.IO[13],Input with PD,bidirectional,GPIO
-AD10,GPIO1_IO10,NVCC_GPIO1,GPIO,ALT0,GPIO1.IO[10],Input with PD,bidirectional,GPIO
-AD13,SAI5_RXD2,NVCC_SAI5,GPIO,ALT5,GPIO3.IO[23],Input with PD,bidirectional,AUDIO
-AD15,SAI5_MCLK,NVCC_SAI5,GPIO,ALT5,GPIO3.IO[25],,bidirectional,AUDIO
-AD18,SAI5_RXD0,NVCC_SAI5,GPIO,ALT5,GPIO3.IO[21],Input with PD,bidirectional,AUDIO
-AD19,SAI2_MCLK,NVCC_SAI2,GPIO,ALT5,GPIO4.IO[27],Input with PD,bidirectional,AUDIO
-AD22,SAI2_TXC,NVCC_SAI2,GPIO,ALT5,GPIO4.IO[25],Input with PD,bidirectional,AUDIO
-AD23,SAI2_TXFS,NVCC_SAI2,GPIO,ALT5,GPIO4.IO[24],Input with PD,bidirectional,AUDIO
-AD26,ENET_RD2,NVCC_ENET,GPIO,ALT5,GPIO1.IO[28],Input with PD,bidirectional,ENET
-AD27,ENET_RD1,NVCC_ENET,GPIO,ALT5,GPIO1.IO[27],Input with PD,bidirectional,ENET
-AE2,VSS,,POWER,,,,power_in,GND
-AE5,VSS,,POWER,,,,power_in,GND
-AE6,VSS,,POWER,,,,power_in,GND
-AE9,VSS,,POWER,,,,power_in,GND
-AE10,VSS,,POWER,,,,power_in,GND
-AE13,VSS,,POWER,,,,power_in,GND
-AE14,VSS,,POWER,,,,power_in,GND
-AE15,VSS,,POWER,,,,power_in,GND
-AE18,VSS,,POWER,,,,power_in,GND
-AE19,VSS,,POWER,,,,power_in,GND
-AE22,VSS,,POWER,,,,power_in,GND
-AE23,VSS,,POWER,,,,power_in,GND
-AE26,ENET_RXC,NVCC_ENET,GPIO,ALT5,GPIO1.IO[25],Input with PD,bidirectional,ENET
-AE27,ENET_RD0,NVCC_ENET,GPIO,ALT5,GPIO1.IO[26],Input with PD,bidirectional,ENET
-AF3,VSS,,POWER,,,,power_in,GND
-AF6,SAI3_TXD,NVCC_SAI3,GPIO,ALT5,GPIO5.IO[1],Input with PD,bidirectional,AUDIO
-AF7,SAI3_RXD,NVCC_SAI3,GPIO,ALT5,GPIO4.IO[30],Input with PD,bidirectional,AUDIO
-AF8,SPDIF_EXT_CLK,NVCC_SAI3,GPIO,ALT5,GPIO5.IO[5],Input with PD,bidirectional,AUDIO
-AF9,SPDIF_TX,NVCC_SAI3,GPIO,ALT5,GPIO5.IO[3],Input with PD,bidirectional,AUDIO
-AF10,GPIO1_IO09,NVCC_GPIO1,GPIO,ALT1,GPIO1.IO[9],Input with PD,bidirectional,GPIO
-AF11,GPIO1_IO07,NVCC_GPIO1,GPIO,ALT0,GPIO1.IO[7],Input with PD,bidirectional,GPIO
-AF12,GPIO1_IO05,NVCC_GPIO1,GPIO,ALT6,GPIO1.IO[5],,bidirectional,GPIO
-AF13,GPIO1_IO03,NVCC_GPIO1,GPIO,ALT0,GPIO1.IO[3],Input with PD,bidirectional,GPIO
-AF14,GPIO1_IO01,NVCC_GPIO1,GPIO,ALT6,GPIO1.IO[1],,bidirectional,GPIO
-AF24,ENET_TX_CTL,NVCC_ENET,GPIO,ALT5,GPIO1.IO[22],Input with PD,bidirectional,ENET
-AF25,ENET_TD3,NVCC_ENET,GPIO,ALT5,GPIO1.IO[18],Input with PD,bidirectional,ENET
-AF26,ENET_TD1,NVCC_ENET,GPIO,ALT5,GPIO1.IO[20],Input with PD,bidirectional,ENET
-AF27,ENET_RX_CTL,NVCC_ENET,GPIO,ALT5,GPIO1.IO[24],Input with PD,bidirectional,ENET
-AG1,VSS,,POWER,,,,power_in,GND
-AG6,SAI3_TXC,NVCC_SAI3,GPIO,ALT5,GPIO5.IO[0],Input with PD,bidirectional,AUDIO
-AG7,SAI3_RXC,NVCC_SAI3,GPIO,ALT5,GPIO4.IO[29],Input with PD,bidirectional,AUDIO
-AG8,SAI3_RXFS,NVCC_SAI3,GPIO,ALT5,GPIO4.IO[28],Input with PD,bidirectional,AUDIO
-AG9,SPDIF_RX,NVCC_SAI3,GPIO,ALT5,GPIO5.IO[4],Input with PD,bidirectional,AUDIO
-AG10,GPIO1_IO08,NVCC_GPIO1,GPIO,ALT0,GPIO1.IO[8],Input with PD,bidirectional,GPIO
-AG11,GPIO1_IO06,NVCC_GPIO1,GPIO,ALT0,GPIO1.IO[6],Input with PD,bidirectional,GPIO
-AG12,GPIO1_IO04,NVCC_GPIO1,GPIO,ALT0,GPIO1.IO[4],Input with PD,bidirectional,GPIO
-AG13,GPIO1_IO02,NVCC_GPIO1,GPIO,ALT0,GPIO1.IO[2],Input with PU,bidirectional,GPIO
-AG14,GPIO1_IO00,NVCC_GPIO1,GPIO,ALT6,GPIO1.IO[0],Input with PD,bidirectional,GPIO
-AG24,ENET_TXC,NVCC_ENET,GPIO,ALT5,GPIO1.IO[23],Input with PD,bidirectional,ENET
-AG25,ENET_TD2,NVCC_ENET,GPIO,ALT5,GPIO1.IO[19],Input with PD,bidirectional,ENET
-AG26,ENET_TD0,NVCC_ENET,GPIO,ALT5,GPIO1.IO[21],Input with PD,bidirectional,ENET
-AG27,VSS,,POWER,,,,power_in,GND
+ball,name,power_group,ball_type,default_mode,default_function,reset_state,kicad_type,group,source
+A1,VSS,,POWER,,,,power_in,GND,NXP IMX8MNCEC Rev5 Tables 75/76 (datasheet); signal balls cross-checked vs NXP BSDL IMX8MN 14X14 v1.0 (swolix/ebyst copy)
+A2,DRAM_DQS0_P,NVCC_DRAM,DDRCLK,—,—,Input,passive,DDR,NXP IMX8MNCEC Rev5 Tables 75/76 (datasheet); signal balls cross-checked vs NXP BSDL IMX8MN 14X14 v1.0 (swolix/ebyst copy)
+A3,DRAM_DQ06,NVCC_DRAM,DDR,—,—,Input,bidirectional,DDR,NXP IMX8MNCEC Rev5 Tables 75/76 (datasheet); signal balls cross-checked vs NXP BSDL IMX8MN 14X14 v1.0 (swolix/ebyst copy)
+A4,DRAM_DM0,NVCC_DRAM,DDR,—,—,Input,bidirectional,DDR,NXP IMX8MNCEC Rev5 Tables 75/76 (datasheet); signal balls cross-checked vs NXP BSDL IMX8MN 14X14 v1.0 (swolix/ebyst copy)
+A5,DRAM_DQ00,NVCC_DRAM,DDR,—,—,Input,bidirectional,DDR,NXP IMX8MNCEC Rev5 Tables 75/76 (datasheet); signal balls cross-checked vs NXP BSDL IMX8MN 14X14 v1.0 (swolix/ebyst copy)
+A6,ECSPI2_SS0,NVCC_ECSPI,GPIO,ALT5,GPIO5.IO[13],Input with PD,bidirectional,SPI,NXP IMX8MNCEC Rev5 Tables 75/76 (datasheet); signal balls cross-checked vs NXP BSDL IMX8MN 14X14 v1.0 (swolix/ebyst copy)
+A7,ECSPI1_MISO,NVCC_ECSPI,GPIO,ALT5,GPIO5.IO[8],Input with PD,bidirectional,SPI,NXP IMX8MNCEC Rev5 Tables 75/76 (datasheet); signal balls cross-checked vs NXP BSDL IMX8MN 14X14 v1.0 (swolix/ebyst copy)
+A8,ECSPI2_MISO,NVCC_ECSPI,GPIO,ALT5,GPIO5.IO[12],Input with PD,bidirectional,SPI,NXP IMX8MNCEC Rev5 Tables 75/76 (datasheet); signal balls cross-checked vs NXP BSDL IMX8MN 14X14 v1.0 (swolix/ebyst copy)
+A9,MIPI_DSI_D0_N,VDD_MIPI_1P8,PHY,—,—,Output low,passive,MIPI_DSI,NXP IMX8MNCEC Rev5 Tables 75/76 (datasheet); signal balls cross-checked vs NXP BSDL IMX8MN 14X14 v1.0 (swolix/ebyst copy)
+A10,MIPI_DSI_D1_N,VDD_MIPI_1P8,PHY,—,—,Output low,passive,MIPI_DSI,NXP IMX8MNCEC Rev5 Tables 75/76 (datasheet); signal balls cross-checked vs NXP BSDL IMX8MN 14X14 v1.0 (swolix/ebyst copy)
+A11,MIPI_DSI_CLK_N,VDD_MIPI_1P8,PHY,—,—,Output low,passive,MIPI_DSI,NXP IMX8MNCEC Rev5 Tables 75/76 (datasheet); signal balls cross-checked vs NXP BSDL IMX8MN 14X14 v1.0 (swolix/ebyst copy)
+A12,MIPI_DSI_D2_N,VDD_MIPI_1P8,PHY,—,—,Output low,passive,MIPI_DSI,NXP IMX8MNCEC Rev5 Tables 75/76 (datasheet); signal balls cross-checked vs NXP BSDL IMX8MN 14X14 v1.0 (swolix/ebyst copy)
+A13,MIPI_DSI_D3_N,VDD_MIPI_1P8,PHY,—,—,Output low,passive,MIPI_DSI,NXP IMX8MNCEC Rev5 Tables 75/76 (datasheet); signal balls cross-checked vs NXP BSDL IMX8MN 14X14 v1.0 (swolix/ebyst copy)
+A14,MIPI_CSI_D0_N,VDD_MIPI_1P8,PHY,—,—,Input,passive,MIPI_CSI,NXP IMX8MNCEC Rev5 Tables 75/76 (datasheet); signal balls cross-checked vs NXP BSDL IMX8MN 14X14 v1.0 (swolix/ebyst copy)
+A15,MIPI_CSI_D1_N,VDD_MIPI_1P8,PHY,—,—,Input,passive,MIPI_CSI,NXP IMX8MNCEC Rev5 Tables 75/76 (datasheet); signal balls cross-checked vs NXP BSDL IMX8MN 14X14 v1.0 (swolix/ebyst copy)
+A16,MIPI_CSI_CLK_N,VDD_MIPI_1P8,PHY,—,—,Input,passive,MIPI_CSI,NXP IMX8MNCEC Rev5 Tables 75/76 (datasheet); signal balls cross-checked vs NXP BSDL IMX8MN 14X14 v1.0 (swolix/ebyst copy)
+A17,MIPI_CSI_D2_N,VDD_MIPI_1P8,PHY,—,—,Input,passive,MIPI_CSI,NXP IMX8MNCEC Rev5 Tables 75/76 (datasheet); signal balls cross-checked vs NXP BSDL IMX8MN 14X14 v1.0 (swolix/ebyst copy)
+A18,MIPI_CSI_D3_N,VDD_MIPI_1P8,PHY,—,—,Input,passive,MIPI_CSI,NXP IMX8MNCEC Rev5 Tables 75/76 (datasheet); signal balls cross-checked vs NXP BSDL IMX8MN 14X14 v1.0 (swolix/ebyst copy)
+A22,USB1_DN,VDD_USB_3P3,PHY,—,—,Input,passive,USB,NXP IMX8MNCEC Rev5 Tables 75/76 (datasheet); signal balls cross-checked vs NXP BSDL IMX8MN 14X14 v1.0 (swolix/ebyst copy)
+A24,PMIC_ON_REQ,NVCC_SNVS_1P8,GPIO,ALT0,snvsmix.PMIC_ON_REQ,Open-drain,bidirectional,SYSTEM,NXP IMX8MNCEC Rev5 Tables 75/76 (datasheet); signal balls cross-checked vs NXP BSDL IMX8MN 14X14 v1.0 (swolix/ebyst copy)
+A25,ONOFF,NVCC_SNVS_1P8,GPIO,ALT0,snvsmix.ONOFF,Input without,bidirectional,SYSTEM,NXP IMX8MNCEC Rev5 Tables 75/76 (datasheet); signal balls cross-checked vs NXP BSDL IMX8MN 14X14 v1.0 (swolix/ebyst copy)
+A26,RTC_XTALI,NVCC_SNVS_1P8,ANALOG,ALT0,snvsmix.RTC,Input,passive,SYSTEM,NXP IMX8MNCEC Rev5 Tables 75/76 (datasheet); signal balls cross-checked vs NXP BSDL IMX8MN 14X14 v1.0 (swolix/ebyst copy)
+A27,VSS,,POWER,,,,power_in,GND,NXP IMX8MNCEC Rev5 Tables 75/76 (datasheet); signal balls cross-checked vs NXP BSDL IMX8MN 14X14 v1.0 (swolix/ebyst copy)
+B1,DRAM_DQ05,NVCC_DRAM,DDR,—,—,Input,bidirectional,DDR,NXP IMX8MNCEC Rev5 Tables 75/76 (datasheet); signal balls cross-checked vs NXP BSDL IMX8MN 14X14 v1.0 (swolix/ebyst copy)
+B2,DRAM_DQS0_N,NVCC_DRAM,—,—,—,Input,passive,DDR,NXP IMX8MNCEC Rev5 Tables 75/76 (datasheet); signal balls cross-checked vs NXP BSDL IMX8MN 14X14 v1.0 (swolix/ebyst copy)
+B3,VSS,,POWER,,,,power_in,GND,NXP IMX8MNCEC Rev5 Tables 75/76 (datasheet); signal balls cross-checked vs NXP BSDL IMX8MN 14X14 v1.0 (swolix/ebyst copy)
+B4,DRAM_DQ07,NVCC_DRAM,DDR,—,—,Input,bidirectional,DDR,NXP IMX8MNCEC Rev5 Tables 75/76 (datasheet); signal balls cross-checked vs NXP BSDL IMX8MN 14X14 v1.0 (swolix/ebyst copy)
+B5,DRAM_DQ01,NVCC_DRAM,DDR,—,—,Input,bidirectional,DDR,NXP IMX8MNCEC Rev5 Tables 75/76 (datasheet); signal balls cross-checked vs NXP BSDL IMX8MN 14X14 v1.0 (swolix/ebyst copy)
+B6,ECSPI1_SS0,NVCC_ECSPI,GPIO,ALT5,GPIO5.IO[9],Input with PD,bidirectional,SPI,NXP IMX8MNCEC Rev5 Tables 75/76 (datasheet); signal balls cross-checked vs NXP BSDL IMX8MN 14X14 v1.0 (swolix/ebyst copy)
+B7,ECSPI1_MOSI,NVCC_ECSPI,GPIO,ALT5,GPIO5.IO[7],Input with PD,bidirectional,SPI,NXP IMX8MNCEC Rev5 Tables 75/76 (datasheet); signal balls cross-checked vs NXP BSDL IMX8MN 14X14 v1.0 (swolix/ebyst copy)
+B8,ECSPI2_MOSI,NVCC_ECSPI,GPIO,ALT5,GPIO5.IO[11],Input with PD,bidirectional,SPI,NXP IMX8MNCEC Rev5 Tables 75/76 (datasheet); signal balls cross-checked vs NXP BSDL IMX8MN 14X14 v1.0 (swolix/ebyst copy)
+B9,MIPI_DSI_D0_P,VDD_MIPI_1P8,PHY,—,—,Output low,passive,MIPI_DSI,NXP IMX8MNCEC Rev5 Tables 75/76 (datasheet); signal balls cross-checked vs NXP BSDL IMX8MN 14X14 v1.0 (swolix/ebyst copy)
+B10,MIPI_DSI_D1_P,VDD_MIPI_1P8,PHY,—,—,Output low,passive,MIPI_DSI,NXP IMX8MNCEC Rev5 Tables 75/76 (datasheet); signal balls cross-checked vs NXP BSDL IMX8MN 14X14 v1.0 (swolix/ebyst copy)
+B11,MIPI_DSI_CLK_P,VDD_MIPI_1P8,PHY,—,—,Output low,passive,MIPI_DSI,NXP IMX8MNCEC Rev5 Tables 75/76 (datasheet); signal balls cross-checked vs NXP BSDL IMX8MN 14X14 v1.0 (swolix/ebyst copy)
+B12,MIPI_DSI_D2_P,VDD_MIPI_1P8,PHY,—,—,Output low,passive,MIPI_DSI,NXP IMX8MNCEC Rev5 Tables 75/76 (datasheet); signal balls cross-checked vs NXP BSDL IMX8MN 14X14 v1.0 (swolix/ebyst copy)
+B13,MIPI_DSI_D3_P,VDD_MIPI_1P8,PHY,—,—,Output low,passive,MIPI_DSI,NXP IMX8MNCEC Rev5 Tables 75/76 (datasheet); signal balls cross-checked vs NXP BSDL IMX8MN 14X14 v1.0 (swolix/ebyst copy)
+B14,MIPI_CSI_D0_P,VDD_MIPI_1P8,PHY,—,—,Input,passive,MIPI_CSI,NXP IMX8MNCEC Rev5 Tables 75/76 (datasheet); signal balls cross-checked vs NXP BSDL IMX8MN 14X14 v1.0 (swolix/ebyst copy)
+B15,MIPI_CSI_D1_P,VDD_MIPI_1P8,PHY,—,—,Input,passive,MIPI_CSI,NXP IMX8MNCEC Rev5 Tables 75/76 (datasheet); signal balls cross-checked vs NXP BSDL IMX8MN 14X14 v1.0 (swolix/ebyst copy)
+B16,MIPI_CSI_CLK_P,VDD_MIPI_1P8,PHY,—,—,Input,passive,MIPI_CSI,NXP IMX8MNCEC Rev5 Tables 75/76 (datasheet); signal balls cross-checked vs NXP BSDL IMX8MN 14X14 v1.0 (swolix/ebyst copy)
+B17,MIPI_CSI_D2_P,VDD_MIPI_1P8,PHY,—,—,Input,passive,MIPI_CSI,NXP IMX8MNCEC Rev5 Tables 75/76 (datasheet); signal balls cross-checked vs NXP BSDL IMX8MN 14X14 v1.0 (swolix/ebyst copy)
+B18,MIPI_CSI_D3_P,VDD_MIPI_1P8,PHY,—,—,Input,passive,MIPI_CSI,NXP IMX8MNCEC Rev5 Tables 75/76 (datasheet); signal balls cross-checked vs NXP BSDL IMX8MN 14X14 v1.0 (swolix/ebyst copy)
+B22,USB1_DP,VDD_USB_3P3,PHY,—,—,Input,passive,USB,NXP IMX8MNCEC Rev5 Tables 75/76 (datasheet); signal balls cross-checked vs NXP BSDL IMX8MN 14X14 v1.0 (swolix/ebyst copy)
+B24,POR_B,NVCC_SNVS_1P8,GPIO,ALT0,snvsmix.POR_B,Input without,bidirectional,SYSTEM,NXP IMX8MNCEC Rev5 Tables 75/76 (datasheet); signal balls cross-checked vs NXP BSDL IMX8MN 14X14 v1.0 (swolix/ebyst copy)
+B25,RTC_XTALO,NVCC_SNVS_1P8,ANALOG,—,—,"Output,",passive,SYSTEM,NXP IMX8MNCEC Rev5 Tables 75/76 (datasheet); signal balls cross-checked vs NXP BSDL IMX8MN 14X14 v1.0 (swolix/ebyst copy)
+B26,VSS,,POWER,,,,power_in,GND,NXP IMX8MNCEC Rev5 Tables 75/76 (datasheet); signal balls cross-checked vs NXP BSDL IMX8MN 14X14 v1.0 (swolix/ebyst copy)
+B27,24M_XTALI,NVCC_CLK,ANALOG,—,—,Input,passive,CLOCK,NXP IMX8MNCEC Rev5 Tables 75/76 (datasheet); signal balls cross-checked vs NXP BSDL IMX8MN 14X14 v1.0 (swolix/ebyst copy)
+C1,DRAM_DQ04,NVCC_DRAM,DDR,—,—,Input,bidirectional,DDR,NXP IMX8MNCEC Rev5 Tables 75/76 (datasheet); signal balls cross-checked vs NXP BSDL IMX8MN 14X14 v1.0 (swolix/ebyst copy)
+C2,VSS,,POWER,,,,power_in,GND,NXP IMX8MNCEC Rev5 Tables 75/76 (datasheet); signal balls cross-checked vs NXP BSDL IMX8MN 14X14 v1.0 (swolix/ebyst copy)
+C5,VSS,,POWER,,,,power_in,GND,NXP IMX8MNCEC Rev5 Tables 75/76 (datasheet); signal balls cross-checked vs NXP BSDL IMX8MN 14X14 v1.0 (swolix/ebyst copy)
+C6,VSS,,POWER,,,,power_in,GND,NXP IMX8MNCEC Rev5 Tables 75/76 (datasheet); signal balls cross-checked vs NXP BSDL IMX8MN 14X14 v1.0 (swolix/ebyst copy)
+C9,VSS,,POWER,,,,power_in,GND,NXP IMX8MNCEC Rev5 Tables 75/76 (datasheet); signal balls cross-checked vs NXP BSDL IMX8MN 14X14 v1.0 (swolix/ebyst copy)
+C10,VSS,,POWER,,,,power_in,GND,NXP IMX8MNCEC Rev5 Tables 75/76 (datasheet); signal balls cross-checked vs NXP BSDL IMX8MN 14X14 v1.0 (swolix/ebyst copy)
+C13,VSS,,POWER,,,,power_in,GND,NXP IMX8MNCEC Rev5 Tables 75/76 (datasheet); signal balls cross-checked vs NXP BSDL IMX8MN 14X14 v1.0 (swolix/ebyst copy)
+C14,VSS,,POWER,,,,power_in,GND,NXP IMX8MNCEC Rev5 Tables 75/76 (datasheet); signal balls cross-checked vs NXP BSDL IMX8MN 14X14 v1.0 (swolix/ebyst copy)
+C15,VSS,,POWER,,,,power_in,GND,NXP IMX8MNCEC Rev5 Tables 75/76 (datasheet); signal balls cross-checked vs NXP BSDL IMX8MN 14X14 v1.0 (swolix/ebyst copy)
+C18,VSS,,POWER,,,,power_in,GND,NXP IMX8MNCEC Rev5 Tables 75/76 (datasheet); signal balls cross-checked vs NXP BSDL IMX8MN 14X14 v1.0 (swolix/ebyst copy)
+C19,VSS,,POWER,,,,power_in,GND,NXP IMX8MNCEC Rev5 Tables 75/76 (datasheet); signal balls cross-checked vs NXP BSDL IMX8MN 14X14 v1.0 (swolix/ebyst copy)
+C22,VSS,,POWER,,,,power_in,GND,NXP IMX8MNCEC Rev5 Tables 75/76 (datasheet); signal balls cross-checked vs NXP BSDL IMX8MN 14X14 v1.0 (swolix/ebyst copy)
+C23,VSS,,POWER,,,,power_in,GND,NXP IMX8MNCEC Rev5 Tables 75/76 (datasheet); signal balls cross-checked vs NXP BSDL IMX8MN 14X14 v1.0 (swolix/ebyst copy)
+C26,24M_XTALO,NVCC_CLK,ANALOG,—,—,Output,passive,CLOCK,NXP IMX8MNCEC Rev5 Tables 75/76 (datasheet); signal balls cross-checked vs NXP BSDL IMX8MN 14X14 v1.0 (swolix/ebyst copy)
+C27,BOOT_MODE2,NVCC_JTAG,GPIO,ALT0,ccmsrcgpcmix.BOOT_MODE[2],Input with PD,bidirectional,BOOT,NXP IMX8MNCEC Rev5 Tables 75/76 (datasheet); signal balls cross-checked vs NXP BSDL IMX8MN 14X14 v1.0 (swolix/ebyst copy)
+D1,DRAM_DQ03,NVCC_DRAM,DDR,—,—,Input,bidirectional,DDR,NXP IMX8MNCEC Rev5 Tables 75/76 (datasheet); signal balls cross-checked vs NXP BSDL IMX8MN 14X14 v1.0 (swolix/ebyst copy)
+D2,DRAM_DQ02,NVCC_DRAM,DDR,—,—,Input,bidirectional,DDR,NXP IMX8MNCEC Rev5 Tables 75/76 (datasheet); signal balls cross-checked vs NXP BSDL IMX8MN 14X14 v1.0 (swolix/ebyst copy)
+D5,DRAM_AC11,NVCC_DRAM,DDR,—,—,Input,bidirectional,DDR,NXP IMX8MNCEC Rev5 Tables 75/76 (datasheet); signal balls cross-checked vs NXP BSDL IMX8MN 14X14 v1.0 (swolix/ebyst copy)
+D6,ECSPI1_SCLK,NVCC_ECSPI,GPIO,ALT5,GPIO5.IO[6],Input with PD,bidirectional,SPI,NXP IMX8MNCEC Rev5 Tables 75/76 (datasheet); signal balls cross-checked vs NXP BSDL IMX8MN 14X14 v1.0 (swolix/ebyst copy)
+D9,I2C2_SDA,NVCC_I2C,GPIO,ALT5,GPIO5.IO[17],Input with PD,bidirectional,I2C,NXP IMX8MNCEC Rev5 Tables 75/76 (datasheet); signal balls cross-checked vs NXP BSDL IMX8MN 14X14 v1.0 (swolix/ebyst copy)
+D10,I2C2_SCL,NVCC_I2C,GPIO,ALT5,GPIO5.IO[16],Input with PD,bidirectional,I2C,NXP IMX8MNCEC Rev5 Tables 75/76 (datasheet); signal balls cross-checked vs NXP BSDL IMX8MN 14X14 v1.0 (swolix/ebyst copy)
+D13,I2C4_SCL,NVCC_I2C,GPIO,ALT5,GPIO5.IO[20],Input with PD,bidirectional,I2C,NXP IMX8MNCEC Rev5 Tables 75/76 (datasheet); signal balls cross-checked vs NXP BSDL IMX8MN 14X14 v1.0 (swolix/ebyst copy)
+D15,MIPI_VREG_CAP,0.35 - 0.45 V,PHY,—,—,Output,passive,MISC,NXP IMX8MNCEC Rev5 Tables 75/76 (datasheet); signal balls cross-checked vs NXP BSDL IMX8MN 14X14 v1.0 (swolix/ebyst copy)
+D18,UART3_TXD,NVCC_UART,GPIO,ALT5,GPIO5.IO[27],Input with PD,bidirectional,UART,NXP IMX8MNCEC Rev5 Tables 75/76 (datasheet); signal balls cross-checked vs NXP BSDL IMX8MN 14X14 v1.0 (swolix/ebyst copy)
+D22,USB1_ID,VDD_USB_1P8,PHY,—,—,Input,passive,USB,NXP IMX8MNCEC Rev5 Tables 75/76 (datasheet); signal balls cross-checked vs NXP BSDL IMX8MN 14X14 v1.0 (swolix/ebyst copy)
+D26,BOOT_MODE3,NVCC_JTAG,GPIO,ALT0,ccmsrcgpcmix.BOOT_MODE[3],Input with PD,bidirectional,BOOT,NXP IMX8MNCEC Rev5 Tables 75/76 (datasheet); signal balls cross-checked vs NXP BSDL IMX8MN 14X14 v1.0 (swolix/ebyst copy)
+D27,JTAG_MOD,NVCC_JTAG,GPIO,ALT0,cjtag_wrapper.MOD,Input with PD,bidirectional,JTAG,NXP IMX8MNCEC Rev5 Tables 75/76 (datasheet); signal balls cross-checked vs NXP BSDL IMX8MN 14X14 v1.0 (swolix/ebyst copy)
+E1,DRAM_DQ14,NVCC_DRAM,DDR,—,—,Input,bidirectional,DDR,NXP IMX8MNCEC Rev5 Tables 75/76 (datasheet); signal balls cross-checked vs NXP BSDL IMX8MN 14X14 v1.0 (swolix/ebyst copy)
+E2,DRAM_DQ15,NVCC_DRAM,DDR,—,—,Input,bidirectional,DDR,NXP IMX8MNCEC Rev5 Tables 75/76 (datasheet); signal balls cross-checked vs NXP BSDL IMX8MN 14X14 v1.0 (swolix/ebyst copy)
+E3,VSS,,POWER,,,,power_in,GND,NXP IMX8MNCEC Rev5 Tables 75/76 (datasheet); signal balls cross-checked vs NXP BSDL IMX8MN 14X14 v1.0 (swolix/ebyst copy)
+E4,DRAM_AC10,NVCC_DRAM,DDR,—,—,Input,bidirectional,DDR,NXP IMX8MNCEC Rev5 Tables 75/76 (datasheet); signal balls cross-checked vs NXP BSDL IMX8MN 14X14 v1.0 (swolix/ebyst copy)
+E6,ECSPI2_SCLK,NVCC_ECSPI,GPIO,ALT5,GPIO5.IO[10],Input with PD,bidirectional,SPI,NXP IMX8MNCEC Rev5 Tables 75/76 (datasheet); signal balls cross-checked vs NXP BSDL IMX8MN 14X14 v1.0 (swolix/ebyst copy)
+E9,I2C1_SCL,NVCC_I2C,GPIO,ALT5,GPIO5.IO[14],Input with PD,bidirectional,I2C,NXP IMX8MNCEC Rev5 Tables 75/76 (datasheet); signal balls cross-checked vs NXP BSDL IMX8MN 14X14 v1.0 (swolix/ebyst copy)
+E10,I2C3_SCL,NVCC_I2C,GPIO,ALT5,GPIO5.IO[18],Input with PD,bidirectional,I2C,NXP IMX8MNCEC Rev5 Tables 75/76 (datasheet); signal balls cross-checked vs NXP BSDL IMX8MN 14X14 v1.0 (swolix/ebyst copy)
+E13,I2C4_SDA,NVCC_I2C,GPIO,ALT5,GPIO5.IO[21],Input with PD,bidirectional,I2C,NXP IMX8MNCEC Rev5 Tables 75/76 (datasheet); signal balls cross-checked vs NXP BSDL IMX8MN 14X14 v1.0 (swolix/ebyst copy)
+E14,UART1_RXD,NVCC_UART,GPIO,ALT5,GPIO5.IO[22],Input with PD,bidirectional,UART,NXP IMX8MNCEC Rev5 Tables 75/76 (datasheet); signal balls cross-checked vs NXP BSDL IMX8MN 14X14 v1.0 (swolix/ebyst copy)
+E15,UART2_TXD,NVCC_UART,GPIO,ALT5,GPIO5.IO[25],Input with PD,bidirectional,UART,NXP IMX8MNCEC Rev5 Tables 75/76 (datasheet); signal balls cross-checked vs NXP BSDL IMX8MN 14X14 v1.0 (swolix/ebyst copy)
+E18,UART3_RXD,NVCC_UART,GPIO,ALT5,GPIO5.IO[26],Input with PD,bidirectional,UART,NXP IMX8MNCEC Rev5 Tables 75/76 (datasheet); signal balls cross-checked vs NXP BSDL IMX8MN 14X14 v1.0 (swolix/ebyst copy)
+E19,USB1_TXRTUNE,VDD_USB_1P8,PHY,—,—,—,passive,USB,NXP IMX8MNCEC Rev5 Tables 75/76 (datasheet); signal balls cross-checked vs NXP BSDL IMX8MN 14X14 v1.0 (swolix/ebyst copy)
+E24,PMIC_STBY_REQ,NVCC_SNVS_1P8,GPIO,ALT0,ccmsrcgpcmix.PMIC_STBY_RE,Output low,bidirectional,SYSTEM,NXP IMX8MNCEC Rev5 Tables 75/76 (datasheet); signal balls cross-checked vs NXP BSDL IMX8MN 14X14 v1.0 (swolix/ebyst copy)
+E25,VSS,,POWER,,,,power_in,GND,NXP IMX8MNCEC Rev5 Tables 75/76 (datasheet); signal balls cross-checked vs NXP BSDL IMX8MN 14X14 v1.0 (swolix/ebyst copy)
+E26,JTAG_TDO,NVCC_JTAG,GPIO,ALT0,cjtag_wrapper.TDO,Input with PU,bidirectional,JTAG,NXP IMX8MNCEC Rev5 Tables 75/76 (datasheet); signal balls cross-checked vs NXP BSDL IMX8MN 14X14 v1.0 (swolix/ebyst copy)
+E27,JTAG_TDI,NVCC_JTAG,GPIO,ALT0,cjtag_wrapper.TDI,Input with PU,bidirectional,JTAG,NXP IMX8MNCEC Rev5 Tables 75/76 (datasheet); signal balls cross-checked vs NXP BSDL IMX8MN 14X14 v1.0 (swolix/ebyst copy)
+F1,DRAM_DM1,NVCC_DRAM,DDR,—,—,Input,bidirectional,DDR,NXP IMX8MNCEC Rev5 Tables 75/76 (datasheet); signal balls cross-checked vs NXP BSDL IMX8MN 14X14 v1.0 (swolix/ebyst copy)
+F2,DRAM_DQ08,NVCC_DRAM,DDR,—,—,Input,bidirectional,DDR,NXP IMX8MNCEC Rev5 Tables 75/76 (datasheet); signal balls cross-checked vs NXP BSDL IMX8MN 14X14 v1.0 (swolix/ebyst copy)
+F3,VSS,,POWER,,,,power_in,GND,NXP IMX8MNCEC Rev5 Tables 75/76 (datasheet); signal balls cross-checked vs NXP BSDL IMX8MN 14X14 v1.0 (swolix/ebyst copy)
+F4,DRAM_AC00,NVCC_DRAM,DDR,—,—,Output low,bidirectional,DDR,NXP IMX8MNCEC Rev5 Tables 75/76 (datasheet); signal balls cross-checked vs NXP BSDL IMX8MN 14X14 v1.0 (swolix/ebyst copy)
+F5,DRAM_AC01,NVCC_DRAM,DDR,—,—,Output low,bidirectional,DDR,NXP IMX8MNCEC Rev5 Tables 75/76 (datasheet); signal balls cross-checked vs NXP BSDL IMX8MN 14X14 v1.0 (swolix/ebyst copy)
+F6,DRAM_AC06,NVCC_DRAM,DDR,—,—,Input,bidirectional,DDR,NXP IMX8MNCEC Rev5 Tables 75/76 (datasheet); signal balls cross-checked vs NXP BSDL IMX8MN 14X14 v1.0 (swolix/ebyst copy)
+F9,I2C1_SDA,NVCC_I2C,GPIO,ALT5,GPIO5.IO[15],Input with PD,bidirectional,I2C,NXP IMX8MNCEC Rev5 Tables 75/76 (datasheet); signal balls cross-checked vs NXP BSDL IMX8MN 14X14 v1.0 (swolix/ebyst copy)
+F10,I2C3_SDA,NVCC_I2C,GPIO,ALT5,GPIO5.IO[19],Input with PD,bidirectional,I2C,NXP IMX8MNCEC Rev5 Tables 75/76 (datasheet); signal balls cross-checked vs NXP BSDL IMX8MN 14X14 v1.0 (swolix/ebyst copy)
+F13,UART1_TXD,NVCC_UART,GPIO,ALT5,GPIO5.IO[23],Input with PD,bidirectional,UART,NXP IMX8MNCEC Rev5 Tables 75/76 (datasheet); signal balls cross-checked vs NXP BSDL IMX8MN 14X14 v1.0 (swolix/ebyst copy)
+F15,UART2_RXD,NVCC_UART,GPIO,ALT5,GPIO5.IO[24],Input with PD,bidirectional,UART,NXP IMX8MNCEC Rev5 Tables 75/76 (datasheet); signal balls cross-checked vs NXP BSDL IMX8MN 14X14 v1.0 (swolix/ebyst copy)
+F18,UART4_TXD,NVCC_UART,GPIO,ALT5,GPIO5.IO[29],Input with PD,bidirectional,UART,NXP IMX8MNCEC Rev5 Tables 75/76 (datasheet); signal balls cross-checked vs NXP BSDL IMX8MN 14X14 v1.0 (swolix/ebyst copy)
+F19,UART4_RXD,NVCC_UART,GPIO,ALT5,GPIO5.IO[28],Input with PD,bidirectional,UART,NXP IMX8MNCEC Rev5 Tables 75/76 (datasheet); signal balls cross-checked vs NXP BSDL IMX8MN 14X14 v1.0 (swolix/ebyst copy)
+F22,USB1_VBUS,VDD_USB_3P3,PHY,—,—,—,passive,USB,NXP IMX8MNCEC Rev5 Tables 75/76 (datasheet); signal balls cross-checked vs NXP BSDL IMX8MN 14X14 v1.0 (swolix/ebyst copy)
+F24,RTC_RESET_B,NVCC_SNVS_1P8,GPIO,ALT0,snvsmix.RTC_POR_B,Input without,bidirectional,SYSTEM,NXP IMX8MNCEC Rev5 Tables 75/76 (datasheet); signal balls cross-checked vs NXP BSDL IMX8MN 14X14 v1.0 (swolix/ebyst copy)
+F25,VSS,,POWER,,,,power_in,GND,NXP IMX8MNCEC Rev5 Tables 75/76 (datasheet); signal balls cross-checked vs NXP BSDL IMX8MN 14X14 v1.0 (swolix/ebyst copy)
+F26,JTAG_TCK,NVCC_JTAG,GPIO,ALT0,cjtag_wrapper.TCK,Input with PU,bidirectional,JTAG,NXP IMX8MNCEC Rev5 Tables 75/76 (datasheet); signal balls cross-checked vs NXP BSDL IMX8MN 14X14 v1.0 (swolix/ebyst copy)
+F27,JTAG_TMS,NVCC_JTAG,GPIO,ALT0,cjtag_wrapper.TMS,Input with PU,bidirectional,JTAG,NXP IMX8MNCEC Rev5 Tables 75/76 (datasheet); signal balls cross-checked vs NXP BSDL IMX8MN 14X14 v1.0 (swolix/ebyst copy)
+G1,DRAM_DQS1_P,NVCC_DRAM,DDRCLK,—,—,Input,passive,DDR,NXP IMX8MNCEC Rev5 Tables 75/76 (datasheet); signal balls cross-checked vs NXP BSDL IMX8MN 14X14 v1.0 (swolix/ebyst copy)
+G2,DRAM_DQ09,NVCC_DRAM,DDR,—,—,Input,bidirectional,DDR,NXP IMX8MNCEC Rev5 Tables 75/76 (datasheet); signal balls cross-checked vs NXP BSDL IMX8MN 14X14 v1.0 (swolix/ebyst copy)
+G7,VSS,,POWER,,,,power_in,GND,NXP IMX8MNCEC Rev5 Tables 75/76 (datasheet); signal balls cross-checked vs NXP BSDL IMX8MN 14X14 v1.0 (swolix/ebyst copy)
+G9,VSS,,POWER,,,,power_in,GND,NXP IMX8MNCEC Rev5 Tables 75/76 (datasheet); signal balls cross-checked vs NXP BSDL IMX8MN 14X14 v1.0 (swolix/ebyst copy)
+G10,VSS,,POWER,,,,power_in,GND,NXP IMX8MNCEC Rev5 Tables 75/76 (datasheet); signal balls cross-checked vs NXP BSDL IMX8MN 14X14 v1.0 (swolix/ebyst copy)
+G13,VSS,,POWER,,,,power_in,GND,NXP IMX8MNCEC Rev5 Tables 75/76 (datasheet); signal balls cross-checked vs NXP BSDL IMX8MN 14X14 v1.0 (swolix/ebyst copy)
+G15,VSS,,POWER,,,,power_in,GND,NXP IMX8MNCEC Rev5 Tables 75/76 (datasheet); signal balls cross-checked vs NXP BSDL IMX8MN 14X14 v1.0 (swolix/ebyst copy)
+G18,VSS,,POWER,,,,power_in,GND,NXP IMX8MNCEC Rev5 Tables 75/76 (datasheet); signal balls cross-checked vs NXP BSDL IMX8MN 14X14 v1.0 (swolix/ebyst copy)
+G19,VSS,,POWER,,,,power_in,GND,NXP IMX8MNCEC Rev5 Tables 75/76 (datasheet); signal balls cross-checked vs NXP BSDL IMX8MN 14X14 v1.0 (swolix/ebyst copy)
+G21,VSS,,POWER,,,,power_in,GND,NXP IMX8MNCEC Rev5 Tables 75/76 (datasheet); signal balls cross-checked vs NXP BSDL IMX8MN 14X14 v1.0 (swolix/ebyst copy)
+G26,BOOT_MODE0,NVCC_JTAG,GPIO,ALT0,ccmsrcgpcmix.BOOT_MODE[0],Input with PD,bidirectional,BOOT,NXP IMX8MNCEC Rev5 Tables 75/76 (datasheet); signal balls cross-checked vs NXP BSDL IMX8MN 14X14 v1.0 (swolix/ebyst copy)
+G27,BOOT_MODE1,NVCC_JTAG,GPIO,ALT0,ccmsrcgpcmix.BOOT_MODE[1],Input with PD,bidirectional,BOOT,NXP IMX8MNCEC Rev5 Tables 75/76 (datasheet); signal balls cross-checked vs NXP BSDL IMX8MN 14X14 v1.0 (swolix/ebyst copy)
+H1,DRAM_DQS1_N,NVCC_DRAM,—,—,—,Input,passive,DDR,NXP IMX8MNCEC Rev5 Tables 75/76 (datasheet); signal balls cross-checked vs NXP BSDL IMX8MN 14X14 v1.0 (swolix/ebyst copy)
+H2,VSS,,POWER,,,,power_in,GND,NXP IMX8MNCEC Rev5 Tables 75/76 (datasheet); signal balls cross-checked vs NXP BSDL IMX8MN 14X14 v1.0 (swolix/ebyst copy)
+H10,NVCC_ECSPI,,POWER,,,,power_in,POWER,NXP IMX8MNCEC Rev5 Tables 75/76 (datasheet); signal balls cross-checked vs NXP BSDL IMX8MN 14X14 v1.0 (swolix/ebyst copy)
+H13,VDD_MIPI_1P8,,POWER,,,,power_in,POWER,NXP IMX8MNCEC Rev5 Tables 75/76 (datasheet); signal balls cross-checked vs NXP BSDL IMX8MN 14X14 v1.0 (swolix/ebyst copy)
+H15,VDD_USB_1P8,,POWER,,,,power_in,POWER,NXP IMX8MNCEC Rev5 Tables 75/76 (datasheet); signal balls cross-checked vs NXP BSDL IMX8MN 14X14 v1.0 (swolix/ebyst copy)
+H18,VSS,,POWER,,,,power_in,GND,NXP IMX8MNCEC Rev5 Tables 75/76 (datasheet); signal balls cross-checked vs NXP BSDL IMX8MN 14X14 v1.0 (swolix/ebyst copy)
+H26,CLKOUT1,NVCC_CLK,GPIO,—,—,Output low,bidirectional,CLOCK,NXP IMX8MNCEC Rev5 Tables 75/76 (datasheet); signal balls cross-checked vs NXP BSDL IMX8MN 14X14 v1.0 (swolix/ebyst copy)
+H27,CLKIN1,NVCC_CLK,GPIO,—,—,Input without,bidirectional,CLOCK,NXP IMX8MNCEC Rev5 Tables 75/76 (datasheet); signal balls cross-checked vs NXP BSDL IMX8MN 14X14 v1.0 (swolix/ebyst copy)
+J1,DRAM_DQ10,NVCC_DRAM,DDR,—,—,Input,bidirectional,DDR,NXP IMX8MNCEC Rev5 Tables 75/76 (datasheet); signal balls cross-checked vs NXP BSDL IMX8MN 14X14 v1.0 (swolix/ebyst copy)
+J2,DRAM_DQ11,NVCC_DRAM,DDR,—,—,Input,bidirectional,DDR,NXP IMX8MNCEC Rev5 Tables 75/76 (datasheet); signal balls cross-checked vs NXP BSDL IMX8MN 14X14 v1.0 (swolix/ebyst copy)
+J3,VSS,,POWER,,,,power_in,GND,NXP IMX8MNCEC Rev5 Tables 75/76 (datasheet); signal balls cross-checked vs NXP BSDL IMX8MN 14X14 v1.0 (swolix/ebyst copy)
+J4,DRAM_AC03,NVCC_DRAM,DDR,—,—,Input,bidirectional,DDR,NXP IMX8MNCEC Rev5 Tables 75/76 (datasheet); signal balls cross-checked vs NXP BSDL IMX8MN 14X14 v1.0 (swolix/ebyst copy)
+J5,DRAM_AC07,NVCC_DRAM,DDR,—,—,Input,bidirectional,DDR,NXP IMX8MNCEC Rev5 Tables 75/76 (datasheet); signal balls cross-checked vs NXP BSDL IMX8MN 14X14 v1.0 (swolix/ebyst copy)
+J6,DRAM_AC08,NVCC_DRAM,DDR,—,—,Input,bidirectional,DDR,NXP IMX8MNCEC Rev5 Tables 75/76 (datasheet); signal balls cross-checked vs NXP BSDL IMX8MN 14X14 v1.0 (swolix/ebyst copy)
+J7,VSS,,POWER,,,,power_in,GND,NXP IMX8MNCEC Rev5 Tables 75/76 (datasheet); signal balls cross-checked vs NXP BSDL IMX8MN 14X14 v1.0 (swolix/ebyst copy)
+J10,VDD_DRAM,,POWER,,,,power_in,POWER,NXP IMX8MNCEC Rev5 Tables 75/76 (datasheet); signal balls cross-checked vs NXP BSDL IMX8MN 14X14 v1.0 (swolix/ebyst copy)
+J11,NVCC_I2C,,POWER,,,,power_in,POWER,NXP IMX8MNCEC Rev5 Tables 75/76 (datasheet); signal balls cross-checked vs NXP BSDL IMX8MN 14X14 v1.0 (swolix/ebyst copy)
+J12,NVCC_UART,,POWER,,,,power_in,POWER,NXP IMX8MNCEC Rev5 Tables 75/76 (datasheet); signal balls cross-checked vs NXP BSDL IMX8MN 14X14 v1.0 (swolix/ebyst copy)
+J13,PVCC2_1P8,,POWER,,,,power_in,POWER,NXP IMX8MNCEC Rev5 Tables 75/76 (datasheet); signal balls cross-checked vs NXP BSDL IMX8MN 14X14 v1.0 (swolix/ebyst copy)
+J14,VDD_MIPI_0P8,,POWER,,,,power_in,POWER,NXP IMX8MNCEC Rev5 Tables 75/76 (datasheet); signal balls cross-checked vs NXP BSDL IMX8MN 14X14 v1.0 (swolix/ebyst copy)
+J15,VDD_MIPI_1P2,,POWER,,,,power_in,POWER,NXP IMX8MNCEC Rev5 Tables 75/76 (datasheet); signal balls cross-checked vs NXP BSDL IMX8MN 14X14 v1.0 (swolix/ebyst copy)
+J17,VDD_USB_0P8,,POWER,,,,power_in,POWER,NXP IMX8MNCEC Rev5 Tables 75/76 (datasheet); signal balls cross-checked vs NXP BSDL IMX8MN 14X14 v1.0 (swolix/ebyst copy)
+J21,VSS,,POWER,,,,power_in,GND,NXP IMX8MNCEC Rev5 Tables 75/76 (datasheet); signal balls cross-checked vs NXP BSDL IMX8MN 14X14 v1.0 (swolix/ebyst copy)
+J22,NVCC_SNVS_1P8,,POWER,,,,power_in,POWER,NXP IMX8MNCEC Rev5 Tables 75/76 (datasheet); signal balls cross-checked vs NXP BSDL IMX8MN 14X14 v1.0 (swolix/ebyst copy)
+J23,TSENSOR_TEST_OUT,VDD_ANA1_1P8,ANALOG,—,—,Output low,passive,ANALOG,NXP IMX8MNCEC Rev5 Tables 75/76 (datasheet); signal balls cross-checked vs NXP BSDL IMX8MN 14X14 v1.0 (swolix/ebyst copy)
+J24,TSENSOR_RES_EXT,VDD_ANA1_1P8,ANALOG,—,—,—,passive,ANALOG,NXP IMX8MNCEC Rev5 Tables 75/76 (datasheet); signal balls cross-checked vs NXP BSDL IMX8MN 14X14 v1.0 (swolix/ebyst copy)
+J25,VSS,,POWER,,,,power_in,GND,NXP IMX8MNCEC Rev5 Tables 75/76 (datasheet); signal balls cross-checked vs NXP BSDL IMX8MN 14X14 v1.0 (swolix/ebyst copy)
+J26,CLKOUT2,NVCC_CLK,GPIO,—,—,Output low,bidirectional,CLOCK,NXP IMX8MNCEC Rev5 Tables 75/76 (datasheet); signal balls cross-checked vs NXP BSDL IMX8MN 14X14 v1.0 (swolix/ebyst copy)
+J27,CLKIN2,NVCC_CLK,GPIO,—,—,Input without,bidirectional,CLOCK,NXP IMX8MNCEC Rev5 Tables 75/76 (datasheet); signal balls cross-checked vs NXP BSDL IMX8MN 14X14 v1.0 (swolix/ebyst copy)
+K1,DRAM_DQ13,NVCC_DRAM,DDR,—,—,Input,bidirectional,DDR,NXP IMX8MNCEC Rev5 Tables 75/76 (datasheet); signal balls cross-checked vs NXP BSDL IMX8MN 14X14 v1.0 (swolix/ebyst copy)
+K2,DRAM_DQ12,NVCC_DRAM,DDR,—,—,Input,bidirectional,DDR,NXP IMX8MNCEC Rev5 Tables 75/76 (datasheet); signal balls cross-checked vs NXP BSDL IMX8MN 14X14 v1.0 (swolix/ebyst copy)
+K3,VSS,,POWER,,,,power_in,GND,NXP IMX8MNCEC Rev5 Tables 75/76 (datasheet); signal balls cross-checked vs NXP BSDL IMX8MN 14X14 v1.0 (swolix/ebyst copy)
+K4,DRAM_AC02,NVCC_DRAM,DDR,—,—,Input,bidirectional,DDR,NXP IMX8MNCEC Rev5 Tables 75/76 (datasheet); signal balls cross-checked vs NXP BSDL IMX8MN 14X14 v1.0 (swolix/ebyst copy)
+K5,DRAM_AC14,NVCC_DRAM,DDR,—,—,Input,bidirectional,DDR,NXP IMX8MNCEC Rev5 Tables 75/76 (datasheet); signal balls cross-checked vs NXP BSDL IMX8MN 14X14 v1.0 (swolix/ebyst copy)
+K6,DRAM_AC09,NVCC_DRAM,DDR,—,—,Input,bidirectional,DDR,NXP IMX8MNCEC Rev5 Tables 75/76 (datasheet); signal balls cross-checked vs NXP BSDL IMX8MN 14X14 v1.0 (swolix/ebyst copy)
+K7,VSS,,POWER,,,,power_in,GND,NXP IMX8MNCEC Rev5 Tables 75/76 (datasheet); signal balls cross-checked vs NXP BSDL IMX8MN 14X14 v1.0 (swolix/ebyst copy)
+K8,NVCC_DRAM,,POWER,,,,power_in,POWER,NXP IMX8MNCEC Rev5 Tables 75/76 (datasheet); signal balls cross-checked vs NXP BSDL IMX8MN 14X14 v1.0 (swolix/ebyst copy)
+K9,NVCC_DRAM,,POWER,,,,power_in,POWER,NXP IMX8MNCEC Rev5 Tables 75/76 (datasheet); signal balls cross-checked vs NXP BSDL IMX8MN 14X14 v1.0 (swolix/ebyst copy)
+K15,VDD_SOC,,POWER,,,,power_in,POWER,NXP IMX8MNCEC Rev5 Tables 75/76 (datasheet); signal balls cross-checked vs NXP BSDL IMX8MN 14X14 v1.0 (swolix/ebyst copy)
+K16,VDD_SOC,,POWER,,,,power_in,POWER,NXP IMX8MNCEC Rev5 Tables 75/76 (datasheet); signal balls cross-checked vs NXP BSDL IMX8MN 14X14 v1.0 (swolix/ebyst copy)
+K19,VDD_USB_3P3,,POWER,,,,power_in,POWER,NXP IMX8MNCEC Rev5 Tables 75/76 (datasheet); signal balls cross-checked vs NXP BSDL IMX8MN 14X14 v1.0 (swolix/ebyst copy)
+K20,VSS,,POWER,,,,power_in,GND,NXP IMX8MNCEC Rev5 Tables 75/76 (datasheet); signal balls cross-checked vs NXP BSDL IMX8MN 14X14 v1.0 (swolix/ebyst copy)
+K21,VSS,,POWER,,,,power_in,GND,NXP IMX8MNCEC Rev5 Tables 75/76 (datasheet); signal balls cross-checked vs NXP BSDL IMX8MN 14X14 v1.0 (swolix/ebyst copy)
+K22,VDD_SNVS_0P8,,POWER,,,,power_in,POWER,NXP IMX8MNCEC Rev5 Tables 75/76 (datasheet); signal balls cross-checked vs NXP BSDL IMX8MN 14X14 v1.0 (swolix/ebyst copy)
+K23,NAND_DATA02,NVCC_NAND,GPIO,ALT5,GPIO3.IO[8],Input with PD,bidirectional,NAND,NXP IMX8MNCEC Rev5 Tables 75/76 (datasheet); signal balls cross-checked vs NXP BSDL IMX8MN 14X14 v1.0 (swolix/ebyst copy)
+K24,NAND_DATA01,NVCC_NAND,GPIO,ALT5,GPIO3.IO[7],Input with PD,bidirectional,NAND,NXP IMX8MNCEC Rev5 Tables 75/76 (datasheet); signal balls cross-checked vs NXP BSDL IMX8MN 14X14 v1.0 (swolix/ebyst copy)
+K25,VSS,,POWER,,,,power_in,GND,NXP IMX8MNCEC Rev5 Tables 75/76 (datasheet); signal balls cross-checked vs NXP BSDL IMX8MN 14X14 v1.0 (swolix/ebyst copy)
+K26,NAND_DATA06,NVCC_NAND,GPIO,ALT5,GPIO3.IO[12],Input with PD,bidirectional,NAND,NXP IMX8MNCEC Rev5 Tables 75/76 (datasheet); signal balls cross-checked vs NXP BSDL IMX8MN 14X14 v1.0 (swolix/ebyst copy)
+K27,NAND_CLE,NVCC_NAND,GPIO,ALT5,GPIO3.IO[5],Input with PD,bidirectional,NAND,NXP IMX8MNCEC Rev5 Tables 75/76 (datasheet); signal balls cross-checked vs NXP BSDL IMX8MN 14X14 v1.0 (swolix/ebyst copy)
+L1,DRAM_AC05,NVCC_DRAM,DDR,—,—,Input,bidirectional,DDR,NXP IMX8MNCEC Rev5 Tables 75/76 (datasheet); signal balls cross-checked vs NXP BSDL IMX8MN 14X14 v1.0 (swolix/ebyst copy)
+L2,DRAM_AC04,NVCC_DRAM,DDR,—,—,Input,bidirectional,DDR,NXP IMX8MNCEC Rev5 Tables 75/76 (datasheet); signal balls cross-checked vs NXP BSDL IMX8MN 14X14 v1.0 (swolix/ebyst copy)
+L9,NVCC_DRAM,,POWER,,,,power_in,POWER,NXP IMX8MNCEC Rev5 Tables 75/76 (datasheet); signal balls cross-checked vs NXP BSDL IMX8MN 14X14 v1.0 (swolix/ebyst copy)
+L10,VDD_DRAM,,POWER,,,,power_in,POWER,NXP IMX8MNCEC Rev5 Tables 75/76 (datasheet); signal balls cross-checked vs NXP BSDL IMX8MN 14X14 v1.0 (swolix/ebyst copy)
+L12,VSS,,POWER,,,,power_in,GND,NXP IMX8MNCEC Rev5 Tables 75/76 (datasheet); signal balls cross-checked vs NXP BSDL IMX8MN 14X14 v1.0 (swolix/ebyst copy)
+L15,VDD_SOC,,POWER,,,,power_in,POWER,NXP IMX8MNCEC Rev5 Tables 75/76 (datasheet); signal balls cross-checked vs NXP BSDL IMX8MN 14X14 v1.0 (swolix/ebyst copy)
+L16,VSS,,POWER,,,,power_in,GND,NXP IMX8MNCEC Rev5 Tables 75/76 (datasheet); signal balls cross-checked vs NXP BSDL IMX8MN 14X14 v1.0 (swolix/ebyst copy)
+L17,VDD_ANA_0P8,,POWER,,,,power_in,POWER,NXP IMX8MNCEC Rev5 Tables 75/76 (datasheet); signal balls cross-checked vs NXP BSDL IMX8MN 14X14 v1.0 (swolix/ebyst copy)
+L18,VDD_SOC,,POWER,,,,power_in,POWER,NXP IMX8MNCEC Rev5 Tables 75/76 (datasheet); signal balls cross-checked vs NXP BSDL IMX8MN 14X14 v1.0 (swolix/ebyst copy)
+L19,NVCC_JTAG,,POWER,,,,power_in,POWER,NXP IMX8MNCEC Rev5 Tables 75/76 (datasheet); signal balls cross-checked vs NXP BSDL IMX8MN 14X14 v1.0 (swolix/ebyst copy)
+L26,NAND_DATA05,NVCC_NAND,GPIO,ALT5,GPIO3.IO[11],Input with PD,bidirectional,NAND,NXP IMX8MNCEC Rev5 Tables 75/76 (datasheet); signal balls cross-checked vs NXP BSDL IMX8MN 14X14 v1.0 (swolix/ebyst copy)
+L27,NAND_CE3_B,NVCC_NAND,GPIO,ALT5,GPIO3.IO[4],Input with PD,bidirectional,NAND,NXP IMX8MNCEC Rev5 Tables 75/76 (datasheet); signal balls cross-checked vs NXP BSDL IMX8MN 14X14 v1.0 (swolix/ebyst copy)
+M1,DRAM_AC16,NVCC_DRAM,DDR,—,—,Input,bidirectional,DDR,NXP IMX8MNCEC Rev5 Tables 75/76 (datasheet); signal balls cross-checked vs NXP BSDL IMX8MN 14X14 v1.0 (swolix/ebyst copy)
+M2,DRAM_AC17,NVCC_DRAM,DDR,—,—,Input,bidirectional,DDR,NXP IMX8MNCEC Rev5 Tables 75/76 (datasheet); signal balls cross-checked vs NXP BSDL IMX8MN 14X14 v1.0 (swolix/ebyst copy)
+M9,NVCC_DRAM,,POWER,,,,power_in,POWER,NXP IMX8MNCEC Rev5 Tables 75/76 (datasheet); signal balls cross-checked vs NXP BSDL IMX8MN 14X14 v1.0 (swolix/ebyst copy)
+M12,VSS,,POWER,,,,power_in,GND,NXP IMX8MNCEC Rev5 Tables 75/76 (datasheet); signal balls cross-checked vs NXP BSDL IMX8MN 14X14 v1.0 (swolix/ebyst copy)
+M15,VDD_SOC,,POWER,,,,power_in,POWER,NXP IMX8MNCEC Rev5 Tables 75/76 (datasheet); signal balls cross-checked vs NXP BSDL IMX8MN 14X14 v1.0 (swolix/ebyst copy)
+M16,VSS,,POWER,,,,power_in,GND,NXP IMX8MNCEC Rev5 Tables 75/76 (datasheet); signal balls cross-checked vs NXP BSDL IMX8MN 14X14 v1.0 (swolix/ebyst copy)
+M19,NVCC_CLK,,POWER,,,,power_in,POWER,NXP IMX8MNCEC Rev5 Tables 75/76 (datasheet); signal balls cross-checked vs NXP BSDL IMX8MN 14X14 v1.0 (swolix/ebyst copy)
+M26,NAND_DATA04,NVCC_NAND,GPIO,ALT5,GPIO3.IO[10],Input with PD,bidirectional,NAND,NXP IMX8MNCEC Rev5 Tables 75/76 (datasheet); signal balls cross-checked vs NXP BSDL IMX8MN 14X14 v1.0 (swolix/ebyst copy)
+M27,NAND_CE2_B,NVCC_NAND,GPIO,ALT5,GPIO3.IO[3],Input with PD,bidirectional,NAND,NXP IMX8MNCEC Rev5 Tables 75/76 (datasheet); signal balls cross-checked vs NXP BSDL IMX8MN 14X14 v1.0 (swolix/ebyst copy)
+N1,DRAM_AC26,NVCC_DRAM,DDR,—,—,Input,bidirectional,DDR,NXP IMX8MNCEC Rev5 Tables 75/76 (datasheet); signal balls cross-checked vs NXP BSDL IMX8MN 14X14 v1.0 (swolix/ebyst copy)
+N2,DRAM_AC19,NVCC_DRAM,DDR,—,—,Input,bidirectional,DDR,NXP IMX8MNCEC Rev5 Tables 75/76 (datasheet); signal balls cross-checked vs NXP BSDL IMX8MN 14X14 v1.0 (swolix/ebyst copy)
+N3,VSS,,POWER,,,,power_in,GND,NXP IMX8MNCEC Rev5 Tables 75/76 (datasheet); signal balls cross-checked vs NXP BSDL IMX8MN 14X14 v1.0 (swolix/ebyst copy)
+N4,DRAM_AC12,NVCC_DRAM,DDR,—,—,Input,bidirectional,DDR,NXP IMX8MNCEC Rev5 Tables 75/76 (datasheet); signal balls cross-checked vs NXP BSDL IMX8MN 14X14 v1.0 (swolix/ebyst copy)
+N5,DRAM_AC13,NVCC_DRAM,DDR,—,—,Input,bidirectional,DDR,NXP IMX8MNCEC Rev5 Tables 75/76 (datasheet); signal balls cross-checked vs NXP BSDL IMX8MN 14X14 v1.0 (swolix/ebyst copy)
+N6,DRAM_AC15,NVCC_DRAM,DDR,—,—,Input,bidirectional,DDR,NXP IMX8MNCEC Rev5 Tables 75/76 (datasheet); signal balls cross-checked vs NXP BSDL IMX8MN 14X14 v1.0 (swolix/ebyst copy)
+N7,VSS,,POWER,,,,power_in,GND,NXP IMX8MNCEC Rev5 Tables 75/76 (datasheet); signal balls cross-checked vs NXP BSDL IMX8MN 14X14 v1.0 (swolix/ebyst copy)
+N8,NVCC_DRAM,,POWER,,,,power_in,POWER,NXP IMX8MNCEC Rev5 Tables 75/76 (datasheet); signal balls cross-checked vs NXP BSDL IMX8MN 14X14 v1.0 (swolix/ebyst copy)
+N9,NVCC_DRAM,,POWER,,,,power_in,POWER,NXP IMX8MNCEC Rev5 Tables 75/76 (datasheet); signal balls cross-checked vs NXP BSDL IMX8MN 14X14 v1.0 (swolix/ebyst copy)
+N10,VDD_DRAM,,POWER,,,,power_in,POWER,NXP IMX8MNCEC Rev5 Tables 75/76 (datasheet); signal balls cross-checked vs NXP BSDL IMX8MN 14X14 v1.0 (swolix/ebyst copy)
+N12,VSS,,POWER,,,,power_in,GND,NXP IMX8MNCEC Rev5 Tables 75/76 (datasheet); signal balls cross-checked vs NXP BSDL IMX8MN 14X14 v1.0 (swolix/ebyst copy)
+N13,VDD_SOC,,POWER,,,,power_in,POWER,NXP IMX8MNCEC Rev5 Tables 75/76 (datasheet); signal balls cross-checked vs NXP BSDL IMX8MN 14X14 v1.0 (swolix/ebyst copy)
+N15,VDD_SOC,,POWER,,,,power_in,POWER,NXP IMX8MNCEC Rev5 Tables 75/76 (datasheet); signal balls cross-checked vs NXP BSDL IMX8MN 14X14 v1.0 (swolix/ebyst copy)
+N16,VSS,,POWER,,,,power_in,GND,NXP IMX8MNCEC Rev5 Tables 75/76 (datasheet); signal balls cross-checked vs NXP BSDL IMX8MN 14X14 v1.0 (swolix/ebyst copy)
+N17,VDD_ANA_0P8,,POWER,,,,power_in,POWER,NXP IMX8MNCEC Rev5 Tables 75/76 (datasheet); signal balls cross-checked vs NXP BSDL IMX8MN 14X14 v1.0 (swolix/ebyst copy)
+N18,VDD_SOC,,POWER,,,,power_in,POWER,NXP IMX8MNCEC Rev5 Tables 75/76 (datasheet); signal balls cross-checked vs NXP BSDL IMX8MN 14X14 v1.0 (swolix/ebyst copy)
+N19,VDD_24M_XTAL_1P8,,POWER,,,,power_in,POWER,NXP IMX8MNCEC Rev5 Tables 75/76 (datasheet); signal balls cross-checked vs NXP BSDL IMX8MN 14X14 v1.0 (swolix/ebyst copy)
+N20,VDD_ANA1_1P8,,POWER,,,,power_in,POWER,NXP IMX8MNCEC Rev5 Tables 75/76 (datasheet); signal balls cross-checked vs NXP BSDL IMX8MN 14X14 v1.0 (swolix/ebyst copy)
+N21,VSS,,POWER,,,,power_in,GND,NXP IMX8MNCEC Rev5 Tables 75/76 (datasheet); signal balls cross-checked vs NXP BSDL IMX8MN 14X14 v1.0 (swolix/ebyst copy)
+N22,NAND_ALE,NVCC_NAND,GPIO,ALT5,GPIO3.IO[0],Input with PD,bidirectional,NAND,NXP IMX8MNCEC Rev5 Tables 75/76 (datasheet); signal balls cross-checked vs NXP BSDL IMX8MN 14X14 v1.0 (swolix/ebyst copy)
+N23,NAND_DATA03,NVCC_NAND,GPIO,ALT5,GPIO3.IO[9],Input with PD,bidirectional,NAND,NXP IMX8MNCEC Rev5 Tables 75/76 (datasheet); signal balls cross-checked vs NXP BSDL IMX8MN 14X14 v1.0 (swolix/ebyst copy)
+N24,NAND_CE0_B,NVCC_NAND,GPIO,ALT5,GPIO3.IO[1],Input with PD,bidirectional,NAND,NXP IMX8MNCEC Rev5 Tables 75/76 (datasheet); signal balls cross-checked vs NXP BSDL IMX8MN 14X14 v1.0 (swolix/ebyst copy)
+N25,VSS,,POWER,,,,power_in,GND,NXP IMX8MNCEC Rev5 Tables 75/76 (datasheet); signal balls cross-checked vs NXP BSDL IMX8MN 14X14 v1.0 (swolix/ebyst copy)
+N26,NAND_DATA07,NVCC_NAND,GPIO,ALT5,GPIO3.IO[13],Input with PD,bidirectional,NAND,NXP IMX8MNCEC Rev5 Tables 75/76 (datasheet); signal balls cross-checked vs NXP BSDL IMX8MN 14X14 v1.0 (swolix/ebyst copy)
+N27,NAND_RE_B,NVCC_NAND,GPIO,ALT5,GPIO3.IO[15],Input with PD,bidirectional,NAND,NXP IMX8MNCEC Rev5 Tables 75/76 (datasheet); signal balls cross-checked vs NXP BSDL IMX8MN 14X14 v1.0 (swolix/ebyst copy)
+P1,DRAM_VREF,NVCC_DRAM,DDR,—,—,—,bidirectional,DDR,NXP IMX8MNCEC Rev5 Tables 75/76 (datasheet); signal balls cross-checked vs NXP BSDL IMX8MN 14X14 v1.0 (swolix/ebyst copy)
+P2,DRAM_ZN,NVCC_DRAM,DDR,—,—,—,bidirectional,DDR,NXP IMX8MNCEC Rev5 Tables 75/76 (datasheet); signal balls cross-checked vs NXP BSDL IMX8MN 14X14 v1.0 (swolix/ebyst copy)
+P3,VSS,,POWER,,,,power_in,GND,NXP IMX8MNCEC Rev5 Tables 75/76 (datasheet); signal balls cross-checked vs NXP BSDL IMX8MN 14X14 v1.0 (swolix/ebyst copy)
+P5,VDD_DRAM_PLL_1P8,,POWER,,,,power_in,POWER,NXP IMX8MNCEC Rev5 Tables 75/76 (datasheet); signal balls cross-checked vs NXP BSDL IMX8MN 14X14 v1.0 (swolix/ebyst copy)
+P7,NVCC_DRAM,,POWER,,,,power_in,POWER,NXP IMX8MNCEC Rev5 Tables 75/76 (datasheet); signal balls cross-checked vs NXP BSDL IMX8MN 14X14 v1.0 (swolix/ebyst copy)
+P9,VDD_DRAM_PLL_0P8,,POWER,,,,power_in,POWER,NXP IMX8MNCEC Rev5 Tables 75/76 (datasheet); signal balls cross-checked vs NXP BSDL IMX8MN 14X14 v1.0 (swolix/ebyst copy)
+P12,VDD_GPU,,POWER,,,,power_in,POWER,NXP IMX8MNCEC Rev5 Tables 75/76 (datasheet); signal balls cross-checked vs NXP BSDL IMX8MN 14X14 v1.0 (swolix/ebyst copy)
+P13,VSS,,POWER,,,,power_in,GND,NXP IMX8MNCEC Rev5 Tables 75/76 (datasheet); signal balls cross-checked vs NXP BSDL IMX8MN 14X14 v1.0 (swolix/ebyst copy)
+P15,VSS,,POWER,,,,power_in,GND,NXP IMX8MNCEC Rev5 Tables 75/76 (datasheet); signal balls cross-checked vs NXP BSDL IMX8MN 14X14 v1.0 (swolix/ebyst copy)
+P16,VDD_ARM_PLL_0P8,,POWER,,,,power_in,POWER,NXP IMX8MNCEC Rev5 Tables 75/76 (datasheet); signal balls cross-checked vs NXP BSDL IMX8MN 14X14 v1.0 (swolix/ebyst copy)
+P19,VDD_ANA1_1P8,,POWER,,,,power_in,POWER,NXP IMX8MNCEC Rev5 Tables 75/76 (datasheet); signal balls cross-checked vs NXP BSDL IMX8MN 14X14 v1.0 (swolix/ebyst copy)
+P21,VSS,,POWER,,,,power_in,GND,NXP IMX8MNCEC Rev5 Tables 75/76 (datasheet); signal balls cross-checked vs NXP BSDL IMX8MN 14X14 v1.0 (swolix/ebyst copy)
+P23,NAND_DATA00,NVCC_NAND,GPIO,ALT5,GPIO3.IO[6],Input with PD,bidirectional,NAND,NXP IMX8MNCEC Rev5 Tables 75/76 (datasheet); signal balls cross-checked vs NXP BSDL IMX8MN 14X14 v1.0 (swolix/ebyst copy)
+P25,VSS,,POWER,,,,power_in,GND,NXP IMX8MNCEC Rev5 Tables 75/76 (datasheet); signal balls cross-checked vs NXP BSDL IMX8MN 14X14 v1.0 (swolix/ebyst copy)
+P26,NAND_READY_B,NVCC_NAND,GPIO,ALT5,GPIO3.IO[16],Input with PD,bidirectional,NAND,NXP IMX8MNCEC Rev5 Tables 75/76 (datasheet); signal balls cross-checked vs NXP BSDL IMX8MN 14X14 v1.0 (swolix/ebyst copy)
+P27,NAND_CE1_B,NVCC_NAND,GPIO,ALT5,GPIO3.IO[2],Input with PD,bidirectional,NAND,NXP IMX8MNCEC Rev5 Tables 75/76 (datasheet); signal balls cross-checked vs NXP BSDL IMX8MN 14X14 v1.0 (swolix/ebyst copy)
+R1,DRAM_RESET_N,NVCC_DRAM,DDR,—,—,Output low,bidirectional,DDR,NXP IMX8MNCEC Rev5 Tables 75/76 (datasheet); signal balls cross-checked vs NXP BSDL IMX8MN 14X14 v1.0 (swolix/ebyst copy)
+R2,DRAM_ALERT_N,NVCC_DRAM,DDR,—,—,Input,bidirectional,DDR,NXP IMX8MNCEC Rev5 Tables 75/76 (datasheet); signal balls cross-checked vs NXP BSDL IMX8MN 14X14 v1.0 (swolix/ebyst copy)
+R3,VSS,,POWER,,,,power_in,GND,NXP IMX8MNCEC Rev5 Tables 75/76 (datasheet); signal balls cross-checked vs NXP BSDL IMX8MN 14X14 v1.0 (swolix/ebyst copy)
+R4,DRAM_AC32,NVCC_DRAM,DDR,—,—,Input,bidirectional,DDR,NXP IMX8MNCEC Rev5 Tables 75/76 (datasheet); signal balls cross-checked vs NXP BSDL IMX8MN 14X14 v1.0 (swolix/ebyst copy)
+R5,DRAM_AC33,NVCC_DRAM,DDR,—,—,Input,bidirectional,DDR,NXP IMX8MNCEC Rev5 Tables 75/76 (datasheet); signal balls cross-checked vs NXP BSDL IMX8MN 14X14 v1.0 (swolix/ebyst copy)
+R6,DRAM_AC27,NVCC_DRAM,DDR,—,—,Input,bidirectional,DDR,NXP IMX8MNCEC Rev5 Tables 75/76 (datasheet); signal balls cross-checked vs NXP BSDL IMX8MN 14X14 v1.0 (swolix/ebyst copy)
+R7,VSS,,POWER,,,,power_in,GND,NXP IMX8MNCEC Rev5 Tables 75/76 (datasheet); signal balls cross-checked vs NXP BSDL IMX8MN 14X14 v1.0 (swolix/ebyst copy)
+R8,NVCC_DRAM,,POWER,,,,power_in,POWER,NXP IMX8MNCEC Rev5 Tables 75/76 (datasheet); signal balls cross-checked vs NXP BSDL IMX8MN 14X14 v1.0 (swolix/ebyst copy)
+R9,NVCC_DRAM,,POWER,,,,power_in,POWER,NXP IMX8MNCEC Rev5 Tables 75/76 (datasheet); signal balls cross-checked vs NXP BSDL IMX8MN 14X14 v1.0 (swolix/ebyst copy)
+R10,VDD_DRAM,,POWER,,,,power_in,POWER,NXP IMX8MNCEC Rev5 Tables 75/76 (datasheet); signal balls cross-checked vs NXP BSDL IMX8MN 14X14 v1.0 (swolix/ebyst copy)
+R11,VDD_GPU,,POWER,,,,power_in,POWER,NXP IMX8MNCEC Rev5 Tables 75/76 (datasheet); signal balls cross-checked vs NXP BSDL IMX8MN 14X14 v1.0 (swolix/ebyst copy)
+R12,VSS,,POWER,,,,power_in,GND,NXP IMX8MNCEC Rev5 Tables 75/76 (datasheet); signal balls cross-checked vs NXP BSDL IMX8MN 14X14 v1.0 (swolix/ebyst copy)
+R13,VDD_ARM,,POWER,,,,power_in,POWER,NXP IMX8MNCEC Rev5 Tables 75/76 (datasheet); signal balls cross-checked vs NXP BSDL IMX8MN 14X14 v1.0 (swolix/ebyst copy)
+R15,VDD_ARM,,POWER,,,,power_in,POWER,NXP IMX8MNCEC Rev5 Tables 75/76 (datasheet); signal balls cross-checked vs NXP BSDL IMX8MN 14X14 v1.0 (swolix/ebyst copy)
+R16,VSS,,POWER,,,,power_in,GND,NXP IMX8MNCEC Rev5 Tables 75/76 (datasheet); signal balls cross-checked vs NXP BSDL IMX8MN 14X14 v1.0 (swolix/ebyst copy)
+R17,VDD_SOC,,POWER,,,,power_in,POWER,NXP IMX8MNCEC Rev5 Tables 75/76 (datasheet); signal balls cross-checked vs NXP BSDL IMX8MN 14X14 v1.0 (swolix/ebyst copy)
+R18,VDD_SOC,,POWER,,,,power_in,POWER,NXP IMX8MNCEC Rev5 Tables 75/76 (datasheet); signal balls cross-checked vs NXP BSDL IMX8MN 14X14 v1.0 (swolix/ebyst copy)
+R19,VDD_ARM_PLL_1P8,,POWER,,,,power_in,POWER,NXP IMX8MNCEC Rev5 Tables 75/76 (datasheet); signal balls cross-checked vs NXP BSDL IMX8MN 14X14 v1.0 (swolix/ebyst copy)
+R20,VSS,,POWER,,,,power_in,GND,NXP IMX8MNCEC Rev5 Tables 75/76 (datasheet); signal balls cross-checked vs NXP BSDL IMX8MN 14X14 v1.0 (swolix/ebyst copy)
+R21,VSS,,POWER,,,,power_in,GND,NXP IMX8MNCEC Rev5 Tables 75/76 (datasheet); signal balls cross-checked vs NXP BSDL IMX8MN 14X14 v1.0 (swolix/ebyst copy)
+R22,NAND_DQS,NVCC_NAND,GPIO,ALT5,GPIO3.IO[14],Input with PD,bidirectional,NAND,NXP IMX8MNCEC Rev5 Tables 75/76 (datasheet); signal balls cross-checked vs NXP BSDL IMX8MN 14X14 v1.0 (swolix/ebyst copy)
+R23,SD1_RESET_B,NVCC_SD1,GPIO,ALT5,GPIO2.IO[10],Input with PD,bidirectional,SD,NXP IMX8MNCEC Rev5 Tables 75/76 (datasheet); signal balls cross-checked vs NXP BSDL IMX8MN 14X14 v1.0 (swolix/ebyst copy)
+R24,SD1_STROBE,NVCC_SD1,GPIO,ALT5,GPIO2.IO[11],Input with PD,bidirectional,SD,NXP IMX8MNCEC Rev5 Tables 75/76 (datasheet); signal balls cross-checked vs NXP BSDL IMX8MN 14X14 v1.0 (swolix/ebyst copy)
+R25,VSS,,POWER,,,,power_in,GND,NXP IMX8MNCEC Rev5 Tables 75/76 (datasheet); signal balls cross-checked vs NXP BSDL IMX8MN 14X14 v1.0 (swolix/ebyst copy)
+R26,NAND_WE_B,NVCC_NAND,GPIO,ALT5,GPIO3.IO[17],Input with PD,bidirectional,NAND,NXP IMX8MNCEC Rev5 Tables 75/76 (datasheet); signal balls cross-checked vs NXP BSDL IMX8MN 14X14 v1.0 (swolix/ebyst copy)
+R27,NAND_WP_B,NVCC_NAND,GPIO,ALT5,GPIO3.IO[18],Input with PD,bidirectional,NAND,NXP IMX8MNCEC Rev5 Tables 75/76 (datasheet); signal balls cross-checked vs NXP BSDL IMX8MN 14X14 v1.0 (swolix/ebyst copy)
+T1,DRAM_AC34,NVCC_DRAM,DDR,—,—,Input,bidirectional,DDR,NXP IMX8MNCEC Rev5 Tables 75/76 (datasheet); signal balls cross-checked vs NXP BSDL IMX8MN 14X14 v1.0 (swolix/ebyst copy)
+T2,DRAM_AC35,NVCC_DRAM,DDR,—,—,Input,bidirectional,DDR,NXP IMX8MNCEC Rev5 Tables 75/76 (datasheet); signal balls cross-checked vs NXP BSDL IMX8MN 14X14 v1.0 (swolix/ebyst copy)
+T9,NVCC_DRAM,,POWER,,,,power_in,POWER,NXP IMX8MNCEC Rev5 Tables 75/76 (datasheet); signal balls cross-checked vs NXP BSDL IMX8MN 14X14 v1.0 (swolix/ebyst copy)
+T12,VSS,,POWER,,,,power_in,GND,NXP IMX8MNCEC Rev5 Tables 75/76 (datasheet); signal balls cross-checked vs NXP BSDL IMX8MN 14X14 v1.0 (swolix/ebyst copy)
+T13,VDD_ARM,,POWER,,,,power_in,POWER,NXP IMX8MNCEC Rev5 Tables 75/76 (datasheet); signal balls cross-checked vs NXP BSDL IMX8MN 14X14 v1.0 (swolix/ebyst copy)
+T14,VDD_ARM,,POWER,,,,power_in,POWER,NXP IMX8MNCEC Rev5 Tables 75/76 (datasheet); signal balls cross-checked vs NXP BSDL IMX8MN 14X14 v1.0 (swolix/ebyst copy)
+T15,VDD_ARM,,POWER,,,,power_in,POWER,NXP IMX8MNCEC Rev5 Tables 75/76 (datasheet); signal balls cross-checked vs NXP BSDL IMX8MN 14X14 v1.0 (swolix/ebyst copy)
+T16,VSS,,POWER,,,,power_in,GND,NXP IMX8MNCEC Rev5 Tables 75/76 (datasheet); signal balls cross-checked vs NXP BSDL IMX8MN 14X14 v1.0 (swolix/ebyst copy)
+T19,PVCC1_1P8,,POWER,,,,power_in,POWER,NXP IMX8MNCEC Rev5 Tables 75/76 (datasheet); signal balls cross-checked vs NXP BSDL IMX8MN 14X14 v1.0 (swolix/ebyst copy)
+T26,SD1_DATA3,NVCC_SD1,GPIO,ALT5,GPIO2.IO[5],Input with PD,bidirectional,SD,NXP IMX8MNCEC Rev5 Tables 75/76 (datasheet); signal balls cross-checked vs NXP BSDL IMX8MN 14X14 v1.0 (swolix/ebyst copy)
+T27,SD1_DATA2,NVCC_SD1,GPIO,ALT5,GPIO2.IO[4],Input with PD,bidirectional,SD,NXP IMX8MNCEC Rev5 Tables 75/76 (datasheet); signal balls cross-checked vs NXP BSDL IMX8MN 14X14 v1.0 (swolix/ebyst copy)
+U1,DRAM_AC25,NVCC_DRAM,DDR,—,—,Input,bidirectional,DDR,NXP IMX8MNCEC Rev5 Tables 75/76 (datasheet); signal balls cross-checked vs NXP BSDL IMX8MN 14X14 v1.0 (swolix/ebyst copy)
+U2,DRAM_AC24,NVCC_DRAM,DDR,—,—,Input,bidirectional,DDR,NXP IMX8MNCEC Rev5 Tables 75/76 (datasheet); signal balls cross-checked vs NXP BSDL IMX8MN 14X14 v1.0 (swolix/ebyst copy)
+U9,NVCC_DRAM,,POWER,,,,power_in,POWER,NXP IMX8MNCEC Rev5 Tables 75/76 (datasheet); signal balls cross-checked vs NXP BSDL IMX8MN 14X14 v1.0 (swolix/ebyst copy)
+U10,VDD_DRAM,,POWER,,,,power_in,POWER,NXP IMX8MNCEC Rev5 Tables 75/76 (datasheet); signal balls cross-checked vs NXP BSDL IMX8MN 14X14 v1.0 (swolix/ebyst copy)
+U11,VDD_GPU,,POWER,,,,power_in,POWER,NXP IMX8MNCEC Rev5 Tables 75/76 (datasheet); signal balls cross-checked vs NXP BSDL IMX8MN 14X14 v1.0 (swolix/ebyst copy)
+U12,VSS,,POWER,,,,power_in,GND,NXP IMX8MNCEC Rev5 Tables 75/76 (datasheet); signal balls cross-checked vs NXP BSDL IMX8MN 14X14 v1.0 (swolix/ebyst copy)
+U13,VDD_ARM,,POWER,,,,power_in,POWER,NXP IMX8MNCEC Rev5 Tables 75/76 (datasheet); signal balls cross-checked vs NXP BSDL IMX8MN 14X14 v1.0 (swolix/ebyst copy)
+U15,VDD_ARM,,POWER,,,,power_in,POWER,NXP IMX8MNCEC Rev5 Tables 75/76 (datasheet); signal balls cross-checked vs NXP BSDL IMX8MN 14X14 v1.0 (swolix/ebyst copy)
+U16,VSS,,POWER,,,,power_in,GND,NXP IMX8MNCEC Rev5 Tables 75/76 (datasheet); signal balls cross-checked vs NXP BSDL IMX8MN 14X14 v1.0 (swolix/ebyst copy)
+U17,VDD_SOC,,POWER,,,,power_in,POWER,NXP IMX8MNCEC Rev5 Tables 75/76 (datasheet); signal balls cross-checked vs NXP BSDL IMX8MN 14X14 v1.0 (swolix/ebyst copy)
+U18,VDD_SOC,,POWER,,,,power_in,POWER,NXP IMX8MNCEC Rev5 Tables 75/76 (datasheet); signal balls cross-checked vs NXP BSDL IMX8MN 14X14 v1.0 (swolix/ebyst copy)
+U19,NVCC_NAND,,POWER,,,,power_in,POWER,NXP IMX8MNCEC Rev5 Tables 75/76 (datasheet); signal balls cross-checked vs NXP BSDL IMX8MN 14X14 v1.0 (swolix/ebyst copy)
+U26,SD1_DATA5,NVCC_SD1,GPIO,ALT5,GPIO2.IO[7],Input with PD,bidirectional,SD,NXP IMX8MNCEC Rev5 Tables 75/76 (datasheet); signal balls cross-checked vs NXP BSDL IMX8MN 14X14 v1.0 (swolix/ebyst copy)
+U27,SD1_DATA4,NVCC_SD1,GPIO,ALT5,GPIO2.IO[6],Input with PD,bidirectional,SD,NXP IMX8MNCEC Rev5 Tables 75/76 (datasheet); signal balls cross-checked vs NXP BSDL IMX8MN 14X14 v1.0 (swolix/ebyst copy)
+V3,VSS,,POWER,,,,power_in,GND,NXP IMX8MNCEC Rev5 Tables 75/76 (datasheet); signal balls cross-checked vs NXP BSDL IMX8MN 14X14 v1.0 (swolix/ebyst copy)
+V4,DRAM_AC23,NVCC_DRAM,DDR,—,—,Input,bidirectional,DDR,NXP IMX8MNCEC Rev5 Tables 75/76 (datasheet); signal balls cross-checked vs NXP BSDL IMX8MN 14X14 v1.0 (swolix/ebyst copy)
+V5,DRAM_AC36,NVCC_DRAM,DDR,—,—,Input,bidirectional,DDR,NXP IMX8MNCEC Rev5 Tables 75/76 (datasheet); signal balls cross-checked vs NXP BSDL IMX8MN 14X14 v1.0 (swolix/ebyst copy)
+V6,DRAM_AC29,NVCC_DRAM,DDR,—,—,Input,bidirectional,DDR,NXP IMX8MNCEC Rev5 Tables 75/76 (datasheet); signal balls cross-checked vs NXP BSDL IMX8MN 14X14 v1.0 (swolix/ebyst copy)
+V7,VSS,,POWER,,,,power_in,GND,NXP IMX8MNCEC Rev5 Tables 75/76 (datasheet); signal balls cross-checked vs NXP BSDL IMX8MN 14X14 v1.0 (swolix/ebyst copy)
+V8,NVCC_DRAM,,POWER,,,,power_in,POWER,NXP IMX8MNCEC Rev5 Tables 75/76 (datasheet); signal balls cross-checked vs NXP BSDL IMX8MN 14X14 v1.0 (swolix/ebyst copy)
+V9,NVCC_DRAM,,POWER,,,,power_in,POWER,NXP IMX8MNCEC Rev5 Tables 75/76 (datasheet); signal balls cross-checked vs NXP BSDL IMX8MN 14X14 v1.0 (swolix/ebyst copy)
+V12,VDD_GPU,,POWER,,,,power_in,POWER,NXP IMX8MNCEC Rev5 Tables 75/76 (datasheet); signal balls cross-checked vs NXP BSDL IMX8MN 14X14 v1.0 (swolix/ebyst copy)
+V13,VDD_ARM,,POWER,,,,power_in,POWER,NXP IMX8MNCEC Rev5 Tables 75/76 (datasheet); signal balls cross-checked vs NXP BSDL IMX8MN 14X14 v1.0 (swolix/ebyst copy)
+V15,VDD_ARM,,POWER,,,,power_in,POWER,NXP IMX8MNCEC Rev5 Tables 75/76 (datasheet); signal balls cross-checked vs NXP BSDL IMX8MN 14X14 v1.0 (swolix/ebyst copy)
+V16,VDD_ARM,,POWER,,,,power_in,POWER,NXP IMX8MNCEC Rev5 Tables 75/76 (datasheet); signal balls cross-checked vs NXP BSDL IMX8MN 14X14 v1.0 (swolix/ebyst copy)
+V19,NVCC_SAI2,,POWER,,,,power_in,POWER,NXP IMX8MNCEC Rev5 Tables 75/76 (datasheet); signal balls cross-checked vs NXP BSDL IMX8MN 14X14 v1.0 (swolix/ebyst copy)
+V20,NVCC_SD1,,POWER,,,,power_in,POWER,NXP IMX8MNCEC Rev5 Tables 75/76 (datasheet); signal balls cross-checked vs NXP BSDL IMX8MN 14X14 v1.0 (swolix/ebyst copy)
+V21,VSS,,POWER,,,,power_in,GND,NXP IMX8MNCEC Rev5 Tables 75/76 (datasheet); signal balls cross-checked vs NXP BSDL IMX8MN 14X14 v1.0 (swolix/ebyst copy)
+V22,NVCC_SD2,,POWER,,,,power_in,POWER,NXP IMX8MNCEC Rev5 Tables 75/76 (datasheet); signal balls cross-checked vs NXP BSDL IMX8MN 14X14 v1.0 (swolix/ebyst copy)
+V23,SD2_DATA3,NVCC_SD2,GPIO,ALT5,GPIO2.IO[18],Input with PD,bidirectional,SD,NXP IMX8MNCEC Rev5 Tables 75/76 (datasheet); signal balls cross-checked vs NXP BSDL IMX8MN 14X14 v1.0 (swolix/ebyst copy)
+V24,SD2_DATA2,NVCC_SD2,GPIO,ALT5,GPIO2.IO[17],Input with PD,bidirectional,SD,NXP IMX8MNCEC Rev5 Tables 75/76 (datasheet); signal balls cross-checked vs NXP BSDL IMX8MN 14X14 v1.0 (swolix/ebyst copy)
+V25,VSS,,POWER,,,,power_in,GND,NXP IMX8MNCEC Rev5 Tables 75/76 (datasheet); signal balls cross-checked vs NXP BSDL IMX8MN 14X14 v1.0 (swolix/ebyst copy)
+V26,SD1_CLK,NVCC_SD1,GPIO,ALT5,GPIO2.IO[0],Input with PD,bidirectional,SD,NXP IMX8MNCEC Rev5 Tables 75/76 (datasheet); signal balls cross-checked vs NXP BSDL IMX8MN 14X14 v1.0 (swolix/ebyst copy)
+V27,SD1_CMD,NVCC_SD1,GPIO,ALT5,GPIO2.IO[1],Input with PD,bidirectional,SD,NXP IMX8MNCEC Rev5 Tables 75/76 (datasheet); signal balls cross-checked vs NXP BSDL IMX8MN 14X14 v1.0 (swolix/ebyst copy)
+W3,VSS,,POWER,,,,power_in,GND,NXP IMX8MNCEC Rev5 Tables 75/76 (datasheet); signal balls cross-checked vs NXP BSDL IMX8MN 14X14 v1.0 (swolix/ebyst copy)
+W4,DRAM_AC22,NVCC_DRAM,DDR,—,—,Input,bidirectional,DDR,NXP IMX8MNCEC Rev5 Tables 75/76 (datasheet); signal balls cross-checked vs NXP BSDL IMX8MN 14X14 v1.0 (swolix/ebyst copy)
+W5,DRAM_AC37,NVCC_DRAM,DDR,—,—,Input,bidirectional,DDR,NXP IMX8MNCEC Rev5 Tables 75/76 (datasheet); signal balls cross-checked vs NXP BSDL IMX8MN 14X14 v1.0 (swolix/ebyst copy)
+W6,DRAM_AC28,NVCC_DRAM,DDR,—,—,Input,bidirectional,DDR,NXP IMX8MNCEC Rev5 Tables 75/76 (datasheet); signal balls cross-checked vs NXP BSDL IMX8MN 14X14 v1.0 (swolix/ebyst copy)
+W7,VSS,,POWER,,,,power_in,GND,NXP IMX8MNCEC Rev5 Tables 75/76 (datasheet); signal balls cross-checked vs NXP BSDL IMX8MN 14X14 v1.0 (swolix/ebyst copy)
+W10,VDD_DRAM,,POWER,,,,power_in,POWER,NXP IMX8MNCEC Rev5 Tables 75/76 (datasheet); signal balls cross-checked vs NXP BSDL IMX8MN 14X14 v1.0 (swolix/ebyst copy)
+W11,VDD_GPU,,POWER,,,,power_in,POWER,NXP IMX8MNCEC Rev5 Tables 75/76 (datasheet); signal balls cross-checked vs NXP BSDL IMX8MN 14X14 v1.0 (swolix/ebyst copy)
+W12,NVCC_GPIO1,,POWER,,,,power_in,POWER,NXP IMX8MNCEC Rev5 Tables 75/76 (datasheet); signal balls cross-checked vs NXP BSDL IMX8MN 14X14 v1.0 (swolix/ebyst copy)
+W13,VDD_ARM,,POWER,,,,power_in,POWER,NXP IMX8MNCEC Rev5 Tables 75/76 (datasheet); signal balls cross-checked vs NXP BSDL IMX8MN 14X14 v1.0 (swolix/ebyst copy)
+W14,VDD_ARM,,POWER,,,,power_in,POWER,NXP IMX8MNCEC Rev5 Tables 75/76 (datasheet); signal balls cross-checked vs NXP BSDL IMX8MN 14X14 v1.0 (swolix/ebyst copy)
+W15,VDD_ARM,,POWER,,,,power_in,POWER,NXP IMX8MNCEC Rev5 Tables 75/76 (datasheet); signal balls cross-checked vs NXP BSDL IMX8MN 14X14 v1.0 (swolix/ebyst copy)
+W16,VDD_ARM,,POWER,,,,power_in,POWER,NXP IMX8MNCEC Rev5 Tables 75/76 (datasheet); signal balls cross-checked vs NXP BSDL IMX8MN 14X14 v1.0 (swolix/ebyst copy)
+W17,NVCC_SAI5,,POWER,,,,power_in,POWER,NXP IMX8MNCEC Rev5 Tables 75/76 (datasheet); signal balls cross-checked vs NXP BSDL IMX8MN 14X14 v1.0 (swolix/ebyst copy)
+W21,VSS,,POWER,,,,power_in,GND,NXP IMX8MNCEC Rev5 Tables 75/76 (datasheet); signal balls cross-checked vs NXP BSDL IMX8MN 14X14 v1.0 (swolix/ebyst copy)
+W22,NVCC_ENET,,POWER,,,,power_in,POWER,NXP IMX8MNCEC Rev5 Tables 75/76 (datasheet); signal balls cross-checked vs NXP BSDL IMX8MN 14X14 v1.0 (swolix/ebyst copy)
+W23,SD2_CLK,NVCC_SD2,GPIO,ALT5,GPIO2.IO[13],Input with PD,bidirectional,SD,NXP IMX8MNCEC Rev5 Tables 75/76 (datasheet); signal balls cross-checked vs NXP BSDL IMX8MN 14X14 v1.0 (swolix/ebyst copy)
+W24,SD2_CMD,NVCC_SD2,GPIO,ALT5,GPIO2.IO[14],Input with PD,bidirectional,SD,NXP IMX8MNCEC Rev5 Tables 75/76 (datasheet); signal balls cross-checked vs NXP BSDL IMX8MN 14X14 v1.0 (swolix/ebyst copy)
+W25,VSS,,POWER,,,,power_in,GND,NXP IMX8MNCEC Rev5 Tables 75/76 (datasheet); signal balls cross-checked vs NXP BSDL IMX8MN 14X14 v1.0 (swolix/ebyst copy)
+W26,SD1_DATA7,NVCC_SD1,GPIO,ALT5,GPIO2.IO[9],Input with PD,bidirectional,SD,NXP IMX8MNCEC Rev5 Tables 75/76 (datasheet); signal balls cross-checked vs NXP BSDL IMX8MN 14X14 v1.0 (swolix/ebyst copy)
+W27,SD1_DATA6,NVCC_SD1,GPIO,ALT5,GPIO2.IO[8],Input with PD,bidirectional,SD,NXP IMX8MNCEC Rev5 Tables 75/76 (datasheet); signal balls cross-checked vs NXP BSDL IMX8MN 14X14 v1.0 (swolix/ebyst copy)
+Y2,VSS,,POWER,,,,power_in,GND,NXP IMX8MNCEC Rev5 Tables 75/76 (datasheet); signal balls cross-checked vs NXP BSDL IMX8MN 14X14 v1.0 (swolix/ebyst copy)
+Y10,NVCC_SAI3,,POWER,,,,power_in,POWER,NXP IMX8MNCEC Rev5 Tables 75/76 (datasheet); signal balls cross-checked vs NXP BSDL IMX8MN 14X14 v1.0 (swolix/ebyst copy)
+Y13,VSS,,POWER,,,,power_in,GND,NXP IMX8MNCEC Rev5 Tables 75/76 (datasheet); signal balls cross-checked vs NXP BSDL IMX8MN 14X14 v1.0 (swolix/ebyst copy)
+Y15,VDD_ANA0_1P8,,POWER,,,,power_in,POWER,NXP IMX8MNCEC Rev5 Tables 75/76 (datasheet); signal balls cross-checked vs NXP BSDL IMX8MN 14X14 v1.0 (swolix/ebyst copy)
+Y18,VSS,,POWER,,,,power_in,GND,NXP IMX8MNCEC Rev5 Tables 75/76 (datasheet); signal balls cross-checked vs NXP BSDL IMX8MN 14X14 v1.0 (swolix/ebyst copy)
+Y26,SD1_DATA1,NVCC_SD1,GPIO,ALT5,GPIO2.IO[3],Input with PD,bidirectional,SD,NXP IMX8MNCEC Rev5 Tables 75/76 (datasheet); signal balls cross-checked vs NXP BSDL IMX8MN 14X14 v1.0 (swolix/ebyst copy)
+Y27,SD1_DATA0,NVCC_SD1,GPIO,ALT5,GPIO2.IO[2],Input with PD,bidirectional,SD,NXP IMX8MNCEC Rev5 Tables 75/76 (datasheet); signal balls cross-checked vs NXP BSDL IMX8MN 14X14 v1.0 (swolix/ebyst copy)
+AA7,VSS,,POWER,,,,power_in,GND,NXP IMX8MNCEC Rev5 Tables 75/76 (datasheet); signal balls cross-checked vs NXP BSDL IMX8MN 14X14 v1.0 (swolix/ebyst copy)
+AA9,VSS,,POWER,,,,power_in,GND,NXP IMX8MNCEC Rev5 Tables 75/76 (datasheet); signal balls cross-checked vs NXP BSDL IMX8MN 14X14 v1.0 (swolix/ebyst copy)
+AA10,VSS,,POWER,,,,power_in,GND,NXP IMX8MNCEC Rev5 Tables 75/76 (datasheet); signal balls cross-checked vs NXP BSDL IMX8MN 14X14 v1.0 (swolix/ebyst copy)
+AA13,VSS,,POWER,,,,power_in,GND,NXP IMX8MNCEC Rev5 Tables 75/76 (datasheet); signal balls cross-checked vs NXP BSDL IMX8MN 14X14 v1.0 (swolix/ebyst copy)
+AA14,VDD_ANA0_1P8,,POWER,,,,power_in,POWER,NXP IMX8MNCEC Rev5 Tables 75/76 (datasheet); signal balls cross-checked vs NXP BSDL IMX8MN 14X14 v1.0 (swolix/ebyst copy)
+AA15,VSS,,POWER,,,,power_in,GND,NXP IMX8MNCEC Rev5 Tables 75/76 (datasheet); signal balls cross-checked vs NXP BSDL IMX8MN 14X14 v1.0 (swolix/ebyst copy)
+AA18,VSS,,POWER,,,,power_in,GND,NXP IMX8MNCEC Rev5 Tables 75/76 (datasheet); signal balls cross-checked vs NXP BSDL IMX8MN 14X14 v1.0 (swolix/ebyst copy)
+AA19,VSS,,POWER,,,,power_in,GND,NXP IMX8MNCEC Rev5 Tables 75/76 (datasheet); signal balls cross-checked vs NXP BSDL IMX8MN 14X14 v1.0 (swolix/ebyst copy)
+AA21,VSS,,POWER,,,,power_in,GND,NXP IMX8MNCEC Rev5 Tables 75/76 (datasheet); signal balls cross-checked vs NXP BSDL IMX8MN 14X14 v1.0 (swolix/ebyst copy)
+AA26,SD2_CD_B,NVCC_SD2,GPIO,ALT5,GPIO2.IO[12],Input with PD,bidirectional,SD,NXP IMX8MNCEC Rev5 Tables 75/76 (datasheet); signal balls cross-checked vs NXP BSDL IMX8MN 14X14 v1.0 (swolix/ebyst copy)
+AA27,SD2_WP,NVCC_SD2,GPIO,ALT5,GPIO2.IO[20],Input with PD,bidirectional,SD,NXP IMX8MNCEC Rev5 Tables 75/76 (datasheet); signal balls cross-checked vs NXP BSDL IMX8MN 14X14 v1.0 (swolix/ebyst copy)
+AB3,VSS,,POWER,,,,power_in,GND,NXP IMX8MNCEC Rev5 Tables 75/76 (datasheet); signal balls cross-checked vs NXP BSDL IMX8MN 14X14 v1.0 (swolix/ebyst copy)
+AB4,DRAM_AC20,NVCC_DRAM,DDR,—,—,Output low,bidirectional,DDR,NXP IMX8MNCEC Rev5 Tables 75/76 (datasheet); signal balls cross-checked vs NXP BSDL IMX8MN 14X14 v1.0 (swolix/ebyst copy)
+AB5,DRAM_AC21,NVCC_DRAM,DDR,—,—,Output low,bidirectional,DDR,NXP IMX8MNCEC Rev5 Tables 75/76 (datasheet); signal balls cross-checked vs NXP BSDL IMX8MN 14X14 v1.0 (swolix/ebyst copy)
+AB6,DRAM_AC38,NVCC_DRAM,DDR,—,—,Input,bidirectional,DDR,NXP IMX8MNCEC Rev5 Tables 75/76 (datasheet); signal balls cross-checked vs NXP BSDL IMX8MN 14X14 v1.0 (swolix/ebyst copy)
+AB9,GPIO1_IO15,NVCC_GPIO1,GPIO,ALT0,GPIO1.IO[15],Input with PD,bidirectional,GPIO,NXP IMX8MNCEC Rev5 Tables 75/76 (datasheet); signal balls cross-checked vs NXP BSDL IMX8MN 14X14 v1.0 (swolix/ebyst copy)
+AB10,GPIO1_IO12,NVCC_GPIO1,GPIO,ALT0,GPIO1.IO[12],Input with PD,bidirectional,GPIO,NXP IMX8MNCEC Rev5 Tables 75/76 (datasheet); signal balls cross-checked vs NXP BSDL IMX8MN 14X14 v1.0 (swolix/ebyst copy)
+AB13,PVCC0_1P8,,POWER,,,,power_in,POWER,NXP IMX8MNCEC Rev5 Tables 75/76 (datasheet); signal balls cross-checked vs NXP BSDL IMX8MN 14X14 v1.0 (swolix/ebyst copy)
+AB15,SAI5_RXFS,NVCC_SAI5,GPIO,ALT5,GPIO3.IO[19],Input with PD,bidirectional,AUDIO,NXP IMX8MNCEC Rev5 Tables 75/76 (datasheet); signal balls cross-checked vs NXP BSDL IMX8MN 14X14 v1.0 (swolix/ebyst copy)
+AB22,SAI2_RXC,NVCC_SAI2,GPIO,ALT5,GPIO4.IO[22],Input with PD,bidirectional,AUDIO,NXP IMX8MNCEC Rev5 Tables 75/76 (datasheet); signal balls cross-checked vs NXP BSDL IMX8MN 14X14 v1.0 (swolix/ebyst copy)
+AB23,SD2_DATA0,NVCC_SD2,GPIO,ALT5,GPIO2.IO[15],Input with PD,bidirectional,SD,NXP IMX8MNCEC Rev5 Tables 75/76 (datasheet); signal balls cross-checked vs NXP BSDL IMX8MN 14X14 v1.0 (swolix/ebyst copy)
+AB24,SD2_DATA1,NVCC_SD2,GPIO,ALT5,GPIO2.IO[16],Input with PD,bidirectional,SD,NXP IMX8MNCEC Rev5 Tables 75/76 (datasheet); signal balls cross-checked vs NXP BSDL IMX8MN 14X14 v1.0 (swolix/ebyst copy)
+AB25,VSS,,POWER,,,,power_in,GND,NXP IMX8MNCEC Rev5 Tables 75/76 (datasheet); signal balls cross-checked vs NXP BSDL IMX8MN 14X14 v1.0 (swolix/ebyst copy)
+AB26,SD2_RESET_B,NVCC_SD2,GPIO,ALT5,GPIO2.IO[19],Input with PD,bidirectional,SD,NXP IMX8MNCEC Rev5 Tables 75/76 (datasheet); signal balls cross-checked vs NXP BSDL IMX8MN 14X14 v1.0 (swolix/ebyst copy)
+AB27,ENET_MDIO,NVCC_ENET,GPIO,ALT5,GPIO1.IO[17],Input with PD,bidirectional,ENET,NXP IMX8MNCEC Rev5 Tables 75/76 (datasheet); signal balls cross-checked vs NXP BSDL IMX8MN 14X14 v1.0 (swolix/ebyst copy)
+AC3,VSS,,POWER,,,,power_in,GND,NXP IMX8MNCEC Rev5 Tables 75/76 (datasheet); signal balls cross-checked vs NXP BSDL IMX8MN 14X14 v1.0 (swolix/ebyst copy)
+AC4,DRAM_AC30,NVCC_DRAM,DDR,—,—,Input,bidirectional,DDR,NXP IMX8MNCEC Rev5 Tables 75/76 (datasheet); signal balls cross-checked vs NXP BSDL IMX8MN 14X14 v1.0 (swolix/ebyst copy)
+AC6,SAI3_TXFS,NVCC_SAI3,GPIO,ALT5,GPIO4.IO[31],Input with PD,bidirectional,AUDIO,NXP IMX8MNCEC Rev5 Tables 75/76 (datasheet); signal balls cross-checked vs NXP BSDL IMX8MN 14X14 v1.0 (swolix/ebyst copy)
+AC9,GPIO1_IO14,NVCC_GPIO1,GPIO,ALT0,GPIO1.IO[14],Input with PD,bidirectional,GPIO,NXP IMX8MNCEC Rev5 Tables 75/76 (datasheet); signal balls cross-checked vs NXP BSDL IMX8MN 14X14 v1.0 (swolix/ebyst copy)
+AC10,GPIO1_IO11,NVCC_GPIO1,GPIO,ALT0,GPIO1.IO[11],Input with PD,bidirectional,GPIO,NXP IMX8MNCEC Rev5 Tables 75/76 (datasheet); signal balls cross-checked vs NXP BSDL IMX8MN 14X14 v1.0 (swolix/ebyst copy)
+AC13,SAI5_RXD3,NVCC_SAI5,GPIO,ALT5,GPIO3.IO[24],Input with PD,bidirectional,AUDIO,NXP IMX8MNCEC Rev5 Tables 75/76 (datasheet); signal balls cross-checked vs NXP BSDL IMX8MN 14X14 v1.0 (swolix/ebyst copy)
+AC14,SAI5_RXD1,NVCC_SAI5,GPIO,ALT5,GPIO3.IO[22],Input with PD,bidirectional,AUDIO,NXP IMX8MNCEC Rev5 Tables 75/76 (datasheet); signal balls cross-checked vs NXP BSDL IMX8MN 14X14 v1.0 (swolix/ebyst copy)
+AC15,SAI5_RXC,NVCC_SAI5,GPIO,ALT5,GPIO3.IO[20],Input with PD,bidirectional,AUDIO,NXP IMX8MNCEC Rev5 Tables 75/76 (datasheet); signal balls cross-checked vs NXP BSDL IMX8MN 14X14 v1.0 (swolix/ebyst copy)
+AC19,SAI2_RXFS,NVCC_SAI2,GPIO,ALT5,GPIO4.IO[21],Input with PD,bidirectional,AUDIO,NXP IMX8MNCEC Rev5 Tables 75/76 (datasheet); signal balls cross-checked vs NXP BSDL IMX8MN 14X14 v1.0 (swolix/ebyst copy)
+AC22,SAI2_TXD0,NVCC_SAI2,GPIO,ALT5,GPIO4.IO[26],Input with PD,bidirectional,AUDIO,NXP IMX8MNCEC Rev5 Tables 75/76 (datasheet); signal balls cross-checked vs NXP BSDL IMX8MN 14X14 v1.0 (swolix/ebyst copy)
+AC24,SAI2_RXD0,NVCC_SAI2,GPIO,ALT5,GPIO4.IO[23],Input with PD,bidirectional,AUDIO,NXP IMX8MNCEC Rev5 Tables 75/76 (datasheet); signal balls cross-checked vs NXP BSDL IMX8MN 14X14 v1.0 (swolix/ebyst copy)
+AC25,VSS,,POWER,,,,power_in,GND,NXP IMX8MNCEC Rev5 Tables 75/76 (datasheet); signal balls cross-checked vs NXP BSDL IMX8MN 14X14 v1.0 (swolix/ebyst copy)
+AC26,ENET_RD3,NVCC_ENET,GPIO,ALT5,GPIO1.IO[29],Input with PD,bidirectional,ENET,NXP IMX8MNCEC Rev5 Tables 75/76 (datasheet); signal balls cross-checked vs NXP BSDL IMX8MN 14X14 v1.0 (swolix/ebyst copy)
+AC27,ENET_MDC,NVCC_ENET,GPIO,ALT5,GPIO1.IO[16],Input with PD,bidirectional,ENET,NXP IMX8MNCEC Rev5 Tables 75/76 (datasheet); signal balls cross-checked vs NXP BSDL IMX8MN 14X14 v1.0 (swolix/ebyst copy)
+AD5,DRAM_AC31,NVCC_DRAM,DDR,—,—,Input,bidirectional,DDR,NXP IMX8MNCEC Rev5 Tables 75/76 (datasheet); signal balls cross-checked vs NXP BSDL IMX8MN 14X14 v1.0 (swolix/ebyst copy)
+AD6,SAI3_MCLK,NVCC_SAI3,GPIO,ALT5,GPIO5.IO[2],Input with PD,bidirectional,AUDIO,NXP IMX8MNCEC Rev5 Tables 75/76 (datasheet); signal balls cross-checked vs NXP BSDL IMX8MN 14X14 v1.0 (swolix/ebyst copy)
+AD9,GPIO1_IO13,NVCC_GPIO1,GPIO,ALT0,GPIO1.IO[13],Input with PD,bidirectional,GPIO,NXP IMX8MNCEC Rev5 Tables 75/76 (datasheet); signal balls cross-checked vs NXP BSDL IMX8MN 14X14 v1.0 (swolix/ebyst copy)
+AD10,GPIO1_IO10,NVCC_GPIO1,GPIO,ALT0,GPIO1.IO[10],Input with PD,bidirectional,GPIO,NXP IMX8MNCEC Rev5 Tables 75/76 (datasheet); signal balls cross-checked vs NXP BSDL IMX8MN 14X14 v1.0 (swolix/ebyst copy)
+AD13,SAI5_RXD2,NVCC_SAI5,GPIO,ALT5,GPIO3.IO[23],Input with PD,bidirectional,AUDIO,NXP IMX8MNCEC Rev5 Tables 75/76 (datasheet); signal balls cross-checked vs NXP BSDL IMX8MN 14X14 v1.0 (swolix/ebyst copy)
+AD15,SAI5_MCLK,NVCC_SAI5,GPIO,ALT5,GPIO3.IO[25],,bidirectional,AUDIO,NXP IMX8MNCEC Rev5 Tables 75/76 (datasheet); signal balls cross-checked vs NXP BSDL IMX8MN 14X14 v1.0 (swolix/ebyst copy)
+AD18,SAI5_RXD0,NVCC_SAI5,GPIO,ALT5,GPIO3.IO[21],Input with PD,bidirectional,AUDIO,NXP IMX8MNCEC Rev5 Tables 75/76 (datasheet); signal balls cross-checked vs NXP BSDL IMX8MN 14X14 v1.0 (swolix/ebyst copy)
+AD19,SAI2_MCLK,NVCC_SAI2,GPIO,ALT5,GPIO4.IO[27],Input with PD,bidirectional,AUDIO,NXP IMX8MNCEC Rev5 Tables 75/76 (datasheet); signal balls cross-checked vs NXP BSDL IMX8MN 14X14 v1.0 (swolix/ebyst copy)
+AD22,SAI2_TXC,NVCC_SAI2,GPIO,ALT5,GPIO4.IO[25],Input with PD,bidirectional,AUDIO,NXP IMX8MNCEC Rev5 Tables 75/76 (datasheet); signal balls cross-checked vs NXP BSDL IMX8MN 14X14 v1.0 (swolix/ebyst copy)
+AD23,SAI2_TXFS,NVCC_SAI2,GPIO,ALT5,GPIO4.IO[24],Input with PD,bidirectional,AUDIO,NXP IMX8MNCEC Rev5 Tables 75/76 (datasheet); signal balls cross-checked vs NXP BSDL IMX8MN 14X14 v1.0 (swolix/ebyst copy)
+AD26,ENET_RD2,NVCC_ENET,GPIO,ALT5,GPIO1.IO[28],Input with PD,bidirectional,ENET,NXP IMX8MNCEC Rev5 Tables 75/76 (datasheet); signal balls cross-checked vs NXP BSDL IMX8MN 14X14 v1.0 (swolix/ebyst copy)
+AD27,ENET_RD1,NVCC_ENET,GPIO,ALT5,GPIO1.IO[27],Input with PD,bidirectional,ENET,NXP IMX8MNCEC Rev5 Tables 75/76 (datasheet); signal balls cross-checked vs NXP BSDL IMX8MN 14X14 v1.0 (swolix/ebyst copy)
+AE2,VSS,,POWER,,,,power_in,GND,NXP IMX8MNCEC Rev5 Tables 75/76 (datasheet); signal balls cross-checked vs NXP BSDL IMX8MN 14X14 v1.0 (swolix/ebyst copy)
+AE5,VSS,,POWER,,,,power_in,GND,NXP IMX8MNCEC Rev5 Tables 75/76 (datasheet); signal balls cross-checked vs NXP BSDL IMX8MN 14X14 v1.0 (swolix/ebyst copy)
+AE6,VSS,,POWER,,,,power_in,GND,NXP IMX8MNCEC Rev5 Tables 75/76 (datasheet); signal balls cross-checked vs NXP BSDL IMX8MN 14X14 v1.0 (swolix/ebyst copy)
+AE9,VSS,,POWER,,,,power_in,GND,NXP IMX8MNCEC Rev5 Tables 75/76 (datasheet); signal balls cross-checked vs NXP BSDL IMX8MN 14X14 v1.0 (swolix/ebyst copy)
+AE10,VSS,,POWER,,,,power_in,GND,NXP IMX8MNCEC Rev5 Tables 75/76 (datasheet); signal balls cross-checked vs NXP BSDL IMX8MN 14X14 v1.0 (swolix/ebyst copy)
+AE13,VSS,,POWER,,,,power_in,GND,NXP IMX8MNCEC Rev5 Tables 75/76 (datasheet); signal balls cross-checked vs NXP BSDL IMX8MN 14X14 v1.0 (swolix/ebyst copy)
+AE14,VSS,,POWER,,,,power_in,GND,NXP IMX8MNCEC Rev5 Tables 75/76 (datasheet); signal balls cross-checked vs NXP BSDL IMX8MN 14X14 v1.0 (swolix/ebyst copy)
+AE15,VSS,,POWER,,,,power_in,GND,NXP IMX8MNCEC Rev5 Tables 75/76 (datasheet); signal balls cross-checked vs NXP BSDL IMX8MN 14X14 v1.0 (swolix/ebyst copy)
+AE18,VSS,,POWER,,,,power_in,GND,NXP IMX8MNCEC Rev5 Tables 75/76 (datasheet); signal balls cross-checked vs NXP BSDL IMX8MN 14X14 v1.0 (swolix/ebyst copy)
+AE19,VSS,,POWER,,,,power_in,GND,NXP IMX8MNCEC Rev5 Tables 75/76 (datasheet); signal balls cross-checked vs NXP BSDL IMX8MN 14X14 v1.0 (swolix/ebyst copy)
+AE22,VSS,,POWER,,,,power_in,GND,NXP IMX8MNCEC Rev5 Tables 75/76 (datasheet); signal balls cross-checked vs NXP BSDL IMX8MN 14X14 v1.0 (swolix/ebyst copy)
+AE23,VSS,,POWER,,,,power_in,GND,NXP IMX8MNCEC Rev5 Tables 75/76 (datasheet); signal balls cross-checked vs NXP BSDL IMX8MN 14X14 v1.0 (swolix/ebyst copy)
+AE26,ENET_RXC,NVCC_ENET,GPIO,ALT5,GPIO1.IO[25],Input with PD,bidirectional,ENET,NXP IMX8MNCEC Rev5 Tables 75/76 (datasheet); signal balls cross-checked vs NXP BSDL IMX8MN 14X14 v1.0 (swolix/ebyst copy)
+AE27,ENET_RD0,NVCC_ENET,GPIO,ALT5,GPIO1.IO[26],Input with PD,bidirectional,ENET,NXP IMX8MNCEC Rev5 Tables 75/76 (datasheet); signal balls cross-checked vs NXP BSDL IMX8MN 14X14 v1.0 (swolix/ebyst copy)
+AF3,VSS,,POWER,,,,power_in,GND,NXP IMX8MNCEC Rev5 Tables 75/76 (datasheet); signal balls cross-checked vs NXP BSDL IMX8MN 14X14 v1.0 (swolix/ebyst copy)
+AF6,SAI3_TXD,NVCC_SAI3,GPIO,ALT5,GPIO5.IO[1],Input with PD,bidirectional,AUDIO,NXP IMX8MNCEC Rev5 Tables 75/76 (datasheet); signal balls cross-checked vs NXP BSDL IMX8MN 14X14 v1.0 (swolix/ebyst copy)
+AF7,SAI3_RXD,NVCC_SAI3,GPIO,ALT5,GPIO4.IO[30],Input with PD,bidirectional,AUDIO,NXP IMX8MNCEC Rev5 Tables 75/76 (datasheet); signal balls cross-checked vs NXP BSDL IMX8MN 14X14 v1.0 (swolix/ebyst copy)
+AF8,SPDIF_EXT_CLK,NVCC_SAI3,GPIO,ALT5,GPIO5.IO[5],Input with PD,bidirectional,AUDIO,NXP IMX8MNCEC Rev5 Tables 75/76 (datasheet); signal balls cross-checked vs NXP BSDL IMX8MN 14X14 v1.0 (swolix/ebyst copy)
+AF9,SPDIF_TX,NVCC_SAI3,GPIO,ALT5,GPIO5.IO[3],Input with PD,bidirectional,AUDIO,NXP IMX8MNCEC Rev5 Tables 75/76 (datasheet); signal balls cross-checked vs NXP BSDL IMX8MN 14X14 v1.0 (swolix/ebyst copy)
+AF10,GPIO1_IO09,NVCC_GPIO1,GPIO,ALT1,GPIO1.IO[9],Input with PD,bidirectional,GPIO,NXP IMX8MNCEC Rev5 Tables 75/76 (datasheet); signal balls cross-checked vs NXP BSDL IMX8MN 14X14 v1.0 (swolix/ebyst copy)
+AF11,GPIO1_IO07,NVCC_GPIO1,GPIO,ALT0,GPIO1.IO[7],Input with PD,bidirectional,GPIO,NXP IMX8MNCEC Rev5 Tables 75/76 (datasheet); signal balls cross-checked vs NXP BSDL IMX8MN 14X14 v1.0 (swolix/ebyst copy)
+AF12,GPIO1_IO05,NVCC_GPIO1,GPIO,ALT6,GPIO1.IO[5],,bidirectional,GPIO,NXP IMX8MNCEC Rev5 Tables 75/76 (datasheet); signal balls cross-checked vs NXP BSDL IMX8MN 14X14 v1.0 (swolix/ebyst copy)
+AF13,GPIO1_IO03,NVCC_GPIO1,GPIO,ALT0,GPIO1.IO[3],Input with PD,bidirectional,GPIO,NXP IMX8MNCEC Rev5 Tables 75/76 (datasheet); signal balls cross-checked vs NXP BSDL IMX8MN 14X14 v1.0 (swolix/ebyst copy)
+AF14,GPIO1_IO01,NVCC_GPIO1,GPIO,ALT6,GPIO1.IO[1],,bidirectional,GPIO,NXP IMX8MNCEC Rev5 Tables 75/76 (datasheet); signal balls cross-checked vs NXP BSDL IMX8MN 14X14 v1.0 (swolix/ebyst copy)
+AF24,ENET_TX_CTL,NVCC_ENET,GPIO,ALT5,GPIO1.IO[22],Input with PD,bidirectional,ENET,NXP IMX8MNCEC Rev5 Tables 75/76 (datasheet); signal balls cross-checked vs NXP BSDL IMX8MN 14X14 v1.0 (swolix/ebyst copy)
+AF25,ENET_TD3,NVCC_ENET,GPIO,ALT5,GPIO1.IO[18],Input with PD,bidirectional,ENET,NXP IMX8MNCEC Rev5 Tables 75/76 (datasheet); signal balls cross-checked vs NXP BSDL IMX8MN 14X14 v1.0 (swolix/ebyst copy)
+AF26,ENET_TD1,NVCC_ENET,GPIO,ALT5,GPIO1.IO[20],Input with PD,bidirectional,ENET,NXP IMX8MNCEC Rev5 Tables 75/76 (datasheet); signal balls cross-checked vs NXP BSDL IMX8MN 14X14 v1.0 (swolix/ebyst copy)
+AF27,ENET_RX_CTL,NVCC_ENET,GPIO,ALT5,GPIO1.IO[24],Input with PD,bidirectional,ENET,NXP IMX8MNCEC Rev5 Tables 75/76 (datasheet); signal balls cross-checked vs NXP BSDL IMX8MN 14X14 v1.0 (swolix/ebyst copy)
+AG1,VSS,,POWER,,,,power_in,GND,NXP IMX8MNCEC Rev5 Tables 75/76 (datasheet); signal balls cross-checked vs NXP BSDL IMX8MN 14X14 v1.0 (swolix/ebyst copy)
+AG6,SAI3_TXC,NVCC_SAI3,GPIO,ALT5,GPIO5.IO[0],Input with PD,bidirectional,AUDIO,NXP IMX8MNCEC Rev5 Tables 75/76 (datasheet); signal balls cross-checked vs NXP BSDL IMX8MN 14X14 v1.0 (swolix/ebyst copy)
+AG7,SAI3_RXC,NVCC_SAI3,GPIO,ALT5,GPIO4.IO[29],Input with PD,bidirectional,AUDIO,NXP IMX8MNCEC Rev5 Tables 75/76 (datasheet); signal balls cross-checked vs NXP BSDL IMX8MN 14X14 v1.0 (swolix/ebyst copy)
+AG8,SAI3_RXFS,NVCC_SAI3,GPIO,ALT5,GPIO4.IO[28],Input with PD,bidirectional,AUDIO,NXP IMX8MNCEC Rev5 Tables 75/76 (datasheet); signal balls cross-checked vs NXP BSDL IMX8MN 14X14 v1.0 (swolix/ebyst copy)
+AG9,SPDIF_RX,NVCC_SAI3,GPIO,ALT5,GPIO5.IO[4],Input with PD,bidirectional,AUDIO,NXP IMX8MNCEC Rev5 Tables 75/76 (datasheet); signal balls cross-checked vs NXP BSDL IMX8MN 14X14 v1.0 (swolix/ebyst copy)
+AG10,GPIO1_IO08,NVCC_GPIO1,GPIO,ALT0,GPIO1.IO[8],Input with PD,bidirectional,GPIO,NXP IMX8MNCEC Rev5 Tables 75/76 (datasheet); signal balls cross-checked vs NXP BSDL IMX8MN 14X14 v1.0 (swolix/ebyst copy)
+AG11,GPIO1_IO06,NVCC_GPIO1,GPIO,ALT0,GPIO1.IO[6],Input with PD,bidirectional,GPIO,NXP IMX8MNCEC Rev5 Tables 75/76 (datasheet); signal balls cross-checked vs NXP BSDL IMX8MN 14X14 v1.0 (swolix/ebyst copy)
+AG12,GPIO1_IO04,NVCC_GPIO1,GPIO,ALT0,GPIO1.IO[4],Input with PD,bidirectional,GPIO,NXP IMX8MNCEC Rev5 Tables 75/76 (datasheet); signal balls cross-checked vs NXP BSDL IMX8MN 14X14 v1.0 (swolix/ebyst copy)
+AG13,GPIO1_IO02,NVCC_GPIO1,GPIO,ALT0,GPIO1.IO[2],Input with PU,bidirectional,GPIO,NXP IMX8MNCEC Rev5 Tables 75/76 (datasheet); signal balls cross-checked vs NXP BSDL IMX8MN 14X14 v1.0 (swolix/ebyst copy)
+AG14,GPIO1_IO00,NVCC_GPIO1,GPIO,ALT6,GPIO1.IO[0],Input with PD,bidirectional,GPIO,NXP IMX8MNCEC Rev5 Tables 75/76 (datasheet); signal balls cross-checked vs NXP BSDL IMX8MN 14X14 v1.0 (swolix/ebyst copy)
+AG24,ENET_TXC,NVCC_ENET,GPIO,ALT5,GPIO1.IO[23],Input with PD,bidirectional,ENET,NXP IMX8MNCEC Rev5 Tables 75/76 (datasheet); signal balls cross-checked vs NXP BSDL IMX8MN 14X14 v1.0 (swolix/ebyst copy)
+AG25,ENET_TD2,NVCC_ENET,GPIO,ALT5,GPIO1.IO[19],Input with PD,bidirectional,ENET,NXP IMX8MNCEC Rev5 Tables 75/76 (datasheet); signal balls cross-checked vs NXP BSDL IMX8MN 14X14 v1.0 (swolix/ebyst copy)
+AG26,ENET_TD0,NVCC_ENET,GPIO,ALT5,GPIO1.IO[21],Input with PD,bidirectional,ENET,NXP IMX8MNCEC Rev5 Tables 75/76 (datasheet); signal balls cross-checked vs NXP BSDL IMX8MN 14X14 v1.0 (swolix/ebyst copy)
+AG27,VSS,,POWER,,,,power_in,GND,NXP IMX8MNCEC Rev5 Tables 75/76 (datasheet); signal balls cross-checked vs NXP BSDL IMX8MN 14X14 v1.0 (swolix/ebyst copy)
