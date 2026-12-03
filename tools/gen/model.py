@@ -35,6 +35,7 @@ class SymbolDef:
     datasheet: str = ""
     description: str = ""
     extra: dict = field(default_factory=dict)
+    in_bom: bool = True
 
 
 def _grid(v, g=2.54):
@@ -65,7 +66,7 @@ def _prop(name, val, x, y, hide=False):
 def symbol_text(s: SymbolDef, lib_prefix="", indent="  "):
     """S-expression for one symbol. lib_prefix 'lib:' for embedding in a schematic."""
     top = max(u.rect[1] for u in s.units.values())
-    out = [f'(symbol {q(lib_prefix + s.name)} (exclude_from_sim no) (in_bom yes) (on_board yes)',
+    out = [f'(symbol {q(lib_prefix + s.name)} (exclude_from_sim no) (in_bom {"yes" if s.in_bom else "no"}) (on_board yes)',
            _prop("Reference", s.ref_prefix, 0, top + 2.54),
            _prop("Value", s.value or s.name, 0, top + 5.08),
            _prop("Footprint", s.footprint, 0, 0, True),

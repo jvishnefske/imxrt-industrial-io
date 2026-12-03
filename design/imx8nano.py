@@ -15,6 +15,7 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "tools"))
 from gen import balls as B, symbol  # noqa: E402
 from gen.model import Pin, Unit, SymbolDef, layout_two_sided, two_pin  # noqa: E402
+from gen.board import project_json  # noqa: E402
 from gen.schematic import Design, Part, emit_schematic  # noqa: E402
 
 # ---------------------------------------------------------------- BOM
@@ -424,6 +425,14 @@ add(K["led"], "D1", "LED", {"1": "GND", "2": "LED_A"}, (BX + 82, BY))
 # power flags (ERC drivers for nets without a power_out pin)
 symbols["PWR_FLAG"] = SymbolDef("PWR_FLAG", "#FLG", {1: Unit([Pin("1", "pwr", "power_out", 0, 0, 90, 0)],
                                                            (-0.5, 0.5, 0.5, -0.5))}, value="PWR_FLAG")
+# =============================================================== mounting holes (4x M3, pad tied to GND; not in BOM)
+symbols["MountingHole_Pad"] = SymbolDef("MountingHole_Pad", "H", {1: Unit([Pin("1", "1", "passive", 0, -5.08, 90)],
+                                        (-2.54, 2.54, 2.54, -2.54))}, value="MountingHole_Pad", in_bom=False)
+for i in range(4):   # footprint positions at the board corners are set in gen/board.py
+    parts.append(Part(f"H{i + 1}", "MountingHole_Pad", "MountingHole_Pad",
+                      "MountingHole:MountingHole_3.2mm_M3_Pad_Via", "", nets={"1": "GND"},
+                      pos=(800 + 25.4 * i, 800), in_bom=False))
+
 FLAGS = ["GND", "VDD_SOC", "VDD_ARM", "VDD_3V3", "VDD_1P8", "NVCC_DRAM", "VBUS_5V"]  # buck outputs are sensed (FB) not driven: flag them
 
 
@@ -436,8 +445,7 @@ def write(outdir=ROOT / "kicad", name="imx8nano"):
     d.symbols[soc_sym.name] = soc_sym
     sch = outdir / f"{name}.kicad_sch"
     sch.write_text(emit_schematic(d))
-    (outdir / f"{name}.kicad_pro").write_text(json.dumps(
-        {"meta": {"filename": f"{name}.kicad_pro", "version": 1}, "sheets": [], "text_variables": {}}, indent=2) + "\n")
+    (outdir / f"{name}.kicad_pro").write_text(json.dumps(project_json(name), indent=2) + "\n")
     return sch
 
 

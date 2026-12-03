@@ -14,7 +14,8 @@ def schematic_lines(path):
             continue
         props = {p[1]: p[2] for p in sexp.find(sym, "property")}
         inbom = sexp.find1(sym, "in_bom")
-        if inbom and inbom[1] == "no":
+        exbom = sexp.find1(sym, "exclude_from_bom")   # newer/alternative spelling of in_bom
+        if (inbom and inbom[1] == "no") or (exbom and exbom[1] == "yes"):
             continue
         ref = props.get("Reference", "")
         if ref.startswith("#") or ref in seen:

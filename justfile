@@ -21,6 +21,10 @@ lib:
     python3 -m gen mod
     python3 -m gen sym
 
+# Regenerate kicad/imx8nano.kicad_pcb (6-layer, 100x100, footprints+nets, starting placement)
+pcb: sch lib
+    python3 -m gen pcb
+
 # Unique-BOM-line count against bom/budget.txt
 bom: sch
     python3 tools/bom_unique.py kicad/imx8nano.kicad_sch

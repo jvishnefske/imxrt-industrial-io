@@ -1,7 +1,7 @@
 """CLI: python -m gen {sym,mod,demo,erc,bom} ..."""
 import argparse
 from pathlib import Path
-from . import balls as B, symbol, footprint, schematic, kicli, bom
+from . import balls as B, symbol, footprint, schematic, kicli, bom, board
 
 ROOT = Path(__file__).resolve().parents[2]
 
@@ -20,6 +20,9 @@ def main(argv=None):
     a = sub.add_parser("erc"); a.add_argument("sch"); a.add_argument("-o", default=None)
     a.add_argument("--ignore", default="", help="comma-separated violation types to ignore")
     a = sub.add_parser("bom"); a.add_argument("sch"); a.add_argument("-o", default=None)
+    a = sub.add_parser("pcb", help="emit kicad/imx8nano.kicad_pcb from the schematic netlist")
+    a.add_argument("--sch", default=str(ROOT / "kicad/imx8nano.kicad_sch"))
+    a.add_argument("-o", default=str(ROOT / "kicad/imx8nano.kicad_pcb"))
     args = ap.parse_args(argv)
     if args.cmd == "sym":
         rows = B.load_balls(args.csv)
@@ -35,6 +38,8 @@ def main(argv=None):
         n, _ = kicli.run_erc(args.sch, out, ignore=set(filter(None, args.ignore.split(','))))
         print(f"ERC violations: {n}")
         return 1 if n else 0
+    elif args.cmd == "pcb":
+        print("footprints, nets: %d, %d" % board.generate(args.sch, args.o))
     elif args.cmd == "bom":
         out = args.o or str(Path(args.sch).with_suffix(".bom.csv"))
         print(kicli.export_bom(args.sch, out))

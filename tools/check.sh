@@ -27,4 +27,9 @@ if command -v kicad-cli >/dev/null; then
 else
   echo "kicad-cli not found: ERC skipped (use 'nix develop')" >&2
 fi
+if command -v kicad-cli >/dev/null; then
+  echo "== PCB (generate + DRC summary; violations/unconnected are expected until routed)"
+  python3 -m gen pcb
+  kicad-cli pcb drc --severity-all --format json -o build/imx8nano.drc.json kicad/imx8nano.kicad_pcb | tail -3
+fi
 echo "OK"
