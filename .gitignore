@@ -8,3 +8,28 @@ fp-info-cache
 data/*.pdf
 data/IMX8MNCEC.txt
 result
+
+# KiCad (GitHub template)
+*-backups/
+*.kicad_pcb-bak
+*.kicad_sch-bak
+*-bak
+*.bak
+*.kicad_prl
+*.sch-bak
+*.net
+*.lck
+~*.lck
+\#auto_saved_files#
+*-rescue.lib
+*-rescue.dcm
+*-save.pro
+*-save.kicad_pcb
+fp-info-cache
+*.kicad_pcb.new
+_autosave-*
+report.txt
+# fab outputs
+gerber/
+fab/
+*.zip
