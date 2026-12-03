@@ -10,8 +10,11 @@ python3 -m pytest -q tests
 echo "== generate demo project"
 python3 tools/examples/demo.py
 
+echo "== generate board schematic"
+python3 design/imx8nano.py kicad
 echo "== BOM budget"
 python3 tools/bom_unique.py build/demo/demo.kicad_sch
+python3 tools/bom_unique.py kicad/imx8nano.kicad_sch
 
 echo "== ERC"
 if command -v kicad-cli >/dev/null; then
@@ -19,6 +22,8 @@ if command -v kicad-cli >/dev/null; then
   python3 -m gen erc build/demo/demo.kicad_sch \
     --ignore pin_not_connected,power_pin_not_driven,lib_symbol_issues,footprint_link_issues
   python3 -m gen bom build/demo/demo.kicad_sch
+  # board: errors must be zero; 'warning' items (library-table, single-pin labels) are listed, not failing
+  python3 -m gen erc kicad/imx8nano.kicad_sch -o build/imx8nano.erc.json --ignore lib_symbol_issues,footprint_link_issues,isolated_pin_label
 else
   echo "kicad-cli not found: ERC skipped (use 'nix develop')" >&2
 fi

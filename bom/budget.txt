@@ -1,2 +1,2 @@
-# Max unique (value, footprint, LCSC) BOM lines. Placeholder until bom rationalization lands.
-40
+# Max unique (value, footprint, LCSC) BOM lines (actual: 26).
+26

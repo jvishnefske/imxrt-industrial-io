@@ -1,5 +1,5 @@
 ref_class,value,footprint,lcsc,qty_est,reuse,orig_refs,rationale
-U,MIMX8MN1DVTJZAA,Package_BGA:BGA-486_14.0x14.0mm_Layout22x22_P0.5mm,unverified,1,N,-,SoC (footprint may need custom) - LCSC unverified
+U,MIMX8MN1DVTJZAA,imx8nano:BGA-486_14x14mm_P0.5mm,unverified,1,N,-,SoC (footprint may need custom) - LCSC unverified
 U,PCA9450BHNY,Package_DFN_QFN:HVQFN-56-1EP_7x7mm_P0.4mm_EP5.2x5.2mm,unverified,1,N,-,PMIC replaces 8+ power ICs - LCSC unverified
 U,LPDDR4 x32 200-ball (MT53D512M32D2DS-053),Package_BGA:BGA-200_10x14.5mm_custom,unverified,1,N,-,single x32 LPDDR4 - LCSC unverified
 U,RTL8201F-VB-CG,Package_DFN_QFN:QFN-32-1EP_5x5mm_P0.5mm_EP3.1x3.1mm,unverified,1,N,-,10/100 RMII PHY replaces RTL8363NB (C2835942) - LCSC unverified

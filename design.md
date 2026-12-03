@@ -14,7 +14,7 @@ PCA9450B PMIC (5 V in, no PD); 1x LPDDR4 x32; RTL8201F RMII PHY + HR911130A; mic
 | 3 | ball map: 420 of 486 balls known (data/imx8mn_balls.csv) | open: find remaining 66 |
 | 4 | alternate pin functions (imx8mn-pinfunc.h) | open |
 | 5 | verify [E] items, LCSC numbers of new parts (SoC, PCA9450, LPDDR4, RTL8201F) | open |
-| 6 | schematic generation (power, SoC, DDR, PMIC, PHY, connectors) | open |
-| 7 | ERC clean + BOM <= 26 lines, tighten budget | open |
+| 6 | schematic generation: design/imx8nano.py -> kicad/imx8nano.kicad_sch | done (stubs/TODO in docs/schematic-todo.md) |
+| 7 | ERC clean + BOM <= 26 lines, tighten budget | done: 26 lines, 0 ERC errors; real pinouts for PMIC/LPDDR4/PHY/RJ45/SD/USB-C still open |
 | 8 | PCB: footprint placement, netlist import | open |
 | 9 | open items: PMIC inductor, 10u/1u voltage rating, 24 MHz crystal CL, USB-C Rd 5k1, RJ45/RBIAS | open |

@@ -54,6 +54,7 @@ def emit_schematic(d: Design):
         out.append(symbol_text(d.sym(k), lib_prefix="gen:"))
     out.append(")")
     labels = []
+    ncs = []
     for p in d.parts:
         s = d.sym(p.symbol)
         placements = p.unit_pos or {1: p.pos}
@@ -73,13 +74,17 @@ def emit_schematic(d: Design):
             for pin in u.pins:
                 out.append(f'(pin {q(pin.number)} (uuid {q(_uid(f"{d.name}:{p.ref}:{unit}:{pin.number}"))}))')
                 net = p.nets.get(pin.number)
-                if net:
+                if net == "NC":
+                    ncs.append((X + pin.x, Y - pin.y, f"{p.ref}.{pin.number}"))
+                elif net:
                     labels.append((net, X + pin.x, Y - pin.y, _label_angle(pin.angle), f"{p.ref}.{pin.number}"))
             out.append(f'(instances (project {q(d.name)} (path {q("/" + root)} '
                        f'(reference {q(p.ref)}) (unit {unit}))))')
             out.append(")")
     for net, x, y, ang, tag in labels:
         out.append(f'(label {q(net)} (at {num(x)} {num(y)} {ang}) {FONT} (uuid {q(_uid(f"{d.name}:lbl:{tag}"))}))')
+    for x, y, tag in ncs:
+        out.append(f'(no_connect (at {num(x)} {num(y)}) (uuid {q(_uid(f"{d.name}:nc:{tag}"))}))')
     out.append(f'(sheet_instances (path "/" (page "1")))')
     out.append(")")
     return "\n".join(out) + "\n"
