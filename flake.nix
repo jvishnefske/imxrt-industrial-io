@@ -12,6 +12,7 @@
             pkgs.kicad   # provides kicad-cli and python pcbnew bindings
             (pkgs.python3.withPackages (ps: [ ps.pytest ps.sexpdata ]))
             pkgs.poppler-utils
+            pkgs.just
             pkgs.git
           ];
           # easyeda2kicad is not in nixpkgs: `pipx install easyeda2kicad` (see README)
