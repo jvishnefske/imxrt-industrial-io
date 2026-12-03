@@ -1,0 +1,45 @@
+"""CLI: python -m gen {sym,mod,demo,erc,bom} ..."""
+import argparse
+from pathlib import Path
+from . import balls as B, symbol, footprint, schematic, kicli, bom
+
+ROOT = Path(__file__).resolve().parents[2]
+
+
+def main(argv=None):
+    ap = argparse.ArgumentParser(prog="gen")
+    sub = ap.add_subparsers(dest="cmd", required=True)
+    a = sub.add_parser("sym", help="emit SoC .kicad_sym")
+    a.add_argument("-o", default=str(ROOT / "build/imx8mn.kicad_sym"))
+    a.add_argument("--csv", default=str(B.DEFAULT_CSV))
+    a = sub.add_parser("mod", help="emit BGA .kicad_mod")
+    a.add_argument("-o", default=str(ROOT / "build/imx8nano.pretty/BGA-486_14x14mm_P0.5mm.kicad_mod"))
+    a.add_argument("--csv", default=str(B.DEFAULT_CSV))
+    a.add_argument("--pad", type=float, default=0.25)
+    a.add_argument("--no-smd-mask", action="store_true", help="copper == pad (no mask-defined extra copper)")
+    a = sub.add_parser("erc"); a.add_argument("sch"); a.add_argument("-o", default=None)
+    a.add_argument("--ignore", default="", help="comma-separated violation types to ignore")
+    a = sub.add_parser("bom"); a.add_argument("sch"); a.add_argument("-o", default=None)
+    args = ap.parse_args(argv)
+    if args.cmd == "sym":
+        rows = B.load_balls(args.csv)
+        Path(args.o).parent.mkdir(parents=True, exist_ok=True)
+        Path(args.o).write_text(symbol.emit_symbol_lib(rows))
+    elif args.cmd == "mod":
+        rows = B.load_balls(args.csv)
+        Path(args.o).parent.mkdir(parents=True, exist_ok=True)
+        Path(args.o).write_text(footprint.emit_bga([r["ball"] for r in rows], pad_dia=args.pad,
+                                                   solder_mask_defined=not args.no_smd_mask))
+    elif args.cmd == "erc":
+        out = args.o or str(Path(args.sch).with_suffix(".erc.json"))
+        n, _ = kicli.run_erc(args.sch, out, ignore=set(filter(None, args.ignore.split(','))))
+        print(f"ERC violations: {n}")
+        return 1 if n else 0
+    elif args.cmd == "bom":
+        out = args.o or str(Path(args.sch).with_suffix(".bom.csv"))
+        print(kicli.export_bom(args.sch, out))
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

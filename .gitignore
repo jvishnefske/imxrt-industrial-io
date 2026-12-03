@@ -1,0 +1,10 @@
+build/
+__pycache__/
+*.pyc
+.pytest_cache/
+*.kicad_prl
+*-backups/
+fp-info-cache
+data/*.pdf
+data/IMX8MNCEC.txt
+result

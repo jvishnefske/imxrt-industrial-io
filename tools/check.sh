@@ -1,0 +1,25 @@
+#!/usr/bin/env bash
+# Tests + BOM budget + ERC. Run inside `nix develop` (or have pytest/kicad-cli on PATH).
+set -euo pipefail
+cd "$(dirname "$0")/.."
+export PYTHONPATH="$PWD/tools${PYTHONPATH:+:$PYTHONPATH}"
+
+echo "== pytest"
+python3 -m pytest -q tests
+
+echo "== generate demo project"
+python3 tools/examples/demo.py
+
+echo "== BOM budget"
+python3 tools/bom_unique.py build/demo/demo.kicad_sch
+
+echo "== ERC"
+if command -v kicad-cli >/dev/null; then
+  # demo is intentionally mostly unconnected: ignore expected classes, fail on anything else
+  python3 -m gen erc build/demo/demo.kicad_sch \
+    --ignore pin_not_connected,power_pin_not_driven,lib_symbol_issues,footprint_link_issues
+  python3 -m gen bom build/demo/demo.kicad_sch
+else
+  echo "kicad-cli not found: ERC skipped (use 'nix develop')" >&2
+fi
+echo "OK"
