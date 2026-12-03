@@ -30,9 +30,9 @@ def bom_key(prefix):
 
 
 K = dict(soc=bom_key("MIMX8MN1"), pmic=bom_key("PCA9450"), ddr=bom_key("LPDDR4"), phy=bom_key("RTL8201F"),
-         esd=bom_key("USBLC6"), x24="24MHz", x32="32.768kHz", x25="25MHz", usbc=bom_key("USB-C"),
+         esd=bom_key("USBLC6"), x24="24MHz", x25="25MHz", usbc=bom_key("USB-C"),
          rj45=bom_key("HR911130A"), sd=bom_key("microSD"), j4=bom_key("SM04B"), j7=bom_key("SM07B"),
-         ind=bom_key("2.2uH"), fb=bom_key("BLM18KG"), led=bom_key("LED"))
+         ind=bom_key("2.2uH"), led=bom_key("LED"))
 
 parts = []
 _pos = {"x": 0, "y": 0}
@@ -47,7 +47,7 @@ def add(key, ref, sym, nets, pos, **fields):
 
 
 # passives -------------------------------------------------------------
-_cnt = {"C": 0, "R": 0, "L": 0, "FB": 0}
+_cnt = {"C": 0, "R": 0, "L": 0}
 
 
 def cap(net, val, pos, net2="GND"):
@@ -72,7 +72,6 @@ def row(net, caps, x0, y, step=7.62):
 
 # symbols ----------------------------------------------------------------
 symbols["L"] = two_pin("L", "L", "L")
-symbols["FB"] = two_pin("FB", "FB", "FB")
 led = two_pin("LED", "D", "LED")
 led.units[1].pins[0].name, led.units[1].pins[1].name = "K", "A"
 symbols["LED"] = led
@@ -107,17 +106,19 @@ symbols[soc_sym.name] = soc_sym
 POWER_NET = {
     "VDD_SOC": "VDD_SOC", "VDD_GPU": "VDD_SOC", "VDD_DRAM": "VDD_SOC", "VDD_ARM": "VDD_ARM",
     "NVCC_DRAM": "NVCC_DRAM",
-    "VDD_ANA_0P8": "VDD_0P8_A", "VDD_USB_0P8": "VDD_0P8_A", "VDD_MIPI_0P8": "VDD_0P8_A",
-    "VDD_DRAM_PLL_0P8": "VDD_0P8_A", "VDD_ARM_PLL_0P8": "VDD_0P8_A",
-    "VDD_ANA0_1P8": "VDD_1P8_A", "VDD_ANA1_1P8": "VDD_1P8_A", "VDD_MIPI_1P8": "VDD_1P8_A",
+    # HDG Tables 13/35: all 0P8 analog/PHY/PLL rails are on BUCK1 with VDD_SOC (no LDO2 feed, no ferrite)
+    "VDD_ANA_0P8": "VDD_SOC", "VDD_USB_0P8": "VDD_SOC",
+    "VDD_DRAM_PLL_0P8": "VDD_SOC", "VDD_ARM_PLL_0P8": "VDD_SOC",
+    # MIPI unused: VDD_MIPI_1P8/1P2/0P8 left unconnected (HDG Table 38); see MIPI_NC below
+    # analog 1P8 from PMIC LDO3 (VDDA_1V8), as on the EVK (HDG Table 35)
+    "VDD_ANA0_1P8": "VDD_1P8_A", "VDD_ANA1_1P8": "VDD_1P8_A",
     "VDD_USB_1P8": "VDD_1P8_A", "VDD_24M_XTAL_1P8": "VDD_1P8_A", "VDD_DRAM_PLL_1P8": "VDD_1P8_A",
     "VDD_ARM_PLL_1P8": "VDD_1P8_A",
     "PVCC0_1P8": "VDD_1P8", "PVCC1_1P8": "VDD_1P8", "PVCC2_1P8": "VDD_1P8",
-    "VDD_MIPI_1P2": "VDD_MIPI_1P2",
     "VDD_SNVS_0P8": "VDD_SNVS_0P8", "NVCC_SNVS_1P8": "NVCC_SNVS_1P8",
-    "VDD_USB_3P3": "VDD_USB_3P3",
-    # IO banks in use at 3V3
-    "NVCC_UART": "VDD_3V3", "NVCC_ENET": "VDD_3V3", "NVCC_JTAG": "VDD_3V3", "NVCC_GPIO1": "VDD_3V3",
+    "VDD_USB_3P3": "VDD_3V3",   # HDG: from NVCC_3V3 (BUCK4), no ferrite
+    # IO banks in use at 3V3 (NVCC_JTAG at 1V8: BOOT_MODE[3:0] share that bank and are 1.8 V logic, HDG sec 5.6)
+    "NVCC_UART": "VDD_3V3", "NVCC_ENET": "VDD_3V3", "NVCC_JTAG": "VDD_1P8", "NVCC_GPIO1": "VDD_3V3",
     "NVCC_CLK": "VDD_3V3", "NVCC_SD2": "NVCC_SD2",
     # NVCC_I2C at 1V8: PMIC I2C bus (TODO-verify PCA9450 I2C level)
     "NVCC_I2C": "VDD_1P8",
@@ -126,21 +127,22 @@ POWER_NET = {
     "NVCC_SD1": "VDD_1P8", "NVCC_NAND": "VDD_1P8",
 }
 SIGNAL_NET = {  # SoC ball name -> net
-    "24M_XTALI": "XTAL24_I", "24M_XTALO": "XTAL24_O", "RTC_XTALI": "XTAL32_I", "RTC_XTALO": "XTAL32_O",
+    "24M_XTALI": "XTAL24_I", "24M_XTALO": "XTAL24_O", "RTC_XTALI": "XTAL32_I", "RTC_XTALO": "VDD_SNVS_0P8",
     "POR_B": "POR_B", "ONOFF": "PWRON", "PMIC_ON_REQ": "PMIC_ON_REQ", "PMIC_STBY_REQ": "PMIC_STBY_REQ",
     "RTC_RESET_B": "RTC_RESET_B",
     "BOOT_MODE0": "BOOT_MODE0", "BOOT_MODE1": "BOOT_MODE1", "BOOT_MODE2": "BOOT_MODE2", "BOOT_MODE3": "BOOT_MODE3",
-    "JTAG_MOD": "JTAG_MOD", "JTAG_TCK": "JTAG_TCK", "JTAG_TMS": "JTAG_TMS", "JTAG_TDI": "JTAG_TDI",
+    "JTAG_MOD": "JTAG_MOD", "JTAG_TCK": "JTAG_TCK", "JTAG_TMS": "JTAG_TMS_SOC", "JTAG_TDI": "JTAG_TDI",
     "JTAG_TDO": "JTAG_TDO",
     "I2C1_SCL": "I2C1_SCL", "I2C1_SDA": "I2C1_SDA",
     "UART2_RXD": "UART2_RXD", "UART2_TXD": "UART2_TXD",
     "GPIO1_IO02": "WDOG_B", "GPIO1_IO04": "SD_VSEL", "GPIO1_IO05": "PHY_RST_B",
     "SD2_CLK": "SD_CLK", "SD2_CMD": "SD_CMD", "SD2_DATA0": "SD_D0", "SD2_DATA1": "SD_D1",
     "SD2_DATA2": "SD_D2", "SD2_DATA3": "SD_D3", "SD2_CD_B": "SD_CD_B",
-    "USB1_DP": "USB_DP_SOC", "USB1_DN": "USB_DN_SOC", "USB1_VBUS": "VBUS_5V", "USB1_TXRTUNE": "USB_TXRTUNE",
+    "USB1_DP": "USB_DP_SOC", "USB1_DN": "USB_DN_SOC", "USB1_VBUS": "USB1_VBUS_R", "USB1_TXRTUNE": "USB_TXRTUNE",
     "ENET_MDC": "ENET_MDC", "ENET_MDIO": "ENET_MDIO", "ENET_TD0": "RMII_TXD0", "ENET_TD1": "RMII_TXD1",
     "ENET_TX_CTL": "RMII_TXEN", "ENET_RD0": "RMII_RXD0", "ENET_RD1": "RMII_RXD1",
     "ENET_RX_CTL": "RMII_CRS_DV", "ENET_TD2": "RMII_REFCLK",
+    "TSENSOR_RES_EXT": "TSENSOR_RES",
     "DRAM_ZN": "DRAM_ZN", "DRAM_RESET_N": "DDR_RESET_N",
 }
 for i in range(16):
@@ -153,13 +155,19 @@ for i in range(2):
 # LPDDR4 CK/CKE/CS/CA on the SoC side (DRAM_ACxx, names from data/imx8mn_balls.csv); chip side below in LPDDR4 section
 SIGNAL_NET.update({"DRAM_AC00": "DDR_CKE0", "DRAM_AC02": "DDR_CS0", "DRAM_AC04": "DDR_CK_P", "DRAM_AC05": "DDR_CK_N",
                    **{f"DRAM_AC{8 + i:02d}": f"DDR_CA{i}" for i in range(6)}})
+for _n in ("CLK", "D0", "D1", "D2", "D3"):   # unused MIPI-CSI inputs tied to ground (HDG Table 39)
+    SIGNAL_NET[f"MIPI_CSI_{_n}_P"] = "GND"
+    SIGNAL_NET[f"MIPI_CSI_{_n}_N"] = "GND"
+MIPI_NC = ("VDD_MIPI_1P8", "VDD_MIPI_1P2", "VDD_MIPI_0P8")
 soc_nets, unmapped_pwr, nc_names = {}, [], []
 for r in rows:
     n = r["name"]
     if r["group"] == "GND":
         soc_nets[r["ball"]] = "GND"
     elif r["group"] == "POWER":
-        if n in POWER_NET:
+        if n in MIPI_NC:
+            soc_nets[r["ball"]] = "NC"
+        elif n in POWER_NET:
             soc_nets[r["ball"]] = POWER_NET[n]
         else:
             unmapped_pwr.append(n)
@@ -188,26 +196,24 @@ def rail(net, n100, n1u, n10u, n22u, dy=22):
     y += dy
 
 
-rail("VDD_SOC", 12, 4, 2, 1)
-rail("VDD_ARM", 8, 3, 2, 1)
-rail("NVCC_DRAM", 10 - 5, 4, 1, 1)           # SoC side; LPDDR4 chip side below
-rail("VDD_1P8", 8, 3, 1, 0)
-rail("VDD_0P8_A", 4, 2, 1, 0)
-rail("VDD_3V3", 6, 2, 1, 0)
-rail("NVCC_SD2", 2, 0, 0, 0)
-rail("VDD_1P8_A", 2, 0, 0, 0)
-rail("VDD_USB_3P3", 1, 0, 0, 0)
+# HDG Table 13 counts (0.22u -> 100n, 4.7u -> 10u). VDD_SOC group (SOC+GPU+DRAM+all 0P8): 2x0.22, 11x1, 1x4.7, 3x10
+rail("VDD_SOC", 2, 11, 4, 1)
+rail("VDD_ARM", 0, 5, 1, 1)                   # 5x1, 1x10
+rail("NVCC_DRAM", 0, 6, 2, 1)                 # SoC side 6x1, 2x10; LPDDR4 chip side below (memory datasheet, NOT IN HDG)
+rail("VDD_1P8", 5, 0, 1, 0)                   # PVCC0-2 2x0.22 + parked/1V8 banks (NVCC_I2C, JTAG, ...) 3x0.22, 1x10
+rail("VDD_1P8_A", 5, 3, 1, 0)                 # 24M xtal 0.22, ARM_PLL/ANA0/ANA1/USB 4x0.22, DRAM_PLL 1u, 1x10; LDO3 out 2.2u = 2x1u
+rail("VDD_3V3", 6, 0, 2, 0)                   # ENET/UART/GPIO1/CLK/USB_3P3 etc: 7x0.22, 1x4.7, 1x10
+rail("NVCC_SD2", 1, 1, 0, 0)                  # 1x0.22 + LDO5 out 1u
 # LPDDR4 chip (8 x 100n, 3 x 1u, 1 x 10u): VDD1 1.8 / VDD2+VDDQ 1.1
 row("VDD_1P8", [(C[0], 3), (C[1], 1)], X0, y)
 y += 22
 row("NVCC_DRAM", [(C[0], 5), (C[1], 2), (C[2], 1)], X0, y)
 y += 22
-# misc (PHY 3V3, USB, SD, xtals): 6 x 100n, 2 x 1u, 2 x 10u, 1 x 22u  (some placed with their blocks)
-row("VDD_3V3", [(C[0], 3), (C[1], 2), (C[2], 2), (C[3], 1)], X0, y)
+# misc (PHY 3V3, USB, SD, xtals)
+row("VDD_3V3", [(C[0], 3), (C[1], 2), (C[2], 1)], X0, y)
 y += 22
-row("NVCC_SNVS_1P8", [(C[1], 1), (C[2], 1)], X0, y)
-row("VDD_SNVS_0P8", [(C[1], 1), (C[2], 1)], X0 + 40, y)
-row("VDD_MIPI_1P2", [(C[0], 1), (C[2], 1)], X0 + 80, y)
+row("NVCC_SNVS_1P8", [(C[1], 1)], X0, y)      # HDG 1x1; LDO1 out 1u same part
+row("VDD_SNVS_0P8", [(C[0], 1), (C[1], 1)], X0 + 40, y)   # HDG 1x0.22; LDO2 out 1u
 y += 22
 
 # =============================================================== PMIC PCA9450B  (HVQFN56 pin numbers: NXP PCA9450 Rev 2.3, Table 3)
@@ -242,8 +248,9 @@ place(K["pmic"], "U2", "PCA9450BHNY", pm, {
     "LX5": "LX5", "LX6_1": "LX6", "LX6_2": "LX6",   # BUCK3 unused (LX3 floating)
     "R_SNSP1": "VDD_SOC", "R_SNSP2": "VDD_ARM", "BUCK4FB": "VDD_3V3", "BUCK5FB": "VDD_1P8",
     "BUCK6FB": "NVCC_DRAM", "VINT": "PMIC_VINT",
-    "LDO1": "NVCC_SNVS_1P8", "LDO2": "VDD_SNVS_0P8", "LDO4": "VDD_MIPI_1P2", "LDO5": "NVCC_SD2",
-}, (PX, PY), TODO="pin numbers per PCA9450 Rev 2.3 Table 3; SW_EN/SWIN/SWOUT/LDO3/BUCK3 unused (NC)")
+    "LDO1": "NVCC_SNVS_1P8", "LDO2": "VDD_SNVS_0P8", "LDO3": "VDD_1P8_A", "LDO5": "NVCC_SD2",   # LDO4 unused (MIPI unconnected)
+    "CLK_32K_OUT": "XTAL32_I",   # 32.768 kHz from PMIC into RTC_XTALI (HDG Table 10 #2)
+}, (PX, PY), TODO="pin numbers per PCA9450 Rev 2.3 Table 3; SW_EN/SWIN/SWOUT/LDO4/BUCK3 unused (NC); LDO3 = VDDA_1V8")
 cap("PMIC_VINT", "1u", (PX + 150, PY + 50))   # VINT bypass 1 uF (datasheet)
 # inductors LX -> rail; 22u output caps
 for i, (lx, rl) in enumerate([("LX1", "VDD_SOC"), ("LX2", "VDD_ARM"), ("LX4", "VDD_3V3"),
@@ -257,27 +264,20 @@ cap("VBUS_5V", C[3], (PX + 84, PY + 50))
 # PMIC pull-ups / straps
 res("10k", "PWRON", "NVCC_SNVS_1P8", (PX + 60, PY + 70))
 res("10k", "POR_B", "NVCC_SNVS_1P8", (PX + 72, PY + 70))
-res("10k", "RTC_RESET_B", "NVCC_SNVS_1P8", (PX + 120, PY + 70))
+# RTC_RESET_B: PCA9450B drives/pulls it internally (HDG Table 18): no external pull-up
 res("4k7", "I2C1_SCL", "VDD_1P8", (PX + 84, PY + 70))
 res("4k7", "I2C1_SDA", "VDD_1P8", (PX + 96, PY + 70))
 res("10k", "WDOG_B", "VDD_1P8", (PX + 108, PY + 70))
-
-# analog filter ferrites
-for i, (a, b) in enumerate([("VDD_1P8", "VDD_1P8_A"), ("VDD_SNVS_0P8", "VDD_0P8_A"), ("VDD_3V3", "VDD_USB_3P3")]):
-    _cnt["FB"] += 1
-    add(K["fb"], f"FB{_cnt['FB']}", "FB", {"1": a, "2": b}, (PX + 160 + 12 * i, PY + 10))
 
 # =============================================================== clocks
 CX, CY = 400, 560
 xs = {}
 x4 = ic("Crystal_4P", "Y", ["1|1:passive", "2|2:passive", "3|3:passive", "4|4:passive"])
-x2 = ic("Crystal_2P", "Y", ["1|1:passive", "2|2:passive"])
 place(K["x24"], "Y1", "Crystal_4P", x4, {"1": "XTAL24_I", "2": "GND", "3": "XTAL24_O", "4": "GND"}, (CX, CY))
 cap("XTAL24_I", "15p", (CX + 20, CY))
 cap("XTAL24_O", "15p", (CX + 30, CY))
-place(K["x32"], "Y2", "Crystal_2P", x2, {"1": "XTAL32_I", "2": "XTAL32_O"}, (CX + 60, CY))
-cap("XTAL32_I", "15p", (CX + 80, CY))
-cap("XTAL32_O", "15p", (CX + 90, CY))
+res("510k", "XTAL24_I", "XTAL24_O", (CX + 40, CY))   # HDG Table 10 #1
+# 32.768 kHz: from PMIC CLK_32K_OUT into RTC_XTALI, RTC_XTALO to VDD_SNVS_0P8 (HDG Table 10 #2): no RTC crystal
 place(K["x25"], "Y3", "Crystal_4P", x4, {"1": "PHY_XI", "2": "GND", "3": "PHY_XO", "4": "GND"}, (CX + 130, CY))
 cap("PHY_XI", "15p", (CX + 150, CY))
 cap("PHY_XO", "15p", (CX + 160, CY))
@@ -305,12 +305,13 @@ for ball, nm_, ty in LP:
     if nm_ in ("VSS", "VDD1", "VDD2", "VDDQ"):
         dnet[f"{nm_}_{ball}"] = {"VSS": "GND", "VDD1": "VDD_1P8", "VDD2": "NVCC_DRAM", "VDDQ": "NVCC_DRAM"}[nm_]
 place(K["ddr"], "U3", "LPDDR4_x32", ddn, dnet, (700, 330),
-      TODO="channel B unused (Nano is 16-bit); ZQ1 ball unverified; see docs/schematic-todo.md")
+      TODO="channel B unused (Nano is 16-bit); ZQ1 (A8) is NC on single-rank parts, present only on dual-rank (Micron 200b datasheet Fig 4/5); see docs/schematic-todo.md")
 res("10k", "DDR_CHB_OFF", "GND", (700, 480))
 for i, a in enumerate(["DRAM_ZN", "DDR_ZQ0"]):
     mid = f"{a}_M"
     res("120R", a, mid, (780 + 12 * i, 400))
-    res("120R", mid, "GND", (780 + 12 * i, 420))
+    res("120R", mid, "GND" if a == "DRAM_ZN" else "NVCC_DRAM", (780 + 12 * i, 420))   # ZQ0 to VDD2 (HDG Table 3 #2)
+res("10k", "DDR_RESET_N", "GND", (780, 440))   # HDG Table 3 #3
 
 # =============================================================== Ethernet PHY RTL8201F + RJ45 (pins: Realtek RTL8201F Rev 1.4 sec 6, QFN-32; HR911130A schematic)
 phy_spec = ["7|AVDD33_7:power_in", "30|AVDD33_30:power_in", "14|DVDD33:power_in", "2|AVDD10OUT:power_out",
@@ -332,11 +333,13 @@ place(K["phy"], "U4", "RTL8201F-VB-CG", ph, {
     "RXD0": "RMII_RXD0", "RXD1": "RMII_RXD1", "CRS_DV": "RMII_CRS_DV", "TXC_REFCLK": "RMII_REFCLK",
     "RXDV": "PHY_RMII_SEL",   # RXDV/RMII strap: 4k7 pull-up = RMII mode
     "MDC": "ENET_MDC", "MDIO": "ENET_MDIO", "PHYRSTB": "PHY_RST_B", "LED0_PHYAD0": "GND",
-}, (QX, QY), TODO="RSET datasheet value 2.49k vs 6k2 here; REF_CLK direction; see docs/schematic-todo.md")
+}, (QX, QY), TODO="REF_CLK direction; see docs/schematic-todo.md")
 cap("PHY_DVDD10", "1u", (QX + 40, QY + 60))
 cap("VDD_3V3", "100n", (QX + 52, QY + 60))
-res("4k7", "PHY_RBIAS", "PHY_RB_M", (QX + 64, QY + 60))
-res("1k5", "PHY_RB_M", "GND", (QX + 76, QY + 60))
+# RSET = 2.49k 1% (RTL8201F ref designs): 120R + (4k7 || 4k7) = 2.47k
+res("120R", "PHY_RBIAS", "PHY_RB_M", (QX + 64, QY + 60))
+res("4k7", "PHY_RB_M", "GND", (QX + 76, QY + 60))
+res("4k7", "PHY_RB_M", "GND", (QX + 76, QY + 72))
 res("10k", "ENET_MDIO", "VDD_3V3", (QX + 88, QY + 60))
 res("10k", "PHY_RST_B", "VDD_3V3", (QX + 100, QY + 60))
 res("4k7", "PHY_RMII_SEL", "VDD_3V3", (QX + 112, QY + 60))
@@ -367,6 +370,8 @@ place(K["usbc"], "J2", "USB_C_TYPE-C-31-M-12", us, {
     "VBUS_A4": "VBUS_5V", "VBUS_A9": "VBUS_5V", "VBUS_B4": "VBUS_5V", "VBUS_B9": "VBUS_5V",
     "CC1": "USB_CC1", "CC2": "USB_CC2", "DP_A6": "USB_DP", "DP_B6": "USB_DP", "DN_A7": "USB_DN", "DN_B7": "USB_DN",
 }, (UX, UY), TODO="pad numbering from third-party transcription of LCSC datasheet; verify")
+for _i in range(3):   # USB1_VBUS: 30k series to VBUS (HDG Table 8 #2) = 3x10k
+    res("10k", "VBUS_5V" if _i == 0 else f"VBUS_R{_i}", "USB1_VBUS_R" if _i == 2 else f"VBUS_R{_i + 1}", (UX + 200 + 12 * _i, UY))
 res("4k7", "USB_CC1", "GND", (UX + 60, UY))
 res("4k7", "USB_CC2", "GND", (UX + 72, UY))
 cap("VBUS_5V", "1u", (UX + 84, UY))
@@ -374,10 +379,13 @@ esd = ic("USBLC6-2SC6", "U", ["1|IO1_A:passive", "2|GND:power_in", "3|IO2_A:pass
                               "5|VBUS:power_in", "6|IO1_B:passive"])
 place(K["esd"], "U5", "USBLC6-2SC6", esd, {"IO1_A": "USB_DP", "IO1_B": "USB_DP_SOC", "IO2_A": "USB_DN",
       "IO2_B": "USB_DN_SOC", "GND": "GND", "VBUS": "VBUS_5V"}, (UX + 120, UY))
-# TXRTUNE: 2x120R series (240R) // 1k5 ~ 207R. TODO-verify required value
+# TXRTUNE 200R (HDG Table 8 #1): (2x120R) || 1k5 || 4k7 = 198.2R (-0.9 %)
 res("120R", "USB_TXRTUNE", "USB_TXR_M", (UX + 160, UY))
 res("120R", "USB_TXR_M", "GND", (UX + 172, UY))
 res("1k5", "USB_TXRTUNE", "GND", (UX + 184, UY))
+res("4k7", "USB_TXRTUNE", "GND", (UX + 196, UY + 12))
+# TSENSOR_RES_EXT: 100k 1% to GND (HDG Table 11)
+res("100k", "TSENSOR_RES", "GND", (UX + 210, UY + 12))
 
 # =============================================================== microSD (USDHC2)
 sd_spec = ["1|DAT2:bidirectional", "2|DAT3:bidirectional", "3|CMD:bidirectional", "4|VDD:power_in",
@@ -395,9 +403,12 @@ res("10k", "SD_CD_B", "VDD_3V3", (SX + 50 + 60, SY))
 # =============================================================== UART / JTAG (JST-SH)
 j4 = {"1": "GND", "2": "VDD_3V3", "3": "UART2_TXD", "4": "UART2_RXD"}
 add(K["j4"], "J4", "Conn_4", j4, (800, 760), TODO="verify JST-SH pin order vs Qwiic/console convention")
-j7 = {"1": "VDD_3V3", "2": "JTAG_TMS", "3": "JTAG_TCK", "4": "JTAG_TDI", "5": "JTAG_TDO", "6": "POR_B", "7": "GND"}
+j7 = {"1": "VDD_1P8", "2": "JTAG_TMS", "3": "JTAG_TCK", "4": "JTAG_TDI", "5": "JTAG_TDO", "6": "POR_B", "7": "GND"}
 add(K["j7"], "J5", "Conn_7", j7, (860, 760))
 res("10k", "JTAG_MOD", "GND", (920, 760))
+res("10k", "JTAG_TCK", "GND", (932, 760))                 # HDG Table 17
+res("120R", "JTAG_TMS_SOC", "JTAG_TMS", (944, 760))       # TMS 50R series (HDG Table 6): 2x120R parallel = 60R
+res("120R", "JTAG_TMS_SOC", "JTAG_TMS", (944, 772))
 
 # =============================================================== boot mode straps + LED
 BX, BY = 400, 640
@@ -413,7 +424,7 @@ add(K["led"], "D1", "LED", {"1": "GND", "2": "LED_A"}, (BX + 82, BY))
 # power flags (ERC drivers for nets without a power_out pin)
 symbols["PWR_FLAG"] = SymbolDef("PWR_FLAG", "#FLG", {1: Unit([Pin("1", "pwr", "power_out", 0, 0, 90, 0)],
                                                            (-0.5, 0.5, 0.5, -0.5))}, value="PWR_FLAG")
-FLAGS = ["GND", "VDD_1P8_A", "VDD_0P8_A", "VDD_USB_3P3", "VDD_SOC", "VDD_ARM", "VDD_3V3", "VDD_1P8", "NVCC_DRAM", "VBUS_5V"]  # buck outputs are sensed (FB) not driven: flag them
+FLAGS = ["GND", "VDD_SOC", "VDD_ARM", "VDD_3V3", "VDD_1P8", "NVCC_DRAM", "VBUS_5V"]  # buck outputs are sensed (FB) not driven: flag them
 
 
 def write(outdir=ROOT / "kicad", name="imx8nano"):

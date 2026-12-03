@@ -4,10 +4,10 @@
 Breakdown: ICs 5, crystals 3, connectors 5, inductor 1, ferrite 1, LED 1, caps 5, resistors 5.
 
 ## Rules and justification
-- **Caps: 1 package family, 5 values.** 100n/1u 0402 (BGA decoupling, 16V X7R/X5R, covers <=5V rails with derating care on 3V3); 10u 0603 and 22u/25V 0805 as bulk (one 25V 22u serves 5V and 3V3 inputs and buck outputs); 15p 0402 for all three crystals (pick crystals with CL ~9-10 pF; 2*(CL-Cstray)=~14p). Eliminated: 220n(91 pcs -> 100n/1u), 10n, 4u7, 1n, 4.7n, 47p, 100p, 220p, 18p, 100u, all 50V/1206 parts (no 12-24V input; USB-C 5V only).
-- **Resistors: all 0402, 5 values.** 0R (straps/options), 10k (pulls), 4k7 (I2C, CC Rd), 1k5 (LED, plus RBIAS), 120R (2x = 240R 1% for LPDDR4 ZQ). Odd values built as series/parallel: 6k2 RBIAS = 4k7+1k5; 240R = 2x120R. All 0603 resistors (2M,10M,4k99,...) removed with their ICs.
+- **Caps: 1 package family, 5 values** (HDG counts: mostly 1u; 0.22u treated as 100n, 4.7u as 10u). 100n/1u 0402 (BGA decoupling, 16V X7R/X5R, covers <=5V rails with derating care on 3V3); 10u 0603 and 22u/25V 0805 as bulk (one 25V 22u serves 5V and 3V3 inputs and buck outputs); 15p 0402 for all three crystals (pick crystals with CL ~9-10 pF; 2*(CL-Cstray)=~14p). Eliminated: 220n(91 pcs -> 100n/1u), 10n, 4u7, 1n, 4.7n, 47p, 100p, 220p, 18p, 100u, all 50V/1206 parts (no 12-24V input; USB-C 5V only).
+- **Resistors: all 0402, 7 values.** 0R, 10k, 4k7, 1k5, 120R, plus 100k (TSENSOR_RES_EXT 1%) and 510k (24 MHz xtal), both HDG-mandated. Odd values built as series/parallel: RSET 2.49k = 120R + 4k7||4k7 = 2.47k; 240R = 2x120R; TXRTUNE 200R = (2x120R)||1k5||4k7 = 198.2R; USB1_VBUS 30k = 3x10k; JTAG TMS 50R = 2x120R || = 60R. 1% is not enforced on built values (parts are 5%); HDG wants 1% on VBUS 30k, TXRTUNE, ZQ 240R, 100k: use 1% reels for those or accept as deviation. All 0603 resistors (2M,10M,4k99,...) removed with their ICs.
 - **Power:** PCA9450B replaces TPS5430x4, TPS62175, TPS54202, XC6206, AP2171, CH224A, TPS3808, 74AHC1G09, diodes SS54/1N5819, 4 inductor values -> 1 inductor value. Discrete bucks cannot make 0.85 V DVS rails.
-- **Removed ICs/parts:** RTL8363NB switch (-> RTL8201F), SST25VF016B (SD boot), SP3485/SP3232/74HC14 (3.3 V UART header only), PSM712, 2N7002, KF350 terminal, 2 ferrite types.
+- **Removed ICs/parts:** 32.768k RTC crystal + its 2 caps (PMIC CLK_32K_OUT drives RTC_XTALI, HDG Table 10), ferrite BLM18KG, RTL8363NB switch (-> RTL8201F), SST25VF016B (SD boot), SP3485/SP3232/74HC14 (3.3 V UART header only), PSM712, 2N7002, KF350 terminal, 2 ferrite types.
 - **Kept connectors (5):** USB-C, RJ45, microSD, JST-SH 4-pin (UART), JST-SH 7-pin (JTAG), all reused.
 
 ## LCSC verification

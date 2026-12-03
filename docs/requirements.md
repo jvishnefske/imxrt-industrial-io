@@ -12,15 +12,15 @@ Note: the HDG, datasheet and EVK schematics are login-gated or PDF-only; they co
 ## 2. Power rails (all [E] unless noted; "approx. max A" is design budget for Solo)
 | Rail | V | A (approx) | Source | Notes |
 |---|---|---|---|---|
-| VDD_SOC (incl. GPU, DRAM controller/PU) | 0.85 nom / 0.95 OD [V: NXP power note] | 1.5-2 | PCA9450 BUCK1 | EVK maps BD71850 BUCK1 to VDD_SOC_DRAM_PU [V] |
-| VDD_ARM | 0.90 nom / 1.0 OD | 1.5 | BUCK2 | Solo, can run 0.85 V at reduced speed |
+| VDD_SOC (incl. GPU, DRAM controller/PU) | 0.85 nom / 0.95 OD [V: NXP power note] | 2.6 (SOC+GPU+DRAM, HDG Tables 34/36) | PCA9450 BUCK1 | EVK maps BD71850 BUCK1 to VDD_SOC_DRAM_PU [V] |
+| VDD_ARM | 0.85 default, SW 0.95/1.0 | 2.2 (HDG) | BUCK2 | Solo, can run 0.85 V at reduced speed |
 | NVCC_DRAM + LPDDR4 VDD2/VDDQ | 1.1 | 1 | BUCK6 | LPDDR4: [V: TI Nano ref design lists NVCC_DRAM 1.1 V] |
 | LPDDR4 VDD1 | 1.8 | 0.1 | 1.8 V rail | |
-| VDD_1P8 / VDD_PHY_1P8 / VDD_ANA_1P8 / PLL | 1.8 | 0.5 | BUCK5 (+ ferrite-filtered analog taps) | |
+| VDD_1P8 / VDD_PHY_1P8 / VDD_ANA_1P8 / PLL | 1.8 | 0.5 | BUCK5; analog 1P8 from LDO3 (VDDA_1V8) | |
 | NVCC_SNVS_1P8 | 1.8 | <10 mA | LDO1 (always-on) | |
 | VDD_SNVS_0P8 | 0.8 | <10 mA | LDO2 (always-on) | |
-| VDD_PHY_0P8 / VDD_ANA_0P8 (USB, MIPI) | 0.8 | 0.1 | LDO3/4 or from LDO2 | |
-| VDD_MIPI_1P2 (unused MIPI) | 1.2 | tie | LDO4 or leave per HDG unused-pin rules | |
+| VDD_PHY_0P8 / VDD_ANA_0P8 (USB, MIPI) | 0.8 | 0.1 | BUCK1 with VDD_SOC (HDG, hdg-fixes) | |
+| VDD_MIPI_1P2 (unused MIPI) | 1.2 | tie | leave unconnected (HDG Table 38), LDO4 unused | |
 | VDD_USB_3P3 / NVCC_3V3 IO (UART, I2C, ENET, GPIO) | 3.3 | 1-1.5 | BUCK4 | also PHY, SD card, LED |
 | NVCC_SD2 | 3.3 (1.8 for UHS) | 0.2 | LDO5 w/ SD_VSEL; simplest: fixed 3.3 | |
 | Board input | 5 V | 2.5 | USB-C VBUS (default 5 V/1.5-3 A, no PD) | PMIC VSYS 2.7-5.5 V |
