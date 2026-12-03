@@ -1,0 +1,20 @@
+# design.md: imx8nano (MIMX8MN1DVTJZAA, minimal unique BOM)
+
+Goal: KiCad project, minimum unique BOM lines. Reference BOM ~115 lines -> proposed 26 (bom/unique_parts.csv).
+Tooling: `nix develop -c tools/check.sh` (branch `tooling`, 11a490e). Budget: bom/budget.txt (placeholder 40; tighten to 26).
+
+## Decisions (docs/requirements.md, docs/bom-rationalization.md)
+PCA9450B PMIC (5 V in, no PD); 1x LPDDR4 x32; RTL8201F RMII PHY + HR911130A; microSD boot + USB SDP; no flash/RS485/RS232.
+
+## Tasks
+| # | task | status |
+|---|---|---|
+| 1 | requirements + BOM rationalization | done, rail data is estimate [E], verify vs IMX8MNCEC/HDG |
+| 2 | tooling: flake, generators, BOM check, ERC | done |
+| 3 | ball map: 420 of 486 balls known (data/imx8mn_balls.csv) | open: find remaining 66 |
+| 4 | alternate pin functions (imx8mn-pinfunc.h) | open |
+| 5 | verify [E] items, LCSC numbers of new parts (SoC, PCA9450, LPDDR4, RTL8201F) | open |
+| 6 | schematic generation (power, SoC, DDR, PMIC, PHY, connectors) | open |
+| 7 | ERC clean + BOM <= 26 lines, tighten budget | open |
+| 8 | PCB: footprint placement, netlist import | open |
+| 9 | open items: PMIC inductor, 10u/1u voltage rating, 24 MHz crystal CL, USB-C Rd 5k1, RJ45/RBIAS | open |

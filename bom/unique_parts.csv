@@ -1,0 +1,27 @@
+ref_class,value,footprint,lcsc,qty_est,reuse,orig_refs,rationale
+U,MIMX8MN1DVTJZAA,Package_BGA:BGA-486_14.0x14.0mm_Layout22x22_P0.5mm,unverified,1,N,-,SoC (footprint may need custom) - LCSC unverified
+U,PCA9450BHNY,Package_DFN_QFN:HVQFN-56-1EP_7x7mm_P0.4mm_EP5.2x5.2mm,unverified,1,N,-,PMIC replaces 8+ power ICs - LCSC unverified
+U,LPDDR4 x32 200-ball (MT53D512M32D2DS-053),Package_BGA:BGA-200_10x14.5mm_custom,unverified,1,N,-,single x32 LPDDR4 - LCSC unverified
+U,RTL8201F-VB-CG,Package_DFN_QFN:QFN-32-1EP_5x5mm_P0.5mm_EP3.1x3.1mm,unverified,1,N,-,10/100 RMII PHY replaces RTL8363NB (C2835942) - LCSC unverified
+U,USBLC6-2SC6,Package_TO_SOT_SMD:SOT-23-6,C2827654,1,Y,USB ESD,USB D+/D- ESD
+Y,24MHz,Crystal:Crystal_SMD_3225-4Pin_3.2x2.5mm,C179634,1,Y,SoC main clock,footprint differs from rex:CRYSTAL - check package
+Y,32.768kHz,Crystal:Crystal_SMD_3215-2Pin_3.2x1.5mm,C32346,1,Y,RTC,RTC xtal
+Y,25MHz,Crystal:Crystal_SMD_3225-4Pin_3.2x2.5mm,C9006,1,Y,PHY clock,could be dropped if SoC supplies 50MHz RMII clk
+J,USB-C TYPE-C-31-M-12,Connector_USB:USB_C_Receptacle_HRO_TYPE-C-31-M-12,C165948,1,Y,USB,power + OTG
+J,HR911130A RJ45,Connector_RJ:RJ45_Hanrun_HR911130A,C54408,1,Y,Ethernet,10/100 magjack
+J,microSD 104031-0811,Connector_Card:microSD_HC_Molex_104031-0811,C585350,1,Y,SD,boot media
+J,SM04B-SRSS-TB,Connector_JST:JST_SH_SM04B-SRSS-TB_1x04-1MP_P1.00mm_Horizontal,C160404,1,Y,Qwiic,UART console
+J,SM07B-SRSS-TB,Connector_JST:JST_SH_SM07B-SRSS-TB_1x07-1MP_P1.00mm_Horizontal,C160406,1,Y,JTAG,debug
+L,2.2uH SWPA4020S,Inductor_SMD:L_Sunlord_SWPA4020S,C83423,5,Y,PMIC bucks,one value for all bucks - verify PCA9450 recommended L
+FB,BLM18KG101TN1D 100R,Inductor_SMD:L_0603_1608Metric,C160981,3,Y,analog rails,PLL/PHY/USB filtering
+D,LED KT-0603R,LED_SMD:LED_0603_1608Metric,C2286,1,Y,power LED,single status LED
+C,15p,Capacitor_SMD:C_0402_1005Metric,C1548,6,Y,18p/15p crystal loads,one load value for 3 crystals (choose CL 9-10pF xtals)
+C,100n,Capacitor_SMD:C_0402_1005Metric,C1525,70,Y,100n 0402,BGA/IC decoupling 16V
+C,1u,Capacitor_SMD:C_0402_1005Metric,C52923,25,Y,1u 0402,BGA decoupling
+C,10u,Capacitor_SMD:C_0603_1608Metric,C19702,15,Y,10u 0603,mid bulk (voltage rating unverified - need >=10V)
+C,22u/25V,Capacitor_SMD:C_0805_2012Metric,C45783,12,Y,22u 0805,5V/3V3 input and buck output bulk
+R,0R,Resistor_SMD:R_0402_1005Metric,C17168,4,Y,0R,jumpers/options
+R,120R,Resistor_SMD:R_0402_1005Metric,C25079,2,Y,120R,2x series = 240R ZQ (1%)
+R,1k5,Resistor_SMD:R_0402_1005Metric,C25867,2,Y,1k5,LED + with 4k7 builds 6k2 PHY RBIAS (verify value)
+R,4k7,Resistor_SMD:R_0402_1005Metric,C25900,6,Y,4k7,I2C pull-ups and USB-C CC Rd
+R,10k,Resistor_SMD:R_0402_1005Metric,C25744,20,Y,10k,pulls/straps/boot mode
