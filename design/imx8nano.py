@@ -4,7 +4,7 @@
 Parts/values come ONLY from bom/unique_parts.csv. Connectivity = local labels on pin ends;
 unused pins get no-connect flags. Items that could not be verified (no datasheet access) are
 marked TODO in docs/schematic-todo.md; custom IC symbols (PMIC, LPDDR4, PHY, RJ45, microSD,
-USB-C) use PLACEHOLDER pin numbering - verify against datasheets before layout.
+USB-C) use real pin numbers where public datasheets were available; see docs/schematic-todo.md for the rest.
 """
 import csv
 import json
@@ -150,6 +150,9 @@ for i in range(2):
     SIGNAL_NET[f"DRAM_DQS{i}_P"] = f"DDR_DQS{i}_P"
     SIGNAL_NET[f"DRAM_DQS{i}_N"] = f"DDR_DQS{i}_N"
 
+# LPDDR4 CK/CKE/CS/CA on the SoC side (DRAM_ACxx, names from data/imx8mn_balls.csv); chip side below in LPDDR4 section
+SIGNAL_NET.update({"DRAM_AC00": "DDR_CKE0", "DRAM_AC02": "DDR_CS0", "DRAM_AC04": "DDR_CK_P", "DRAM_AC05": "DDR_CK_N",
+                   **{f"DRAM_AC{8 + i:02d}": f"DDR_CA{i}" for i in range(6)}})
 soc_nets, unmapped_pwr, nc_names = {}, [], []
 for r in rows:
     n = r["name"]
@@ -207,27 +210,41 @@ row("VDD_SNVS_0P8", [(C[1], 1), (C[2], 1)], X0 + 40, y)
 row("VDD_MIPI_1P2", [(C[0], 1), (C[2], 1)], X0 + 80, y)
 y += 22
 
-# =============================================================== PMIC PCA9450B  (pin numbers PLACEHOLDER)
-pm_spec = ["VSYS:power_in", "VIN1:power_in", "VIN2:power_in", "VIN3:power_in", "VIN4:power_in",
-           "VIN5:power_in", "VIN6:power_in", "VINL1:power_in", "VINL2:power_in", "VINL5:power_in",
-           "VIO:power_in", "PWRON:input", "WDOG_B:input", "PMIC_ON_REQ:input", "PMIC_STBY_REQ:input",
-           "SCL:input", "SDA:bidirectional", "SD_VSEL:input", "RESET_B:open_collector", "IRQ_B:open_collector",
-           "AGND:power_in", "PGND:power_in", "EP:power_in",
-           "LX1:passive", "LX2:passive", "LX3:passive", "LX4:passive", "LX5:passive", "LX6:passive",
-           "FB1:power_out", "FB2:power_out", "FB3:power_out", "FB4:power_out", "FB5:power_out", "FB6:power_out",
-           "LDO1:power_out", "LDO2:power_out", "LDO3:power_out", "LDO4:power_out", "LDO5:power_out"]
+# =============================================================== PMIC PCA9450B  (HVQFN56 pin numbers: NXP PCA9450 Rev 2.3, Table 3)
+pm_spec = ["56|INL1:power_in", "53|VSYS:power_in", "33|INB13_1:power_in", "34|INB13_2:power_in", "35|INB13_3:power_in",
+           "47|INB26_1:power_in", "48|INB26_2:power_in", "49|INB26_3:power_in",
+           "16|INB45_1:power_in", "17|INB45_2:power_in", "18|INB45_3:power_in",
+           "30|R_SNSP3_CFG:input", "39|PMIC_ON_REQ:input", "40|PMIC_STBY_REQ:input", "28|WDOG_B:input",
+           "41|SCL:input", "42|SDA:bidirectional", "29|SD_VSEL:input", "8|PMIC_RST_B:input",
+           "9|POR_B:open_collector", "6|RTC_RESET_B:output", "13|IRQ_B:open_collector",
+           "7|CLK_32K_OUT:output", "10|XTAL_IN:input", "11|XTAL_OUT:output", "12|SW_EN:input",
+           "22|SWIN:power_in", "23|SWOUT:power_out", "24|SDAH:bidirectional", "25|SCLH:output",
+           "26|SDAL:bidirectional", "27|SCLL:output", "4|VINT:power_out",
+           "5|AGND:power_in", "43|BUCK_AGND:power_in", "EP|EP:power_in",
+           "36|LX1_1:passive", "37|LX1_2:passive", "45|LX2_1:passive", "46|LX2_2:passive",
+           "31|LX3_1:passive", "32|LX3_2:passive", "19|LX4_1:passive", "20|LX4_2:passive",
+           "15|LX5:passive", "50|LX6_1:passive", "51|LX6_2:passive",
+           "38|R_SNSP1:input", "44|R_SNSP2:input", "21|BUCK4FB:input", "14|BUCK5FB:input", "52|BUCK6FB:input",
+           "3|LDO1:power_out", "2|LDO2:power_out", "54|LDO3:power_out", "1|LDO4:power_out", "55|LDO5:power_out"]
 pm = ic("PCA9450BHNY", "U", pm_spec)
 PX, PY = 400, 330
 place(K["pmic"], "U2", "PCA9450BHNY", pm, {
-    "VSYS": "VBUS_5V", "VIN1": "VBUS_5V", "VIN2": "VBUS_5V", "VIN3": "VBUS_5V", "VIN4": "VBUS_5V",
-    "VIN5": "VBUS_5V", "VIN6": "VBUS_5V", "VINL1": "VBUS_5V", "VINL2": "VBUS_5V", "VINL5": "VBUS_5V",
-    "VIO": "VDD_1P8", "PWRON": "PWRON", "WDOG_B": "WDOG_B", "PMIC_ON_REQ": "PMIC_ON_REQ",
+    "INL1": "VBUS_5V", "VSYS": "VBUS_5V",
+    "INB13_1": "VBUS_5V", "INB13_2": "VBUS_5V", "INB13_3": "VBUS_5V",
+    "INB26_1": "VBUS_5V", "INB26_2": "VBUS_5V", "INB26_3": "VBUS_5V",
+    "INB45_1": "VBUS_5V", "INB45_2": "VBUS_5V", "INB45_3": "VBUS_5V",
+    "R_SNSP3_CFG": "VBUS_5V",   # tie to VSYS on PCA9450B: BUCK3 disabled
+    "WDOG_B": "WDOG_B", "PMIC_ON_REQ": "PMIC_ON_REQ",
     "PMIC_STBY_REQ": "PMIC_STBY_REQ", "SCL": "I2C1_SCL", "SDA": "I2C1_SDA", "SD_VSEL": "SD_VSEL",
-    "RESET_B": "POR_B", "AGND": "GND", "PGND": "GND", "EP": "GND",
-    "LX1": "LX1", "LX2": "LX2", "LX4": "LX4", "LX5": "LX5", "LX6": "LX6",   # BUCK3 unused (see todo)
-    "FB1": "VDD_SOC", "FB2": "VDD_ARM", "FB4": "VDD_3V3", "FB5": "VDD_1P8", "FB6": "NVCC_DRAM",
+    "POR_B": "POR_B", "RTC_RESET_B": "RTC_RESET_B", "XTAL_IN": "GND",   # no PMIC xtal: tie XTAL_IN to GND
+    "AGND": "GND", "BUCK_AGND": "GND", "EP": "GND",
+    "LX1_1": "LX1", "LX1_2": "LX1", "LX2_1": "LX2", "LX2_2": "LX2", "LX4_1": "LX4", "LX4_2": "LX4",
+    "LX5": "LX5", "LX6_1": "LX6", "LX6_2": "LX6",   # BUCK3 unused (LX3 floating)
+    "R_SNSP1": "VDD_SOC", "R_SNSP2": "VDD_ARM", "BUCK4FB": "VDD_3V3", "BUCK5FB": "VDD_1P8",
+    "BUCK6FB": "NVCC_DRAM", "VINT": "PMIC_VINT",
     "LDO1": "NVCC_SNVS_1P8", "LDO2": "VDD_SNVS_0P8", "LDO4": "VDD_MIPI_1P2", "LDO5": "NVCC_SD2",
-}, (PX, PY), TODO="pin numbers placeholder; verify vs PCA9450 datasheet")
+}, (PX, PY), TODO="pin numbers per PCA9450 Rev 2.3 Table 3; SW_EN/SWIN/SWOUT/LDO3/BUCK3 unused (NC)")
+cap("PMIC_VINT", "1u", (PX + 150, PY + 50))   # VINT bypass 1 uF (datasheet)
 # inductors LX -> rail; 22u output caps
 for i, (lx, rl) in enumerate([("LX1", "VDD_SOC"), ("LX2", "VDD_ARM"), ("LX4", "VDD_3V3"),
                               ("LX5", "VDD_1P8"), ("LX6", "NVCC_DRAM")]):
@@ -265,73 +282,91 @@ place(K["x25"], "Y3", "Crystal_4P", x4, {"1": "PHY_XI", "2": "GND", "3": "PHY_XO
 cap("PHY_XI", "15p", (CX + 150, CY))
 cap("PHY_XO", "15p", (CX + 160, CY))
 
-# =============================================================== LPDDR4 x32 (channel A wired; B stubbed) PLACEHOLDER pins
-dq = [f"DQ{i}_A:bidirectional" for i in range(16)]
-dd = ["DQS0_t_A:bidirectional", "DQS0_c_A:bidirectional", "DQS1_t_A:bidirectional", "DQS1_c_A:bidirectional",
-      "DMI0_A:bidirectional", "DMI1_A:bidirectional", "CK_t_A:passive", "CK_c_A:passive", "CKE0_A:passive",
-      "CS0_A:passive", "ODT_CA_A:passive"] + [f"CA{i}_A:passive" for i in range(6)] + \
-     ["RESET_n:input", "ZQ0:passive", "ZQ1:passive", "CHB_UNUSED:no_connect"] + \
-     ["VDD1_1:power_in", "VDD1_2:power_in", "VDD2_1:power_in", "VDD2_2:power_in", "VDDQ_1:power_in",
-      "VDDQ_2:power_in", "VSS_1:power_in", "VSS_2:power_in", "VSSQ_1:power_in", "VSSQ_2:power_in"]
-ddn = ic("LPDDR4_x32", "U", dq + dd)
+# =============================================================== LPDDR4 x32 (JEDEC 200-ball; i.MX 8M Nano drives channel A only, 16-bit)
+# Ball numbers/names: KiCad stock symbol Memory_RAM:IS43LQ32256A-062BLI (ISSI 200-ball, JEDEC ballout), cross-checked
+# against zephray/Sharket ram.kicad_sch netlist (MT53D512M16D1DS, same balls). SoC DRAM_ACxx mapping from the same
+# working netlist (AC00=CKE0 AC02=CS0 AC04/05=CK_t/c AC08..13=CA0..5); see docs/schematic-todo.md for provenance.
+LP = json.load(open(ROOT / "data" / "lpddr4_200ball.json"))   # [[ball, name, kicad_type], ...]
+_t = {"bidirectional": "bidirectional", "input": "input", "passive": "passive", "power": "power_in", "nc": "no_connect"}
+lp_spec, _seen = [], {}
+for ball, nm_, ty in LP:
+    _seen[nm_] = _seen.get(nm_, 0) + 1
+    uniq = nm_ if nm_ not in ("VSS", "VDD1", "VDD2", "VDDQ", "NC", "DNU") else f"{nm_}_{ball}"
+    lp_spec.append(f"{ball}|{uniq}:{_t[ty]}")
+ddn = ic("LPDDR4_x32", "U", lp_spec)
 dnet = {f"DQ{i}_A": f"DDR_DQ{i}" for i in range(16)}
-dnet.update({"DQS0_t_A": "DDR_DQS0_P", "DQS0_c_A": "DDR_DQS0_N", "DQS1_t_A": "DDR_DQS1_P",
-             "DQS1_c_A": "DDR_DQS1_N", "DMI0_A": "DDR_DM0", "DMI1_A": "DDR_DM1", "RESET_n": "DDR_RESET_N",
-             "ZQ0": "DDR_ZQ0", "ZQ1": "DDR_ZQ1", "VDD1_1": "VDD_1P8", "VDD1_2": "VDD_1P8",
-             "VDD2_1": "NVCC_DRAM", "VDD2_2": "NVCC_DRAM", "VDDQ_1": "NVCC_DRAM", "VDDQ_2": "NVCC_DRAM",
-             "VSS_1": "GND", "VSS_2": "GND", "VSSQ_1": "GND", "VSSQ_2": "GND"})
-# CK/CKE/CS/CA nets: TODO map to DRAM_ACxx (unknown). Labelled so they are not NC; SoC side stays NC.
-for n_ in ["CK_t_A", "CK_c_A", "CKE0_A", "CS0_A", "ODT_CA_A"] + [f"CA{i}_A" for i in range(6)]:
-    dnet[n_] = "DDR_" + n_
-place(K["ddr"], "U3", "LPDDR4_x32", ddn, dnet, (700, 330), TODO="pin numbers placeholder; CA/CK map to DRAM_ACxx TODO")
-for i, a in enumerate(["DRAM_ZN", "DDR_ZQ0", "DDR_ZQ1"]):
+dnet.update({"DQS0_T_A": "DDR_DQS0_P", "DQS0_C_A": "DDR_DQS0_N", "DQS1_T_A": "DDR_DQS1_P",
+             "DQS1_C_A": "DDR_DQS1_N", "DMI0_A": "DDR_DM0", "DMI1_A": "DDR_DM1", "RESET_N": "DDR_RESET_N",
+             "ZQ0": "DDR_ZQ0", "CK_T_A": "DDR_CK_P", "CK_C_A": "DDR_CK_N", "CKE0_A": "DDR_CKE0",
+             "CS0_A": "DDR_CS0", "ODT_CA_A": "NVCC_DRAM", "ODT_CA_B": "NVCC_DRAM",  # Nano does not drive ODT_CA: tie to VDD2
+             "CKE0_B": "DDR_CHB_OFF", "CS0_B": "DDR_CHB_OFF"})   # unused channel B: CKE/CS held low
+dnet.update({f"CA{i}_A": f"DDR_CA{i}" for i in range(6)})
+for ball, nm_, ty in LP:
+    if nm_ in ("VSS", "VDD1", "VDD2", "VDDQ"):
+        dnet[f"{nm_}_{ball}"] = {"VSS": "GND", "VDD1": "VDD_1P8", "VDD2": "NVCC_DRAM", "VDDQ": "NVCC_DRAM"}[nm_]
+place(K["ddr"], "U3", "LPDDR4_x32", ddn, dnet, (700, 330),
+      TODO="channel B unused (Nano is 16-bit); ZQ1 ball unverified; see docs/schematic-todo.md")
+res("10k", "DDR_CHB_OFF", "GND", (700, 480))
+for i, a in enumerate(["DRAM_ZN", "DDR_ZQ0"]):
     mid = f"{a}_M"
     res("120R", a, mid, (780 + 12 * i, 400))
     res("120R", mid, "GND", (780 + 12 * i, 420))
 
-# =============================================================== Ethernet PHY RTL8201F + RJ45  (PLACEHOLDER pins)
-phy_spec = ["AVDD33:power_in", "DVDD33:power_in", "DVDD10:power_out", "AGND:power_in", "EP:power_in",
-            "TXP:output", "TXN:output", "RXP:input", "RXN:input", "RBIAS:passive", "XTAL1:input", "XTAL2:output",
-            "TXD0:input", "TXD1:input", "TXEN:input", "RXD0:output", "RXD1:output", "CRS_DV:output",
-            "REFCLKO:output", "MDC:input", "MDIO:bidirectional", "RSTB:input", "INTB:output",
-            "LED0:output", "LED1:output", "PHYAD0:input"]
+# =============================================================== Ethernet PHY RTL8201F + RJ45 (pins: Realtek RTL8201F Rev 1.4 sec 6, QFN-32; HR911130A schematic)
+phy_spec = ["7|AVDD33_7:power_in", "30|AVDD33_30:power_in", "14|DVDD33:power_in", "2|AVDD10OUT:power_out",
+            "29|DVDD10OUT:passive", "EP|EP:power_in",
+            "3|MDI0_P:output", "4|MDI0_N:output", "5|MDI1_P:input", "6|MDI1_N:input", "1|RSET:passive",
+            "31|CKXTAL1:input", "32|CKXTAL2:output",
+            "16|TXD0:input", "17|TXD1:input", "18|TXD2:input", "19|TXD3:input", "20|TXEN:input",
+            "9|RXD0:output", "10|RXD1:output", "11|RXD2_INTB:output", "12|RXD3_CLK_CTL:output", "8|RXDV:output",
+            "26|CRS_DV:output", "28|RXER:output", "27|COL:output", "13|RXC:output",
+            "15|TXC_REFCLK:bidirectional", "22|MDC:input", "23|MDIO:bidirectional", "21|PHYRSTB:input",
+            "24|LED0_PHYAD0:passive", "25|LED1_PHYAD1:bidirectional"]
 ph = ic("RTL8201F-VB-CG", "U", phy_spec)
 QX, QY = 900, 330
 place(K["phy"], "U4", "RTL8201F-VB-CG", ph, {
-    "AVDD33": "VDD_3V3", "DVDD33": "VDD_3V3", "DVDD10": "PHY_DVDD10", "AGND": "GND", "EP": "GND",
-    "TXP": "ETH_TXP", "TXN": "ETH_TXN", "RXP": "ETH_RXP", "RXN": "ETH_RXN", "RBIAS": "PHY_RBIAS",
-    "XTAL1": "PHY_XI", "XTAL2": "PHY_XO", "TXD0": "RMII_TXD0", "TXD1": "RMII_TXD1", "TXEN": "RMII_TXEN",
-    "RXD0": "RMII_RXD0", "RXD1": "RMII_RXD1", "CRS_DV": "RMII_CRS_DV", "REFCLKO": "RMII_REFCLK",
-    "MDC": "ENET_MDC", "MDIO": "ENET_MDIO", "RSTB": "PHY_RST_B", "PHYAD0": "GND",
-}, (QX, QY), TODO="pin numbers/straps placeholder; verify vs RTL8201F datasheet")
+    "AVDD33_7": "VDD_3V3", "AVDD33_30": "VDD_3V3", "DVDD33": "VDD_3V3", "AVDD10OUT": "PHY_DVDD10",
+    "DVDD10OUT": "PHY_DVDD10", "EP": "GND",
+    "MDI0_P": "ETH_TXP", "MDI0_N": "ETH_TXN", "MDI1_P": "ETH_RXP", "MDI1_N": "ETH_RXN", "RSET": "PHY_RBIAS",
+    "CKXTAL1": "PHY_XI", "CKXTAL2": "PHY_XO", "TXD0": "RMII_TXD0", "TXD1": "RMII_TXD1", "TXEN": "RMII_TXEN",
+    "RXD0": "RMII_RXD0", "RXD1": "RMII_RXD1", "CRS_DV": "RMII_CRS_DV", "TXC_REFCLK": "RMII_REFCLK",
+    "RXDV": "PHY_RMII_SEL",   # RXDV/RMII strap: 4k7 pull-up = RMII mode
+    "MDC": "ENET_MDC", "MDIO": "ENET_MDIO", "PHYRSTB": "PHY_RST_B", "LED0_PHYAD0": "GND",
+}, (QX, QY), TODO="RSET datasheet value 2.49k vs 6k2 here; REF_CLK direction; see docs/schematic-todo.md")
 cap("PHY_DVDD10", "1u", (QX + 40, QY + 60))
 cap("VDD_3V3", "100n", (QX + 52, QY + 60))
 res("4k7", "PHY_RBIAS", "PHY_RB_M", (QX + 64, QY + 60))
 res("1k5", "PHY_RB_M", "GND", (QX + 76, QY + 60))
 res("10k", "ENET_MDIO", "VDD_3V3", (QX + 88, QY + 60))
 res("10k", "PHY_RST_B", "VDD_3V3", (QX + 100, QY + 60))
-rj_spec = ["1|TD+:passive", "2|TDCT:passive", "3|TD-:passive", "4|RD+:passive", "5|RDCT:passive", "6|RD-:passive",
-           "7|NC7:passive", "8|NC8:passive", "9|LED1_A:passive", "10|LED1_K:passive", "11|LED2_A:passive",
-           "12|LED2_K:passive", "SH|SHIELD:passive"]
+res("4k7", "PHY_RMII_SEL", "VDD_3V3", (QX + 112, QY + 60))
+# HR911130A (Hanrun datasheet schematic): P1 chip-side CT, P2/P3 MDI0 +/-, P4/P7 MDI1 +/-, P5/P6 MDI2, P8/P9 MDI3,
+# P10 line-side CT cap (to chassis), 11/12 green LED A/K, 14/13 yellow LED A/K.
+rj_spec = ["2|MDI0_P:passive", "3|MDI0_N:passive", "4|MDI1_P:passive", "7|MDI1_N:passive", "5|MDI2_P:passive",
+           "6|MDI2_N:passive", "8|MDI3_P:passive", "9|MDI3_N:passive", "1|CT_CHIP:passive", "10|CT_LINE:passive",
+           "11|LED_G_A:passive", "12|LED_G_K:passive", "14|LED_Y_A:passive", "13|LED_Y_K:passive",
+           "SH|SHIELD:passive"]
 rj = ic("RJ45_HR911130A", "J", rj_spec)
-place(K["rj45"], "J1", "RJ45_HR911130A", rj, {"TD+": "ETH_TXP", "TD-": "ETH_TXN", "RD+": "ETH_RXP",
-      "RD-": "ETH_RXN", "TDCT": "ETH_CT_TX", "RDCT": "ETH_CT_RX", "SHIELD": "GND"}, (QX + 160, QY),
-      TODO="pinout placeholder; verify vs HR911130A")
-cap("ETH_CT_TX", "100n", (QX + 160, QY + 60), "VDD_3V3")
-cap("ETH_CT_RX", "100n", (QX + 172, QY + 60))
+place(K["rj45"], "J1", "RJ45_HR911130A", rj, {"MDI0_P": "ETH_TXP", "MDI0_N": "ETH_TXN", "MDI1_P": "ETH_RXP",
+      "MDI1_N": "ETH_RXN", "CT_CHIP": "VDD_3V3", "CT_LINE": "GND", "SHIELD": "GND"}, (QX + 160, QY),
+      TODO="shield pad numbering unverified; MDI2/3 unused (10/100)")
 
 # =============================================================== USB-C (5V in, UFP/SDP) + ESD
-usb_spec = ["A1|GND_A1:power_in", "A4|VBUS_A4:power_out", "A5|CC1:passive", "A6|DP_A6:passive", "A7|DN_A7:passive",
-            "A8|SBU1:passive", "A9|VBUS_A9:passive", "A12|GND_A12:power_in", "B1|GND_B1:power_in",
-            "B4|VBUS_B4:passive", "B5|CC2:passive", "B6|DP_B6:passive", "B7|DN_B7:passive", "B8|SBU2:passive",
-            "B9|VBUS_B9:passive", "B12|GND_B12:power_in", "S1|SHIELD:passive"]
+# HRO TYPE-C-31-M-12 (C165948), 16 signal pins + 4 shield; numbering per kingkevin/qeda_library transcription of the
+# LCSC datasheet (NOT checked against the PDF directly).
+usb_spec = ["1|GND_A1:power_in", "2|GND_B12:power_in", "15|GND_B1:power_in", "16|GND_A12:power_in",
+            "3|VBUS_A4:power_in", "4|VBUS_B9:power_in", "13|VBUS_B4:power_in", "14|VBUS_A9:power_in",
+            "6|CC1:passive", "12|CC2:passive", "8|DP_A6:passive", "9|DN_A7:passive", "10|DP_B6:passive",
+            "7|DN_B7:passive", "11|SBU1:passive", "5|SBU2:passive",
+            "17|SHIELD_1:passive", "18|SHIELD_2:passive", "19|SHIELD_3:passive", "20|SHIELD_4:passive"]
 us = ic("USB_C_TYPE-C-31-M-12", "J", usb_spec)
 UX, UY = 400, 760
 place(K["usbc"], "J2", "USB_C_TYPE-C-31-M-12", us, {
-    "GND_A1": "GND", "GND_A12": "GND", "GND_B1": "GND", "GND_B12": "GND", "SHIELD": "GND",
+    "GND_A1": "GND", "GND_A12": "GND", "GND_B1": "GND", "GND_B12": "GND",
+    "SHIELD_1": "GND", "SHIELD_2": "GND", "SHIELD_3": "GND", "SHIELD_4": "GND",
     "VBUS_A4": "VBUS_5V", "VBUS_A9": "VBUS_5V", "VBUS_B4": "VBUS_5V", "VBUS_B9": "VBUS_5V",
     "CC1": "USB_CC1", "CC2": "USB_CC2", "DP_A6": "USB_DP", "DP_B6": "USB_DP", "DN_A7": "USB_DN", "DN_B7": "USB_DN",
-}, (UX, UY), TODO="footprint pad names; verify")
+}, (UX, UY), TODO="pad numbering from third-party transcription of LCSC datasheet; verify")
 res("4k7", "USB_CC1", "GND", (UX + 60, UY))
 res("4k7", "USB_CC2", "GND", (UX + 72, UY))
 cap("VBUS_5V", "1u", (UX + 84, UY))
@@ -352,7 +387,7 @@ sdn = ic("microSD_104031-0811", "J", sd_spec)
 SX, SY = 600, 760
 place(K["sd"], "J3", "microSD_104031-0811", sdn, {"DAT2": "SD_D2", "DAT3": "SD_D3", "CMD": "SD_CMD",
       "VDD": "NVCC_SD2", "CLK": "SD_CLK", "VSS": "GND", "DAT0": "SD_D0", "DAT1": "SD_D1", "CD": "SD_CD_B",
-      "CD_COM": "GND", "SHIELD": "GND"}, (SX, SY), TODO="pinout placeholder; verify vs Molex 104031-0811")
+      "CD_COM": "GND", "SHIELD": "GND"}, (SX, SY), TODO="pins 1-8 per SD standard; CD/CD_COM/SHIELD pads 9-11 placeholder (Molex PDF has no pin map)")
 for i, n_ in enumerate(["SD_CMD", "SD_D0", "SD_D1", "SD_D2", "SD_D3"]):
     res("10k", n_, "NVCC_SD2", (SX + 50 + 12 * i, SY))
 res("10k", "SD_CD_B", "VDD_3V3", (SX + 50 + 60, SY))
@@ -378,7 +413,7 @@ add(K["led"], "D1", "LED", {"1": "GND", "2": "LED_A"}, (BX + 82, BY))
 # power flags (ERC drivers for nets without a power_out pin)
 symbols["PWR_FLAG"] = SymbolDef("PWR_FLAG", "#FLG", {1: Unit([Pin("1", "pwr", "power_out", 0, 0, 90, 0)],
                                                            (-0.5, 0.5, 0.5, -0.5))}, value="PWR_FLAG")
-FLAGS = ["GND", "VDD_1P8_A", "VDD_0P8_A", "VDD_USB_3P3"]  # extend per ERC
+FLAGS = ["GND", "VDD_1P8_A", "VDD_0P8_A", "VDD_USB_3P3", "VDD_SOC", "VDD_ARM", "VDD_3V3", "VDD_1P8", "NVCC_DRAM", "VBUS_5V"]  # buck outputs are sensed (FB) not driven: flag them
 
 
 def write(outdir=ROOT / "kicad", name="imx8nano"):

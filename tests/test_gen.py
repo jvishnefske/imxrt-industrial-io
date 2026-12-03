@@ -20,7 +20,7 @@ def rows():
 
 def test_ball_data(rows):
     names = {r["ball"]: r["name"] for r in rows}
-    assert len(rows) == 420  # per datasheet Tables 75/76; see docs/pin-data.md for the 486 discrepancy
+    assert len(rows) == 486
     assert names["A1"] == "VSS" and names["A2"] == "DRAM_DQS0_P"
     assert names["C27"] == "BOOT_MODE2" and names["F27"] == "JTAG_TMS" and names["B5"] == "DRAM_DQ01"
     assert sum(1 for r in rows if r["name"] == "VSS") == 103
@@ -43,7 +43,7 @@ def test_symbol_multiunit(rows):
     pins = list(sexp.walk(sym, "pin"))
     assert len(pins) == len(rows)
     nums = [sexp.find1(p, "number")[1] for p in pins]
-    assert len(set(nums)) == 420
+    assert len(set(nums)) == 486
     types = {p[1] for p in pins}
     assert {"power_in", "bidirectional"} <= types
 
@@ -59,7 +59,7 @@ def test_footprint(rows):
     names = [r["ball"] for r in rows]
     tree = sexp.parse(footprint.emit_bga(names))
     pads = sexp.find(tree, "pad")
-    assert len(pads) == 420
+    assert len(pads) == 486
     a1 = next(p for p in pads if p[1] == "A1")
     at = sexp.find1(a1, "at")
     assert (float(at[1]), float(at[2])) == (-6.5, -6.5)
@@ -120,7 +120,7 @@ def test_pinparse_roundtrip_if_available(tmp_path):
     if not txt.exists():
         pytest.skip("datasheet text not present")
     from gen import pinparse
-    assert len(pinparse.build(txt.read_text())) == 420
+    assert len(pinparse.build(txt.read_text())) == 486
 
 
 @pytest.mark.skipif(not kicli.have_kicad_cli(), reason="kicad-cli not available")

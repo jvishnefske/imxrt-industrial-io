@@ -2,7 +2,7 @@
 
 Result: 26 unique BOM lines (budget 26, bom/budget.txt). ERC: 0 errors. Warnings (non-failing, listed):
 204 lib_symbol_issues + 26 footprint_link_issues (the generated `gen:` symbols and `imx8nano:` footprint are not in a
-library table yet; resolve when sym/fp libs are installed in the project) and 11 isolated_pin_label (LPDDR4 CK/CKE/CS/CA
+library table yet; resolve when sym/fp libs are installed in the project).
 nets whose SoC side is not mapped yet, see below).
 
 Every refdes carries LCSC. Parts with LCSC `unverified` (SoC, PCA9450BHNY, LPDDR4, RTL8201F) are new and need sourcing checks.
@@ -10,16 +10,36 @@ No new BOM values were added. Derived values: 240R = 2x120R (DRAM ZN, LPDDR4 ZQ0
 USB TXRTUNE ~207R = (2x120R) || 1k5. bom/unique_parts.csv SoC footprint changed to `imx8nano:BGA-486_14x14mm_P0.5mm`
 (the generated footprint, not the stock KiCad BGA name).
 
-## Stubbed / placeholder (not electrically verified)
-- SoC: only 420 of 486 balls in data/imx8mn_balls.csv; 66 balls missing (branch `balls`). Unmapped signal balls are no-connect.
-- Placeholder pin NUMBERS (names are right in spirit, numbers are sequential, NOT datasheet): PCA9450B, LPDDR4 chip,
-  RTL8201F, RJ45 HR911130A, microSD Molex 104031-0811, USB-C pad names. Replace with real pinouts before layout.
-- LPDDR4: only channel A (DQ0-15, DQS0/1, DM0/1, RESET, ZQ) wired to SoC. CK/CKE/CS/CA/ODT nets (DDR_CK_t_A ...) are NOT mapped
-  to DRAM_ACxx (needs IMX8MNCEC DDR pin map); channel B (second x16) left unconnected: Nano is 16-bit? confirm bus width vs x32 part.
+## Pinouts (branch `pinouts`)
+Real pin numbers now used for (source in brackets):
+- SoC: 486 balls (420 datasheet + 66 NC balls UNVERIFIED, third-party, data/imx8mn_balls_nc_unverified.csv merged).
+- PCA9450B HVQFN56 [NXP PCA9450 Rev 2.3, Table 3]. The old placeholder was structurally wrong: there is no VIO or PWRON pin;
+  inputs are INL1/VSYS/INB13/INB26/INB45, bucks are sensed on R_SNSP1/R_SNSP2/BUCKxFB. Pin 30 R_SNSP3_CFG tied to VSYS (BUCK3 off).
+  PMIC_RST_B (8), IRQ_B, CLK_32K_OUT, SW_EN, SWIN/SWOUT, level shifter pins, LDO3 are NC (no PMIC xtal: XTAL_IN grounded).
+  Added 1u on VINT. PWR_FLAGs added on buck outputs (sensed, not driven pins).
+- RTL8201F-VB-CG QFN32 [Realtek RTL8201F Rev 1.4 sec 6]. RMII needs RXDV (pin 8) strapped high: 4k7 to 3V3 added. REF_CLK is pin 15 (TXC).
+- LPDDR4 200-ball [KiCad stock symbol Memory_RAM:IS43LQ32256A-062BLI = ISSI/JEDEC ballout, cross-checked with Sharket ram.kicad_sch
+  MT53D512M16D1DS netlist]; data/lpddr4_200ball.json. Footprint `Package_BGA:BGA-200_10.0x14.5mm_Layout12x22_P0.80x0.65mm`.
+- HR911130A [Hanrun datasheet schematic p1]: P1 chip CT, P2/P3 MDI0, P4/P7 MDI1, P10 line CT cap, LEDs 11-14. Single chip-side CT
+  (P1) so TX and RX CT are both on 3V3 (previous separate ETH_CT_TX/RX caps removed).
+- HRO TYPE-C-31-M-12: numbering from kingkevin/qeda_library transcription of the LCSC datasheet (not checked vs PDF).
+
+LPDDR4 mapping (SoC <- chip): DRAM_AC00=CKE0, AC02=CS0, AC04=CK_t, AC05=CK_c, AC08..AC13=CA0..CA5 (from the Sharket working netlist,
+consistent with NXP i.MX 8M Mini DDR4 review AC00=CKE0 AC02=CS0 AC04=CK_t). Channel B: the Nano DRAM interface is 16-bit (balls exist
+only for DQ0-15, DQS0/1, DM0/1; HDG excerpt: "each 16-bit channel"), so there is NO SoC mapping for channel B; the x32 chip's channel B
+is unused: CKE0_B/CS0_B pulled low (10k), ODT_CA_A/B tied to VDD2 (HDG: Nano does not drive ODT_CA), other B pins NC. The BOM part is x32 but
+only half is used; a x16 part (e.g. MT53D512M16D1DS) would also fit; decision left to requirements.
+
+## Still placeholder / unverified
+- microSD Molex 104031-0811: pins 1-8 are the SD standard order; card-detect/shield pads 9-11 are placeholder (Molex PDF has no pin map).
+- USB-C pad numbering (above), RJ45 shield pad number.
+- LPDDR4 ZQ1: stock symbol has only ZQ0 (A5); ball A8 is NC there. Verify vs the chosen vendor datasheet (Micron fetch failed, 404).
+  CKE1/CS1 not used (single rank). SoC DRAM_ALERT_N/DRAM_VREF etc NC.
+- RTL8201F RSET: datasheet says 2.49k 1%; design uses 4k7+1k5 = 6k2 (value assumption, left for the `hdg` verification).
+  RTL8201F REF_CLK output direction default via RXD3/CLK_CTL=0 (left floating, internal pull-down), PHYAD0 strapped low via LED0 pin.
 - BUCK3 unused; LDO3 unused. VDD_GPU/VDD_DRAM share VDD_SOC (BUCK1).
-- No PWRON pad/button, no Ethernet LED current limiting (PHY LEDs, RJ45 LED pins NC), USB1_ID NC (OTG host unsupported; UFP/SDP only),
-  DRAM_VREF/TSENSOR/MIPI/other unused pins NC.
-- PWR_FLAGs on GND and filtered rails only to satisfy ERC; review.
+- No PWRON pad/button, no Ethernet LED current limiting (RJ45 LEDs NC), USB1_ID NC (UFP/SDP only), DRAM_VREF/TSENSOR/MIPI NC.
+- PWR_FLAGs on GND and rails to satisfy ERC; review.
 
 ## [E]-sourced values: TODO-verify
 - Rail voltages/currents, sequencing, PCA9450B OTP defaults and BUCK/LDO to rail assignment (requirements sec 2-4).

@@ -7,11 +7,15 @@ Usage: python -m gen.pinparse IMX8MNCEC.txt data/imx8mn_balls.csv
 import csv
 import re
 import sys
+from pathlib import Path
 
 BALL = r"[A-Z]{1,2}\d{1,2}"
 ROW = re.compile(rf"^\s+(\S+)\s+({BALL})\s+(\S+(?: - \S+ V)?)\s+(\S+)\s+(\S+)\s+(\S+)\s*(.*)$")
 COLS = ["ball", "name", "power_group", "ball_type", "default_mode",
-        "default_function", "reset_state", "kicad_type", "group"]
+        "default_function", "reset_state", "kicad_type", "group", "source"]
+SOURCE = ("NXP IMX8MNCEC Rev5 Tables 75/76 (datasheet); signal balls cross-checked vs "
+          "NXP BSDL IMX8MN 14X14 v1.0 (swolix/ebyst copy)")
+NC_CSV = Path(__file__).resolve().parents[2] / "data" / "imx8mn_balls_nc_unverified.csv"
 
 
 def _slice(text, start_pat, end_pat):
@@ -78,14 +82,18 @@ def build(text):
             r["name"] = "JTAG_TMS"
         r["kicad_type"] = "bidirectional" if r["ball_type"] in ("GPIO", "DDR") else "passive"
         r["group"] = group_of(r["name"], "sig")
+        r["source"] = SOURCE
         out.append(r)
     for rail, balls in parse_supplies(text).items():
         for b in balls:
             out.append(dict(ball=b, name=rail, power_group="" if rail != "VSS" else "",
                             ball_type="POWER", default_mode="", default_function="",
-                            reset_state="", kicad_type="power_in", group=group_of(rail, "power")))
+                            reset_state="", kicad_type="power_in", group=group_of(rail, "power"),
+                            source=SOURCE))
     out.sort(key=lambda r: (len(re.match(r"[A-Z]+", r["ball"]).group()), r["ball"][:0], 
                             re.match(r"[A-Z]+", r["ball"]).group(), int(re.search(r"\d+", r["ball"]).group())))
+    if NC_CSV.exists():  # 66 NC balls not in datasheet tables (UNVERIFIED, see docs/pin-data.md)
+        out.extend(csv.DictReader(open(NC_CSV, newline="")))
     return out
 
 
