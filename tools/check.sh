@@ -29,6 +29,9 @@ else
 fi
 if command -v kicad-cli >/dev/null; then
   echo "== PCB (generate + DRC summary; violations/unconnected are expected until routed)"
+  # the BGA footprint/symbol are generated, not checked in: gen pcb needs build/imx8nano.pretty
+  python3 -m gen mod
+  python3 -m gen sym
   python3 -m gen pcb
   kicad-cli pcb drc --severity-all --format json -o build/imx8nano.drc.json kicad/imx8nano.kicad_pcb | tail -3
 fi
