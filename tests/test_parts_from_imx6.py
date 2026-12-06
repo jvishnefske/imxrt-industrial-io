@@ -20,9 +20,8 @@ NEW_PARTS = {
     "C77853": "Connfly DS1131-S80BP 8P8C for field I/O",
     # --- industrial discretes: the imx6 set has nothing above 40 V / 0.3 A ---
     "C7420347": "HL2310A 60 V 3 A logic-level N-FET; the only JLC basic/preferred part that qualifies",
-    "C14996": "SS210 100 V Schottky flyback; the imx6 set tops out at 40 V (SS54)",
-    "C8678": "SS34 buck catch diode; the imx6 SS54 (C22452) has 10x the reverse leakage "
-             "(50 mA vs 5 mA hot), which matters on a diode held reverse-biased 78 % of every cycle",
+    "C14996": "SS210 100 V Schottky for the 24 V input block, the buck catch diode and the solenoid "
+              "flyback; the imx6 set tops out at 40 V (SS54), which is below the 53.3 V TVS clamp",
     "C83325": "SMBJ33CA 24 V-rail TVS; the JLC basic library has no TVS above 12 V standoff",
     # --- field I/O silicon: no counterpart in the i.MX6 design ---
     "C916162": "SP3077EEN RS-422 full duplex 3V3 (imx6 has only the half-duplex 5 V SP3485EN)",

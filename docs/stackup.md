@@ -33,8 +33,10 @@ on the back, and also fails if any top-side part leaks a B.Paste, B.Mask or B.Si
 The point of the arrangement is decoupling: `gen.board.place_all` keeps independent occupancy grids for the
 two sides, reserves the F.Cu area directly opposite each bottom BGA for two-terminal parts only, and aims
 each decoupling cap at the centroid of that BGA's balls on its rail. The result is 26 caps on F.Cu inside
-the SoC outline and 17 inside the LPDDR4 outline -- directly opposite the power balls, one via pair away,
-instead of ringing the package.
+the SoC outline and 16 caps plus one two-pin resistor inside the LPDDR4 outline -- directly opposite the
+power balls, one via pair away, instead of ringing the package. Only two-terminal parts of 0402..0805
+size may land there (`DECAP_MAX_PADS` / `DECAP_MAX_AREA`), including parts with an explicit
+`REF_ANCHOR`; `tests/test_pcb.py::test_bga_shadow_reserve_is_honoured_by_every_front_part` enforces it.
 
 **Assembly consequence: this is no longer a single-side SMT job.** JLCPCB's standard SMT service assembles
 one side; two fine-pitch BGAs on the opposite side mean either

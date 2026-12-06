@@ -22,6 +22,7 @@ class Part:
     unit_pos: dict = field(default_factory=dict)  # multi-unit: unit -> (x, y)
     fields: dict = field(default_factory=dict)
     in_bom: bool = True                        # False -> exclude_from_bom (e.g. mounting holes)
+    dnp: bool = False                          # True -> (dnp yes): footprint placed, part not fitted
 
 
 @dataclass
@@ -66,7 +67,8 @@ def emit_schematic(d: Design):
             props = {"Reference": p.ref, "Value": p.value or s.value, "Footprint": p.footprint or s.footprint,
                      "Datasheet": s.datasheet, "LCSC": p.lcsc, **p.fields}
             out.append(f'(symbol (lib_id {q("gen:" + s.name)}) (at {num(X)} {num(Y)} 0) (unit {unit}) '
-                       f'(exclude_from_sim no) (in_bom {"yes" if p.in_bom else "no"}) (on_board yes) (dnp no) '
+                       f'(exclude_from_sim no) (in_bom {"yes" if p.in_bom else "no"}) (on_board yes) '
+                       f'(dnp {"yes" if p.dnp else "no"}) '
                        f'(uuid {q(_uid(f"{d.name}:{p.ref}:{unit}"))})')
             for i, (k, v) in enumerate(props.items()):
                 vis = FONT if k in ("Reference", "Value") else FONT_HIDE

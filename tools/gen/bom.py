@@ -1,4 +1,8 @@
-"""Unique-BOM-line counting from a .kicad_sch (or kicad-cli BOM CSV)."""
+"""Unique-BOM-line counting from a .kicad_sch (or kicad-cli BOM CSV).
+
+Symbols marked `in_bom no`, `exclude_from_bom yes` or `dnp yes` are not assembly lines and are skipped:
+a do-not-populate jumper must not end up fitted on the board it was meant to leave open.
+"""
 import csv
 from collections import Counter
 from pathlib import Path
@@ -15,7 +19,10 @@ def schematic_lines(path):
         props = {p[1]: p[2] for p in sexp.find(sym, "property")}
         inbom = sexp.find1(sym, "in_bom")
         exbom = sexp.find1(sym, "exclude_from_bom")   # newer/alternative spelling of in_bom
+        dnp = sexp.find1(sym, "dnp")
         if (inbom and inbom[1] == "no") or (exbom and exbom[1] == "yes"):
+            continue
+        if dnp and dnp[1] == "yes":                   # placed but not fitted: not an assembly line
             continue
         ref = props.get("Reference", "")
         if ref.startswith("#") or ref in seen:

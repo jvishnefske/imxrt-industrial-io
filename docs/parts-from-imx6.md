@@ -51,8 +51,8 @@ re-verified against `data/imx6_parts.csv` on this branch:
 
 ## New lines added for the industrial features
 
-22 lines (budget 25 -> 47, itemised in `bom/budget.txt`). **Seven come straight out of the imx6 set**;
-the other 15 are declared in `tests/test_parts_from_imx6.py::NEW_PARTS` with the reason, which is the
+21 lines (budget 25 → 46, itemised in `bom/budget.txt`). **Seven come straight out of the imx6 set**;
+the other 14 are declared in `tests/test_parts_from_imx6.py::NEW_PARTS` with the reason, which is the
 authoritative list. JLC class is as researched on 2026-12-05 and is volatile — re-check at order time.
 
 ### Taken from the imx6 reference design
@@ -77,8 +77,7 @@ C13585 is used because it is the basic one.
 | 86094327313745ELF | DIN41612_C2_2x16_Male_Horizontal_THT | C464658 | extended | imx6 has no backplane header |
 | DS1131-S80BP RJ45 | *(aliased, see stackup.md)* | C77853 | extended | imx6 has only magjacks |
 | HL2310A | SOT-23 | C7420347 | **preferred** | imx6's 2N7002BKW is 310 mA; nothing there is ≥60 V *and* ≥1 A *and* logic-level. HL2310A is the only such part in JLC basic ∪ preferred |
-| SS34 | D_SMA | C8678 | **basic** | imx6's SS54 (C22452) is also 40 V but leaks 50 mA hot vs 5 mA — bad in a catch diode held reverse-biased 78 % of every cycle |
-| SS210 | D_SMA | C14996 | **basic** | imx6 tops out at 40 V; the field flyback must clear the 53.3 V TVS clamp |
+| SS210 | D_SMA | C14996 | **basic** | imx6 tops out at 40 V (SS54), below the 53.3 V TVS clamp. One 100 V line covers the 24 V input block, the buck catch diode and the solenoid flyback; the cost is Vf 0.85 V vs 0.55 V, ≈0.3 W more in the catch diode |
 | SMBJ33CA | D_SMB | C83325 | extended | JLC's basic library has exactly 3 TVS parts, none above 12 V standoff; imx6's PSM712 is a 12 V data-line array |
 | SP3077EEN-L/TR | SOIC-8 | C916162 | extended | imx6's SP3485EN is half duplex and 5 V; every full-duplex 3.3 V part at JLC is extended |
 | ADS1115IDGSR | MSOP-10 | C37593 | extended | the i.MX 8M Nano has no ADC and imx6 has no ADC either (it uses an INA226 power monitor) |

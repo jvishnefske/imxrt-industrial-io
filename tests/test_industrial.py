@@ -13,7 +13,42 @@ ROOT = Path(__file__).resolve().parents[1]
 VREF_ADC = 4.096        # ADS1115 PGA setting used for the 4-20 mA shunts
 VREF_DAC = 2.048        # MCP4728 internal reference, gain 1
 V24_MAX = 30.0          # IEC 61131-2 upper bound for a nominal 24 V rail
+V5_MAX = 5.25           # buck output 5.04 V nominal, +4 % worst case
+V3V3 = 3.3
+DO_CHANNEL_A = 1.0      # per-channel continuous budget published in docs/field-io.md
 NVCC_GPIO1 = "VDD_3V3"
+
+# Datasheet ratings of the parts the electrical claims depend on, keyed by LCSC, so the assertions below
+# read the chosen part rather than a literal. Swap a part in bom/unique_parts.csv and either the rating
+# check fails or the LCSC is missing here -- both are test failures, not silent passes.
+PART_RATING = {
+    "C14996": dict(mpn="SS210", vrrm=100.0, i_av=2.0, vf_at_2a=0.85),       # MDD, SMA Schottky
+    "C191023": dict(mpn="1N5819WS", vrrm=40.0),                             # SOD-323 Schottky clamp
+    "C83325": dict(mpn="SMBJ33CA", vwm=33.0, vbr_min=36.7, vclamp=53.3),    # Littelfuse, 600 W
+    "C7420347": dict(mpn="HL2310A", vds=60.0, id_25=3.0, id_100=2.4,        # SOT-23 logic-level N-FET
+                     vgs_max=20.0, vgs_th_max=2.0),
+    "C9864": dict(mpn="TPS5430DDAR", vin_max=36.0, vin_abs=40.0, vref=1.221),
+    "C32677": dict(mpn="PSM712-LF-T7", vwm_pos=12.0, vwm_neg=7.0),          # RS-422 pair array
+}
+
+_SUFFIX = {"R": 1.0, "k": 1e3, "M": 1e6}
+
+
+def ohms(value):
+    """'120R' -> 120.0, '4k7' -> 4700.0, '10k' -> 10000.0, '0R' -> 0.0."""
+    for s, mul in _SUFFIX.items():
+        if value.endswith(s):
+            return float(value[:-1]) * mul
+        if s in value:
+            a, b = value.split(s)
+            return (float(a) + float(b) / 10 ** len(b)) * mul
+    raise ValueError(value)
+
+
+def resistors_between(m, a, b):
+    """Resistances in ohms of every two-terminal R placed between nets a and b."""
+    return [ohms(p.value) for p in m.parts
+            if p.ref.startswith("R") and len(p.nets) == 2 and set(p.nets.values()) == {a, b}]
 
 
 @pytest.fixture(scope="module")
@@ -64,10 +99,11 @@ def test_backplane_power_and_return_counts(m):
 
 
 def test_backplane_24v_contacts_cover_the_current_budget(m):
-    # 1.5 A per contact (Amphenol 86094327313745ELF); docs/backplane.md budgets ~1.3 A worst case.
-    budget_a = 1.3
+    """1.5 A per contact (Amphenol 86094327313745ELF), against the budget in docs/backplane.md."""
+    budget_a = 5.0 / 0.85 / 24.0 + m.N_DO * DO_CHANNEL_A + m.N_AO * 0.020 + 0.01
+    assert 3.2 < budget_a < 3.4, round(budget_a, 3)
     n = sum(1 for v in m.BP_PINOUT.values() if v == "BP_24V")
-    assert n * 1.5 >= 2 * budget_a, "want >=2x margin on the 24 V contacts"
+    assert n * 1.5 >= 2 * budget_a, (n, round(budget_a, 3))
 
 
 def test_every_backplane_signal_faces_a_ground(m):
@@ -107,14 +143,14 @@ def test_board_id_is_three_pulled_up_gpios(m):
 
 # --------------------------------------------------------------- 24 V input / buck
 def test_buck_feedback_divider_gives_5v(m, by_ref):
-    """TPS5430 VSENSE reference is 1.221 V; (10k + 4k7) over 4k7 -> 5.04 V."""
-    top = 10e3 + 4.7e3
-    bot = 4.7e3
-    vout = 1.221 * (1 + top / bot)
-    assert 4.9 <= vout <= 5.15
-    assert {"VBUS_5V", "BUCK_FB_T"} in _two_pin_nets(m, "10k")
-    assert {"BUCK_FB_T", "BUCK_FB"} in _two_pin_nets(m, "4k7")
-    assert {"BUCK_FB", "GND"} in _two_pin_nets(m, "4k7")
+    """Compute Vout from the placed divider and the datasheet reference."""
+    vref = _rating([p for p in m.parts if p.lcsc == "C9864"][0])["vref"]
+    top = sum(resistors_between(m, "VBUS_5V", "BUCK_FB_T") + resistors_between(m, "BUCK_FB_T", "BUCK_FB"))
+    bot = sum(resistors_between(m, "BUCK_FB", "GND"))
+    assert top and bot
+    vout = vref * (1 + top / bot)
+    assert 4.9 <= vout <= 5.15, round(vout, 3)
+    assert vout < PART_RATING["C9864"]["vin_max"]
 
 
 def test_buck_has_bootstrap_inductor_and_catch_diode(m, by_ref):
@@ -122,7 +158,7 @@ def test_buck_has_bootstrap_inductor_and_catch_diode(m, by_ref):
     assert any(set(p.nets.values()) == {"BUCK_PH", "VBUS_5V"} for p in m.parts if p.ref.startswith("L"))
     d7 = by_ref["D7"]
     assert d7.nets == {"1": "BUCK_PH", "2": "GND"}, "catch diode cathode on PH"
-    assert d7.lcsc == "C8678"
+    assert d7.lcsc == "C14996", "100 V, same line as the flyback (see test_every_diode_on_a_24v_node)"
 
 
 def test_buck_output_has_an_esr_cap(m):
@@ -171,11 +207,15 @@ def test_andon_leds_are_gpio_sunk_through_a_series_resistor(m):
         assert {NVCC_GPIO1, anode} in _two_pin_nets(m, "120R"), net
 
 
-def test_andon_current_is_visible_for_every_colour():
-    """120R from 3.3 V: red/yellow ~10 mA, green/white ~3-4 mA at their datasheet Vf."""
-    for vf in (2.1, 2.2, 2.8, 2.9):        # NCD0805R1, KT-0805Y, KT-0805G, KT-0805W
-        i_ma = (3.3 - vf) / 120 * 1000
-        assert 2.0 <= i_ma <= 25.0, vf
+def test_andon_current_is_visible_for_every_colour(m):
+    """Read the series resistor the design actually places, not a literal."""
+    by_lcsc = {p.lcsc: p for p in m.parts if p.lcsc in ANDON_LCSC.values()}
+    vf = {"C84256": 2.1, "C2296": 2.2, "C2297": 2.8, "C34499": 2.9}   # datasheet typicals
+    for net, lcsc in ANDON_LCSC.items():
+        rs = resistors_between(m, NVCC_GPIO1, by_lcsc[lcsc].nets["2"])
+        assert len(rs) == 1, (net, rs)
+        i_ma = (V3V3 - vf[lcsc]) / rs[0] * 1000
+        assert 2.0 <= i_ma <= 25.0, (net, rs[0], round(i_ma, 2))
 
 
 def test_power_led_survives(m, by_ref):
@@ -201,15 +241,41 @@ def test_every_output_has_a_flyback_to_the_load_supply(m):
         assert fly[0].lcsc == "C14996", "SS210, 100 V"
 
 
-def test_flyback_rating_clears_the_tvs_clamp(m):
-    """The field flyback must stand off more than the 24 V TVS clamps at (53.3 V)."""
-    assert 100.0 > 53.3
+def _rating(part):
+    assert part.lcsc in PART_RATING, f"{part.ref} is {part.lcsc}: add its datasheet ratings to PART_RATING"
+    return PART_RATING[part.lcsc]
 
 
-def test_output_drive_stays_inside_the_fet_rating(m):
-    # HL2310A: Vds 60 V, Id 3.0 A at 25 C / 2.4 A at 100 C, Vgs max +/-20 V.
-    assert 60.0 >= 2 * V24_MAX, "clamped inductive turn-off needs 2x the rail"
-    assert 3.3 <= 20.0, "gate driven from a 3.3 V GPIO"
+def test_every_diode_on_a_24v_node_outranks_the_tvs_clamp(m, by_ref):
+    """The TVS is the last thing standing between the 24 V rails and a surge, so anything that stays
+    reverse-biased on one of those rails must survive the voltage the TVS lets through."""
+    tvs = _rating(by_ref["D14"])
+    clamp = tvs["vclamp"]
+    assert tvs["vwm"] > V24_MAX, "the TVS must not conduct on a legal 30 V rail"
+    on_24v = {"D6": "backplane input block", "D7": "buck catch diode"}
+    on_24v.update({f"D{8 + i}": f"DO{i} flyback" for i in range(m.N_DO)})
+    for ref, what in on_24v.items():
+        r = _rating(by_ref[ref])
+        assert r["vrrm"] > clamp, (ref, what, r["mpn"], r["vrrm"], clamp)
+
+
+def test_output_fet_rating_covers_a_clamped_solenoid(m, by_ref):
+    """With the flyback fitted the FET sees rail + Vf, not 2x rail; require 1.5x derating on that."""
+    r = _rating(by_ref["Q1"])
+    stress = V24_MAX + PART_RATING["C14996"]["vf_at_2a"]
+    assert r["vds"] >= 1.5 * stress, (r["mpn"], r["vds"], stress)
+    assert r["id_100"] >= DO_CHANNEL_A, "hot current rating must cover the published per-channel budget"
+    assert r["vgs_th_max"] < V3V3 - 1.0, "a 3.3 V GPIO must enhance it with margin"
+
+
+def test_nothing_can_overdrive_the_fet_gates(m, by_ref):
+    """The analog-output op-amp drives a gate directly, so its rail must stay inside Vgs(max). This is
+    the reason the loop driver is on 5 V and not on the 24 V field rail."""
+    vgs_max = _rating(by_ref["Q1"])["vgs_max"]
+    opa = [p for p in m.parts if p.lcsc == "C398360"][0]
+    assert "VBUS_5V" in opa.nets.values()
+    assert V5_MAX < vgs_max, (V5_MAX, vgs_max)
+    assert V24_MAX > vgs_max, "sanity: the 24 V rail really would have exceeded it"
 
 
 # --------------------------------------------------------------- discrete inputs
@@ -223,10 +289,18 @@ def test_digital_input_divider_and_clamp(m):
         assert len(clamp) == 1 and clamp[0].lcsc == "C191023", f"DI{i} clamp"
 
 
-def test_digital_input_level_is_safe_at_24v_and_30v():
-    top, bot = 100e3, 10e3 + 4.7e3
-    assert 2.9 <= 24.0 * bot / (top + bot) <= 3.3, "24 V reads a solid high"
-    assert V24_MAX * bot / (top + bot) < 4.0, "30 V stays inside what the Schottky clamp can hold"
+def test_digital_input_level_is_safe_at_24v_and_30v(m):
+    """Compute the divider from the resistors the design places, so changing one fails this."""
+    for i in range(m.N_DI):
+        top = resistors_between(m, f"DI{i}_FLD", f"DI{i}")
+        mid = resistors_between(m, f"DI{i}", f"DI{i}_M")
+        low = resistors_between(m, f"DI{i}_M", "GND")
+        assert len(top) == len(mid) == len(low) == 1, (i, top, mid, low)
+        bot = mid[0] + low[0]
+        ratio = bot / (top[0] + bot)
+        assert 2.9 <= 24.0 * ratio <= V3V3, (i, round(24.0 * ratio, 3))
+        assert V24_MAX * ratio < 4.0, "30 V stays inside what the Schottky clamp can hold"
+        assert 24.0 / (top[0] + bot) < 2e-3, "documented IEC 61131-2 Type 1 deviation still holds"
 
 
 # --------------------------------------------------------------- 4-20 mA

@@ -1,10 +1,10 @@
 # design.md: imx8nano — i.MX 8M Nano industrial rack I/O controller
 
 Goal: a KiCad project, generated from Python, with a minimum unique BOM and every commodity part taken
-from the imx6 reference design's JLCPCB-basic set. Reference BOM ~115 lines → 47 (`bom/unique_parts.csv`).
+from the imx6 reference design's JLCPCB-basic set. Reference BOM ~115 lines → 46 (`bom/unique_parts.csv`).
 
 Tooling: `nix develop --extra-experimental-features 'nix-command flakes' -c just check`
-(pytest + BOM budget + ERC + PCB regeneration + DRC summary). Budget: `bom/budget.txt` (47, itemised).
+(pytest + BOM budget + ERC + PCB regeneration + DRC summary). Budget: `bom/budget.txt` (46, itemised).
 **The schematic and PCB are generated** — edit `design/imx8nano.py` and `tools/gen/*`, then `just sch` /
 `just pcb`. Never hand-edit `kicad/*.kicad_sch`.
 
@@ -33,7 +33,7 @@ the LPDDR4 on B.Cu**, their decoupling on F.Cu directly opposite the power balls
 | 4 | alternate pin functions (imx8mn-pinfunc.h) | open: the industrial pin map assumes the standard ALT muxes (NAND bank → GPIO3, GPIO1 → i2c-gpio); not cross-checked against the pinfunc header |
 | 5 | verify [E] items vs HDG (docs/hdg-verification.md) | HDG items done and applied; open: IMX8MNCEC/PCA9450 datasheet items, LCSC numbers of the 4 core ICs (SoC, PCA9450, LPDDR4, RTL8201F) |
 | 6 | schematic generation: design/imx8nano.py → kicad/imx8nano.kicad_sch | done (stubs/TODO in docs/schematic-todo.md) |
-| 7 | ERC clean + BOM within budget | done: 47 lines, 0 ERC errors. 510k replaced by 5 × 100k, so no passive carries an unverified LCSC; `tests/test_parts_from_imx6.py` gates every commodity line against `data/imx6_parts.csv` |
+| 7 | ERC clean + BOM within budget | done: 46 lines, 0 ERC errors. 510k replaced by 5 × 100k, so no passive carries an unverified LCSC; `tests/test_parts_from_imx6.py` gates every commodity line against `data/imx6_parts.csv` |
 | 8 | PCB: 6-layer, placement, netlist import | partly done: `just pcb` → 120 × 140 mm, 265 footprints, 474 nets, 4 grounded M3 holes, double-sided load, edge connectors rotated to face outward, unrouted; DRC 368 silk/placeholder violations + 499 unconnected. Open: routing, GND/power planes, DDR length matching, netclass tuning, JLC DFM check |
 | 9 | footprints | open: HR911130A (placeholder), microSD shield pad 11, DIN 41612 and field RJ45 aliased/unverified, PMIC + LPDDR4 stock-footprint aliases |
 | 10 | backplane: DIN 41612 C/2 pinout, 24 V input, buck | done (docs/backplane.md); open items listed there |
@@ -70,15 +70,18 @@ recorded in the doc that owns it.
 
 ### Electrical
 9. **The 24 V TVS clamps at 53.3 V, above the TPS5430's 40 V VIN absolute maximum.** No 600 W TVS stands
-   off a 19.2–30 V rail and clamps below 40 V — the clamping factor does not allow it. The mitigation in
-   place is the series input Schottky plus ~20 µF of bulk, which holds VIN down while the TVS absorbs the
-   energy. **This has not been verified by analysis or test.** A 60 V-class buck or an input choke would
-   raise the withstand level properly. (docs/backplane.md)
+   off a 19.2–30 V rail and clamps below 40 V — the clamping factor does not allow it. Every *diode* on a
+   24 V node is now 100 V (SS210), so the buck IC is the single remaining part under-rated against its
+   own clamp. The mitigation in place is the series input Schottky plus ~20 µF of bulk, which holds VIN
+   down while the TVS absorbs the energy. **This has not been verified by analysis or test.** A 55 V-class
+   buck or a series input choke would close it properly. (docs/backplane.md)
 10. **`NVCC_I2C` kept at 1.8 V** because the PCA9450 SCL/SDA absolute-maximum rating was not read from the
     datasheet and all four I²C instances share the bank. Consequence: the 3.3 V buses are bit-banged.
 11. **Buck inductor ripple** is Kind ≈ 0.36 (0.53 A p-p) at 15 µH, against TI's 0.24 at 22 µH. Ipeak 1.77 A
     vs 2.7 A saturation, Irms 1.5 A vs 2.05 A rated — inside rating, above the usual ripple target.
-12. **Catch-diode dissipation** ≈ 0.58 W at the 1.5 A design point (the dominant loss in the converter).
+12. **Catch-diode dissipation** ≈ 0.9 W at the 1.5 A design point and ≈0.6 W at a realistic 1.0 A — the
+    dominant loss in the converter, and ~0.3 W more than a 40 V part because the 100 V SS210 has
+    Vf 0.85 V rather than 0.55 V. That is the price of not having a 40 V diode under a 53.3 V clamp.
     Needs real copper under the SMA.
 13. **Digital inputs are not IEC 61131-2 Type 1 compliant**: 209 µA at 24 V vs the ≥2 mA required. The MS1
     reference has the same deviation. (docs/field-io.md)
@@ -99,4 +102,11 @@ recorded in the doc that owns it.
     silkscreen except U1/U3, so bottom placement must come from the CPL file. (docs/stackup.md)
 22. **Board grew to 120 × 140 mm**; the mechanical envelope of the target rack has not been checked. A 3U
     Eurocard (100 × 160 mm) would also have fitted the connectors and is the obvious alternative.
-23. **Placement is first-fit only** and the board is unrouted.
+23. **Placement is first-fit only** and the board is unrouted. Mating-face orientation is set only for
+    the parts whose footprint courtyard is asymmetric enough to infer it (the DIN header, the four field
+    RJ45s, USB-C); the microSD and JST courtyards are symmetric, so those parts are placed but not aimed.
+24. **The SP3077EEN pin map is the 75179 full-duplex assignment** (1 VCC, 2 RO, 3 DI, 4 GND, 5 Y, 6 Z,
+    7 B, 8 A), not the half-duplex MAX485 order that most 8-pin RS-485 parts use (VCC on 8, GND on 5).
+    Two independent sources agree, but LCSC's attribute table and MaxLinear's own product page
+    contradict the datasheet pin table on this part's feature set, so confirm against the primary PDF
+    before fabrication.

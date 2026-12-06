@@ -365,8 +365,8 @@ ANCHORS = {  # footprint-name prefix -> target centre (board mm); everything els
     "BGA-486": (62, 78), "BGA-200": (34, 78),       # SoC + LPDDR4, both on B.Cu
     "HVQFN-56": (98, 42), "QFN-56": (98, 42),       # PMIC
     "QFN-32": (98, 82),                             # Ethernet PHY
-    "RJ45_Hanrun": (94, 126),                       # Ethernet magjack, front edge, right of the
-    "USB_C": (12, 112), "microSD": (12, 98),        # four field RJ45s; USB-C + microSD on the left
+    "RJ45_Hanrun": (94, 126),                       # Ethernet magjack, front edge, right of the four
+    "microSD": (12, 98),                            # field RJ45s; microSD on the left edge
     "JST_SH_SM07": (8, 40), "JST_SH_SM04": (8, 52),
     "TI_SO-PowerPAD-8": (24, 30),                   # 24 V -> 5 V buck, next to the backplane header
 }
@@ -386,6 +386,10 @@ REF_ANCHOR = {
     "J9": ((50.0, 129.5), 0, "front"), "J10": ((68.0, 129.5), 0, "front"),   # 18 mm (16.4 mm courtyard)
     "D2": ((116.0, 106.0), 0, None), "D3": ((116.0, 110.0), 0, None),        # andon stack: red / yellow
     "D4": ((116.0, 114.0), 0, None), "D5": ((116.0, 118.0), 0, None),        # / green / white, F.Cu
+    # USB-C: same asymmetry as the RJ45 (courtyard -5.27..+4.15 about the pads), so the opening is at
+    # +y, which rotation 270 maps to -x. It goes on the left edge: the front edge is full (4 field
+    # jacks + the magjack = x 9..102) and the remaining corner is inside the M3 hole keep-out.
+    "J2": ((5.3, 75.0), 270, "left"),
 }
 EDGE_TOL = 2.0          # mm: how far a mating face may sit inside its board edge
 
@@ -459,7 +463,7 @@ def place_all(comps, mods, nets):
         if r in pos:
             continue
         if r in REF_ANCHOR:
-            pos[r] = grid(r).place(REF_ANCHOR[r][0], bbs[r], edge=0.3)
+            pos[r] = grid(r).place(REF_ANCHOR[r][0], bbs[r], edge=0.3, honour_reserved=True)
             continue
         decap = len(npads.get(r, ())) <= DECAP_MAX_PADS and area[r] <= DECAP_MAX_AREA
         score = {}

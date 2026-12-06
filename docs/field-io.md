@@ -16,10 +16,13 @@ the pin order is not the signal order.
 
 | ref | port | placement |
 |---|---|---|
-| J7 | RS-422 port A (UART1) | front edge, rotated 180° |
-| J8 | RS-422 port B (UART3) | front edge |
-| J9 | digital: 3 × DO (low-side 24 V) + 3 × DI (24 V) | front edge |
-| J10 | analog: 2 × 4-20 mA in + 2 × 4-20 mA out | front edge |
+| J7 | RS-422 port A (UART1) | front edge, x 9.3…25.7 |
+| J8 | RS-422 port B (UART3) | front edge, x 27.3…43.7 |
+| J9 | digital: 3 × DO (low-side 24 V) + 3 × DI (24 V) | front edge, x 45.3…61.7 |
+| J10 | analog: 2 × 4-20 mA in + 2 × 4-20 mA out | front edge, x 63.3…79.7 |
+
+All four at rotation 0: the 8P8C courtyard is asymmetric about the pads (−4.27…+14.47), so the jack
+opening is already at +y, i.e. the front edge. Rotating them would aim the jacks into the board.
 
 ## J7 / J8 — RS-422, full duplex
 
@@ -84,17 +87,22 @@ its return share pair 4-5, which keeps the output loop inductance low.
   **only** part that is simultaneously ≥60 V, ≥1 A and logic-level — and it is also the cheapest
   qualifying part at any class. The MS1 reference's DMN10H220L (C102615) is Extended, 8× the price,
   rated only 1.6 A, and has a *worse* Vgs(th) max (2.5 V) for a 3.3 V gate.
-  **Current rating:** 60 V gives 2× the 30 V worst-case rail for clamped inductive turn-off; 2.4 A hot
-  covers 24 V coils up to ~55 W, far beyond the pilot valves and relays this port is for. The SOT-23
-  thermal limit, not the silicon, is the real ceiling — budget ≤1 A per channel continuous
-  (≈125–200 mW at an assumed 150–200 mΩ, against a ~1.2 W / 104 °C-W package budget).
+  **Current rating:** with the flyback fitted the drain sees rail + Vf ≈ 30.9 V worst case, so 60 V is
+  1.9× derated (the 2× rule of thumb is for *unclamped* turn-off, which this is not). The SOT-23
+  thermal limit, not the 2.4 A silicon rating, is the real ceiling: **budget 1.0 A per channel
+  continuous** — ≈125–200 mW at an assumed 150–200 mΩ, against a ~1.2 W / 104 °C-W package budget.
+  That 1.0 A figure is what `docs/backplane.md` uses for the 24 V current budget. A 24 V coil at 1 A
+  is 24 W, comfortably beyond the pilot valves, relays and stack lights this port is for.
 * **Gate**: 120 Ω series (the MS1 board uses 180 Ω; 120 Ω is an existing BOM line and slews fast
   enough for solenoid switching) and **100 kΩ to GND**, so the output is off while the i.MX GPIO is
   high-Z in reset.
 * **Flyback D8–D10: SS210** (LCSC **C14996**, SMA, JLC basic). **100 V / 2 A**, cathode on
-  `+24V_FIELD`, anode on the drain. 100 V is deliberate: the field 24 V is the surge-exposed node, and
-  the on-board TVS clamps at 53.3 V — a 40 V part (the imx6 SS54/SS34) would avalanche inside its own
-  protection envelope. SS54 is also a bad fit on leakage: 50 mA max at 100 °C against SS210's 500 µA.
+  `+24V_FIELD`, anode on the drain. 100 V is deliberate: the on-board TVS clamps at 53.3 V, so a 40 V
+  part (the imx6 SS54) would avalanche inside its own protection envelope. SS54 is also a bad fit on
+  leakage: 50 mA max at 100 °C against SS210's 500 µA. The same line is used for the 24 V series input
+  block (D6) and the buck catch diode (D7), so no 40 V part appears anywhere on a 24 V node —
+  `tests/test_industrial.py::test_every_diode_on_a_24v_node_outranks_the_tvs_clamp` enforces that
+  against the TVS's own datasheet clamp voltage.
 * Driving an external 24 V andon/stack light tower from these outputs is the intended use; the on-board
   LEDs mirror it (see *Andon stack*).
 

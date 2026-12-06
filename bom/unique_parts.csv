@@ -14,16 +14,16 @@ J,SM07B-SRSS-TB,Connector_JST:JST_SH_SM07B-SRSS-TB_1x07-1MP_P1.00mm_Horizontal,C
 L,2.2uH SWPA4020S,Inductor_SMD:L_Sunlord_SWPA4020S,C83423,5,Y,PMIC bucks,one value for all bucks - verify PCA9450 recommended L
 D,LED KT-0603R,LED_SMD:LED_0603_1608Metric,C2286,1,Y,power LED,single status LED
 C,15p,Capacitor_SMD:C_0402_1005Metric,C1548,4,Y,18p/15p crystal loads,24MHz and 25MHz crystal loads
-C,100n,Capacitor_SMD:C_0402_1005Metric,C1525,32,Y,100n 0402,BGA/IC decoupling 16V
-C,1u,Capacitor_SMD:C_0402_1005Metric,C52923,36,Y,1u 0402,BGA decoupling
+C,100n,Capacitor_SMD:C_0402_1005Metric,C1525,42,Y,100n 0402,BGA/IC decoupling 16V
+C,1u,Capacitor_SMD:C_0402_1005Metric,C52923,37,Y,1u 0402,BGA decoupling
 C,10u,Capacitor_SMD:C_0603_1608Metric,C19702,13,Y,10u 0603,mid bulk (voltage rating unverified - need >=10V)
 C,22u/25V,Capacitor_SMD:C_0805_2012Metric,C45783,11,Y,22u 0805,5V/3V3 input and buck output bulk
-R,0R,Resistor_SMD:R_0402_1005Metric,C17168,1,Y,0R,jumpers/options
-R,120R,Resistor_SMD:R_0402_1005Metric,C25079,9,Y,120R,"ZQ0/ZN 2x120R=240R, TMS 2x120R||=60R, TXRTUNE, RSET trim"
+R,0R,Resistor_SMD:R_0402_1005Metric,C17168,2,Y,0R,jumpers/options
+R,120R,Resistor_SMD:R_0402_1005Metric,C25079,26,Y,120R,"ZQ0/ZN 2x120R=240R, TMS 2x120R||=60R, TXRTUNE, RSET trim"
 R,1k5,Resistor_SMD:R_0402_1005Metric,C25867,2,Y,1k5,LED + USB TXRTUNE (with 4k7 and 2x120R = 198R)
-R,4k7,Resistor_SMD:R_0402_1005Metric,C25900,8,Y,4k7,"I2C pull-ups, CC Rd, RBIAS 2x4k7, TXRTUNE"
-R,10k,Resistor_SMD:R_0402_1005Metric,C25744,22,Y,10k,"pulls/straps, VBUS 3x10k=30k, DRAM_RESET, TCK"
-R,100k,Resistor_SMD:R_0402_1005Metric,C25741,6,Y,100k,"TSENSOR_RES_EXT (HDG Table 11), 5x100k series = 24MHz xtal feedback"
+R,4k7,Resistor_SMD:R_0402_1005Metric,C25900,19,Y,4k7,"I2C pull-ups, CC Rd, RBIAS 2x4k7, TXRTUNE"
+R,10k,Resistor_SMD:R_0402_1005Metric,C25744,30,Y,10k,"pulls/straps, VBUS 3x10k=30k, DRAM_RESET, TCK"
+R,100k,Resistor_SMD:R_0402_1005Metric,C25741,12,Y,100k,"TSENSOR_RES_EXT (HDG Table 11), 5x100k series = 24MHz xtal feedback"
 U,TPS5430DDAR,Package_SO:TI_SO-PowerPAD-8_ThermalVias,C9864,1,Y,imx6 4x TPS5430,24V backplane input -> 5V 3A buck feeding PMIC VSYS (JLC basic)
 U,SP3077EEN-L/TR,Package_SO:SOIC-8_3.9x4.9mm_P1.27mm,C916162,2,N,-,"RS-422 full-duplex 3V3, true fail-safe (open/short/idle), no enables"
 U,ADS1115IDGSR,Package_SO:MSOP-10_3x3mm_P0.5mm,C37593,1,N,-,16-bit I2C ADC for the 4-20mA inputs (i.MX8MN has no ADC)
@@ -32,17 +32,16 @@ U,TLV9002IDR,Package_SO:SOIC-8_3.9x4.9mm_P1.27mm,C398360,1,N,-,dual RRIO op-amp 
 J,86094327313745ELF DIN41612 C/2,Connector_DIN:DIN41612_C2_2x16_Male_Horizontal_THT,C464658,1,N,-,backplane: 24V + GND + SMBus + 3-bit slot ID (docs/backplane.md)
 J,DS1131-S80BP RJ45,Connector_RJ:RJ45_Connfly_DS1131-S80BP,C77853,4,N,-,"field I/O: RS-422 A/B, digital, analog (docs/field-io.md); footprint aliased, unverified"
 L,15uH SWPA6045S,Inductor_SMD:L_Sunlord_SWPA6045S,C83374,1,Y,imx6 15uH,buck inductor 24V->5V 1.5A (TI wants 22uH; see docs/backplane.md)
-Q,HL2310A,Package_TO_SOT_SMD:SOT-23,C7420347,5,N,-,"60V 3A logic-level N-FET: 3x low-side DO + 2x 4-20mA sink (JLC preferred)"
-D,SS34,Diode_SMD:D_SMA,C8678,1,Y,imx6 D_SMA,TPS5430 catch diode (40V/3A, TI reference uses B340A) (JLC basic)
-D,SS210,Diode_SMD:D_SMA,C14996,3,N,-,"solenoid flyback, 100V/2A: field 24V is the surge-exposed node (JLC basic)"
+Q,HL2310A,Package_TO_SOT_SMD:SOT-23,C7420347,5,N,-,60V 3A logic-level N-FET: 3x low-side DO + 2x 4-20mA sink (JLC preferred)
+D,SS210,Diode_SMD:D_SMA,C14996,5,N,-,"100V/2A Schottky: 24V input block, buck catch diode, solenoid flyback (JLC basic)"
 D,SMBJ33CA,Diode_SMD:D_SMB,C83325,1,N,-,"24V input TVS, bidirectional, 600W, Vbr(min) 36.7V > 30V max rail"
 D,PSM712-LF-T7,Package_TO_SOT_SMD:SOT-23,C32677,4,Y,imx6 PSM712-LF-T7,RS-422 pair protection (12V/7V asymmetric array) (JLC basic)
 D,1N5819WS,Diode_SMD:D_SOD-323,C191023,7,Y,imx6 1N5819WS,digital- and analog-input clamps to NVCC_GPIO1 / GND
 D,LED NCD0805R1 red,LED_SMD:LED_0805_2012Metric,C84256,1,N,-,andon stack red (JLC basic)
 D,LED KT-0805Y yellow,LED_SMD:LED_0805_2012Metric,C2296,1,N,-,andon stack yellow (JLC basic)
 D,LED KT-0805G green,LED_SMD:LED_0805_2012Metric,C2297,1,N,-,andon stack green (JLC basic)
-D,LED KT-0805W white,LED_SMD:LED_0805_2012Metric,C34499,1,N,-,"andon stack white / user LED; LCSC assumed from 'c3499' typo"
-C,100n/50V,Capacitor_SMD:C_0402_1005Metric,C307331,2,Y,imx6 100n/50V,24V rail HF decoupling
-C,10u/50V,Capacitor_SMD:C_1206_3216Metric,C13585,3,Y,imx6 10u/50V x7,24V rail bulk (Samsung CL31A106KBHNNNE - JLC basic)
+D,LED KT-0805W white,LED_SMD:LED_0805_2012Metric,C34499,1,N,-,andon stack white / user LED; LCSC assumed from 'c3499' typo
+C,100n/50V,Capacitor_SMD:C_0402_1005Metric,C307331,1,Y,imx6 100n/50V,24V rail HF decoupling
+C,10u/50V,Capacitor_SMD:C_1206_3216Metric,C13585,2,Y,imx6 10u/50V x7,24V rail bulk (Samsung CL31A106KBHNNNE - JLC basic)
 C,10n,Capacitor_SMD:C_0402_1005Metric,C15195,1,Y,imx6 10n,TPS5430 BOOT-PH bootstrap (datasheet mandates 0.01uF)
 C,220u/10V polymer,Capacitor_SMD:C_Elec_6.3x5.8,C2939793,1,N,-,"TPS5430 output: internally compensated, needs 20-60 mOhm ESR"

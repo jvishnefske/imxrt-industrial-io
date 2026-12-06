@@ -36,7 +36,7 @@ K = dict(soc=bom_key("MIMX8MN1"), pmic=bom_key("PCA9450"), ddr=bom_key("LPDDR4")
          ind=bom_key("2.2uH"), led=bom_key("LED KT-0603R"),
          # industrial I/O (docs/backplane.md, docs/field-io.md)
          buck=bom_key("TPS5430"), din=bom_key("86094327313745ELF"), rjf=bom_key("DS1131-S80BP"),
-         ind15=bom_key("15uH"), fet=bom_key("HL2310A"), catch=bom_key("SS34"), fly=bom_key("SS210"),
+         ind15=bom_key("15uH"), fet=bom_key("HL2310A"), fly=bom_key("SS210"),
          tvs=bom_key("SMBJ33CA"), clamp=bom_key("1N5819WS"), cout=bom_key("220u/10V"),
          rs422=bom_key("SP3077EEN"), pairtvs=bom_key("PSM712"), adc=bom_key("ADS1115"),
          dac=bom_key("MCP4728"), opa=bom_key("TLV9002"),
@@ -64,9 +64,9 @@ def cap(net, val, pos, net2="GND"):
     add(val, f"C{_cnt['C']}", "C", {"1": net, "2": net2}, pos)
 
 
-def res(val, n1, n2, pos, **f):
+def res(val, n1, n2, pos, dnp=False, **f):
     _cnt["R"] += 1
-    add(val, f"R{_cnt['R']}", "R", {"1": n1, "2": n2}, pos, **f)
+    add(val, f"R{_cnt['R']}", "R", {"1": n1, "2": n2}, pos, **f).dnp = dnp
 
 
 def row(net, caps, x0, y, step=7.62):
@@ -416,7 +416,8 @@ res("4k7", "USB_CC2", "GND", (UX + 72, UY))
 cap("USB_VBUS", "1u", (UX + 84, UY))
 # The board is powered from the backplane 24 V (docs/backplane.md); USB-C is data/OTG only. Fit R0R
 # (DNP by default) to bench-power the board from USB-C instead, with the backplane unplugged.
-res("0R", "USB_VBUS", "VBUS_5V", (UX + 96, UY), Note="DNP: USB-C bench power instead of backplane 24 V")
+res("0R", "USB_VBUS", "VBUS_5V", (UX + 96, UY), dnp=True,
+    Note="DNP: fit only to bench-power the board from USB-C with the backplane unplugged")
 esd = ic("USBLC6-2SC6", "U", ["1|IO1_A:passive", "2|GND:power_in", "3|IO2_A:passive", "4|IO2_B:passive",
                               "5|VBUS:power_in", "6|IO1_B:passive"])
 place(K["esd"], "U5", "USBLC6-2SC6", esd, {"IO1_A": "USB_DP", "IO1_B": "USB_DP_SOC", "IO2_A": "USB_DN",
@@ -455,7 +456,8 @@ res("120R", "JTAG_TMS_SOC", "JTAG_TMS", (944, 772))
 # =============================================================== boot mode straps + LED
 BX, BY = 400, 640
 res("10k", "BOOT_MODE0", "GND", (BX, BY))
-res("0R", "BOOT_MODE0", "NVCC_SNVS_1P8", (BX + 12, BY), Note="DNP unless Serial Download (BOOT_MODE=0001) wanted")
+res("0R", "BOOT_MODE0", "NVCC_SNVS_1P8", (BX + 12, BY), dnp=True,
+    Note="DNP unless Serial Download (BOOT_MODE=0001) wanted")
 res("10k", "BOOT_MODE1", "NVCC_SNVS_1P8", (BX + 24, BY))
 res("10k", "BOOT_MODE2", "GND", (BX + 36, BY))
 res("10k", "BOOT_MODE3", "GND", (BX + 48, BY))
@@ -509,7 +511,11 @@ place(K["buck"], "U6", "TPS5430DDAR", bkn,
 cap("BUCK_BOOT", "10n", (PWX + 140, PWY), net2="BUCK_PH")
 _cnt["L"] += 1
 add(K["ind15"], f"L{_cnt['L']}", "L", {"1": "BUCK_PH", "2": "VBUS_5V"}, (PWX + 152, PWY))
-add(K["catch"], "D7", "D", {"1": "BUCK_PH", "2": "GND"}, (PWX + 164, PWY))   # catch diode
+# Catch diode. TI's reference uses a 40 V part (B340A), but the 24 V entry TVS clamps at 53.3 V, so a
+# 40 V diode would avalanche inside its own protection envelope. Same 100 V SS210 as the field flyback:
+# one BOM line, no 40 V part anywhere, at the cost of ~0.3 W more (Vf 0.85 V at 2 A vs 0.55 V) -- give
+# this SMA real copper, it is the dominant loss in the converter (docs/backplane.md).
+add(K["fly"], "D7", "D", {"1": "BUCK_PH", "2": "GND"}, (PWX + 164, PWY))
 # The TPS5430 is internally compensated: the output needs 20-60 mOhm of ESR, which ceramics do not
 # provide. 220 uF / 30 mOhm polymer (ESRmax = 1/(2*pi*Cout*fco) = 59 mOhm), plus a ceramic bypass.
 _cnt["C"] += 1
@@ -531,8 +537,8 @@ for _i, (_ref, _k, _net) in enumerate((("D2", "ledr", "ANDON_R"), ("D3", "ledy",
     add(K[_k], _ref, "LED", {"1": _net, "2": f"{_net}_A"}, (ANX + 30 * _i + 12, ANY))
 
 # =============================================================== field digital I/O (RJ45 J9)
-# Outputs: low-side DMN10H220L (100 V), 120R gate series + 100k pulldown (off at reset), flyback from
-# the drain to the field 24 V pin on the connector. Inputs: 100k / 14.7k divider + Schottky clamp.
+# Outputs: low-side HL2310A (60 V), 120R gate series + 100k pulldown (off at reset), flyback from the
+# drain to the field 24 V pin on the connector. Inputs: 100k / 14.7k divider + Schottky clamp.
 FIX, FIY = 60, 1120
 fetn = ic("HL2310A", "Q", ["1|G:input", "2|S:passive", "3|D:passive"])
 for _i in range(N_DO):
@@ -560,7 +566,10 @@ for _i, (_ref, _p, _uart) in enumerate((("U7", "A", "UART1"), ("U8", "B", "UART3
     place(K["rs422"], _ref, "SP3077EEN", rsn,
           {"VCC": "VDD_3V3", "GND": "GND", "DI": f"{_uart}_TXD", "RO": f"{_uart}_RXD",
            "Y": f"TX{_p}_P", "Z": f"TX{_p}_N", "A": f"RX{_p}_P", "B": f"RX{_p}_N"},
-          (RSX, RSY + 90 * _i))
+          (RSX, RSY + 90 * _i),
+          TODO="pinout 1 VCC 2 RO 3 DI 4 GND 5 Y 6 Z 7 B 8 A is the 75179 full-duplex assignment "
+               "(MaxLinear 265DSR00 Table 16, matching the Exar SP3490 SOIC-8 table). It is NOT the "
+               "half-duplex MAX485 order (VCC on 8, GND on 5) - confirm against the primary PDF")
     cap("VDD_3V3", "100n", (RSX + 60, RSY + 90 * _i))
     res("120R", f"RX{_p}_P", f"RX{_p}_N", (RSX + 72, RSY + 90 * _i))   # receive-pair termination
     # PSM712: pin 3 = common, pins 1/2 = the two protected lines. One array per differential pair.

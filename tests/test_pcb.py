@@ -19,6 +19,8 @@ def test_six_copper_layers(tree):
 
 
 def test_outline(tree):
+    # Pin the literals as well as the constants: otherwise changing BOARD_X and regenerating passes.
+    assert (board.BOARD_X, board.BOARD_Y) == (120.0, 140.0), "docs/stackup.md publishes 120 x 140 mm"
     r = [g for g in sexp.find(tree, "gr_rect") if sexp.find1(g, "layer")[1] == "Edge.Cuts"]
     assert len(r) == 1
     s, e = sexp.find1(r[0], "start"), sexp.find1(r[0], "end")
@@ -49,6 +51,7 @@ def test_four_grounded_corner_holes(tree):
         corners.add((round(float(at[1]) - ox, 3), round(float(at[2]) - oy, 3)))
         nets = {sexp.find1(p, "net")[2] for p in sexp.find(f, "pad") if sexp.find1(p, "net")}
         assert nets == {"GND"}
+    assert corners == {(4, 4), (4, 136), (116, 4), (116, 136)}
     assert corners == set(board.hole_centres())
 
 
@@ -144,6 +147,19 @@ def test_flip_mod_mirrors_layers_and_y():
     assert "mirror" in sexp.find1(sexp.find1(prop, "effects"), "justify")
 
 
+def test_bga_shadow_reserve_is_honoured_by_every_front_part(tree):
+    """Only two-terminal parts may sit in the F.Cu area opposite a bottom BGA."""
+    fps = {_ref(f): (float(sexp.find1(f, "at")[1]), float(sexp.find1(f, "at")[2]), _side(f), f)
+           for f in sexp.find(tree, "footprint")}
+    for bga, (hx, hy) in (("U1", (7.5, 7.5)), ("U3", (6.0, 8.0))):
+        cx, cy, _, _ = fps[bga]
+        for ref, (x, y, side, f) in fps.items():
+            if side != "F.Cu" or abs(x - cx) >= hx or abs(y - cy) >= hy:
+                continue
+            pads = {p[1] for p in sexp.find(f, "pad")}
+            assert len(pads) <= board.DECAP_MAX_PADS, (bga, ref, sorted(pads))
+
+
 def test_is_bottom():
     assert board.is_bottom("imx8nano:BGA-486_14x14mm_P0.5mm")
     assert board.is_bottom("Package_BGA:BGA-200_10x14.5mm_Layout12x22_P0.8x0.65mm")
@@ -189,17 +205,14 @@ def test_edge_connectors_reach_their_board_edge(tree):
         rot = float(at[3]) if len(at) > 3 else 0.0
         pts = _courtyard(f, rot)
         assert pts, ref
-        ys = [Y + y for _, y in pts]
-        if want[2] == "rear":
-            near, limit = min(ys), 0.0
-        else:
-            near, limit = max(ys), board.BOARD_Y
+        xs, ys = [X + x for x, _ in pts], [Y + y for _, y in pts]
+        near, limit = {"rear": (min(ys), 0.0), "front": (max(ys), board.BOARD_Y),
+                       "left": (min(xs), 0.0), "right": (max(xs), board.BOARD_X)}[want[2]]
         assert abs(near - limit) <= board.EDGE_TOL, (ref, want[2], round(near, 2), limit)
         assert 0.0 <= min(ys) and max(ys) <= board.BOARD_Y, (ref, round(min(ys), 2), round(max(ys), 2))
-        xs = [X + x for x, _ in pts]
         assert 0.0 <= min(xs) and max(xs) <= board.BOARD_X, (ref, round(min(xs), 2), round(max(xs), 2))
         checked += 1
-    assert checked == 5, f"expected the DIN header + 4 field RJ45s, checked {checked}"
+    assert checked == 6, f"expected the DIN header + 4 field RJ45s + USB-C, checked {checked}"
 
 
 def test_edge_connector_courtyards_do_not_collide(tree):

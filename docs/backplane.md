@@ -43,7 +43,7 @@ Totals: **6 × +24 V, 16 × GND, 10 signals** (3 SMBus, 3 slot ID, PRESENT#, 3 r
 
 Rationale:
 
-* **+24 V on 6 contacts** = 9 A of contact rating against a ~1.4 A worst case (below), and the pins sit
+* **+24 V on 6 contacts** = 9 A of contact rating against a ~3.3 A worst case (below), and the pins sit
   at both ends of the connector so insertion force and current are spread.
 * **16 GND returns**, i.e. more ground than power, with **one GND in row c facing every row-a signal**
   (c5…c14). Every signal therefore has an adjacent return for its whole length through the connector.
@@ -54,11 +54,14 @@ Rationale:
 
 ### SMBus
 
-3-wire SMBus at **3.3 V** (SMBCLK, SMBDAT, SMBALERT#). The SoC I²C pads are all in the single
-`NVCC_I2C` bank, which this design keeps at **1.8 V** for the PCA9450 PMIC on I2C1, so the backplane
-bus is level-shifted — see *Open items*. Bus pull-ups (4k7 to 3V3) and the SMBALERT# pull-up (10k) are
-fitted on this card and may be depopulated if the backplane master provides them. SMBALERT# is read by
-`GPIO1_IO10` (NVCC_GPIO1 = 3.3 V), so the alert line needs no shifting.
+3-wire SMBus at **3.3 V** (SMBCLK, SMBDAT, SMBALERT#). All four of the SoC's hardware I²C instances
+share the single `NVCC_I2C` supply, which this design keeps at **1.8 V** for the PCA9450 PMIC on I2C1.
+Rather than add level translators, the backplane bus is **bit-banged on `NVCC_GPIO1` (3.3 V) pads**
+with the Linux `i2c-gpio` driver: `GPIO1_IO14` = SMBCLK, `GPIO1_IO15` = SMBDAT, `GPIO1_IO10` =
+SMBALERT#. No translator is needed and none is missing. Bus pull-ups (4k7 to 3V3) and the SMBALERT#
+pull-up (10k) are fitted on this card and may be depopulated if the backplane master provides them.
+See `docs/field-io.md` "I²C" for the same arrangement on the field analog bus and for what it costs
+(~100 kHz, no DMA).
 
 ### Slot / board ID
 
@@ -71,11 +74,12 @@ and a fully strapped slot reads `0b000` — 8 slot addresses.
 The board is powered **from the backplane 24 V**, not from USB-C.
 
 ```
-BP_24V ──┤D6 SS54├── P24V ──┬── TPS5430 (U6) ── L ── VBUS_5V ── PCA9450 VSYS / INB*
-   a1,a2,a16        (series   ├── 2 × 10u/50V + 100n/50V
-   c1,c2,c16        Schottky, └── 0R (F1 position) ── P24V_FIELD → RJ45 field 24 V
-                    reverse-
-                    polarity)
+BP_24V ──┤D6 SS210├── P24V ──┬── D14 SMBJ33CA (TVS to GND)
+   a1,a2,a16         (100 V    ├── TPS5430 (U6) ── L ── VBUS_5V ── PCA9450 VSYS / INB*
+   c1,c2,c16         series    ├── 2 × 10u/50V + 100n/50V
+                     Schottky, └── 0R (F1 position) ── P24V_FIELD → RJ45 field 24 V
+                     reverse-
+                     polarity)
 ```
 
 * **U6 TPS5430DDAR** (LCSC **C9864**, `Package_SO:TI_SO-PowerPAD-8_ThermalVias`), the same regulator the
@@ -87,6 +91,12 @@ BP_24V ──┤D6 SS54├── P24V ──┬── TPS5430 (U6) ── L ─�
   gives ~0.53 A ripple — inside the part's rating with margin.
 * **Feedback**: VSENSE reference is 1.221 V. `(10k + 4k7) / 4k7` → `1.221 × (1 + 14.7/4.7) = 5.04 V`
   (+0.8 %). Built from existing BOM lines rather than adding a divider pair.
+* **Catch diode D7: SS210** (LCSC **C14996**, SMA, JLC basic), the same 100 V part as the series input
+  block and the field flyback — one BOM line for all three. TI's reference design uses a 40 V part
+  (B340A), but the input TVS clamps at 53.3 V, so a 40 V diode would avalanche inside its own
+  protection envelope. The cost is ~0.3 W: Vf 0.85 V at 2 A against a 40 V part's 0.55 V, so roughly
+  **0.9 W at the 1.5 A design point** (≈0.6 W at a realistic 1.0 A). This is the dominant loss in the
+  converter — give the SMA real copper.
 * **Bootstrap**: 10 nF BOOT→PH (LCSC C15195).
 * **F1 position**: the 0 Ω between `P24V` and `P24V_FIELD` is the place to fit a fuse for the field
   wiring; see *Open items*.
@@ -96,13 +106,16 @@ BP_24V ──┤D6 SS54├── P24V ──┬── TPS5430 (U6) ── L ─�
 | load | at | worst case | reflected to 24 V |
 |---|---|---|---|
 | SoC + LPDDR4 + PHY + PMIC losses | 5 V | 1.0 A (5 W) | 0.25 A (85 % buck η) |
-| 3 × discrete output, DMN10H220L limit | 24 V field | 3 × 0.33 A | 1.0 A |
+| 3 × discrete output, at the per-channel budget | 24 V field | 3 × 1.0 A | 3.0 A |
 | 2 × 4-20 mA loop | 24 V field | 2 × 20 mA | 0.04 A |
 | andon LEDs + indicators | 3.3 V | 30 mA | 0.01 A |
-| | | | **≈ 1.3 A** |
+| | | | **≈ 3.3 A** |
 
-6 contacts × 1.5 A = **9 A**, so ~7× margin; even a single contact would carry it. The pin count is
-driven by return-path quality and insertion-wear headroom, not by the current.
+1.0 A per discrete output is the figure `docs/field-io.md` publishes — it is the SOT-23 thermal limit,
+below the HL2310A's 2.4 A silicon rating at 100 °C. 6 contacts × 1.5 A = **9 A**, so ~2.7× margin.
+Two contacts would carry it; the pin count is driven by return-path quality and insertion-wear
+headroom. `tests/test_industrial.py::test_backplane_24v_contacts_cover_the_current_budget` recomputes
+this total from `N_DO`/`N_AO` and fails if the contact count stops covering 2× it.
 
 ## USB-C after the change
 
@@ -118,9 +131,11 @@ Grown from 100 × 100 mm to **120 × 140 mm** (`board.BOARD_X`, `board.BOARD_Y`)
 
 * **rear edge** (y = 0): the DIN 41612 header, centred — 43.2 mm of pads, 54.8 mm of courtyard,
   placed at x 32.6…87.4, mating face 1.2 mm inside the edge;
-* **front edge** (y = 140): the four field-I/O RJ45s on 18 mm centres (16.4 mm courtyard each) at
+* **front edge** (y = 140): the four field-I/O RJ45s on 18 mm centres (16.3 mm courtyard each) at
   x 9.3…79.7, jacks 1.1 mm inside the edge, with the Ethernet magjack to their right at x 86…102;
-* **left edge**: USB-C, microSD and the two JST debug connectors;
+* **left edge**: USB-C (rotated 270° so its opening faces −x), microSD and the two JST debug
+  connectors. Only USB-C's orientation is set by the generator — the microSD and JST courtyards are
+  symmetric, so their mating direction is not inferable and they are placed, not aimed;
 * **front-right corner**: the andon stack at x 114.3…117.7, y 105…119;
 * the extra 40 mm of height carries the 24 V input stage and the field I/O circuits.
 
@@ -138,15 +153,17 @@ each placed courtyard actually reaches its intended edge without overhanging, an
 1. **Footprint equivalence unverified.** `DIN41612_C2_2x16_Male_Horizontal_THT` is KiCad's Harting-based
    C/2 footprint; the Amphenol 86094327313745ELF drawing has not been checked against it. Verify pad
    pattern, body outline and board-lock positions before fabrication.
-2. **Catch/flyback diode voltage rating.** See `docs/field-io.md` — the 40 V SMA Schottky is below the
-   TVS clamp voltage, which is why it is an open item rather than a settled choice.
+2. **The TPS5430's own 40 V VIN absolute maximum is still below the 53.3 V TVS clamp.** Every diode on
+   a 24 V node is now 100 V (SS210), so the buck IC is the single remaining part under-rated against
+   its own clamp. No 600 W TVS stands off a 19.2–30 V rail *and* clamps below 40 V — the clamping
+   factor does not allow it. The mitigation in place is the series input Schottky plus ~20 µF of bulk,
+   which holds VIN down while the TVS absorbs the energy; **this has not been verified by analysis or
+   test.** A 55 V-class buck (MP2459, 0.5 A) or a series input choke would close it properly.
 3. **No fuse fitted.** The F1 position carries a 0 Ω link. A rack with per-slot protection upstream
    makes that acceptable; a card feeding field wiring directly should get a real fuse or PTC.
-4. **I²C level shifting not yet in the schematic.** The SMBus and the field analog bus both need a
-   1.8 V ↔ 3.3 V translator; the part is not selected yet (`docs/field-io.md`, Open items). Until then
-   `SMBCLK`/`SMBDAT` reach only their pull-ups.
-5. **`NVCC_I2C` is kept at 1.8 V.** Moving the whole I²C bank to 3.3 V would delete the translators, but
-   the PCA9450 SCL/SDA absolute-maximum rating has not been read from the datasheet, and the bank is
-   shared by all four I²C instances. Keeping 1.8 V is the no-risk option.
+4. **`NVCC_I2C` is kept at 1.8 V**, so the SMBus is bit-banged rather than on hardware I²C. Moving the
+   whole bank to 3.3 V would free four GPIOs and give 400 kHz hardware I²C, but the PCA9450 SCL/SDA
+   absolute-maximum rating has not been read from the datasheet and the bank is shared by all four
+   I²C instances. Keeping 1.8 V is the no-risk option.
 6. **Hot-swap is not supported.** There is no sequencing, inrush limiting or staggered-contact scheme;
    the card must be inserted with backplane power off.
