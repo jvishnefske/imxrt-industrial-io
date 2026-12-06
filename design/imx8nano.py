@@ -277,7 +277,13 @@ x4 = ic("Crystal_4P", "Y", ["1|1:passive", "2|2:passive", "3|3:passive", "4|4:pa
 place(K["x24"], "Y1", "Crystal_4P", x4, {"1": "XTAL24_I", "2": "GND", "3": "XTAL24_O", "4": "GND"}, (CX, CY))
 cap("XTAL24_I", "15p", (CX + 20, CY))
 cap("XTAL24_O", "15p", (CX + 30, CY))
-res("510k", "XTAL24_I", "XTAL24_O", (CX + 40, CY))   # HDG Table 10 #1
+# HDG Table 10 #1: 510k across 24M_XTALI/XTALO. Built from 5 x 100k in series (500k, -2 %) because the
+# imx6 reference design has no 510k line and this is an inverter bias resistor, not a precision part.
+_fb = "XTAL24_I"
+for _i in range(5):
+    _nxt = "XTAL24_O" if _i == 4 else f"XTAL24_FB{_i}"
+    res("100k", _fb, _nxt, (CX + 40 + 12 * _i, CY))
+    _fb = _nxt
 # 32.768 kHz: from PMIC CLK_32K_OUT into RTC_XTALI, RTC_XTALO to VDD_SNVS_0P8 (HDG Table 10 #2): no RTC crystal
 place(K["x25"], "Y3", "Crystal_4P", x4, {"1": "PHY_XI", "2": "GND", "3": "PHY_XO", "4": "GND"}, (CX + 130, CY))
 cap("PHY_XI", "15p", (CX + 150, CY))

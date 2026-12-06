@@ -1,2 +1,2 @@
-# Max unique (value, footprint, LCSC) BOM lines (actual: 26).
-26
+# Max unique (value, footprint, LCSC) BOM lines (actual: 25).
+25

@@ -23,5 +23,4 @@ R,120R,Resistor_SMD:R_0402_1005Metric,C25079,9,Y,120R,"ZQ0/ZN 2x120R=240R, TMS 2
 R,1k5,Resistor_SMD:R_0402_1005Metric,C25867,2,Y,1k5,LED + USB TXRTUNE (with 4k7 and 2x120R = 198R)
 R,4k7,Resistor_SMD:R_0402_1005Metric,C25900,8,Y,4k7,"I2C pull-ups, CC Rd, RBIAS 2x4k7, TXRTUNE"
 R,10k,Resistor_SMD:R_0402_1005Metric,C25744,22,Y,10k,"pulls/straps, VBUS 3x10k=30k, DRAM_RESET, TCK"
-R,100k,Resistor_SMD:R_0402_1005Metric,C25741,1,Y,TSENSOR_RES_EXT,"HDG Table 11: 100k 1% to GND (new line, mandated)"
-R,510k,Resistor_SMD:R_0402_1005Metric,unverified,1,Y,24MHz xtal,"HDG Table 10 #1: 510k across XTALI/XTALO (new line, mandated); LCSC unverified"
+R,100k,Resistor_SMD:R_0402_1005Metric,C25741,6,Y,100k,"TSENSOR_RES_EXT (HDG Table 11), 5x100k series = 24MHz xtal feedback"
