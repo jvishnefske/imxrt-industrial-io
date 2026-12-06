@@ -26062,7 +26062,7 @@
 				(font (size 1 1) (thickness 0.15))
 			)
 		)
-		(property "Value" "86094327313745ELF DIN41612 C/2"
+		(property "Value" "86094327313755ELF DIN41612 C/2"
 			(at 19.05 7.62 0)
 			(layer "F.Fab")
 			(effects

@@ -24,7 +24,7 @@ NEW_PARTS = {
     "C38117": "SWPA4030S 10 uH: the on-chip DCDC inductor must be 4.7-10 uH with Isat > 1 A and "
               "ESR < 0.2 Ohm (HDG sec.3); the imx6 set's 10 uH parts have no stock KiCad footprint",
     # --- connectors the i.MX6 board does not have (docs/backplane.md, docs/field-io.md) ---
-    "C464658": "Amphenol 86094327313745ELF DIN 41612 C/2 backplane header",
+    "C464622": "Amphenol 86094327313755ELF DIN 41612 C/2 backplane header",
     "C2942265": "Glgnet 45048-99M111, the 12-port (2 x 6) shielded 8P8C block the field I/O is "
                 "built around; no 8P8C of any kind exists in the i.MX6 set",
     # --- industrial discretes: the imx6 set has nothing above 40 V / 0.3 A ---

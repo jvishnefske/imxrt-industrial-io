@@ -102,7 +102,7 @@ C13585 is used because it is the basic one.
 
 | value | footprint | LCSC | JLC class | why not an imx6 part |
 |---|---|---|---|---|
-| 86094327313745ELF | DIN41612_C2_2x16_Male_Horizontal_THT | C464658 | extended | imx6 has no backplane header |
+| 86094327313755ELF | DIN41612_C2_2x16_Male_Horizontal_THT | C464622 | extended | imx6 has no backplane header |
 | 45048-99M111 RJ45 2x6 | *(generated, see field-io.md)* | C2942265 | extended | imx6 has only magjacks, and nothing anywhere is a 12-port block |
 | HL2310A | SOT-23 | C7420347 | **preferred** | imx6's 2N7002BKW is 310 mA; nothing there is ≥60 V *and* ≥1 A *and* logic-level. HL2310A is the only such part in JLC basic ∪ preferred |
 | SS210 | D_SMA | C14996 | **basic** | imx6 tops out at 40 V (SS54), below the 53.3 V TVS clamp. One 100 V line covers the 24 V input block, the buck catch diode and the solenoid flyback; the cost is Vf 0.85 V vs 0.55 V, ≈0.3 W more in the catch diode |

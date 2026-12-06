@@ -1,8 +1,26 @@
 # Backplane interface — DIN 41612 C/2, 32-way
 
-Connector: **Amphenol 86094327313745ELF**, DIN 41612 style **C/2**, rows **a** and **c** loaded (16
+Connector: **Amphenol 86094327313755ELF**, DIN 41612 style **C/2**, rows **a** and **c** loaded (16
 positions each), right-angle male header, through hole, 2.54 mm pitch, **1.5 A per contact**,
-LCSC **C464658**. Mates with 86094328314745V1LF on the backplane.
+LCSC **C464622**. Mates with an 8609-series C/2 female on the backplane.
+
+### Connector variant: why …755ELF and not …745ELF
+
+The owner's production card (MS1.5 ADL 5500) carries a header marked
+`AFCI 8609 432 73 13 755 ELF 24 44` = Amphenol **86094327313755ELF**. This board specified
+…745ELF until that was checked.
+
+Reading the ORDERING INFORMATION block on FCI drawing **C-8609-2003 rev G**, the two differ in
+exactly one field — PERFORMANCE CLASS, `5` = DIN 41612 class 2 against `4` = class 3 — and in
+nothing else: same insulator, same body, same `13` angled spill with a 3 mm tail, same 2.54 mm
+pitch, same flanges. LCSC serves that one drawing as the datasheet for both catalogue entries, so
+**the PCB footprint is identical and the swap needs no layout change**.
+
+Class 2 is also the better part for a plant: 200 operations + 4 days SO₂ industrial atmosphere +
+200 operations, against class 3's 50 operations with no SO₂ exposure. It is the better-stocked one
+too — LCSC **C464622** has 64 in the extended library where C464658 has 0.
+
+Unique BOM lines unchanged at 47/47.
 
 Footprint: KiCad stock `Connector_DIN:DIN41612_C2_2x16_Male_Horizontal_THT` (pads `a1…a16`, `c1…c16`
 plus two unnamed board-lock posts). **Assumed** equivalent to the Amphenol part — see *Assumptions*.
@@ -219,7 +237,7 @@ Interior: the two BGAs sit at (58, 52) and (33, 52) on B.Cu with an 11.5 mm chan
 ## Open items / assumptions
 
 1. **Footprint equivalence unverified.** `DIN41612_C2_2x16_Male_Horizontal_THT` is KiCad's Harting-based
-   C/2 footprint; the Amphenol 86094327313745ELF drawing has not been checked against it. Verify pad
+   C/2 footprint; the Amphenol 86094327313755ELF drawing has not been checked against it. Verify pad
    pattern, body outline and board-lock positions before fabrication.
 2. **The TPS5430's own 40 V VIN absolute maximum is still below the 53.3 V TVS clamp.** Every diode on
    a 24 V node is now 100 V (SS210), so the buck IC is the single remaining part under-rated against

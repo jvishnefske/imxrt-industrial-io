@@ -165,7 +165,7 @@ def field_24v_budget(m):
 
 
 def test_backplane_24v_contacts_cover_the_current_budget(m):
-    """1.5 A per contact (Amphenol 86094327313745ELF), against the budget in docs/backplane.md.
+    """1.5 A per contact (Amphenol 86094327313755ELF), against the budget in docs/backplane.md.
 
     The logic side is smaller than on the i.MX 8M Nano board: one 3.3 V rail at ~0.7 A instead of a
     5 V rail feeding a PMIC and LPDDR4, which is what buys the extra field channels."""
@@ -201,7 +201,7 @@ def test_backplane_signal_set(m):
 
 def test_backplane_connector_is_wired_to_that_pinout(m, by_ref):
     j6 = by_ref["J6"]
-    assert j6.lcsc == "C464658"
+    assert j6.lcsc == "C464622"
     assert j6.nets == m.BP_PINOUT, "J6 must carry BP_PINOUT verbatim"
 
 
