@@ -3,7 +3,7 @@ import shutil
 import subprocess
 import pytest
 from pathlib import Path
-from gen import sexp, board
+from gen import footprint, sexp, board
 
 ROOT = Path(__file__).resolve().parents[1]
 PCB = ROOT / "kicad/imx8nano.kicad_pcb"
@@ -213,18 +213,23 @@ def test_rot_bbox(ang, want):
     assert [pytest.approx(v) for v in got] == list(want)
 
 
-def _courtyard(f, rot):
-    """Courtyard points of a placed footprint, rotated into board orientation."""
+def _graphic_pts(f, rot, *layers):
+    """Graphic points of a placed footprint on the named layers, rotated into board orientation."""
     pts = []
     for key in ("fp_line", "fp_rect", "fp_poly", "fp_circle", "fp_arc"):
         for g in sexp.find(f, key):
             ly = sexp.find1(g, "layer")
-            if not ly or ly[1] not in ("F.CrtYd", "B.CrtYd"):
+            if not ly or ly[1] not in layers:
                 continue
             for k in ("start", "end", "center", "mid"):
                 pts += [(float(c[1]), float(c[2])) for c in sexp.find(g, k)]
             pts += [(float(xy[1]), float(xy[2])) for xy in sexp.walk(g, "xy")]
     return [board.rotate_pt(x, y, rot) for x, y in pts]
+
+
+def _courtyard(f, rot):
+    """Courtyard points of a placed footprint, rotated into board orientation."""
+    return _graphic_pts(f, rot, "F.CrtYd", "B.CrtYd")
 
 
 def test_edge_connectors_reach_their_board_edge(tree):
@@ -246,41 +251,81 @@ def test_edge_connectors_reach_their_board_edge(tree):
         pts = _courtyard(f, rot)
         assert pts, ref
         xs, ys = [X + x for x, _ in pts], [Y + y for _, y in pts]
-        near, limit = {"rear": (min(ys), 0.0), "front": (max(ys), board.BOARD_Y),
-                       "left": (min(xs), 0.0), "right": (max(xs), board.BOARD_X)}[want[2]]
+        # A part that overhangs is measured at its card-edge datum, not at its courtyard: for J6
+        # the courtyard is 7.44 mm of shroud hanging off the card, and "reaching the edge" means
+        # the datum lands on it. Everything else is measured at the courtyard as before.
+        datum = board.edge_datum(ref, f, (min(xs) - X, min(ys) - Y, max(xs) - X, max(ys) - Y))
+        near, limit = {"rear": (min(ys) + datum, 0.0), "front": (max(ys) - datum, board.BOARD_Y),
+                       "left": (min(xs) + datum, 0.0), "right": (max(xs) - datum, board.BOARD_X)}[want[2]]
         tol = board.EDGE_FLUSH_TOL if ref in board.EDGE_FLUSH else board.EDGE_TOL
         assert abs(near - limit) <= tol, (ref, want[2], round(near, 2), limit, tol)
-        # EPS, not 0: a flush connector's face lands on the edge exactly, so the arithmetic that
-        # got it there leaves a few 1e-15 on either side of zero.
-        assert -EPS <= min(ys) and max(ys) <= board.BOARD_Y + EPS, (ref, round(min(ys), 2), round(max(ys), 2))
-        assert -EPS <= min(xs) and max(xs) <= board.BOARD_X + EPS, (ref, round(min(xs), 2), round(max(xs), 2))
+        # EPS, not 0: a flush connector's datum lands on the edge exactly, so the arithmetic that
+        # got it there leaves a few 1e-15 on either side of zero. The documented exception is
+        # board.EDGE_OVERHANG -- a DIN 41612 housing is *meant* to hang off the laminate, so for
+        # those refs the body may cross the edge but the copper may not (checked below and in
+        # test_j6_housing_overhangs_the_rear_edge_on_the_card_edge_datum).
+        if ref not in board.EDGE_OVERHANG:
+            assert -EPS <= min(ys) and max(ys) <= board.BOARD_Y + EPS, (ref, round(min(ys), 2), round(max(ys), 2))
+            assert -EPS <= min(xs) and max(xs) <= board.BOARD_X + EPS, (ref, round(min(xs), 2), round(max(xs), 2))
+        else:
+            assert min(ys) < -EPS, (ref, "listed as overhanging but nothing crosses the edge")
+            for pd in sexp.find(f, "pad"):
+                a, sz = sexp.find1(pd, "at"), sexp.find1(pd, "size")
+                py, h = Y + float(a[2]), float(sz[2])
+                assert py - h / 2 >= board.RULES["min_copper_edge_clearance"], (ref, pd[1], round(py, 3))
         checked += 1
     assert checked == 3, f"expected the DIN header + the 12-port field block + USB-C, checked {checked}"
 
 
-def test_j6_mating_face_is_flush_with_the_rear_board_edge(tree):
-    """The backplane header's mating face must be ON the rear edge, not near it.
+def test_j6_housing_overhangs_the_rear_edge_on_the_card_edge_datum(tree):
+    """The backplane header is placed on its CARD-EDGE DATUM, with the housing hanging off.
 
-    A DIN 41612 card-edge header is mounted with its body edge level with the board edge: the
-    backplane's shroud bottoms against the laminate when the card seats. The ~1 mm gap this board
-    used to have is not a tolerance -- it is a card that fouls instead of seating, and EDGE_TOL
-    (2 mm, which is the right slack for a USB-C shell) was wide enough to let it pass. So this
-    asserts 0 +/- 0.1 mm, and asserts the pads stay a long way inside the edge while it does."""
+    A DIN 41612 right-angle male is a card-edge part: FCI drawing C-8609-2003 rev G dimensions the
+    hole pattern from the PCB front edge (row a 5.3, mounting hole 2.54 in front of it) and the
+    mating face from the hole centres (10.2), so the mating face sits 7.44 mm BEYOND the laminate
+    and only 3.66 mm of the 11.1 mm body lands on it. The owner's production card (MS1.5 ADL 5500)
+    is built that way and so is the backplane that receives it.
+
+    Up to the previous commit this board made the mating face flush instead, which put the whole
+    housing on the card, moved every contact 7.44 mm inboard and left the shroud nothing to plug
+    into. So this pins the datum at 0 +/- 0.1 mm, pins each dimensioned feature at its drawing
+    distance from the edge, and checks the overhang is real rather than merely allowed."""
+    S = footprint.DIN41612_C2_8609
     ox, oy = board.ORIGIN
     f = next(f for f in sexp.find(tree, "footprint") if _ref(f) == "J6")
     at = sexp.find1(f, "at")
     X, Y = float(at[1]) - ox, float(at[2]) - oy
     rot = float(at[3]) if len(at) > 3 else 0.0
     assert rot == 0.0, "the DIN footprint's mating face is at -y at rotation 0"
-    face = Y + min(y for _, y in _courtyard(f, rot))
-    assert face == pytest.approx(0.0, abs=board.EDGE_FLUSH_TOL), round(face, 3)
-    assert "J6" in board.EDGE_FLUSH, "and it must be flush by construction, not by luck"
-    # copper stays inside the outline with the fab's copper-to-edge clearance
-    pads = [(float(sexp.find1(pd, "at")[2]), float(sexp.find1(pd, "size")[2])) for pd in sexp.find(f, "pad")]
-    assert pads
-    near_pad = Y + min(y - h / 2 for y, h in pads)
+    assert "J6" in board.EDGE_FLUSH and "J6" in board.EDGE_OVERHANG, "by construction, not by luck"
+
+    # 1. the card-edge datum is the rear board edge
+    datum = Y + board.din_card_edge(f)
+    assert datum == pytest.approx(0.0, abs=board.EDGE_FLUSH_TOL), round(datum, 4)
+
+    # 2. the housing really does hang off it, by the drawing's amount
+    face = Y + min(y for _, y in _graphic_pts(f, rot, "F.Fab"))
+    assert -face == pytest.approx(S["overhang"], abs=0.05), (round(face, 3), S["overhang"])
+    assert S["overhang"] == 7.44 and S["body_depth"] == 11.1, "literals, so the spec cannot drift"
+    on_board = S["body_depth"] - S["overhang"]
+    assert on_board == pytest.approx(3.66, abs=1e-9), on_board
+
+    # 3. every dimensioned feature sits at its drawing distance behind the edge
+    pads = {pd[1]: (float(sexp.find1(pd, "at")[1]), float(sexp.find1(pd, "at")[2]),
+                    float(sexp.find1(pd, "size")[2])) for pd in sexp.find(f, "pad")}
+    assert Y + pads["a1"][1] == pytest.approx(S["edge_to_row_a"], abs=0.05)
+    assert Y + pads["c1"][1] == pytest.approx(S["edge_to_row_a"] + 2 * S["row_pitch"], abs=0.05)
+    holes = [(X + float(sexp.find1(pd, "at")[1]), Y + float(sexp.find1(pd, "at")[2]))
+             for pd in sexp.find(f, "pad") if pd[2] == "np_thru_hole"]
+    assert len(holes) == 2, holes
+    for _, hy in holes:
+        assert hy == pytest.approx(S["edge_to_hole"], abs=0.05), round(hy, 3)
+    assert abs(holes[1][0] - holes[0][0]) == pytest.approx(S["hole_span"], abs=0.05)
+
+    # 4. the overhang exception buys the body only: copper and holes stay inside the outline
+    near_pad = Y + min(y - h / 2 for _, y, h in pads.values())
     assert near_pad >= board.RULES["min_copper_edge_clearance"], round(near_pad, 3)
-    assert near_pad > 5.0, "the DIN pads sit ~9 mm behind the mating face; nothing crowds the edge"
+    assert near_pad > 1.0, "tails and mounting holes keep real clearance to the routed edge"
 
 
 def test_every_flush_connector_is_actually_flush(tree):
@@ -296,8 +341,10 @@ def test_every_flush_connector_is_actually_flush(tree):
         rot = float(at[3]) if len(at) > 3 else 0.0
         pts = _courtyard(f, rot)
         xs, ys = [X + x for x, _ in pts], [Y + y for _, y in pts]
-        near, limit = {"rear": (min(ys), 0.0), "front": (max(ys), board.BOARD_Y),
-                       "left": (min(xs), 0.0), "right": (max(xs), board.BOARD_X)}[board.REF_ANCHOR[ref][2]]
+        datum = board.edge_datum(ref, f, (min(xs) - X, min(ys) - Y, max(xs) - X, max(ys) - Y))
+        near, limit = {"rear": (min(ys) + datum, 0.0), "front": (max(ys) - datum, board.BOARD_Y),
+                       "left": (min(xs) + datum, 0.0),
+                       "right": (max(xs) - datum, board.BOARD_X)}[board.REF_ANCHOR[ref][2]]
         assert abs(near - limit) <= board.EDGE_FLUSH_TOL, (ref, round(near, 3), limit)
         seen.add(ref)
     assert seen == set(board.EDGE_FLUSH), sorted(set(board.EDGE_FLUSH) - seen)
@@ -409,8 +456,18 @@ def test_no_courtyard_overlaps_on_either_side(tree):
                        X + max(x for x, _ in pts), Y + max(y for _, y in pts))))
     assert len(spans) > 200, len(spans)
     for i, (ra, sa, ba) in enumerate(spans):
-        assert -0.001 <= ba[0] and ba[2] <= board.BOARD_X + 0.001, (ra, ba)
-        assert -0.001 <= ba[1] and ba[3] <= board.BOARD_Y + 0.001, (ra, ba)
+        # board.EDGE_OVERHANG is the one documented exception to "the courtyard stays on the
+        # board": a DIN 41612 housing hangs off the card edge by design. Its copper is checked
+        # against the edge in test_j6_housing_overhangs_the_rear_edge_on_the_card_edge_datum;
+        # here it only earns the right to cross, and only on the edge it is anchored to.
+        if ra in board.EDGE_OVERHANG:
+            assert board.REF_ANCHOR[ra][2] == "rear", ra
+            assert -board.DIN_C2["overhang"] - 0.5 <= ba[1] < 0, (ra, ba)
+            assert -0.001 <= ba[0] and ba[2] <= board.BOARD_X + 0.001, (ra, ba)
+            assert ba[3] <= board.BOARD_Y + 0.001, (ra, ba)
+        else:
+            assert -0.001 <= ba[0] and ba[2] <= board.BOARD_X + 0.001, (ra, ba)
+            assert -0.001 <= ba[1] and ba[3] <= board.BOARD_Y + 0.001, (ra, ba)
         for rb, sb, bb in spans[i + 1:]:
             if sa != sb:
                 continue
@@ -518,3 +575,59 @@ def test_only_the_processor_is_on_the_bottom_side():
     import tomllib
     cfg = tomllib.loads((ROOT / "kicad/kopt.toml").read_text())
     assert cfg["gate"]["bottom_allow"] == sorted(BOTTOM_REFS)
+
+
+def test_stock_din41612_footprint_matches_the_amphenol_drawing():
+    """Retires the "assumed equivalent" TODO: check the stock footprint against the real drawing.
+
+    The BOM buys an Amphenol 86094327313755ELF but the layout uses KiCad's Harting-derived
+    Connector_DIN:DIN41612_C2_2x16_Male_Horizontal_THT. Until this commit that equivalence was an
+    assumption carried in a TODO property and in docs/backplane.md. Every number below is read off
+    FCI drawing C-8609-2003 rev G (see footprint.DIN41612_C2_8609), so if the stock library ever
+    changes the footprint under us, or the BOM moves to a part with a different spill, this fails
+    rather than quietly shifting the card edge."""
+    S = footprint.DIN41612_C2_8609
+    mod = board.load_mod(S["fp"], [board.footprint_dir()])
+    assert mod is not None, S["fp"]
+    pads = {pd[1]: pd for pd in sexp.find(mod, "pad")}
+
+    sig = {n: (float(sexp.find1(pd, "at")[1]), float(sexp.find1(pd, "at")[2]),
+               float(sexp.find1(pd, "drill")[1])) for n, pd in pads.items() if n}
+    assert len(sig) == len(S["rows"]) * S["positions"] == 32, sorted(sig)
+    assert set(sig) == {f"{r}{i}" for r in S["rows"] for i in range(1, S["positions"] + 1)}
+
+    # rows a and c, 5.08 apart, 16 positions at 2.54, 38.1 end to end
+    ya = {round(v[1], 4) for n, v in sig.items() if n[0] == "a"}
+    yc = {round(v[1], 4) for n, v in sig.items() if n[0] == "c"}
+    assert len(ya) == len(yc) == 1, (ya, yc)
+    assert yc.pop() - ya.copy().pop() == pytest.approx(2 * S["row_pitch"]), "rows a and c are 5.08 apart"
+    xs = sorted({round(v[0], 4) for v in sig.values()})
+    assert len(xs) == S["positions"]
+    assert xs[-1] - xs[0] == pytest.approx(S["row_span"]), "15 x 2.54 = 38.1"
+    assert all(b - a == pytest.approx(S["pitch"]) for a, b in zip(xs, xs[1:]))
+    for v in sig.values():
+        assert v[2] == pytest.approx(S["signal_hole_dia"]), "drawing: contact hole 1.0 +/-0.1"
+
+    # the two flange mounting holes: NPTH, 2.8 +0.1/-0, 48.26 c/c, 2.54 in front of row a
+    npth = [pd for pd in sexp.find(mod, "pad") if pd[2] == "np_thru_hole"]
+    assert len(npth) == 2, "the drawing's two M2.5 flange holes must be in the footprint"
+    hx = sorted(float(sexp.find1(pd, "at")[1]) for pd in npth)
+    row_a = next(v[1] for n, v in sig.items() if n[0] == "a")
+    for pd in npth:
+        d = float(sexp.find1(pd, "drill")[1])
+        assert S["pcb_hole_dia"] <= d <= S["pcb_hole_dia_max"], ("drill", d)
+        assert row_a - float(sexp.find1(pd, "at")[2]) == pytest.approx(S["row_a_to_hole"]), "2.54 +/-0.1"
+    assert hx[1] - hx[0] == pytest.approx(S["hole_span"]), "48.26 +/-0.1"
+    assert (hx[0] + hx[1]) / 2 == pytest.approx((xs[0] + xs[-1]) / 2), "holes straddle the contact field"
+
+    # F.Fab must reach the mating face, 12.74 in front of row a -- that is the overhanging body
+    fab = [p for p in _graphic_pts(mod, 0, "F.Fab")]
+    assert fab
+    assert row_a - min(y for _, y in fab) == pytest.approx(S["face_to_row_a"], abs=0.05), \
+        "10.2 (face -> hole) + 2.54 (hole -> row a)"
+    fw = max(x for x, _ in fab) - min(x for x, _ in fab)
+    assert fw == pytest.approx(S["body_len"], abs=0.2), ("body 54 max incl. flanges", fw)
+
+    # ... and the courtyard must contain it, so the placer reserves the overhanging shroud
+    crt = _courtyard(mod, 0)
+    assert min(y for _, y in crt) <= min(y for _, y in fab) + 1e-9

@@ -233,9 +233,12 @@ in the doc that owns it.
     ordering.* (docs/field-io.md)
 28. **KSZ8081RNBCA exposed-pad size** 3.1 × 3.1 mm, taken from the stock KiCad footprint rather than
     the PHY's package drawing.
-29. **DIN 41612 footprint equivalence.** `DIN41612_C2_2x16_Male_Horizontal_THT` is KiCad's
-    Harting-based C/2 footprint; the Amphenol 86094327313755ELF drawing has not been checked against
-    it.
+29. *(closed)* ~~**DIN 41612 footprint equivalence.**~~ `DIN41612_C2_2x16_Male_Horizontal_THT`
+    has been checked against FCI drawing C-8609-2003 rev G pad for pad, including both flange
+    mounting holes and an F.Fab that reaches the mating face
+    (`tests/test_pcb.py::test_stock_din41612_footprint_matches_the_amphenol_drawing`). The header is
+    placed on its card-edge datum, housing overhanging the rear edge by 7.44 mm
+    (docs/backplane.md "Placement datum").
 30. **The field RJ45 footprint is generated from a drawing, not measured.** Every dimension of
     `RJ45_Glgnet_45048-99M111_2x6_Shielded_THT` is transcribed from Glgnet drawing GLG-WL-209 and
     pinned by `tests/test_gen.py`, but **no physical part has been offered to it**. Print it 1:1 and

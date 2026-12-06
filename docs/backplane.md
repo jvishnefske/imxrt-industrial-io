@@ -222,6 +222,42 @@ The card is therefore supported over y 4…61.5 and the connector end overhangs 
 front panel carries that end; on a bench, support it. This is a real mechanical change and the
 alternative is a 100 × 160 mm outline.
 
+### Placement datum — the housing overhangs the card edge
+
+A DIN 41612 right-angle male is a **card-edge part**, and FCI drawing **C-8609-2003 rev G** says so:
+the PCB LAYOUT view dimensions the hole pattern **from the PCB front edge** (row a 5.3 ±0.1, mounting
+hole 2.54 ±0.1 in front of it) and the plan view dimensions the mating face **from the hole centres**
+(10.2 +0/−0.2). Chaining those:
+
+```
+card edge → mating face = 10.2 − (5.3 − 2.54) = 7.44 mm
+```
+
+So **7.44 mm of the 11.1 mm housing hangs off the laminate** and only the flanges and the tail field
+— 3.66 mm, 33 % of the body — land on it. The backplane receptacle swallows the overhanging shroud
+when the card seats. That is how the owner's card is built and what the backplane expects.
+
+This board made the mating face *flush* until the `main` port of the card-edge work, which put the
+whole housing on the card, moved every contact 7.44 mm inboard and left the shroud nothing to plug
+into. J6 now sits on the datum: **0.0000 mm on the rear edge**, row a at 5.3, row c at 10.38, flange
+holes at 2.76 and 48.26 apart.
+
+The 7.44 is **derived, not dimensioned** — the drawing never calls out "board edge to mating face"
+directly. Three independent cross-checks:
+
+* the shoulder in the moulding (where the 48.2 mm shroud steps out to the 54 mm flange section)
+  measures 7.07 mm behind the mating face on the calibrated plan view, i.e. it sits 0.4 mm in front
+  of the derived card edge — that shoulder is what the card edge butts against;
+* on the TERMINATION section the three pin rows locate the board at 5.3 / 7.84 / 10.38, and the
+  housing lip drops below the board plane 7.2 mm in front of the mating face;
+* the owner's production card (MS1.5 ADL 5500, photo) has its board edge on that same shoulder.
+
+`gen.board.EDGE_OVERHANG` names the refdes whose courtyard may cross `Edge.Cuts`, and it is the one
+documented exception to "the courtyard stays on the board". The exception buys the **body only**: the
+nearest pad edge stays 4.5 mm inside the outline and the flange holes 1.34 mm, both far inside the
+0.2 mm copper-to-edge rule. `gen.board.din_card_edge()` derives the datum from the footprint's own
+row-a pads rather than from a constant, so changing the footprint moves the datum with it.
+
 ### Why the magjack is not on the front edge
 
 It is no longer a question of millimetres: the field block takes the whole front edge, and the
@@ -236,9 +272,14 @@ Interior: the two BGAs sit at (58, 52) and (33, 52) on B.Cu with an 11.5 mm chan
 
 ## Open items / assumptions
 
-1. **Footprint equivalence unverified.** `DIN41612_C2_2x16_Male_Horizontal_THT` is KiCad's Harting-based
-   C/2 footprint; the Amphenol 86094327313755ELF drawing has not been checked against it. Verify pad
-   pattern, body outline and board-lock positions before fabrication.
+1. *(closed)* ~~**Footprint equivalence unverified.**~~ `DIN41612_C2_2x16_Male_Horizontal_THT`
+   is KiCad's Harting-based C/2 footprint and it has now been checked against FCI drawing
+   C-8609-2003 rev G pad for pad — all 32 contacts at 2.54 mm on two rows 5.08 apart, 1.0 mm
+   contact holes, both 2.8 mm NPTH flange holes at 48.26 mm c/c and 2.54 mm in front of row a, and
+   an F.Fab that reaches the mating face 12.74 mm in front of row a. See *Placement datum* above
+   and `tests/test_pcb.py::test_stock_din41612_footprint_matches_the_amphenol_drawing`. One
+   conservative residual: the stock F.Fab draws the body 12.74 mm deep where the moulding is 11.1 —
+   larger than the part, never smaller.
 2. **The TPS5430's own 40 V VIN absolute maximum is still below the 53.3 V TVS clamp.** Every diode on
    a 24 V node is now 100 V (SS210), so the buck IC is the single remaining part under-rated against
    its own clamp. No 600 W TVS stands off a 19.2–30 V rail *and* clamps below 40 V — the clamping

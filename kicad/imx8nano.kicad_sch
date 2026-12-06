@@ -2401,7 +2401,6 @@
 (property "Footprint" "Connector_DIN:DIN41612_C2_2x16_Male_Horizontal_THT" (at 60.96 899.16 0) (effects (font (size 1.27 1.27)) (hide yes)))
 (property "Datasheet" "" (at 60.96 899.16 0) (effects (font (size 1.27 1.27)) (hide yes)))
 (property "LCSC" "C464622" (at 60.96 899.16 0) (effects (font (size 1.27 1.27)) (hide yes)))
-(property "TODO" "stock footprint DIN41612_C2_2x16_Male_Horizontal_THT assumed equivalent to 86094327313755ELF" (at 60.96 899.16 0) (effects (font (size 1.27 1.27)) (hide yes)))
 (pin "a1" (uuid "086e267b-d856-5f87-93d2-7a090add55cd"))
 (pin "a2" (uuid "e273e960-3e9a-5b37-a220-f43b454f8d14"))
 (pin "a3" (uuid "16934669-41d0-5035-b06a-c9617fa8f1b5"))

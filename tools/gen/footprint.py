@@ -180,3 +180,76 @@ def emit_rj45_2x6(S=RJ45_2X6):
                      f'(drill {num(drill)}) (layers "*.Cu" "*.Mask"))')
     L.append(")")
     return "\n".join(L) + "\n"
+
+
+# ---------------------------------------------------------------------------------------------
+# Amphenol ICC (FCI) 8609, DIN 41612 style C/2, 2 x 16 (rows a + c), right-angle male, THT.
+#
+# Source for every number below: FCI product customer drawing C-8609-2003 rev G, one A3 sheet,
+# scale 3:2, "DIN STANDARD HEADER / DIN 41612 STYLE C/2" (AutoCAD 2009, released 2011-05-13).
+# LCSC serves that same drawing as the datasheet for BOTH C464658 (...745ELF) and C464622
+# (...755ELF): the drawing's ORDERING INFORMATION block generates the two from one geometry and
+# the only field that differs is PERFORMANCE CLASS (4 = DIN 41612 class 3, 5 = class 2), so the
+# PCB layout is identical. docs/backplane.md records the 745/755 comparison.
+#
+# This is NOT a footprint generator: KiCad's stock Connector_DIN footprint already matches the
+# drawing, and tests/test_pcb.py asserts that pad for pad against the dict below. What the dict
+# adds is the one thing a footprint cannot carry -- the CARD-EDGE DATUM.
+#
+# Datum.  A DIN 41612 right-angle male is a card-edge part. The drawing's PCB LAYOUT view measures
+# the hole pattern from the PCB FRONT EDGE, and the plan view measures the mating face from the
+# mounting-hole centres, so the board edge is a dimensioned feature of the connector and the
+# housing deliberately hangs off it:
+#
+#     mating face                        card edge                row a           row c
+#         |<------------ 7.44 ----------->|<-2.76->|              |               |
+#         |            (overhang)         |     hole centre       |               |
+#         |                               |<-2.54->|<---- 5.3 --->|<--- 5.08 ---->|
+#         |<-------------- 10.2 ------------------>|              |               |
+#         |<------------------------ 12.74 ----------------------->|              |
+#         |<---------- body 11.1 deep ---------->|  (3.66 of it on the laminate)
+#
+#   PCB front edge -> row a         5.3  +/-0.1    [dimensioned, PCB LAYOUT view]
+#   row a          -> hole centre   2.54 +/-0.1    [dimensioned, PCB LAYOUT view]
+#   mating face    -> hole centre  10.2  +0/-0.2   [dimensioned, plan view]
+#   => card edge   -> mating face  10.2 - (5.3 - 2.54) = 7.44 mm of housing beyond the laminate.
+#
+# The 7.44 is derived, not dimensioned -- the drawing never calls out "board edge to mating face"
+# directly. Three independent cross-checks, all in docs/backplane.md "Placement datum":
+#   * the shoulder in the moulding (where the 48.2 mm shroud steps out to the 54 mm flange section)
+#     measures 7.07 mm behind the mating face on the calibrated plan view, i.e. it sits 0.4 mm in
+#     front of the derived card edge -- that shoulder is what the card edge butts against;
+#   * on the TERMINATION section the three pin rows locate the board at 5.3 / 7.84 / 10.38, and the
+#     housing lip drops below the board plane 7.2 mm in front of the mating face;
+#   * the owner's production card (MS1.5 ADL 5500, photo) has its board edge on that same shoulder.
+DIN41612_C2_8609 = dict(
+    # the KiCad stock footprint this describes; tests/test_pcb.py asserts conformance
+    fp="Connector_DIN:DIN41612_C2_2x16_Male_Horizontal_THT",
+    rows=("a", "c"), positions=16,
+    pitch=2.54,                  # contact pitch within a row: 15 x 2.54 = 38.1 +/-0.06
+    row_pitch=2.54,              # a -> b -> c; rows a and c are 5.08 apart on a C/2
+    row_span=38.1,
+    edge_to_row_a=5.3,           # +/-0.1   PCB LAYOUT view
+    row_a_to_hole=2.54,          # +/-0.1   PCB LAYOUT view (the hole is IN FRONT of row a)
+    face_to_hole=10.2,           # +0/-0.2  plan view
+    hole_span=48.26,             # +/-0.1   mounting hole centres
+    pcb_hole_dia=2.8,            # +0.1/-0  PCB LAYOUT view; flange bore is "2.5 MIN" => M2.5
+    pcb_hole_dia_max=2.9,
+    signal_hole_dia=1.0,         # +/-0.1, positional tolerance 0.05
+    body_len=54.0,               # "54 max" overall, including both flanges
+    shroud_len=44.6,             # +0.2/-0
+    body_depth=11.1,             # "11.1 MAX"; measured 11.18 off the calibrated plan view
+    tail=3.0,                    # +0.3/-0.4 solder tail below the seating plane (3.2 +/-0.1 tip)
+    tail_dia=0.65,               # "0.65 MAX"
+    mating_screw="M2.5",
+)
+# card edge -> mounting-hole centre, and card edge -> mating face (the overhang)
+DIN41612_C2_8609["edge_to_hole"] = round(
+    DIN41612_C2_8609["edge_to_row_a"] - DIN41612_C2_8609["row_a_to_hole"], 6)          # 2.76
+DIN41612_C2_8609["overhang"] = round(
+    DIN41612_C2_8609["face_to_hole"] - DIN41612_C2_8609["edge_to_hole"], 6)            # 7.44
+DIN41612_C2_8609["face_to_row_a"] = round(
+    DIN41612_C2_8609["face_to_hole"] + DIN41612_C2_8609["row_a_to_hole"], 6)           # 12.74
+# how much of the 11.1 mm body actually lands on the laminate
+DIN41612_C2_8609["body_on_board"] = round(
+    DIN41612_C2_8609["body_depth"] - DIN41612_C2_8609["overhang"], 6)                  # 3.66

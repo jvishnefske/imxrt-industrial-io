@@ -118,9 +118,12 @@ number** (docs/pin-data.md gap 1); USB-C pads are mapped from schematic pin numb
 `board.PIN_ALIAS`. Placement is a first-fit starting arrangement only. The PMIC and LPDDR4 footprint
 aliases are gone with those parts.
 
-Added on the industrial-io branch: the DIN 41612 header uses KiCad's Harting-based
-`DIN41612_C2_2x16_Male_Horizontal_THT`, **assumed** equivalent to the Amphenol 86094327313755ELF — it is
-the last aliased connector, listed in `gen.board.ALIAS` and in docs/backplane.md "Open items".
+The DIN 41612 header uses KiCad's Harting-based `DIN41612_C2_2x16_Male_Horizontal_THT`. That is no
+longer *assumed* equivalent to the Amphenol 86094327313755ELF: it is checked pad for pad against FCI
+drawing C-8609-2003 rev G by `tests/test_pcb.py::test_stock_din41612_footprint_matches_the_amphenol_drawing`
+(docs/backplane.md "Placement datum"). The header is placed on its **card-edge datum**, so 7.44 mm of
+its housing overhangs the rear board edge — `gen.board.EDGE_OVERHANG` is the single documented
+exception to "every courtyard stays inside the outline".
 Rotation support is new: edge connectors carry `(at x y rot)` plus the absolute orientation on every
 pad, as KiCad writes it.
 

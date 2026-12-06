@@ -217,6 +217,9 @@ N_DO, N_DI, N_CAN = rt1062_core.N_DO, rt1062_core.N_DI, rt1062_core.N_CAN
 # ELF"). It differs from the ...745ELF this board used to carry in one field of the 8609 ordering key
 # -- PERFORMANCE CLASS, 5 = DIN 41612 class 2 against 4 = class 3 -- and in nothing else: same body,
 # same 3 mm angled spill, same footprint. docs/backplane.md "Connector variant" has the comparison.
+#
+# The header is a CARD-EDGE part: its housing overhangs the rear board edge by 7.44 mm and only the
+# flanges and the tail field land on the laminate (tools/gen/footprint.py DIN41612_C2_8609).
 # Pin assignment is defined by this board (the MS1 reference has no DIN header); see docs/backplane.md.
 BP_ROWS = [f"{r}{i}" for r in ("a", "c") for i in range(1, 17)]
 BP_PINOUT = {
@@ -235,8 +238,10 @@ BP_PINOUT = {
 assert set(BP_PINOUT) == set(BP_ROWS), set(BP_ROWS) ^ set(BP_PINOUT)
 bpn = ic("DIN41612_C2_2x16", "J", [f"{p}|{p}:passive" for p in BP_ROWS])
 DX, DY = 60, band(1)
-place(K["din"], "J6", "DIN41612_C2_2x16", bpn, BP_PINOUT, (DX, DY),
-      TODO="stock footprint DIN41612_C2_2x16_Male_Horizontal_THT assumed equivalent to 86094327313755ELF")
+# The stock footprint's equivalence to the Amphenol part is no longer an assumption: every pad, both
+# flange holes and the body outline are checked against FCI drawing C-8609-2003 rev G in
+# tests/test_pcb.py::test_stock_din41612_footprint_matches_the_amphenol_drawing, so the TODO is gone.
+place(K["din"], "J6", "DIN41612_C2_2x16", bpn, BP_PINOUT, (DX, DY))
 res("0R", "PRESENT_N", "GND", (DX + 60, DY))          # card-present strap (DNP to disable)
 res("4k7", "SMBCLK", "VDD_3V3", (DX + 72, DY))        # SMBus pull-ups; DNP if the backplane master
 res("4k7", "SMBDAT", "VDD_3V3", (DX + 84, DY))        # provides them
