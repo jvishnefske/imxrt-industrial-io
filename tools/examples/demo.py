@@ -1,4 +1,4 @@
-"""Demo: SoC + a couple of passives; builds build/demo/ (sch, sym, pretty)."""
+"""Demo: the MCU + a couple of passives; builds build/demo/ (sch, sym, pretty)."""
 import sys
 from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
@@ -13,7 +13,7 @@ def build(outdir=ROOT / "build" / "demo"):
     outdir.mkdir(parents=True, exist_ok=True)
     rows = B.load_balls()
     sym = symbol.build_symbol(rows)
-    soc = Part("U1", sym.name, value=sym.name, lcsc="", fields={"MPN": "MIMX8MN1DVTJZAA"},
+    soc = Part("U1", sym.name, value=sym.name, lcsc="", fields={"MPN": "MIMXRT1062CVL5B"},
                unit_pos={i + 1: (60 + 70 * (i % 4), 80 + 150 * (i // 4)) for i in range(len(sym.units))},
                nets={r["ball"]: r["name"] + ("_" + r["ball"] if r["name"] in ("VSS",) else "")
                      for r in rows if r["name"] == "ONOFF"} | {r["ball"]: "GND" for r in rows if r["name"] == "VSS"})
@@ -26,10 +26,10 @@ def build(outdir=ROOT / "build" / "demo"):
                   nets={"1": "GND", "2": "GND"}, pos=(340, 60))]
     d = Design("demo", parts, {sym.name: sym})
     (outdir / "demo.kicad_sch").write_text(emit_schematic(d))
-    (outdir / "imx8mn.kicad_sym").write_text(symbol.emit_symbol_lib(rows))
+    (outdir / "mimxrt1062.kicad_sym").write_text(symbol.emit_symbol_lib(rows))
     pretty = outdir / "imx8nano.pretty"
     pretty.mkdir(exist_ok=True)
-    (pretty / "BGA-486_14x14mm_P0.5mm.kicad_mod").write_text(footprint.emit_bga([r["ball"] for r in rows]))
+    (pretty / f"{footprint.NAME}.kicad_mod").write_text(footprint.emit_bga([r["ball"] for r in rows]))
     return outdir / "demo.kicad_sch"
 
 

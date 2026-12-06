@@ -4,19 +4,26 @@ from .sexp import q, num
 
 FP_VERSION = "20241229"  # KiCad 9 footprint format
 
+NAME = f"BGA-196_{B.BODY:.0f}x{B.BODY:.0f}mm_P{B.PITCH}mm"
+# 0.30 mm NSMD land is the usual choice for a 0.65 mm-pitch MAPBGA (JLCPCB BGA guidance: NSMD,
+# land ~80 % of the ball). The ball diameter is in Figure 53 of IMXRT1060CEC, which is a drawing
+# `pdftotext` cannot read, so this is a convention, not a datasheet number -- see docs/pin-data.md.
+PAD_DIA = 0.30
 
-def emit_bga(ball_names, name="BGA-486_14x14mm_P0.5mm", body=14.0, pitch=0.5, pad_dia=0.25,
-             solder_mask_defined=True, mask_defined_copper_extra=0.05, courtyard_margin=0.5,
-             descr="NXP SOT1967-1 FCBGA 14x14x1.15mm 0.5mm pitch (generated)"):
-    """ball_names: iterable of ball ids (e.g. 'A1'). 
-    solder_mask_defined: copper pad is pad_dia+extra, mask opening is pad_dia (SMD).
-    Otherwise copper == pad_dia with mask margin 0 (NSMD-like, as requested spec: 0.25 pads)."""
+
+def emit_bga(ball_names, name=NAME, body=B.BODY, pitch=B.PITCH, pad_dia=PAD_DIA,
+             solder_mask_defined=False, mask_defined_copper_extra=0.05, courtyard_margin=0.5,
+             descr="NXP MAPBGA-196 10x10mm 0.65mm pitch, MIMXRT1062CVL5B (generated)"):
+    """ball_names: iterable of ball ids (e.g. 'A1').
+    solder_mask_defined: copper pad is pad_dia+extra, mask opening is pad_dia.
+    Otherwise copper == pad_dia with mask margin 0 (NSMD, the default here)."""
     copper = pad_dia + (mask_defined_copper_extra if solder_mask_defined else 0.0)
     margin = -(mask_defined_copper_extra / 2) if solder_mask_defined else 0.0
     h = body / 2
     cy = h + courtyard_margin
     L = [f'(footprint {q(name)} (version {FP_VERSION}) (generator "imx8nano-gen") (generator_version "0.1")',
-         '(layer "F.Cu")', f'(descr {q(descr)})', '(tags "BGA 486 0.5mm i.MX8MN")', "(attr smd)",
+         '(layer "F.Cu")', f'(descr {q(descr)})',
+         f'(tags "BGA 196 {pitch}mm i.MXRT1062")', "(attr smd)",
          f'(property "Reference" "REF**" (at 0 {num(-h - 1.5)} 0) (layer "F.SilkS") '
          '(effects (font (size 1 1) (thickness 0.15))))',
          f'(property "Value" {q(name)} (at 0 {num(h + 1.5)} 0) (layer "F.Fab") '

@@ -4,8 +4,9 @@ Flow: kicad-cli netlist (from the generated schematic) -> footprints from KiCad 
 -> nets assigned to pads -> first-fit starting placement (not routed, no zones).
 Net names have the sheet-root '/' prefix stripped (schematic uses local labels).
 
-Double-sided load: the SoC and LPDDR4 BGAs are flipped onto B.Cu and their decoupling is targeted at
-F.Cu directly opposite the matching power balls; front and back have independent placement grids.
+Double-sided load: on this variant only the RT1062 BGA is flipped onto B.Cu (there is no DRAM), and
+its decoupling is targeted at F.Cu directly opposite the matching power balls; front and back have
+independent placement grids.
 """
 import math
 import os
@@ -26,10 +27,11 @@ ORIGIN = (60.0, 40.0)         # board top-left on the KiCad page (A3, 420x297)
 HOLE_INSET = 4.0              # hole centres 4 mm from each edge
 HOLE_FP = "MountingHole:MountingHole_3.2mm_M3_Pad_Via"
 
-# Double-sided load: only these two footprints go on B.Cu (the SoC BGA and the LPDDR4 BGA), so their
-# decoupling can sit on F.Cu directly opposite the power balls. Everything else stays on F.Cu, which is
-# the single side JLCPCB assembles; the two bottom BGAs are hand/second-pass work (docs/stackup.md).
-BOTTOM_FP = ("BGA-486", "BGA-200")
+# Double-sided load: only this footprint goes on B.Cu (the RT1062 BGA), so its decoupling can sit on
+# F.Cu directly opposite the power balls. Everything else stays on F.Cu, which is the single side
+# JLCPCB assembles; the bottom BGA is hand/second-pass work (docs/stackup.md). The owner's standard is
+# "only the processor (and DRAM, of which this variant has none) on B.Cu".
+BOTTOM_FP = ("BGA-196",)
 
 
 def is_bottom(fpid):
@@ -100,7 +102,10 @@ RULES = dict(min_clearance=0.1, min_track_width=0.1, min_via_diameter=0.3, min_t
              min_hole_to_hole=0.25, min_text_height=0.8, min_text_thickness=0.15,
              min_silk_clearance=0.0, min_connection_width=0.1)
 
-DDR_W, DDR_GAP = 0.15, 0.10   # 85 ohm differential on F.Cu over 3313 (see docs/stackup.md)
+# Differential pairs on this variant: 100 ohm Ethernet MDI (ETH_*) and 90 ohm USB (USB_DP/DN).
+# Widths from diff_z() on F.Cu over the 0.0994 mm 3313 prepreg; see docs/stackup.md.
+ETH_W, ETH_GAP = 0.16, 0.27      # diff_z -> 99.9 ohm
+USB_W, USB_GAP = 0.18, 0.19      # diff_z -> 90.0 ohm
 
 
 def diff_z(w, s, h=0.0994, t=0.035, er=4.1):
@@ -120,16 +125,19 @@ def project_json(name="imx8nano"):
                 "name": n, "pcb_color": "rgba(0, 0, 0, 0.000)", "priority": 0, "schematic_color": "rgba(0, 0, 0, 0.000)",
                 "track_width": track, "via_diameter": via, "via_drill": drill, "wire_width": 6}
     classes = [nc("Default", 0.1, 0.3, 0.15), nc("Power", 0.3, 0.6, 0.3, 0.15),
-               nc("DDR", DDR_W, 0.3, 0.15, 0.1, DDR_W, DDR_GAP)]
+               nc("Eth", ETH_W, 0.3, 0.15, 0.15, ETH_W, ETH_GAP),
+               nc("USB", USB_W, 0.3, 0.15, 0.15, USB_W, USB_GAP)]
     for i, c in enumerate(classes):
         c["priority"] = 2147483647 if c["name"] == "Default" else i
-    pats = [("Power", p) for p in ("VDD_*", "NVCC_*", "VBUS_5V", "VSYS*")] + [("DDR", "DDR_*")]
+    pats = ([("Power", p) for p in ("VDD_*", "NVCC_*", "P24V*", "BP_24V", "DCDC_LP")]
+            + [("Eth", "ETH_T*"), ("Eth", "ETH_R*"), ("USB", "USB_DP"), ("USB", "USB_DN")])
     return {"meta": {"filename": f"{name}.kicad_pro", "version": 1}, "sheets": [], "text_variables": {},
             "board": {"design_settings": {"rules": dict(RULES), "track_widths": [0.0, 0.1, 0.15, 0.3],
                                           "via_dimensions": [{"diameter": 0.0, "drill": 0.0}, {"diameter": 0.3, "drill": 0.15},
                                                              {"diameter": 0.6, "drill": 0.3}],
                                           "diff_pair_dimensions": [{"gap": 0.0, "via_gap": 0.0, "width": 0.0},
-                                                                   {"gap": DDR_GAP, "via_gap": 0.25, "width": DDR_W}]}},
+                                                                   {"gap": ETH_GAP, "via_gap": 0.25, "width": ETH_W},
+                                                                   {"gap": USB_GAP, "via_gap": 0.25, "width": USB_W}]}},
             "net_settings": {"classes": classes, "meta": {"version": 3}, "net_colors": None,
                              "netclass_assignments": None,
                              "netclass_patterns": [{"netclass": c, "pattern": p} for c, p in pats]}}
@@ -151,9 +159,7 @@ def footprint_dir():
 
 
 # BOM footprint ids that differ from the stock library names (nearest stock equivalent; verify before fab)
-ALIAS = {"Package_BGA:BGA-200_10.0x14.5mm_Layout12x22_P0.80x0.65mm": "Package_BGA:BGA-200_10x14.5mm_Layout12x22_P0.8x0.65mm",
-         "Package_DFN_QFN:HVQFN-56-1EP_7x7mm_P0.4mm_EP5.2x5.2mm": "Package_DFN_QFN:QFN-56-1EP_7x7mm_P0.4mm_EP5.6x5.6mm",
-         # Connfly DS1131-S80BP (LCSC C77853) is an unshielded, LED-less 8P8C: the nearest stock
+ALIAS = {# Connfly DS1131-S80BP (LCSC C77853) is an unshielded, LED-less 8P8C: the nearest stock
          # footprint with exactly 8 contacts + 2 board locks. Pad pattern NOT checked against the
          # DS1131 drawing (docs/field-io.md, Open items).
          "Connector_RJ:RJ45_Connfly_DS1131-S80BP": "Connector_RJ:RJ45_Amphenol_54602-x08_Horizontal"}
@@ -235,12 +241,16 @@ def _pts(node):
 
 
 def bbox(mod):
-    """Courtyard bbox (fallback: pads) relative to footprint origin; pads always included."""
+    """Courtyard bbox (fallback: pads) relative to footprint origin; pads always included.
+
+    Both courtyard layers count: `flip_mod` has already renamed F.CrtYd to B.CrtYd on a bottom-side
+    footprint, and missing that made the bottom BGA's bbox its pad span (+/-4.375 mm) instead of its
+    courtyard (+/-5.5 mm), which shrank the reserved escape channel around it by 1.1 mm."""
     xs, ys = [], []
     for k in ("fp_line", "fp_rect", "fp_circle", "fp_poly", "fp_arc"):
         for g in sexp.find(mod, k):
             ly = sexp.find1(g, "layer")
-            if ly and ly[1] == "F.CrtYd":
+            if ly and ly[1] in ("F.CrtYd", "B.CrtYd"):
                 for x, y in _pts(g):
                     xs.append(x); ys.append(y)
     for p in sexp.find(mod, "pad"):
@@ -314,8 +324,13 @@ def hole_centres():
 
 
 class Grid:
-    """Occupancy grid for one board side."""
-    R = 0.5
+    """Occupancy grid for one board side.
+
+    `_cells` rounds a footprint's bbox outwards to whole cells, so the cell size sets how much
+    space a part really consumes: at R = 0.5 a 1.82 x 0.92 mm 0402 courtyard booked 3.0 x 2.0 mm
+    and only 15 of them fitted in the processor's 11 x 11 mm shadow. R = 0.25 books 2.5 x 1.5 mm
+    and fits 23. The cost is the `offs` spiral, which is O((2 * BOARD / R)^2) to build."""
+    R = 0.25
 
     def __init__(self):
         self.occ = set()
@@ -341,13 +356,23 @@ class Grid:
         self.reserved.update(self._cells(*b))
 
     def free(self, b, honour_reserved=False):
-        cells = list(self._cells(*b))
-        if any(c in self.occ for c in cells):
-            return False
-        return not (honour_reserved and any(c in self.reserved for c in cells))
+        # Short-circuit on the first blocked cell: most candidate positions in the spiral fail
+        # immediately, and at R = 0.25 a candidate covers enough cells that materialising them all
+        # dominates the placement run.
+        for c in self._cells(*b):
+            if c in self.occ:
+                return False
+            if honour_reserved and c in self.reserved:
+                return False
+        return True
 
-    def place(self, target, bb, margin=0.25, edge=1.0, honour_reserved=False):
-        """First free centre for bbox `bb` nearest `target` (board coords)."""
+    def place(self, target, bb, margin=0.25, edge=1.0, honour_reserved=False, inside=None):
+        """First free centre for bbox `bb` nearest `target` (board coords).
+
+        `inside` confines the whole footprint bbox to a rectangle. It is how the BGA shadow gets
+        filled before the ring around it: without it the spiral from a ball centroid near the
+        package edge spills half its decoupling outside the shadow, which is the one place the
+        double-sided load exists to use."""
         w, h = bb[2] - bb[0] + 2 * margin, bb[3] - bb[1] + 2 * margin
         tx, ty = round(target[0] / self.R), round(target[1] / self.R)
         for dx, dy in self.offs:
@@ -355,20 +380,26 @@ class Grid:
             b = (cx - w / 2, cy - h / 2, cx + w / 2, cy + h / 2)
             if b[0] < edge or b[1] < edge or b[2] > BOARD_X - edge or b[3] > BOARD_Y - edge:
                 continue
+            if inside and not (inside[0] <= b[0] and b[2] <= inside[2]
+                               and inside[1] <= b[1] and b[3] <= inside[3]):
+                continue
             if self.free(b, honour_reserved):
                 self._mark(*b)
                 return cx, cy
+        if inside:
+            return self.place(target, bb, margin, edge, honour_reserved)   # shadow full: spill out
         raise RuntimeError(f"board full placing bbox {bb}")
 
 
 ANCHORS = {  # footprint-name prefix -> target centre (board mm); everything else clusters around its main IC
-    "BGA-486": (58, 52), "BGA-200": (33, 52),       # SoC + LPDDR4, both on B.Cu, 11.5 mm channel between
-    "HVQFN-56": (74, 62), "QFN-56": (74, 62),       # PMIC, right of the SoC
-    "QFN-32": (74, 36),                             # Ethernet PHY, between the SoC and the magjack
+    "BGA-196": (52, 50),                            # RT1062, the only part on B.Cu
+    "QFN-32": (76, 34),                             # Ethernet PHY, between the MCU and the magjack
+    "SOIC-8_5.3x5.3": (52, 68),                     # QSPI boot flash, close to the MCU's SD_B1 balls
     "RJ45_Hanrun": (89, 38),                        # Ethernet magjack: right edge, not the front -- the
     "microSD": (8.5, 62),                           # four field jacks + it need 84.6 mm of a 83 mm front
     "JST_SH_SM07": (6, 30), "JST_SH_SM04": (5, 21),  # edge (docs/backplane.md "Board outline")
-    "TI_SO-PowerPAD-8": (28, 22),                   # 24 V -> 5 V buck, next to the backplane header
+    "TI_SO-PowerPAD-8": (28, 22),                   # 24 V -> 3.3 V buck, next to the backplane header
+    "Crystal_SMD_3225": (40, 68), "Crystal_SMD_3215": (62, 60),   # 24 MHz and 32.768 kHz
 }
 
 # Refdes-keyed hints for the edge connectors and the andon stack: (centre, rotation deg, board edge).
@@ -475,7 +506,10 @@ def place_all(comps, mods, nets):
         if r in REF_ANCHOR:
             pos[r] = grid(r).place(REF_ANCHOR[r][0], bbs[r], edge=0.3, honour_reserved=True)
             continue
-        decap = len(npads.get(r, ())) <= DECAP_MAX_PADS and area[r] <= DECAP_MAX_AREA
+        # Only a two-terminal passive may be aimed into a BGA shadow: a crystal is small enough to
+        # pass the pad and area tests but has no business sitting under the processor.
+        decap = (len(npads.get(r, ())) <= DECAP_MAX_PADS and area[r] <= DECAP_MAX_AREA
+                 and r[0] in "CR")
         score, shadow = {}, False
         for n, size in pins_of.get(r, []):
             for b in big:
@@ -483,7 +517,7 @@ def place_all(comps, mods, nets):
                     # weight by how many pads the big part has on that net: a BGA rail outranks the
                     # two-pin regulator that feeds it, so decoupling lands on the BGA
                     score[(b, n)] = score.get((b, n), 0) + len(pads_on[(b, n)]) / size
-        tgt = centre
+        tgt, inside = centre, None
         if score:
             b, n = max(score, key=lambda k: (score[k], len(pads_on[k])))
             c = pad_centroid(mods[b], pads_on[(b, n)]) if (decap and is_bottom(comps[b]["fp"])) else None
@@ -492,10 +526,18 @@ def place_all(comps, mods, nets):
             else:
                 ox, oy = origin_of(b)
                 tgt, shadow = (ox + c[0], oy + c[1]), True
+                bb = bbs[b]
+                inside = (pos[b][0] + bb[0], pos[b][1] + bb[1],
+                          pos[b][0] + bb[2], pos[b][1] + bb[3])
         # Being small is not enough to earn a place in a BGA shadow: the part must be decoupling *for
         # that BGA*, i.e. aimed at the centroid of its balls on a shared net. Otherwise a status LED or
         # a field-input clamp diode drifts in and takes a via site the fan-out needs.
-        pos[r] = grid(r).place(tgt, bbs[r], honour_reserved=not shadow)
+        # Decoupling aimed into a BGA shadow gets the tighter 0.125 mm placement margin: these are
+        # the most closely coupled parts on the board and the default 0.25 mm is what otherwise
+        # pushes a third of them out of the 11 x 11 mm shadow (the courtyard-overlap test is the
+        # real gate, and it is checked exactly).
+        pos[r] = grid(r).place(tgt, bbs[r], margin=0.125 if shadow else 0.25,
+                               honour_reserved=not shadow, inside=inside)
     # convert bbox centre -> footprint origin
     return {r: (pos[r][0], pos[r][1], 0) if r.startswith("H") else
             (*origin_of(r), rot[r]) for r in pos}

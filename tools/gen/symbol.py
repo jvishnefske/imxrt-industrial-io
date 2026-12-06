@@ -1,6 +1,6 @@
 """Emit a multi-unit .kicad_sym for the SoC from the ball CSV."""
-import re
-from . import balls as B
+
+from . import balls as B, footprint
 from .model import Pin, Unit, SymbolDef, layout_two_sided, symbol_text
 
 LIB_VERSION = "20241209"  # KiCad 9 symbol-lib format (readable by 8.99+/9/10)
@@ -11,7 +11,7 @@ def _ball_key(ball):
     return (r, c)
 
 
-def build_symbol(rows, name="MIMX8MN1DVTJZAA", split_max=60):
+def build_symbol(rows, name="MIMXRT1062CVL5B", split_max=60):
     """Group balls by function group into units. Groups bigger than split_max are chunked."""
     by_group = {}
     for r in rows:
@@ -28,13 +28,13 @@ def build_symbol(rows, name="MIMX8MN1DVTJZAA", split_max=60):
             units[n] = Unit(placed, rect, label)
             n += 1
     return SymbolDef(name, "U", units, value=name,
-                     footprint="imx8nano:BGA-486_14x14mm_P0.5mm",
-                     description="NXP i.MX 8M Nano, FCBGA486 14x14mm 0.5mm (generated; units: "
+                     footprint=f"imx8nano:{footprint.NAME}",
+                     description="NXP i.MX RT1062 Cortex-M7, MAPBGA-196 10x10mm 0.65mm (generated; units: "
                                  + ", ".join(u.label for u in units.values()) + ")",
-                     datasheet="https://www.nxp.com/docs/en/data-sheet/IMX8MNCEC.pdf")
+                     datasheet="https://www.nxp.com/docs/en/data-sheet/IMXRT1060IEC.pdf")
 
 
-def emit_symbol_lib(rows, name="MIMX8MN1DVTJZAA", **kw):
+def emit_symbol_lib(rows, name="MIMXRT1062CVL5B", **kw):
     s = build_symbol(rows, name, **kw)
     return (f'(kicad_symbol_lib (version {LIB_VERSION}) (generator "imx8nano-gen") '
             f'(generator_version "0.1")\n{symbol_text(s)}\n)\n')
