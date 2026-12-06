@@ -35,13 +35,16 @@ K = dict(soc=bom_key("MIMX8MN1"), pmic=bom_key("PCA9450"), ddr=bom_key("LPDDR4")
          rj45=bom_key("HR911130A"), sd=bom_key("microSD"), j4=bom_key("SM04B"), j7=bom_key("SM07B"),
          ind=bom_key("2.2uH"), led=bom_key("LED KT-0603R"),
          # industrial I/O (docs/backplane.md, docs/field-io.md)
-         buck=bom_key("TPS5430"), din=bom_key("86094327313745ELF"), rjf=bom_key("DS1131-S80BP"),
+         buck=bom_key("TPS5430"), din=bom_key("86094327313745ELF"), rjf=bom_key("45048-99M111"),
          ind15=bom_key("15uH"), fet=bom_key("HL2310A"), fly=bom_key("SS210"),
          tvs=bom_key("SMBJ33CA"), clamp=bom_key("1N5819WS"), cout=bom_key("220u/10V"),
          rs422=bom_key("SP3077EEN"), pairtvs=bom_key("PSM712"), adc=bom_key("ADS1115"),
          dac=bom_key("MCP4728"), opa=bom_key("TLV9002"),
          ledr=bom_key("LED NCD0805R1"), ledy=bom_key("LED KT-0805Y"),
-         ledg=bom_key("LED KT-0805G"), ledw=bom_key("LED KT-0805W"))
+         ledg=bom_key("LED KT-0805G"), ledw=bom_key("LED KT-0805W"),
+         # 12-port field block (docs/field-io.md): Schmitt digital in, SPI CAN FD, CAN PHY
+         hc14=bom_key("74HC14D"), canctl=bom_key("MCP2518FD"), cantrx=bom_key("SN65HVD230"),
+         x40="40MHz", rdi=bom_key("4k7 1206"))
 
 parts = []
 _pos = {"x": 0, "y": 0}
@@ -134,8 +137,11 @@ POWER_NET = {
     "NVCC_I2C": "VDD_1P8",
     # NAND bank re-purposed as the 3.3 V field digital I/O bank (DI/DO, docs/field-io.md)
     "NVCC_NAND": "VDD_3V3",
+    # ECSPI bank at 3V3: it carries the SPI link to the two MCP2518FD CAN controllers, which are
+    # supplied from 3V3 (docs/field-io.md "CAN"). The bank was previously an unused 1V8 park.
+    "NVCC_ECSPI": "VDD_3V3",
     # unused banks parked on 1V8 (TODO-verify against HDG unused-bank rules)
-    "NVCC_ECSPI": "VDD_1P8", "NVCC_SAI2": "VDD_1P8", "NVCC_SAI3": "VDD_1P8", "NVCC_SAI5": "VDD_1P8",
+    "NVCC_SAI2": "VDD_1P8", "NVCC_SAI3": "VDD_1P8", "NVCC_SAI5": "VDD_1P8",
     "NVCC_SD1": "VDD_1P8",
 }
 SIGNAL_NET = {  # SoC ball name -> net
@@ -168,15 +174,23 @@ for i in range(2):
 SIGNAL_NET.update({"DRAM_AC00": "DDR_CKE0", "DRAM_AC02": "DDR_CS0", "DRAM_AC04": "DDR_CK_P", "DRAM_AC05": "DDR_CK_N",
                    **{f"DRAM_AC{8 + i:02d}": f"DDR_CA{i}" for i in range(6)}})
 # ---------------- industrial I/O pin map (docs/backplane.md, docs/field-io.md) ----------------
-N_DO, N_DI = 3, 3
+# Channel counts. Six per port, because the 12-port block gives every port the same six signal
+# contacts (1..6) plus the common +24 V / GND pair (7/8). What limits the count is board area, not
+# the connector: docs/field-io.md "What fits in 100 x 100" has the measured numbers.
+N_DO, N_DI = 6, 6
+N_CAN = 2
 # 3-bit backplane slot ID: pulled up on this card, strapped to GND by the backplane (NVCC_GPIO1 = 3V3)
 BID_BALLS = {"GPIO1_IO00": "BID0", "GPIO1_IO01": "BID1", "GPIO1_IO03": "BID2"}
 # andon stack, active low: LED anode to 3V3 through its resistor, cathode to the GPIO
 ANDON_BALLS = {"GPIO1_IO06": "ANDON_R", "GPIO1_IO07": "ANDON_Y",
                "GPIO1_IO08": "ANDON_G", "GPIO1_IO09": "ANDON_W"}
-# NAND bank (NVCC_NAND moved to 3V3 above) carries the field digital I/O
-DO_BALLS = {f"NAND_DATA{i:02d}": f"DO{i}_G" for i in range(N_DO)}
-DI_BALLS = {f"NAND_DATA{N_DO + i:02d}": f"DI{i}" for i in range(N_DI)}
+# NAND bank (NVCC_NAND moved to 3V3 above) carries the field digital I/O. The six outputs take
+# GPIO3.IO[0..5] (the NAND control pins) and the six inputs GPIO3.IO[6..11] (NAND_DATA00..05), so
+# each direction is one contiguous field in one GPIO bank. NAND_DATA06/07 and the five remaining
+# control pins stay free for a later 12 + 12 channel build (docs/field-io.md "Open items").
+DO_PADS = ("NAND_ALE", "NAND_CE0_B", "NAND_CE1_B", "NAND_CE2_B", "NAND_CE3_B", "NAND_CLE")
+DO_BALLS = {DO_PADS[i]: f"DO{i}_G" for i in range(N_DO)}
+DI_BALLS = {f"NAND_DATA{i:02d}": f"DI{i}_N" for i in range(N_DI)}   # _N: the 74HC14 inverts
 # All four hardware I2C pads share NVCC_I2C, which stays at 1.8 V for the PCA9450 (I2C1). The 3.3 V
 # field bus and the 3.3 V backplane SMBus are therefore bit-banged on NVCC_GPIO1 pads (Linux i2c-gpio),
 # which costs no level translators and no extra BOM lines -- see docs/field-io.md "I2C".
@@ -186,7 +200,14 @@ SIGNAL_NET.update({**BID_BALLS, **ANDON_BALLS, **DO_BALLS, **DI_BALLS,
                    "GPIO1_IO14": "SMBCLK", "GPIO1_IO15": "SMBDAT",
                    # RS-422 port A on UART1, port B on UART3 (UART2 stays the console, UART4 unused)
                    "UART1_TXD": "UART1_TXD", "UART1_RXD": "UART1_RXD",
-                   "UART3_TXD": "UART3_TXD", "UART3_RXD": "UART3_RXD"})
+                   "UART3_TXD": "UART3_TXD", "UART3_RXD": "UART3_RXD",
+                   # The two MCP2518FD CAN FD controllers share ECSPI1. Both chip selects are GPIOs
+                   # (Linux spi-imx cs-gpios), which is also how the second one gets a select at all:
+                   # ECSPI1 has a single hardware SS0. The two interrupt lines are the spare ECSPI2
+                   # pads; ECSPI2_MISO is left over. Whole bank at 3V3 (POWER_NET above).
+                   "ECSPI1_SCLK": "CAN_SCLK", "ECSPI1_MOSI": "CAN_MOSI", "ECSPI1_MISO": "CAN_MISO",
+                   "ECSPI1_SS0": "CAN1_CS_N", "ECSPI2_SS0": "CAN2_CS_N",
+                   "ECSPI2_SCLK": "CAN1_INT_N", "ECSPI2_MOSI": "CAN2_INT_N"})
 
 for _n in ("CLK", "D0", "D1", "D2", "D3"):   # unused MIPI-CSI inputs tied to ground (HDG Table 39)
     SIGNAL_NET[f"MIPI_CSI_{_n}_P"] = "GND"
@@ -497,7 +518,7 @@ for _i, _b in enumerate(("BID0", "BID1", "BID2")):    # slot ID pull-ups
 # BP_24V -> series Schottky (reverse polarity / backfeed block) -> P24V (board 24 V) -> TPS5430 -> 5 V.
 PWX, PWY = 60, 980
 add(K["fly"], "D6", "D", {"1": "P24V", "2": "BP_24V"}, (PWX, PWY))   # 100 V: sees the field surge
-add(K["tvs"], "D14", "D", {"1": "P24V", "2": "GND"}, (PWX + 8, PWY))  # bidirectional: no polarity
+add(K["tvs"], "D8", "D", {"1": "P24V", "2": "GND"}, (PWX + 8, PWY))  # bidirectional: no polarity
 cap("P24V", "10u/50V", (PWX + 20, PWY))
 cap("P24V", "10u/50V", (PWX + 32, PWY))
 cap("P24V", "100n/50V", (PWX + 44, PWY))
@@ -536,10 +557,13 @@ for _i, (_ref, _k, _net) in enumerate((("D2", "ledr", "ANDON_R"), ("D3", "ledy",
     res("120R", "VDD_3V3", f"{_net}_A", (ANX + 30 * _i, ANY))
     add(K[_k], _ref, "LED", {"1": _net, "2": f"{_net}_A"}, (ANX + 30 * _i + 12, ANY))
 
-# =============================================================== field digital I/O (RJ45 J9)
+# =============================================================== field digital I/O
 # Outputs: low-side HL2310A (60 V), 120R gate series + 100k pulldown (off at reset), flyback from the
-# drain to the field 24 V pin on the connector. Inputs: 100k / 14.7k divider + Schottky clamp.
+# drain to the port's own +24 V contact. Inputs: 4k7/750R divider into a 74HC14 Schmitt inverter.
 FIX, FIY = 60, 1120
+D_FLYBACK = 15                       # D15 .. D15+N_DO-1
+D_DI_CLAMP = D_FLYBACK + N_DO        # one Schottky clamp per digital input
+D_AI_CLAMP = D_DI_CLAMP + N_DI       # two clamps per 4-20 mA input
 fetn = ic("HL2310A", "Q", ["1|G:input", "2|S:passive", "3|D:passive"])
 for _i in range(N_DO):
     place(K["fet"], f"Q{_i + 1}", "HL2310A", fetn,
@@ -547,12 +571,41 @@ for _i in range(N_DO):
           TODO="SOT-23 1=G 2=S 3=D; Rds(on) at Vgs=3.3 V not published (docs/field-io.md)")
     res("120R", f"DO{_i}_G", f"DO{_i}_GR", (FIX + 60 * _i + 20, FIY + 20))
     res("100k", f"DO{_i}_GR", "GND", (FIX + 60 * _i + 32, FIY + 20))
-    add(K["fly"], f"D{8 + _i}", "D", {"1": "P24V_FIELD", "2": f"DO{_i}"}, (FIX + 60 * _i + 44, FIY + 20))
+    add(K["fly"], f"D{D_FLYBACK + _i}", "D", {"1": "P24V_FIELD", "2": f"DO{_i}"}, (FIX + 60 * _i + 44, FIY + 20))
+
+# Digital inputs: 74HC14 hex Schmitt inverter, one package per six-channel port, run at 3.3 V off
+# NVCC_NAND so its output swing matches the GPIO bank it drives. Firmware inverts (DIn_N).
+#
+#   DIn_FLD --[R 4k7 1206]--+--[1k5 || 1k5 = 750R]-- GND
+#                           +-- 100n -- GND          (anti-aliasing / EMI, tau = 65 us)
+#                           +-- 1N5819WS -- +3V3     (clamp: the node reaches 4.1 V at 30 V in)
+#                           +-- 74HC14 nA  ->  nY = DIn_N
+#
+# Divider ratio k = 750 / 5450 = 0.1376. 24 V -> 3.30 V, 30 V -> 4.13 V (clamped). The chain is
+# 5.45 kOhm, i.e. 2.75 mA at 15 V, which is what makes this an IEC 61131-2 *Type 1* load
+# (>= 2 mA) rather than the 209 uA of the previous 100k/14.7k divider. That current is also why the
+# top resistor is a 1206: 136 mW at 28.8 V is 2x what an 0402 may dissipate.
+# Thresholds: see docs/field-io.md for the full worst-case table and the documented deviation.
+hcn = ic("74HC14", "U", ["1|1A:input", "2|1Y:output", "3|2A:input", "4|2Y:output", "5|3A:input",
+                         "6|3Y:output", "7|GND:power_in", "8|4Y:output", "9|4A:input",
+                         "10|5Y:output", "11|5A:input", "12|6Y:output", "13|6A:input",
+                         "14|VCC:power_in"])
+for _p in range((N_DI + 5) // 6):
+    _n = min(6, N_DI - 6 * _p)
+    place(K["hc14"], f"U{12 + _p}", "74HC14", hcn,
+          {"VCC": "VDD_3V3", "GND": "GND",
+           **{f"{_g + 1}A": f"DI{6 * _p + _g}" for _g in range(_n)},
+           **{f"{_g + 1}Y": f"DI{6 * _p + _g}_N" for _g in range(_n)}},
+          (FIX, FIY + 60 + 90 * _p),
+          TODO="inverting: a closed field contact reads 0. 3.3 V thresholds are interpolated "
+               "between the datasheet's 2.0 V and 4.5 V rows (docs/field-io.md)")
+    cap("VDD_3V3", "100n", (FIX + 60, FIY + 60 + 90 * _p))
 for _i in range(N_DI):
-    res("100k", f"DI{_i}_FLD", f"DI{_i}", (FIX + 60 * _i, FIY + 60))
-    res("10k", f"DI{_i}", f"DI{_i}_M", (FIX + 60 * _i + 12, FIY + 60))
-    res("4k7", f"DI{_i}_M", "GND", (FIX + 60 * _i + 24, FIY + 60))
-    add(K["clamp"], f"D{11 + _i}", "D", {"1": "VDD_3V3", "2": f"DI{_i}"}, (FIX + 60 * _i + 36, FIY + 60))
+    res("4k7 1206", f"DI{_i}_FLD", f"DI{_i}", (FIX + 60 * _i, FIY + 240))
+    res("1k5", f"DI{_i}", "GND", (FIX + 60 * _i + 12, FIY + 240))     # two in parallel = 750R
+    res("1k5", f"DI{_i}", "GND", (FIX + 60 * _i + 24, FIY + 240))
+    cap(f"DI{_i}", "100n", (FIX + 60 * _i + 36, FIY + 240))
+    add(K["clamp"], f"D{D_DI_CLAMP + _i}", "D", {"1": "VDD_3V3", "2": f"DI{_i}"}, (FIX + 60 * _i + 48, FIY + 240))
 
 # =============================================================== field I/O: RS-422 A and B
 # SP3077EEN-L/TR, SOIC-8, 3.3 V, full duplex, driver and receiver permanently enabled (the 8-pin
@@ -573,9 +626,9 @@ for _i, (_ref, _p, _uart) in enumerate((("U7", "A", "UART1"), ("U8", "B", "UART3
     cap("VDD_3V3", "100n", (RSX + 60, RSY + 90 * _i))
     res("120R", f"RX{_p}_P", f"RX{_p}_N", (RSX + 72, RSY + 90 * _i))   # receive-pair termination
     # PSM712: pin 3 = common, pins 1/2 = the two protected lines. One array per differential pair.
-    place(K["pairtvs"], f"D{15 + 2 * _i}", "PSM712", ptv,
+    place(K["pairtvs"], f"D{9 + 2 * _i}", "PSM712", ptv,
           {"IO1": f"TX{_p}_P", "IO2": f"TX{_p}_N", "COM": "GND"}, (RSX + 84, RSY + 90 * _i))
-    place(K["pairtvs"], f"D{16 + 2 * _i}", "PSM712", ptv,
+    place(K["pairtvs"], f"D{10 + 2 * _i}", "PSM712", ptv,
           {"IO1": f"RX{_p}_P", "IO2": f"RX{_p}_N", "COM": "GND"}, (RSX + 100, RSY + 90 * _i))
 
 # =============================================================== field I/O: 4-20 mA in and out
@@ -585,40 +638,51 @@ for _i, (_ref, _p, _uart) in enumerate((("U7", "A", "UART1"), ("U8", "B", "UART3
 # Out: the board sources the loop from P24V_FIELD and regulates it with a ground-referenced low-side
 #      sink: MCP4728 (0-2.048 V) -> TLV9002 -> HL2310A gate, 2 x 120 R = 60 R sense in the source.
 #      20 mA needs 1.20 V of setpoint, inside the DAC's internal 2.048 V reference at gain 1.
-N_AI, N_AO = 2, 2
+N_AI, N_AO = 8, 4
 AX, AY = 60, 1400
 adcn = ic("ADS1115", "U", ["1|ADDR:input", "2|ALERT:open_collector", "3|GND:power_in",
                            "4|AIN0:input", "5|AIN1:input", "6|AIN2:input", "7|AIN3:input",
                            "8|VDD:power_in", "9|SDA:bidirectional", "10|SCL:input"])
-place(K["adc"], "U9", "ADS1115", adcn,
-      {"ADDR": "GND", "GND": "GND", "VDD": "VDD_3V3", "SDA": "FIO_SDA", "SCL": "FIO_SCL",
-       "AIN0": "AI0_S", "AIN1": "AI1_S", "AIN2": "GND", "AIN3": "GND"}, (AX, AY),
-      TODO="ADDR to GND = 0x48; ALERT/RDY unused; re-quote C37593 (LCSC pricing/authenticity warnings)")
-cap("VDD_3V3", "100n", (AX + 60, AY))
+# Two ADS1115: ADDR to GND = 0x48 and ADDR to VDD = 0x49, so the eight 4-20 mA inputs are four
+# single-ended channels each with nothing left over.
+for _k, (_ref, _addr) in enumerate((("U9", "GND"), ("U13", "VDD_3V3"))):
+    place(K["adc"], _ref, "ADS1115", adcn,
+          {"ADDR": _addr, "GND": "GND", "VDD": "VDD_3V3", "SDA": "FIO_SDA", "SCL": "FIO_SCL",
+           **{f"AIN{_c}": (f"AI{4 * _k + _c}_S" if 4 * _k + _c < N_AI else "GND") for _c in range(4)}},
+          (AX + 300 * _k, AY),
+          TODO="ADDR GND = 0x48, ADDR VDD = 0x49; ALERT/RDY unused; re-quote C37593 "
+               "(LCSC pricing/authenticity warnings)")
+    cap("VDD_3V3", "100n", (AX + 60 + 300 * _k, AY))
 dacn = ic("MCP4728", "U", ["1|VDD:power_in", "2|SCL:input", "3|SDA:bidirectional", "4|LDAC:input",
                            "5|RDY:open_collector", "6|VOUTA:output", "7|VOUTB:output",
                            "8|VOUTC:output", "9|VOUTD:output", "10|VSS:power_in"])
 place(K["dac"], "U10", "MCP4728", dacn,
       {"VDD": "VDD_3V3", "VSS": "GND", "SCL": "FIO_SCL", "SDA": "FIO_SDA", "LDAC": "DAC_LDAC",
-       "VOUTA": "AO0_SET", "VOUTB": "AO1_SET"}, (AX + 120, AY),
+       **{f"VOUT{'ABCD'[_c]}": f"AO{_c}_SET" for _c in range(N_AO)}}, (AX + 120, AY),
       TODO="I2C address 0x60 (EEPROM, reprogrammable); LDAC must be GPIO-driven for address writes")
 cap("VDD_3V3", "100n", (AX + 180, AY))
 cap("VDD_3V3", "1u", (AX + 192, AY))
 opn = ic("TLV9002", "U", ["1|OUTA:output", "2|INA_N:input", "3|INA_P:input", "4|VM:power_in",
                           "5|INB_P:input", "6|INB_N:input", "7|OUTB:output", "8|VP:power_in"])
-place(K["opa"], "U11", "TLV9002", opn,
-      {"VP": "VBUS_5V", "VM": "GND", "INA_P": "AO0_SET", "INA_N": "AO0_SNS", "OUTA": "AO0_GATE",
-       "INB_P": "AO1_SET", "INB_N": "AO1_SNS", "OUTB": "AO1_GATE"}, (AX + 240, AY),
-      TODO="on 5 V, not the 24 V field rail: caps the FET gate at 5 V (Vgs max +/-20 V)")
-cap("VBUS_5V", "100n", (AX + 300, AY))
+for _k, _ref in enumerate(("U11", "U14")[:(N_AO + 1) // 2]):
+    _a, _b = 2 * _k, 2 * _k + 1
+    place(K["opa"], _ref, "TLV9002", opn,
+          {"VP": "VBUS_5V", "VM": "GND",
+           "INA_P": f"AO{_a}_SET", "INA_N": f"AO{_a}_SNS", "OUTA": f"AO{_a}_GATE",
+           "INB_P": f"AO{_b}_SET", "INB_N": f"AO{_b}_SNS", "OUTB": f"AO{_b}_GATE"},
+          (AX + 240 + 120 * _k, AY),
+          TODO="on 5 V, not the 24 V field rail: caps the FET gate at 5 V (Vgs max +/-20 V)")
+    cap("VBUS_5V", "100n", (AX + 300 + 120 * _k, AY))
 res("4k7", "FIO_SCL", "VDD_3V3", (AX + 312, AY))     # bit-banged field I2C pull-ups
 res("4k7", "FIO_SDA", "VDD_3V3", (AX + 324, AY))
 for _i in range(N_AI):
     res("120R", f"AI{_i}", "GND", (AX + 60 * _i, AY + 60))            # 4-20 mA shunt
     res("4k7", f"AI{_i}", f"AI{_i}_S", (AX + 60 * _i + 12, AY + 60))
     cap(f"AI{_i}_S", "100n", (AX + 60 * _i + 24, AY + 60))
-    add(K["clamp"], f"D{19 + 2 * _i}", "D", {"1": "VDD_3V3", "2": f"AI{_i}_S"}, (AX + 60 * _i + 36, AY + 60))
-    add(K["clamp"], f"D{20 + 2 * _i}", "D", {"1": f"AI{_i}_S", "2": "GND"}, (AX + 60 * _i + 48, AY + 60))
+    add(K["clamp"], f"D{D_AI_CLAMP + 2 * _i}", "D", {"1": "VDD_3V3", "2": f"AI{_i}_S"},
+        (AX + 60 * _i + 36, AY + 60))
+    add(K["clamp"], f"D{D_AI_CLAMP + 1 + 2 * _i}", "D", {"1": f"AI{_i}_S", "2": "GND"},
+        (AX + 60 * _i + 48, AY + 60))
 for _i in range(N_AO):
     place(K["fet"], f"Q{N_DO + 1 + _i}", "HL2310A", fetn,
           {"G": f"AO{_i}_GR", "S": f"AO{_i}_SNS", "D": f"AO{_i}"}, (AX + 120 * _i, AY + 120))
@@ -627,23 +691,94 @@ for _i in range(N_AO):
     res("120R", f"AO{_i}_SNS", "GND", (AX + 120 * _i + 48, AY + 120))                 # 2 x 120R = 60R
     res("120R", f"AO{_i}_SNS", "GND", (AX + 120 * _i + 60, AY + 120))
 
-# =============================================================== field RJ45s (docs/field-io.md)
-# 8 contacts + two board-lock posts (unnamed pads in the footprint). Every differential pair and every
-# current loop sits on one twisted pair of the cable (1-2, 3-6, 4-5, 7-8).
-rjf = ic("RJ45_8P8C", "J", [f"{i}|P{i}:passive" for i in range(1, 9)])
-RJ_PINOUT = {
-    "J7": {"P1": "TXA_P", "P2": "TXA_N", "P3": "RXA_P", "P4": "GND",
-           "P5": "GND", "P6": "RXA_N", "P7": "GND", "P8": "GND"},
-    "J8": {"P1": "TXB_P", "P2": "TXB_N", "P3": "RXB_P", "P4": "GND",
-           "P5": "GND", "P6": "RXB_N", "P7": "GND", "P8": "GND"},
-    "J9": {"P1": "DO0", "P2": "DO1", "P3": "DO2", "P4": "P24V_FIELD",
-           "P5": "GND", "P6": "DI0_FLD", "P7": "DI1_FLD", "P8": "DI2_FLD"},
-    "J10": {"P1": "AI0", "P2": "GND", "P3": "AI1", "P4": "P24V_FIELD",
-            "P5": "AO0", "P6": "GND", "P7": "P24V_FIELD", "P8": "AO1"},
+# =============================================================== field I/O: CAN FD x 2
+# The i.MX 8M Nano has no CAN controller of any kind, so each bus is an MCP2518FD (SPI, CAN FD,
+# 2.7-5.5 V) on ECSPI1 plus an SN65HVD230 3.3 V transceiver. Both controllers share SCLK/MOSI/MISO
+# and have their own GPIO chip select and interrupt (SIGNAL_NET above).
+CX, CY = 60, 1560
+cann = ic("MCP2518FD", "U", ["1|TXCAN:output", "2|RXCAN:input", "3|CLKO:output", "4|INT_N:open_collector",
+                             "5|OSC2:output", "6|OSC1:input", "7|VSS:power_in", "8|INT1_N:open_collector",
+                             "9|INT0_N:open_collector", "10|SCK:input", "11|SDI:input",
+                             "12|SDO:tri_state", "13|CS_N:input", "14|VDD:power_in"])
+trxn = ic("SN65HVD230", "U", ["1|D:input", "2|GND:power_in", "3|VCC:power_in", "4|R:output",
+                              "5|VREF:output", "6|CANL:bidirectional", "7|CANH:bidirectional",
+                              "8|RS:input"])
+for _i in range(N_CAN):
+    _b = _i + 1
+    place(K["canctl"], f"U{15 + _i}", "MCP2518FD", cann,
+          {"VDD": "VDD_3V3", "VSS": "GND", "SCK": "CAN_SCLK", "SDI": "CAN_MOSI", "SDO": "CAN_MISO",
+           "CS_N": f"CAN{_b}_CS_N", "INT_N": f"CAN{_b}_INT_N",
+           "TXCAN": f"CAN{_b}_TX", "RXCAN": f"CAN{_b}_RX",
+           "OSC1": f"CAN{_b}_XI", "OSC2": f"CAN{_b}_XO"}, (CX, CY + 120 * _i),
+          TODO="SOIC-14 1 TXCAN 2 RXCAN 3 CLKO 4 INT 5 OSC2 6 OSC1 7 VSS 8 INT1 9 INT0 10 SCK "
+               "11 SDI 12 SDO 13 nCS 14 VDD (datasheet DS20006027 Table 1-1). CLKO/INT0/INT1 unused")
+    cap("VDD_3V3", "100n", (CX + 60, CY + 120 * _i))
+    cap("VDD_3V3", "1u", (CX + 72, CY + 120 * _i))
+    # 40 MHz: the MCP2518FD takes 4, 20 or 40 MHz and the CAN FD community wants 20 or 40 (sec 6.1)
+    place(K["x40"], ("Y2", "Y4")[_i], "Crystal_4P", x4,
+          {"1": f"CAN{_b}_XI", "2": "GND", "3": f"CAN{_b}_XO", "4": "GND"},
+          (CX + 90, CY + 120 * _i))
+    cap(f"CAN{_b}_XI", "15p", (CX + 150, CY + 120 * _i))
+    cap(f"CAN{_b}_XO", "15p", (CX + 162, CY + 120 * _i))
+    place(K["cantrx"], f"U{17 + _i}", "SN65HVD230", trxn,
+          {"VCC": "VDD_3V3", "GND": "GND", "D": f"CAN{_b}_TX", "R": f"CAN{_b}_RX",
+           "CANH": f"CAN{_b}_H", "CANL": f"CAN{_b}_L", "RS": f"CAN{_b}_RS"},
+          (CX + 180, CY + 120 * _i),
+          TODO="SOIC-8 1 D 2 GND 3 VCC 4 R 5 Vref 6 CANL 7 CANH 8 RS (SLOS346O sec 7). "
+               "Vref (VCC/2) left open: no split termination fitted")
+    cap("VDD_3V3", "100n", (CX + 240, CY + 120 * _i))
+    # RS to GND through 10k = slope-control mode, ~15 V/us: the field cable is unscreened twisted pair
+    res("10k", f"CAN{_b}_RS", "GND", (CX + 252, CY + 120 * _i))
+    # bus termination: 120 R in series with a fitted 0 R. Depopulate the 0 R on a middle node.
+    res("120R", f"CAN{_b}_H", f"CAN{_b}_TERM", (CX + 264, CY + 120 * _i))
+    res("0R", f"CAN{_b}_TERM", f"CAN{_b}_L", (CX + 276, CY + 120 * _i),
+        Note="CAN bus termination link: depopulate on a node that is not at the end of the bus")
+    # same PSM712 array as the RS-422 pairs. 12 V / 7 V standoff sits above the CAN common mode and
+    # below the SN65HVD230's -4..+16 V bus absolute maximum, so it protects the transceiver as well.
+    place(K["pairtvs"], f"D{13 + _i}", "PSM712", ptv,
+          {"IO1": f"CAN{_b}_H", "IO2": f"CAN{_b}_L", "COM": "GND"}, (CX + 288, CY + 120 * _i))
+
+# =============================================================== field jack (docs/field-io.md)
+# ONE Glgnet 45048-99M111: 12 ports in a 2 x 6 block, 96 contacts + 24 LED pins + 4 shield tabs.
+# Pad numbering is the generated footprint's: port p contact n = pad (p-1)*8 + n, upper-row ports
+# 1..6 (the ones with LEDs), lower-row ports 7..12. See tools/gen/footprint.py.
+#
+# EVERY port has the same supply pair: contact 7 = +24 V field, contact 8 = GND. That leaves six
+# signal contacts on three T568 twisted pairs (1-2, 3-6, 4-5). 10/100BASE-TX uses only 1,2,3,6, so a
+# cable mis-plugged between a field port and the Ethernet jack carries no field power onto the PHY
+# pairs; and a 6P6C/4P4C plug jammed into an 8P8C jack bridges the middle contacts, never 7 and 8.
+RJ_PORTS = 12
+RJ_LED_PORTS = 6            # only the six upper jacks have LED pins (4 each)
+RJ_V, RJ_G = "P24V_FIELD", "GND"
+PORT_FN = {
+    # port: {contact: net}. Contacts 7/8 are added below for every port.
+    1: {1: "TXA_P", 2: "TXA_N", 3: "RXA_P", 4: "CAN1_H", 5: "CAN1_L", 6: "RXA_N"},
+    2: {1: "TXB_P", 2: "TXB_N", 3: "RXB_P", 4: "CAN2_H", 5: "CAN2_L", 6: "RXB_N"},
+    3: {n: f"DO{n - 1}" for n in range(1, 7)},
+    4: {n: f"DI{n - 1}_FLD" for n in range(1, 7)},
+    5: {n: f"AI{n - 1}" for n in range(1, 7)},
+    # pairs 1-2 and 3-6 carry the four current outputs, pair 4-5 the last two current inputs
+    6: {1: "AO0", 2: "AO1", 3: "AO2", 6: "AO3", 4: "AI6", 5: "AI7"},
 }
-for _i, _ref in enumerate(("J7", "J8", "J9", "J10")):
-    place(K["rjf"], _ref, "RJ45_8P8C", rjf, RJ_PINOUT[_ref], (FIX + 200 + 60 * _i, FIY + 120),
-          TODO="DS1131-S80BP footprint unverified: aliased in gen.board.ALIAS")
+assert set(PORT_FN) <= set(range(1, RJ_PORTS + 1))
+RJ_PINOUT = {}
+for _p in range(1, RJ_PORTS + 1):
+    fn = PORT_FN.get(_p, {})
+    for _n in range(1, 9):
+        RJ_PINOUT[(_p, _n)] = {7: RJ_V, 8: RJ_G}.get(_n) or fn.get(_n, "NC")
+rjf = ic("RJ45_2x6_12port", "J",
+         [f"{(p - 1) * 8 + n}|P{p}_{n}:passive" for p in range(1, RJ_PORTS + 1) for n in range(1, 9)]
+         + [f"{96 + (p - 1) * 4 + k}|P{p}_LED{k}:passive"
+            for p in range(1, RJ_LED_PORTS + 1) for k in range(1, 5)]
+         + [f"{121 + k}|SHIELD{k + 1}:passive" for k in range(4)])
+place(K["rjf"], "J7", "RJ45_2x6_12port", rjf,
+      {**{f"P{p}_{n}": net for (p, n), net in RJ_PINOUT.items() if net != "NC"},
+       # the metal shell: four tabs, all to board GND (this card has no separate chassis net)
+       **{f"SHIELD{k + 1}": "GND" for k in range(4)}},
+      (FIX + 200, FIY + 320),
+      TODO="24 LED pins (2 green LEDs in each upper jack) left unconnected: no GPIOs remain and a "
+           "permanently-on indicator would cost 12 resistors for no diagnostic value "
+           "(docs/field-io.md 'Port LEDs')")
 
 # power flags (ERC drivers for nets without a power_out pin)
 symbols["PWR_FLAG"] = SymbolDef("PWR_FLAG", "#FLG", {1: Unit([Pin("1", "pwr", "power_out", 0, 0, 90, 0)],

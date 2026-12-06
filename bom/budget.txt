@@ -1,9 +1,17 @@
 # Max unique (value, footprint, LCSC) BOM lines.
-# 25 for the base i.MX 8M Nano board, + 21 for the industrial I/O features:
+# 25 for the base i.MX 8M Nano board, + 26 for the industrial I/O features:
 #   power/backplane   TPS5430 buck, 15uH L, SMBJ33CA TVS, 220u polymer, 100n/50V, 10u/50V, 10n,
 #                     DIN 41612 header
-#   field I/O         4x RJ45, 2x SP3077EEN RS-422, PSM712 pair protection, HL2310A N-FET,
-#                     SS210 (input block + buck catch + flyback), 1N5819WS clamps, ADS1115,
-#                     MCP4728, TLV9002
+#   field I/O         1x 12-port RJ45 block, 2x SP3077EEN RS-422, PSM712 pair protection,
+#                     HL2310A N-FET, SS210 (input block + buck catch + flyback), 1N5819WS clamps,
+#                     ADS1115, MCP4728, TLV9002
 #   andon             4 x 0805 LED (red/yellow/green/white)
-46
+# 46 -> 51 for the 12-port rebuild (one line removed, six added):
+#   -1  DS1131-S80BP 8P8C      replaced by the single 12-port block
+#   +1  45048-99M111 2x6 block the connector the whole card is now laid out around
+#   +1  74HC14D                the Schmitt digital-input front end (6 channels per package)
+#   +1  MCP2518FD              CAN FD controller: the i.MX 8M Nano has no CAN peripheral
+#   +1  SN65HVD230             3.3 V CAN transceiver
+#   +1  40 MHz crystal         MCP2518FD SYSCLK; 24/25 MHz are not legal MCP2518FD clocks
+#   +1  4k7 1206               digital-input series R: 136 mW at 28.8 V needs a 250 mW package
+51
