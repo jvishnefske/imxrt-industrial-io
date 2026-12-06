@@ -18,12 +18,12 @@ def test_six_copper_layers(tree):
     assert cu == ["F.Cu", "In1.Cu", "In2.Cu", "In3.Cu", "In4.Cu", "B.Cu"]
 
 
-def test_outline_100x100(tree):
+def test_outline(tree):
     r = [g for g in sexp.find(tree, "gr_rect") if sexp.find1(g, "layer")[1] == "Edge.Cuts"]
     assert len(r) == 1
     s, e = sexp.find1(r[0], "start"), sexp.find1(r[0], "end")
-    assert abs(float(e[1]) - float(s[1])) == pytest.approx(100.0)
-    assert abs(float(e[2]) - float(s[2])) == pytest.approx(100.0)
+    assert abs(float(e[1]) - float(s[1])) == pytest.approx(board.BOARD_X)
+    assert abs(float(e[2]) - float(s[2])) == pytest.approx(board.BOARD_Y)
 
 
 def test_stackup_copper_weights(tree):
@@ -49,14 +49,118 @@ def test_four_grounded_corner_holes(tree):
         corners.add((round(float(at[1]) - ox, 3), round(float(at[2]) - oy, 3)))
         nets = {sexp.find1(p, "net")[2] for p in sexp.find(f, "pad") if sexp.find1(p, "net")}
         assert nets == {"GND"}
-    assert corners == {(4, 4), (96, 4), (4, 96), (96, 96)}
+    assert corners == set(board.hole_centres())
 
 
 def test_every_footprint_inside_board(tree):
     ox, oy = board.ORIGIN
     for f in sexp.find(tree, "footprint"):
         at = sexp.find1(f, "at")
-        assert ox < float(at[1]) < ox + 100 and oy < float(at[2]) < oy + 100
+        assert ox < float(at[1]) < ox + board.BOARD_X and oy < float(at[2]) < oy + board.BOARD_Y
+
+
+# ---------------------------------------------------------------- double-sided load
+def _ref(f):
+    return next(p[2] for p in sexp.find(f, "property") if p[1] == "Reference")
+
+
+def _side(f):
+    return sexp.find1(f, "layer")[1]
+
+
+BOTTOM_REFS = {"U1", "U3"}   # SoC BGA + LPDDR4 BGA; see docs/stackup.md
+
+
+def test_bottom_side_is_soc_and_lpddr4_only(tree):
+    """Only the two BGAs may be on B.Cu: JLCPCB SMT assembles F.Cu, the bottom is a second pass."""
+    fps = sexp.find(tree, "footprint")
+    assert {_ref(f) for f in fps if _side(f) == "B.Cu"} == BOTTOM_REFS
+    for f in fps:
+        if _ref(f) in BOTTOM_REFS:
+            continue
+        for pad in sexp.find(f, "pad"):   # no stray bottom paste/mask openings on top-side parts
+            lays = sexp.find1(pad, "layers")[1:]
+            if pad[2] == "smd":
+                assert not {"B.Paste", "B.Mask"} & set(lays), (_ref(f), pad[1], lays)
+        for g in ("fp_line", "fp_rect", "fp_circle", "fp_poly", "fp_arc", "fp_text"):
+            for item in sexp.find(f, g):
+                assert sexp.find1(item, "layer")[1] not in ("B.SilkS", "B.Paste", "B.Mask"), _ref(f)
+
+
+def test_bottom_bgas_are_mirrored(tree):
+    """A flipped footprint must have its pad layers on the back and its local y negated."""
+    for f in sexp.find(tree, "footprint"):
+        if _ref(f) != "U1":
+            continue
+        pads = {p[1]: sexp.find1(p, "at") for p in sexp.find(f, "pad")}
+        assert set(sexp.find1([x for x in sexp.find(f, "pad") if x[1] == "A1"][0], "layers")[1:]) \
+            == {"B.Cu", "B.Mask", "B.Paste"}
+        # footprint frame: A1 is the -x/-y corner on the front, so -x/+y once mirrored
+        assert (float(pads["A1"][1]), float(pads["A1"][2])) == pytest.approx((-6.5, 6.5))
+        assert (float(pads["AG27"][1]), float(pads["AG27"][2])) == pytest.approx((6.5, -6.5))
+        assert _side(f) == "B.Cu"
+
+
+def _inside(tree, ref, hx, hy):
+    """F.Cu footprint refs whose origin is within +/-(hx, hy) of `ref`'s origin."""
+    fps = {_ref(f): (float(sexp.find1(f, "at")[1]), float(sexp.find1(f, "at")[2]), _side(f))
+           for f in sexp.find(tree, "footprint")}
+    cx, cy, _ = fps[ref]
+    return {r for r, (x, y, s) in fps.items() if s == "F.Cu" and abs(x - cx) < hx and abs(y - cy) < hy}
+
+
+def test_decoupling_sits_opposite_the_bgas(tree):
+    """The point of the double-sided load: BGA decoupling on F.Cu inside the BGA outline."""
+    soc = _inside(tree, "U1", 7.5, 7.5)
+    ddr = _inside(tree, "U3", 6.0, 8.0)
+    assert len(soc) >= 20, sorted(soc)
+    assert len(ddr) >= 8, sorted(ddr)
+    assert all(r.startswith(("C", "R")) for r in soc | ddr), sorted(soc | ddr)
+
+
+# ---------------------------------------------------------------- flip / rotate units
+def test_flip_mod_mirrors_layers_and_y():
+    mod = sexp.parse(
+        '(footprint "x" (layer "F.Cu")'
+        ' (property "Reference" "REF**" (at 0 -3 0) (layer "F.SilkS") (effects (font (size 1 1))))'
+        ' (fp_rect (start -1 -2) (end 1 2) (layer "F.CrtYd"))'
+        ' (pad "1" smd rect (at 0.5 -1.5) (size 1 1) (layers "F.Cu" "F.Mask" "F.Paste")))')
+    board.flip_mod(mod)
+    assert sexp.find1(mod, "layer")[1] == "B.Cu"
+    pad = sexp.find(mod, "pad")[0]
+    assert [float(v) for v in sexp.find1(pad, "at")[1:]] == [0.5, 1.5]
+    assert sexp.find1(pad, "layers")[1:] == ["B.Cu", "B.Mask", "B.Paste"]
+    rect = sexp.find(mod, "fp_rect")[0]
+    assert float(sexp.find1(rect, "start")[2]) == 2 and float(sexp.find1(rect, "end")[2]) == -2
+    assert sexp.find1(rect, "layer")[1] == "B.CrtYd"
+    prop = sexp.find(mod, "property")[0]
+    assert sexp.find1(prop, "layer")[1] == "B.SilkS"
+    assert "mirror" in sexp.find1(sexp.find1(prop, "effects"), "justify")
+
+
+def test_is_bottom():
+    assert board.is_bottom("imx8nano:BGA-486_14x14mm_P0.5mm")
+    assert board.is_bottom("Package_BGA:BGA-200_10x14.5mm_Layout12x22_P0.8x0.65mm")
+    assert not board.is_bottom("Capacitor_SMD:C_0402_1005Metric")
+    assert not board.is_bottom("Package_DFN_QFN:QFN-32-1EP_5x5mm_P0.5mm_EP3.1x3.1mm")
+
+
+@pytest.mark.parametrize("ang,want", [(0, (-1, -2, 1, 2)), (180, (-1, -2, 1, 2)), (90, (-2, -1, 2, 1))])
+def test_rot_bbox(ang, want):
+    got = board.rot_bbox((-1, -2, 1, 2), ang)
+    assert [pytest.approx(v) for v in got] == list(want)
+
+
+def test_rotated_edge_connectors_carry_pad_orientation(tree):
+    """A rotated footprint must write its orientation on the footprint and on every pad."""
+    for f in sexp.find(tree, "footprint"):
+        ref = _ref(f)
+        if board.REF_ANCHOR.get(ref, (None, 0))[1] == 0:
+            continue
+        rot = board.REF_ANCHOR[ref][1]
+        assert float(sexp.find1(f, "at")[3]) == rot, ref
+        for pad in sexp.find(f, "pad"):
+            assert float(sexp.find1(pad, "at")[3]) == rot, (ref, pad[1])
 
 
 def test_ddr_diff_85_ohm():

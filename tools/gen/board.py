@@ -1,8 +1,11 @@
-"""Emit kicad/imx8nano.kicad_pcb: 6-layer JLC stackup, 100x100 outline, schematic footprints with nets.
+"""Emit kicad/imx8nano.kicad_pcb: 6-layer JLC stackup, 120x140 outline, schematic footprints with nets.
 
 Flow: kicad-cli netlist (from the generated schematic) -> footprints from KiCad libs (+ build/imx8nano.pretty)
 -> nets assigned to pads -> first-fit starting placement (not routed, no zones).
 Net names have the sheet-root '/' prefix stripped (schematic uses local labels).
+
+Double-sided load: the SoC and LPDDR4 BGAs are flipped onto B.Cu and their decoupling is targeted at
+F.Cu directly opposite the matching power balls; front and back have independent placement grids.
 """
 import math
 import os
@@ -16,10 +19,61 @@ from .sexp import Sym, q, num
 ROOT = Path(__file__).resolve().parents[2]
 PCB_VERSION = "20241229"
 
-BOARD = 100.0                 # mm, square
-ORIGIN = (100.0, 80.0)        # board top-left on the KiCad page (A3)
+# Outline: grown from 100x100 to fit the DIN 41612 backplane header on the rear (top) edge and the
+# four field-I/O RJ45s on the front (bottom) edge; see docs/backplane.md "Board outline".
+BOARD_X, BOARD_Y = 120.0, 140.0
+ORIGIN = (60.0, 40.0)         # board top-left on the KiCad page (A3, 420x297)
 HOLE_INSET = 4.0              # hole centres 4 mm from each edge
 HOLE_FP = "MountingHole:MountingHole_3.2mm_M3_Pad_Via"
+
+# Double-sided load: only these two footprints go on B.Cu (the SoC BGA and the LPDDR4 BGA), so their
+# decoupling can sit on F.Cu directly opposite the power balls. Everything else stays on F.Cu, which is
+# the single side JLCPCB assembles; the two bottom BGAs are hand/second-pass work (docs/stackup.md).
+BOTTOM_FP = ("BGA-486", "BGA-200")
+
+
+def is_bottom(fpid):
+    name = fpid.split(":", 1)[-1]
+    return name.startswith(BOTTOM_FP)
+
+
+LAYER_FLIP = {f"{a}.{s}": f"{b}.{s}" for s in ("Cu", "SilkS", "Mask", "Paste", "CrtYd", "Fab", "Adhes")
+              for a, b in (("F", "B"), ("B", "F"))}
+
+
+def flip_mod(node):
+    """Mirror a library footprint onto the back, the way KiCad writes a flipped footprint: swap F/B layer
+    names, negate every child y coordinate, and mirror text. Must run before the footprint-level (at ...)
+    is inserted. Exact for our rotation-0 bottom BGAs (circular pads, no rotated graphics)."""
+    for lay in sexp.walk(node, "layer"):
+        lay[1] = LAYER_FLIP.get(lay[1], lay[1])
+    for lays in sexp.walk(node, "layers"):
+        for i in range(1, len(lays)):
+            lays[i] = LAYER_FLIP.get(lays[i], lays[i])
+    for key in ("at", "start", "end", "center", "mid", "xy"):
+        for n in sexp.walk(node, key):
+            n[2] = Sym(num(-float(n[2])))
+    for e in sexp.walk(node, "effects"):
+        j = sexp.find1(e, "justify")
+        if j is None:
+            e.append([Sym("justify"), Sym("mirror")])
+        elif "mirror" not in j:
+            j.append(Sym("mirror"))
+    return node
+
+
+def rotate_pt(x, y, ang):
+    """KiCad footprint rotation: counter-clockwise on screen (y down)."""
+    a = math.radians(ang)
+    c, s = math.cos(a), math.sin(a)
+    return x * c + y * s, -x * s + y * c
+
+
+def rot_bbox(bb, ang):
+    pts = [rotate_pt(x, y, ang) for x in bb[0::2] for y in bb[1::2]]
+    return (min(p[0] for p in pts), min(p[1] for p in pts),
+            max(p[0] for p in pts), max(p[1] for p in pts))
+
 
 # ---- stackup: JLCPCB JLC06161H-3313 (6 layers, nominal 1.6 mm). Source: jlcpcb.com/impedance
 # (layer table; er 4.1 prepreg 3313 / 4.16 prepreg 2116 / 4.6 core 0.55 as listed by JLC). Outer 1 oz (35 um),
@@ -203,8 +257,11 @@ PIN_ALIAS = {"USB_C_Receptacle_HRO_TYPE-C-31-M-12": {
 UNMATCHED = []
 
 
-def build_footprint(mod, ref, value, at, pinnet, netcode):
-    """Turn a library footprint node into a board footprint instance."""
+def build_footprint(mod, ref, value, at, pinnet, netcode, rot=0):
+    """Turn a library footprint node into a board footprint instance.
+
+    `rot` is the footprint orientation in degrees; child coordinates stay in the footprint frame (KiCad
+    applies the rotation), but every pad carries its absolute orientation, as KiCad writes it."""
     out = [mod[0], mod[1]]
     for c in mod[2:]:
         if isinstance(c, list) and c and c[0] in ("version", "generator", "generator_version", "uuid"):
@@ -212,7 +269,7 @@ def build_footprint(mod, ref, value, at, pinnet, netcode):
         out.append(c)
         if isinstance(c, list) and c[0] == "layer" and len(out) <= 4:
             out.append([Sym("uuid"), uid(ref)])
-            out.append([Sym("at"), Sym(num(at[0])), Sym(num(at[1]))])
+            out.append([Sym("at"), Sym(num(at[0])), Sym(num(at[1]))] + ([Sym(num(rot))] if rot else []))
     for p in sexp.find(out, "property"):
         if p[1] == "Reference":
             p[2] = ref
@@ -229,6 +286,12 @@ def build_footprint(mod, ref, value, at, pinnet, netcode):
         net = pinnet.get(pad[1])
         for u in [x for x in pad if isinstance(x, list) and x[0] == "uuid"]:
             pad.remove(u)
+        if rot:
+            a = sexp.find1(pad, "at")
+            if len(a) == 3:
+                a.append(Sym(num(rot)))
+            else:
+                a[3] = Sym(num((float(a[3]) + rot) % 360))
         if net:
             pad.append([Sym("net"), Sym(str(netcode[net])), net])
         pad.append([Sym("uuid"), uid(f"{ref}:{i}")])
@@ -242,17 +305,21 @@ def build_footprint(mod, ref, value, at, pinnet, netcode):
 
 
 # ------------------------------------------------------------------ placement
+def hole_centres():
+    return [(x, y) for x in (HOLE_INSET, BOARD_X - HOLE_INSET) for y in (HOLE_INSET, BOARD_Y - HOLE_INSET)]
+
+
 class Grid:
+    """Occupancy grid for one board side."""
     R = 0.5
 
     def __init__(self):
         self.occ = set()
-        n = int(BOARD / self.R)
+        n = int(max(BOARD_X, BOARD_Y) / self.R)
         self.n = n
         self.offs = sorted(((dx, dy) for dx in range(-n, n + 1) for dy in range(-n, n + 1)),
                            key=lambda o: o[0] ** 2 + o[1] ** 2)
-        for cx, cy in ((HOLE_INSET,) * 2, (BOARD - HOLE_INSET, HOLE_INSET), (HOLE_INSET, BOARD - HOLE_INSET),
-                       (BOARD - HOLE_INSET,) * 2):   # keep-out around the 6 mm hole pads
+        for cx, cy in hole_centres():   # keep-out around the 6 mm hole pads
             self._mark(cx - 4.5, cy - 4.5, cx + 4.5, cy + 4.5)
 
     def _cells(self, x0, y0, x1, y1):
@@ -268,13 +335,13 @@ class Grid:
         return all(c not in self.occ for c in self._cells(*b))
 
     def place(self, target, bb, margin=0.25, edge=1.0):
-        """First free centre for bbox `bb` nearest `target` (board coords). Returns origin offset-corrected centre."""
+        """First free centre for bbox `bb` nearest `target` (board coords)."""
         w, h = bb[2] - bb[0] + 2 * margin, bb[3] - bb[1] + 2 * margin
         tx, ty = round(target[0] / self.R), round(target[1] / self.R)
         for dx, dy in self.offs:
             cx, cy = (tx + dx) * self.R, (ty + dy) * self.R
             b = (cx - w / 2, cy - h / 2, cx + w / 2, cy + h / 2)
-            if b[0] < edge or b[1] < edge or b[2] > BOARD - edge or b[3] > BOARD - edge:
+            if b[0] < edge or b[1] < edge or b[2] > BOARD_X - edge or b[3] > BOARD_Y - edge:
                 continue
             if self.free(b):
                 self._mark(*b)
@@ -283,48 +350,100 @@ class Grid:
 
 
 ANCHORS = {  # footprint-name prefix -> target centre (board mm); everything else clusters around its main IC
-    "BGA-486": (50, 48), "BGA-200": (22, 46), "HVQFN-56": (78, 22), "QFN-32": (78, 50),
-    "RJ45": (86, 82), "USB_C": (50, 92), "microSD": (20, 84), "JST_SH_SM07": (10, 62), "JST_SH_SM04": (10, 72),
+    "BGA-486": (62, 78), "BGA-200": (34, 78),       # SoC + LPDDR4, both on B.Cu
+    "HVQFN-56": (98, 42), "QFN-56": (98, 42),       # PMIC
+    "QFN-32": (98, 82),                             # Ethernet PHY
+    "RJ45_Hanrun": (104, 126),                      # Ethernet magjack, front edge
+    "USB_C": (12, 134), "microSD": (14, 112),
+    "JST_SH_SM07": (8, 40), "JST_SH_SM04": (8, 52),
+    "TI_SO-PowerPAD-8": (24, 30),                   # 24 V -> 5 V buck, next to the backplane header
+}
+
+# Refdes-keyed hints for the edge connectors and the andon stack: (centre, rotation deg).
+# Mirrors the refdes assignment in design/imx8nano.py; tests/test_pcb.py asserts every key is placed.
+REF_ANCHOR = {
+    "J6": ((BOARD_X / 2, 14.0), 0),                 # DIN 41612 backplane header, rear (top) edge
+    "J7": ((20.0, 129.0), 180), "J8": ((44.0, 129.0), 180),     # field I/O RJ45s, front (bottom) edge,
+    "J9": ((68.0, 129.0), 180), "J10": ((92.0, 129.0), 180),    # rotated so the jacks face outward
+    "D2": ((116.0, 106.0), 0), "D3": ((116.0, 110.0), 0),       # andon stack: red / yellow /
+    "D4": ((116.0, 114.0), 0), "D5": ((116.0, 118.0), 0),       # green / white, top side, front corner
 }
 
 
+def pad_centroid(mod, pad_names):
+    """Mean local (x, y) of the named pads of a footprint, or None."""
+    pts = [(float(sexp.find1(p, "at")[1]), float(sexp.find1(p, "at")[2]))
+           for p in sexp.find(mod, "pad") if p[1] in pad_names]
+    if not pts:
+        return None
+    return sum(x for x, _ in pts) / len(pts), sum(y for _, y in pts) / len(pts)
+
+
 def place_all(comps, mods, nets):
-    pins_of = {}
+    """First-fit starting placement. Returns {ref: (x, y, rotation)} footprint origins in board mm.
+
+    Front and back get independent occupancy grids, so the F.Cu decoupling may sit on top of the
+    B.Cu BGAs. A part whose strongest shared net belongs to a bottom BGA is aimed at the centroid of
+    that BGA's balls on that net, i.e. directly opposite them -- the point of the double-sided load."""
+    pins_of, pads_on = {}, {}
     for n, nodes in nets.items():
-        if n.lower() != "gnd":
-            for r, _ in nodes:
+        for r, pad in nodes:
+            pads_on.setdefault((r, n), set()).add(pad)
+            if n.lower() != "gnd":
                 pins_of.setdefault(r, []).append((n, len(nodes)))
-    bbs = {r: bbox(mods[r]) for r in comps}
+    rot = {r: REF_ANCHOR[r][1] if r in REF_ANCHOR else 0 for r in comps}
+    bbs = {r: rot_bbox(bbox(mods[r]), rot[r]) for r in comps}
     area = {r: (b[2] - b[0]) * (b[3] - b[1]) for r, b in bbs.items()}
     big = [r for r in comps if area[r] > 30 and not r.startswith("H")]
+    centre = (BOARD_X / 2, BOARD_Y / 2)
     anchor = {}
     for r in big:
         name = comps[r]["fp"].split(":")[1]
-        anchor[r] = next((v for k, v in ANCHORS.items() if name.startswith(k) or k in name), (50, 50))
-    g, pos = Grid(), {}
-    corners = [(HOLE_INSET, HOLE_INSET), (BOARD - HOLE_INSET, HOLE_INSET),
-               (HOLE_INSET, BOARD - HOLE_INSET), (BOARD - HOLE_INSET, BOARD - HOLE_INSET)]
-    for r, c in zip(sorted(r for r in comps if r.startswith("H")), corners):
+        anchor[r] = (REF_ANCHOR[r][0] if r in REF_ANCHOR else
+                     next((v for k, v in ANCHORS.items() if name.startswith(k) or k in name), centre))
+    gf, gb, pos = Grid(), Grid(), {}
+
+    def grid(r):
+        return gb if is_bottom(comps[r]["fp"]) else gf
+
+    for r, c in zip(sorted(r for r in comps if r.startswith("H")), hole_centres()):
         pos[r] = c
     for r in sorted(big, key=lambda r: -area[r]):
-        pos[r] = g.place(anchor[r], bbs[r], margin=0.5)
+        pos[r] = grid(r).place(anchor[r], bbs[r], margin=0.5, edge=0.3 if r in REF_ANCHOR else 1.0)
     nets_of = {}
     for n, nodes in nets.items():
         for r, _ in nodes:
             nets_of.setdefault(r, set()).add(n)
+
+    def origin_of(r):
+        return (pos[r][0] - (bbs[r][0] + bbs[r][2]) / 2, pos[r][1] - (bbs[r][1] + bbs[r][3]) / 2)
+
     for r in sorted(comps, key=lambda r: (re.sub(r"\d+", "", r), int(re.sub(r"\D", "", r) or 0))):
         if r in pos:
+            continue
+        if r in REF_ANCHOR:
+            pos[r] = grid(r).place(REF_ANCHOR[r][0], bbs[r], edge=0.3)
             continue
         score = {}
         for n, size in pins_of.get(r, []):
             for b in big:
                 if n in nets_of.get(b, ()):
-                    score[b] = score.get(b, 0) + 1.0 / size
-        tgt = anchor[max(score, key=score.get)] if score else (50, 50)
-        pos[r] = g.place(tgt, bbs[r])
+                    # weight by how many pads the big part has on that net: a BGA rail outranks the
+                    # two-pin regulator that feeds it, so decoupling lands on the BGA
+                    score[(b, n)] = score.get((b, n), 0) + len(pads_on[(b, n)]) / size
+        tgt = centre
+        if score:
+            b, n = max(score, key=lambda k: (score[k], len(pads_on[k])))
+            c = pad_centroid(mods[b], pads_on[(b, n)]) if is_bottom(comps[b]["fp"]) else None
+            if c is None:
+                tgt = anchor[b]
+            else:
+                ox, oy = origin_of(b)
+                tgt = (ox + c[0], oy + c[1])
+        pos[r] = grid(r).place(tgt, bbs[r])
     # convert bbox centre -> footprint origin
-    return {r: (pos[r][0] - (bbs[r][0] + bbs[r][2]) / 2 if not r.startswith("H") else pos[r][0],
-                pos[r][1] - (bbs[r][1] + bbs[r][3]) / 2 if not r.startswith("H") else pos[r][1]) for r in pos}
+    return {r: (pos[r][0], pos[r][1], 0) if r.startswith("H") else
+            (*origin_of(r), rot[r]) for r in pos}
 
 
 # ------------------------------------------------------------------ board text
@@ -372,12 +491,12 @@ def emit_pcb(comps, nets, mods, pos):
            '\t(general (thickness 1.6) (legacy_teardrops no))', '\t(paper "A3")', layers_block(), setup_block(),
            '\t(net 0 "")']
     out += [f"\t(net {c} {q(n)})" for n, c in codes.items()]
-    x0, y0, x1, y1 = ox, oy, ox + BOARD, oy + BOARD
+    x0, y0, x1, y1 = ox, oy, ox + BOARD_X, oy + BOARD_Y
     out.append(f'\t(gr_rect (start {num(x0)} {num(y0)}) (end {num(x1)} {num(y1)}) (stroke (width 0.1) (type default)) '
                f'(fill no) (layer "Edge.Cuts") (uuid {q(uid("outline"))}))')
     for r in sorted(comps):
-        fp = build_footprint(mods[r], r, comps[r]["value"], (ox + pos[r][0], oy + pos[r][1]),
-                             pinnet.get(r, {}), codes)
+        x, y, rot = pos[r]
+        fp = build_footprint(mods[r], r, comps[r]["value"], (ox + x, oy + y), pinnet.get(r, {}), codes, rot)
         out.append("\t" + dump(fp, 1))
     out.append(")")
     return "\n".join(out) + "\n"
@@ -400,6 +519,8 @@ def generate(sch, out_pcb, netlist=None):
         if mods[r] is None:
             mods[r] = stub_footprint(c["fp"], pins_of.get(r, []))
             stubs.append(c["fp"])
+        if is_bottom(c["fp"]):
+            flip_mod(mods[r])
     if stubs:
         print("WARNING placeholder footprints (not in stock library):", sorted(set(stubs)))
     pos = place_all(comps, mods, nets)
