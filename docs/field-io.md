@@ -113,8 +113,8 @@ Six of twelve ports are populated. The limit is board area, not the connector �
 
 | port | function | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 |
 |---|---|---|---|---|---|---|---|---|---|
-| 1 | RS-422 A (UART1) + CAN 1 | TXA+ | TXA− | RXA+ | CAN1_H | CAN1_L | RXA− | +24V | GND |
-| 2 | RS-422 B (UART3) + CAN 2 | TXB+ | TXB− | RXB+ | CAN2_H | CAN2_L | RXB− | +24V | GND |
+| 1 | RS-422 A (LPUART3) + CAN 1 (FlexCAN1) | TXA+ | TXA− | RXA+ | CAN1_H | CAN1_L | RXA− | +24V | GND |
+| 2 | RS-422 B (LPUART2) + CAN 2 (FlexCAN2) | TXB+ | TXB− | RXB+ | CAN2_H | CAN2_L | RXB− | +24V | GND |
 | 3 | digital out ×6 | DO0 | DO1 | DO2 | DO3 | DO4 | DO5 | +24V | GND |
 | 4 | digital in ×6 | DI0 | DI1 | DI2 | DI3 | DI4 | DI5 | +24V | GND |
 | 5 | analog in ×6 | AI0 | AI1 | AI2 | AI3 | AI4 | AI5 | +24V | GND |
@@ -138,9 +138,9 @@ pair; that is what "the same supply pins on every port" costs.
 ### Port LEDs
 
 The 24 LED pins (two green LEDs in each of the six upper jacks) are **left unconnected**, and the
-schematic carries explicit no-connect flags on them. There is no GPIO left after 6 DO + 6 DI + 2 CAN
-chip selects and interrupts, and a permanently-on "port powered" indicator would cost 12 resistors
-and ~40 mA of 3.3 V for no diagnostic value. Driving them would need an I²C or SPI port expander,
+schematic carries explicit no-connect flags on them. A permanently-on "port powered" indicator
+would cost 12 resistors and ~40 mA of 3.3 V for no diagnostic value, and driving them per-port needs
+24 GPIOs — spare pads exist on this part, but the area does not. Driving them would need an I²C or SPI port expander,
 which is a BOM line and ~20 mm² this board does not have.
 
 ### Shield
@@ -201,46 +201,50 @@ B.Cu, or a DO flyback in SOD-123 instead of SMA (12 × SMA is 290 mm² of the di
   which brackets the RS-422 ±7 V common-mode range. Four arrays, one per pair.
 * UART2 stays the console; UART4 is unused.
 
-## Ports 1 / 2 — CAN FD
+## Ports 1 / 2 — CAN (native FlexCAN)
 
 | contact | signal | pair |
 |---|---|---|
 | 4 | CANH | 4-5 |
 | 5 | CANL | 4-5 |
 
-**The i.MX 8M Nano has no CAN peripheral of any kind** — no FlexCAN, no m_can, nothing. Each bus is
-therefore an external controller plus a transceiver:
+The RT1062 has **three FlexCAN instances** (FlexCAN3 is the CAN-FD-capable one), so a bus is a
+transceiver and four passives — nothing else:
 
 ```
-            ECSPI1 (NVCC_ECSPI moved to 3V3)
-  CAN_SCLK ──┬──────────────┐
-  CAN_MOSI ──┼──────────────┤
-  CAN_MISO ──┼──────────────┤          U17/U18 SN65HVD230
- CAN1_CS_N ──┘  U15         │   TXCAN ──► D          CANH ── 120R ─┬─ 0R ── CANL
- CAN1_INT_N ◄── MCP2518FD ──┘   RXCAN ◄── R                        │  (depopulate
-                 │ OSC1/2                RS ── 10k ── GND       D13/D14 PSM712
-              Y2 40 MHz                                            on a middle node)
+   GPIO_EMC_17  CAN1_TX ──► D  U15 SN65HVD230  CANH ── 120R ─┬─ 0R ── CANL
+   GPIO_EMC_18  CAN1_RX ◄── R                                │  (depopulate
+   (ALT3 FLEXCAN1)             RS ── 10k ── GND          D13/D14 PSM712
+                                                            on a middle node)
 ```
 
-* **U15 / U16 MCP2518FDT-E/SL** (LCSC **C626758**, SOIC-14, JLC *Extended*). External CAN FD
-  controller, SPI up to 20 MHz, 8 Mbit/s data phase, 2.7–5.5 V so 3.3 V is in range. Pinout
-  (DS20006027 Table 1-1): `1 TXCAN, 2 RXCAN, 3 CLKO/SOF, 4 INT, 5 OSC2, 6 OSC1, 7 VSS,
-  8 INT1/GPIO1, 9 INT0/GPIO0/XSTBY, 10 SCK, 11 SDI, 12 SDO, 13 nCS, 14 VDD`. CLKO, INT0 and INT1 are
-  unused; `INT` (pin 4) is the one the driver needs.
-* **Both controllers share ECSPI1** — SCLK, MOSI and MISO in common, each with its own GPIO chip
-  select and its own interrupt. ECSPI1 has a single hardware SS0, so both selects are GPIOs
-  (`spi-imx` `cs-gpios`); `ECSPI2_SS0` is the second. The interrupts take the spare ECSPI2 pads. The
-  whole bank moves from its 1.8 V park to **3.3 V**; `ECSPI2_MISO` is left over.
-  SDO is declared **tri-state** in the symbol — it is high-Z while nCS is high, which is what makes
-  a shared MISO legal and what keeps ERC quiet about two outputs on one net.
-* **40 MHz crystal** (LCSC **C368753**, 3225 4-pad, the same footprint as the 24 and 25 MHz parts
-  already on the board), 2 × 15 pF load. The MCP2518FD accepts **4, 20 or 40 MHz only**, and the
-  datasheet recommends 20 or 40 for CAN FD — so neither crystal already on this board can serve, and
-  that is the whole reason for the extra BOM line. One crystal per controller: chaining CLKO from
-  the first would leave the second's SPI dead until firmware had configured the first.
-* **U17 / U18 SN65HVD230DR** (LCSC **C12084**, SOIC-8, **JLC preferred**). 3.3 V CAN transceiver,
+**This is the one place the processor swap pays for itself twice.** The i.MX 8M Nano has no CAN
+peripheral of any kind — no FlexCAN, no m_can — so the `industrial-io` build needed an **MCP2518FD
+SPI controller plus a 40 MHz crystal and two load capacitors per bus**, a shared SPI bus with two
+chip selects and two interrupt lines, and three BOM lines (controller, crystal, and the ECSPI bank
+re-levelled to 3.3 V). All of that is gone:
+
+| | i.MX 8M Nano build | RT1062 build |
+|---|---|---|
+| controller | 2 × MCP2518FD SOIC-14 | on-chip FlexCAN1 / FlexCAN2 |
+| clock | 2 × 40 MHz crystal + 4 × 15 pF | the MCU's own 24 MHz |
+| MCU pads | 7 (SPI ×3, 2 × CS, 2 × IRQ) | 4 (TX/RX per bus) |
+| BOM lines | 3 (MCP2518FD, 40 MHz, SN65HVD230) | 1 (SN65HVD230) |
+| placed parts per bus | 9 | 5 |
+
+* **FlexCAN1 on `GPIO_EMC_17`/`GPIO_EMC_18`, FlexCAN2 on `GPIO_EMC_09`/`GPIO_EMC_10`**, both ALT3.
+  These four pads were held unconnected through the field-I/O merge for exactly this
+  (`design/rt1062_core.RESERVED`, now `PINMAP`), and they are in the EMC bank — the same corner of
+  the package as the field digital I/O — so they fan out towards the field block rather than across
+  it. `tests/test_industrial.py::test_flexcan_pads_came_out_of_the_reserved_set` holds that.
+* **FlexCAN3 (`GPIO_EMC_36`/`37`, ALT9) stays reserved and unconnected.** It is the CAN-FD instance;
+  nothing on this card needs a third bus, and a CAN-FD build would move a bus onto it rather than
+  add one. Note that *this* build is therefore **classic CAN, not CAN FD** — FlexCAN1/2 are
+  2.0B-only on the RT1062 — which is a capability the MCP2518FD had and this does not. The
+  transceiver (1 Mbit/s class) was never the FD bottleneck; the controller was.
+* **U15 / U16 SN65HVD230DR** (LCSC **C12084**, SOIC-8, **JLC preferred**). 3.3 V CAN transceiver,
   ISO 11898-2, ±16 kV HBM on the bus pins, up to 120 nodes. Pinout (SLOS346O §7):
-  `1 D, 2 GND, 3 VCC, 4 R, 5 Vref, 6 CANL, 7 CANH, 8 RS`.
+  `1 D, 2 GND, 3 VCC, 4 R, 5 Vref, 6 CANL, 7 CANH, 8 RS`. 100 nF bypass to GND.
 * **RS to GND through 10 kΩ = slope-control mode**, ≈15 V/µs. The field cable is unscreened twisted
   pair in a cabinet full of contactors; the emissions are worth more than the extra bit rate, and
   10 kΩ is already a BOM line. 0 Ω would give high-speed mode, >75 kΩ standby.
@@ -435,21 +439,13 @@ pads carry the LPI2C functions rather than plain GPIO.
 A third bus (LPI2C3) is left reserved on two adjacent EMC pads in case the field-I/O rework wants to
 split the analog devices off the backplane bus.
 
-## CAN
+## CAN pad reservation, after the fact
 
-The i.MX 8M Nano had **no CAN controller**, which is why the field-I/O rework on the `industrial-io`
-branch adds an external SPI CAN-FD controller and a transceiver. The RT1062 has **three FlexCANs,
-with CAN3 supporting CAN-FD**, so only the transceiver is actually needed. Six EMC pads are reserved
-and unconnected for this, in the same corner of the package as the field digital I/O:
-
-| function | pad | ball | ALT |
-|---|---|---|---|
-| FLEXCAN1_TX / RX | `GPIO_EMC_17` / `GPIO_EMC_18` | A4 / B2 | ALT3 |
-| FLEXCAN2_TX / RX | `GPIO_EMC_09` / `GPIO_EMC_10` | C2 / G1 | ALT3 |
-| FLEXCAN3_TX / RX (CAN-FD) | `GPIO_EMC_36` / `GPIO_EMC_37` | C3 / E4 | ALT9 |
-
-No CAN circuit is on this branch — adding one is the field-I/O branch's work, and this branch only
-guarantees the pads are there and unclaimed.
+| function | pad | ball | ALT | state |
+|---|---|---|---|---|
+| FLEXCAN1_TX / RX | `GPIO_EMC_17` / `GPIO_EMC_18` | A4 / B2 | ALT3 | **wired** to U15 |
+| FLEXCAN2_TX / RX | `GPIO_EMC_09` / `GPIO_EMC_10` | C2 / G1 | ALT3 | **wired** to U16 |
+| FLEXCAN3_TX / RX (CAN-FD) | `GPIO_EMC_36` / `GPIO_EMC_37` | C3 / E4 | ALT9 | reserved, unconnected |
 
 ## Pad allocation
 
@@ -521,6 +517,11 @@ C34499 `whiteLEDSMD`). The BOM carries the real MPNs.
    (see *Pinout*). Use screened cable or one port per loop for long runs.
 6. **The CAN pair TVS does not cover the transceiver's −4 V DC bus rating.** No TVS does; with no
    isolation on this card, the field GND must be common.
+6b. **These are classic CAN buses, not CAN FD.** FlexCAN1 and FlexCAN2 are 2.0B-only on this part;
+   FlexCAN3 is the FD instance and is reserved but unwired. The `industrial-io` build's MCP2518FD
+   did FD at 8 Mbit/s. Moving a bus to FlexCAN3 is a two-line pin-map change, not a BOM change.
+6c. **CAN has not been clocked, enumerated or driven.** FlexCAN bit timing from the 24 MHz crystal
+   has not been computed for any bit rate, and nothing has been built or probed.
 7. **Digital inputs are Type 1 on current but not on worst-case thresholds** (see *Port 4*). The
    typical switching points are inside IEC's undefined band; the guaranteed corners miss by ~13 %.
 8. **HL2310A Rds(on) at Vgs = 3.3 V is not published.** Only the 4.5 V figure (125 mΩ max) is. With
@@ -545,6 +546,5 @@ C34499 `whiteLEDSMD`). The BOM carries the real MPNs.
     *Confirm before ordering.*
 16. **The 4-20 mA output driver does not reach 20 mA on 3.3 V** (see *Outputs*). Known shortfall of
     this merge; re-worked in the next commit.
-17. **The external ADS1115 pair and the external CAN controllers are redundant on this part.** The
-    RT1062 has two 12-bit ADCs and three FlexCANs; the pads are reserved and unconnected
-    (docs/rt1062-pinmap.md). Replaced in the two commits after this merge.
+17. **The external ADS1115 pair is still fitted.** The RT1062 has two 12-bit ADCs and eight
+    `GPIO_AD_B1_*` pads are reserved for them; replaced in the next commit.

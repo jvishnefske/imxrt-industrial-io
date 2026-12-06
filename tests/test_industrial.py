@@ -49,7 +49,6 @@ PART_RATING = {
     "C32677": dict(mpn="PSM712-LF-T7", vwm_pos=12.0, vwm_neg=7.0),          # RS-422 / CAN pair array
     "C12084": dict(mpn="SN65HVD230", vcc_min=3.0, vcc_max=3.6,              # 3.3 V CAN transceiver
                    vbus_abs_min=-4.0, vbus_abs_max=16.0),
-    "C626758": dict(mpn="MCP2518FD", vdd_min=2.7, vdd_max=5.5, fosc=(4e6, 20e6, 40e6)),
 }
 
 # 74HC14 SO-14: channel n is (nA, nY). Datasheet pinning, rev 10 sec 6.1.
@@ -552,49 +551,33 @@ def test_rs422_receive_pairs_are_terminated_and_protected(m):
 
 
 # --------------------------------------------------------------- CAN
-def test_two_can_fd_buses_exist_at_all(m, by_ref, core):
-    """The i.MX 8M Nano has no CAN peripheral, so each bus is a controller plus a transceiver."""
-    ctl = [p for p in m.parts if p.lcsc == "C626758"]
+def test_the_two_can_buses_are_native_flexcan(m, by_ref, core):
+    """Nothing between the MCU and the transceiver. The i.MX 8M Nano needed an MCP2518FD per bus
+    because it has no CAN peripheral; the RT1062 has three FlexCANs, so each bus is a transceiver
+    and its passives. No SPI controller, no crystal, no chip select, no interrupt line."""
     trx = [p for p in m.parts if p.lcsc == "C12084"]
-    assert len(ctl) == len(trx) == m.N_CAN == 2
-    assert not [a for _n, a, _w in core.PINMAP.values() if "FLEXCAN" in a], \
-        "no FlexCAN pad is wired yet: the controllers are still external"
-
-
-def test_can_controllers_share_one_spi_and_have_their_own_select_and_irq(m, core):
-    ctl = sorted((p for p in m.parts if p.lcsc == "C626758"), key=lambda p: p.ref)
-    shared = {"10": "CAN_SCLK", "11": "CAN_MOSI", "12": "CAN_MISO"}      # SCK / SDI / SDO
-    cs, irq = set(), set()
-    for i, c in enumerate(ctl, 1):
-        for pin, net in shared.items():
-            assert c.nets[pin] == net, (c.ref, pin)
-        assert c.nets["14"] == NVCC_GPIO1 and c.nets["7"] == "GND"       # VDD / VSS at 3.3 V
-        cs.add(c.nets["13"]); irq.add(c.nets["4"])
-    assert len(cs) == len(irq) == m.N_CAN, "a shared bus needs one chip select per device"
-    # On the RT1062 the bus is LPSPI4 on four otherwise-spare GPIO_B0 pads plus two GPIO_B1 pads,
-    # all in the single 3.3 V NVCC_GPIO domain, so the two chip selects are hardware PCS lines
-    # rather than the software GPIOs the i.MX 8M Nano's single-SS ECSPI1 forced.
+    assert len(trx) == m.N_CAN == 2
+    assert not [p for p in m.parts if p.lcsc == "C626758"], "no SPI CAN controller"
+    assert not [p for p in m.parts if p.value == "40MHz"], "no CAN controller crystal"
+    assert not [p for p in m.parts if "MCP2518" in p.value]
+    # every CAN net on the MCU side is a FlexCAN ALT function on a real pad, one net per pad
     alt = {n: a for _p, (n, a, _w) in core.PINMAP.items()}
-    for net in set(shared.values()) | cs:
-        assert "LPSPI4_" in alt[net], (net, alt.get(net))
-    for net in irq:
-        assert alt[net].startswith("ALT5 GPIO"), (net, alt.get(net))
-    assert core.POWER_NET["NVCC_GPIO"] == "VDD_3V3", "the MCP2518FD and the bank must agree"
+    for b in range(1, m.N_CAN + 1):
+        assert alt[f"CAN{b}_TX"] == f"ALT3 FLEXCAN{b}_TX", (b, alt.get(f"CAN{b}_TX"))
+        assert alt[f"CAN{b}_RX"] == f"ALT3 FLEXCAN{b}_RX", (b, alt.get(f"CAN{b}_RX"))
+    # and the transceiver's D/R pins are on those nets, not on anything else
+    for t in trx:
+        assert t.nets["1"].endswith("_TX") and t.nets["4"].endswith("_RX"), t.nets
 
 
-def test_can_controllers_have_a_legal_clock(m, by_ref):
-    """MCP2518FD takes 4, 20 or 40 MHz only; CAN FD wants 20 or 40 (datasheet sec 6.1)."""
-    legal = PART_RATING["C626758"]["fosc"]
-    xtals = [p for p in m.parts if p.ref.startswith("Y") and p.value.endswith("MHz")
-             and any(n.startswith("CAN") for n in p.nets.values())]
-    assert len(xtals) == m.N_CAN
-    for x in xtals:
-        hz = float(x.value[:-3]) * 1e6
-        assert hz in legal and hz >= 20e6, x.value
-        pins = {n for n in x.nets.values() if n != "GND"}
-        load = [p for p in m.parts if p.value == "15p"
-                and set(p.nets.values()) in [{n, "GND"} for n in pins]]
-        assert len(load) == 2, ("two crystal load capacitors", x.ref, pins)
+def test_flexcan_pads_came_out_of_the_reserved_set(core):
+    """The merge held GPIO_EMC_17/18/09/10 unconnected for exactly this, so they must now be in
+    PINMAP and out of RESERVED -- and FlexCAN3, which nothing needs, must still be reserved."""
+    for pad in ("GPIO_EMC_17", "GPIO_EMC_18", "GPIO_EMC_09", "GPIO_EMC_10"):
+        assert pad in core.PINMAP, pad
+        assert pad not in core.RESERVED, pad
+    assert core.RESERVED["GPIO_EMC_36"].startswith("FLEXCAN3_TX")
+    assert core.RESERVED["GPIO_EMC_37"].startswith("FLEXCAN3_RX")
 
 
 def test_can_transceiver_is_slope_controlled_and_terminated(m):

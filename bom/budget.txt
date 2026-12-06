@@ -1,6 +1,6 @@
 # Max unique (value, footprint, LCSC) BOM lines.
 #
-# 26 for the base i.MX RT1062 board, + 26 for the industrial I/O features:
+# 26 for the base i.MX RT1062 board, + 24 for the industrial I/O features:
 #   processor core    MIMXRT1062CVL5B, KSZ8081RNBCA RMII PHY, W25Q128JV QSPI boot flash,
 #                     USBLC6 ESD, 24 MHz + 32.768 kHz crystals, 10 uH on-chip-DCDC inductor,
 #                     USB-C, RJ45 magjack, microSD, JST-SH console + SWD headers, 0603 LED,
@@ -29,12 +29,17 @@
 #             substituted 100n for 0.22 uF and 10u 0603 for 4.7 uF; this board does not,
 #             because the 4.7 uF has to sit in 0402 directly opposite the BGA power balls.
 #
-# 12-port field I/O vs the four-jack build (+5 lines):
+# 12-port field I/O vs the four-jack build, as it arrived from `industrial-io` (47 -> 52):
 #   -1  DS1131-S80BP 8P8C      replaced by the single 12-port block
 #   +1  45048-99M111 2x6 block the connector the whole card is now laid out around
 #   +1  74HC14D                the Schmitt digital-input front end (6 channels per package)
-#   +1  MCP2518FD              CAN FD controller
+#   +1  MCP2518FD              SPI CAN FD controller
 #   +1  SN65HVD230             3.3 V CAN transceiver
-#   +1  40 MHz crystal         MCP2518FD SYSCLK; 24/25 MHz are not legal MCP2518FD clocks
+#   +1  40 MHz crystal         MCP2518FD SYSCLK
 #   +1  4k7 1206               digital-input series R: 136 mW at 28.8 V needs a 250 mW package
-52
+#
+# Then the RT1062's own peripherals replace the externals that only existed because the
+# i.MX 8M Nano had neither a CAN controller nor an ADC (52 -> 50):
+#   -1  MCP2518FD              three FlexCANs on chip; CAN1/CAN2 drive the transceivers directly
+#   -1  40 MHz crystal         it only existed as the MCP2518FD's SYSCLK
+50

@@ -151,12 +151,15 @@ def test_boot_straps_select_internal_flexspi_boot(m, core):
     assert pulls["BOOT_MODE1"] == ["VDD_3V3"]
 
 
-def test_reserved_pads_keep_flexcan_and_eight_adc_channels(core):
-    """The field-I/O rework can replace its external CAN controller and I2C ADC with the RT1062's
-    own peripherals; those pads must not be spent on anything else."""
+def test_reserved_pads_keep_a_spare_flexcan_and_eight_adc_channels(core):
+    """FlexCAN1/2 are wired to the field transceivers now, so what RESERVED still has to hold is
+    the eight ADC1 channels for the 4-20 mA inputs plus the one spare, CAN-FD-capable instance."""
     r = core.RESERVED
-    for fn in ("FLEXCAN1_TX", "FLEXCAN1_RX", "FLEXCAN2_TX", "FLEXCAN2_RX"):
+    for fn in ("FLEXCAN3_TX", "FLEXCAN3_RX"):
         assert any(fn in v for v in r.values()), fn
+    for b in (1, 2):
+        assert any(a == f"ALT3 FLEXCAN{b}_TX" for _n, a, _w in core.PINMAP.values()), b
+        assert any(a == f"ALT3 FLEXCAN{b}_RX" for _n, a, _w in core.PINMAP.values()), b
     adc = [v for v in r.values() if v.startswith("ADC1_IN")]
     assert len(adc) >= 8, adc
     assert len(set(adc)) == len(adc), adc

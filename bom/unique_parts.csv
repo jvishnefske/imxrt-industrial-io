@@ -47,7 +47,5 @@ C,10u/50V,Capacitor_SMD:C_1206_3216Metric,C13585,2,Y,imx6 10u/50V x7,24V rail bu
 C,10n,Capacitor_SMD:C_0402_1005Metric,C15195,1,Y,imx6 10n,TPS5430 BOOT-PH bootstrap (datasheet mandates 0.01uF)
 C,220u/10V polymer,Capacitor_SMD:C_Elec_6.3x5.8,C2939793,1,N,-,"TPS5430 output: internally compensated, needs 20-60 mOhm ESR"
 U,74HC14D 653,Package_SO:SOIC-14_3.9x8.7mm_P1.27mm,C5605,1,N,-,"hex Schmitt-trigger inverter (JLC basic): six 24 V digital inputs per package at 3.3 V"
-U,MCP2518FDT-E/SL,Package_SO:SOIC-14_3.9x8.7mm_P1.27mm,C626758,2,N,-,"SPI CAN FD controller; droppable once the field-I/O rework moves to the RT1062's own FlexCAN"
-U,SN65HVD230DR,Package_SO:SOIC-8_3.9x4.9mm_P1.27mm,C12084,2,N,-,"3.3 V CAN transceiver with slope control (JLC preferred); bus pins abs max -4..+16 V"
-Y,40MHz,Crystal:Crystal_SMD_3225-4Pin_3.2x2.5mm,C368753,2,N,-,"MCP2518FD SYSCLK; the datasheet allows 4/20/40 MHz and CAN FD wants 20 or 40"
+U,SN65HVD230DR,Package_SO:SOIC-8_3.9x4.9mm_P1.27mm,C12084,2,N,-,"3.3 V CAN transceiver with slope control (JLC preferred); bus pins abs max -4..+16 V; driven by native FlexCAN1/2, no SPI controller"
 R,4k7 1206,Resistor_SMD:R_1206_3216Metric,C17936,6,N,-,"digital-input series resistor: 1206/250 mW because it burns 136 mW at 28.8 V (JLC basic)"
