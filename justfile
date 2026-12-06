@@ -12,11 +12,11 @@ check:
 test:
     python3 -m pytest -q tests
 
-# Regenerate kicad/imx8nano.kicad_sch from design/imx8nano.py
+# Regenerate kicad/imx8nano.kicad_sch from design/imx8nano.py (+ design/rt1062_core.py)
 sch:
     python3 design/imx8nano.py kicad
 
-# Regenerate the BGA footprint and SoC symbol
+# Regenerate the BGA footprint and MCU symbol
 lib:
     python3 -m gen mod
     python3 -m gen sym
@@ -24,6 +24,10 @@ lib:
 # Regenerate kicad/imx8nano.kicad_pcb (6-layer, 100x100, footprints+nets, starting placement)
 pcb: sch lib
     python3 -m gen pcb
+
+# Regenerate docs/rt1062-pinmap.md from the design + the NXP data
+pinmap:
+    python3 tools/pinmap_doc.py
 
 # Unique-BOM-line count against bom/budget.txt
 bom: sch

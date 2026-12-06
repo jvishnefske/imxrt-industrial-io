@@ -72,11 +72,14 @@ def _side(f):
     return sexp.find1(f, "layer")[1]
 
 
-BOTTOM_REFS = {"U1", "U3"}   # SoC BGA + LPDDR4 BGA; see docs/stackup.md
+BOTTOM_REFS = {"U1"}   # the RT1062 BGA, and nothing else; see docs/stackup.md
 
 
-def test_bottom_side_is_soc_and_lpddr4_only(tree):
-    """Only the two BGAs may be on B.Cu: JLCPCB SMT assembles F.Cu, the bottom is a second pass."""
+def test_bottom_side_is_the_processor_only(tree):
+    """Only the processor may be on B.Cu: JLCPCB SMT assembles F.Cu, the bottom is a second pass.
+
+    This is the owner's double-sided rule. On the i.MX 8M Nano board the LPDDR4 was down there too;
+    this variant has no DRAM, so U1 is the whole bottom-side load."""
     fps = sexp.find(tree, "footprint")
     assert {_ref(f) for f in fps if _side(f) == "B.Cu"} == BOTTOM_REFS
     for f in fps:
@@ -91,17 +94,18 @@ def test_bottom_side_is_soc_and_lpddr4_only(tree):
                 assert sexp.find1(item, "layer")[1] not in ("B.SilkS", "B.Paste", "B.Mask"), _ref(f)
 
 
-def test_bottom_bgas_are_mirrored(tree):
+def test_bottom_bga_is_mirrored(tree):
     """A flipped footprint must have its pad layers on the back and its local y negated."""
     for f in sexp.find(tree, "footprint"):
         if _ref(f) != "U1":
             continue
         pads = {p[1]: sexp.find1(p, "at") for p in sexp.find(f, "pad")}
+        assert len(pads) == 196
         assert set(sexp.find1([x for x in sexp.find(f, "pad") if x[1] == "A1"][0], "layers")[1:]) \
             == {"B.Cu", "B.Mask", "B.Paste"}
         # footprint frame: A1 is the -x/-y corner on the front, so -x/+y once mirrored
-        assert (float(pads["A1"][1]), float(pads["A1"][2])) == pytest.approx((-6.5, 6.5))
-        assert (float(pads["AG27"][1]), float(pads["AG27"][2])) == pytest.approx((6.5, -6.5))
+        assert (float(pads["A1"][1]), float(pads["A1"][2])) == pytest.approx((-4.225, 4.225))
+        assert (float(pads["P14"][1]), float(pads["P14"][2])) == pytest.approx((4.225, -4.225))
         assert _side(f) == "B.Cu"
 
 
@@ -113,13 +117,14 @@ def _inside(tree, ref, hx, hy):
     return {r for r, (x, y, s) in fps.items() if s == "F.Cu" and abs(x - cx) < hx and abs(y - cy) < hy}
 
 
-def test_decoupling_sits_opposite_the_bgas(tree):
-    """The point of the double-sided load: BGA decoupling on F.Cu inside the BGA outline."""
-    soc = _inside(tree, "U1", 7.5, 7.5)
-    ddr = _inside(tree, "U3", 6.0, 8.0)
+def test_decoupling_sits_opposite_the_bga(tree):
+    """The point of the double-sided load: BGA decoupling on F.Cu inside the BGA outline.
+
+    HDG Table 2 asks for the 0.22/4.7 uF parts to sit next to named balls, which on a double-sided
+    load means directly opposite them."""
+    soc = _inside(tree, "U1", 5.5, 5.5)
     assert len(soc) >= 20, sorted(soc)
-    assert len(ddr) >= 8, sorted(ddr)
-    assert all(r.startswith(("C", "R")) for r in soc | ddr), sorted(soc | ddr)
+    assert all(r.startswith(("C", "R")) for r in soc), sorted(soc)
 
 
 def test_edge_anchored_refs_are_all_placed(tree):
@@ -152,7 +157,7 @@ def test_bga_shadow_reserve_is_honoured_by_every_front_part(tree):
     """Only two-terminal parts may sit in the F.Cu area opposite a bottom BGA."""
     fps = {_ref(f): (float(sexp.find1(f, "at")[1]), float(sexp.find1(f, "at")[2]), _side(f), f)
            for f in sexp.find(tree, "footprint")}
-    for bga, (hx, hy) in (("U1", (7.5, 7.5)), ("U3", (6.0, 8.0))):
+    for bga, (hx, hy) in (("U1", (5.5, 5.5)),):
         cx, cy, _, _ = fps[bga]
         for ref, (x, y, side, f) in fps.items():
             if side != "F.Cu" or abs(x - cx) >= hx or abs(y - cy) >= hy:
@@ -189,10 +194,10 @@ def test_bgas_keep_an_escape_routing_channel(tree):
 
 
 def test_is_bottom():
-    assert board.is_bottom("imx8nano:BGA-486_14x14mm_P0.5mm")
-    assert board.is_bottom("Package_BGA:BGA-200_10x14.5mm_Layout12x22_P0.8x0.65mm")
+    assert board.is_bottom("imx8nano:BGA-196_10x10mm_P0.65mm")
     assert not board.is_bottom("Capacitor_SMD:C_0402_1005Metric")
     assert not board.is_bottom("Package_DFN_QFN:QFN-32-1EP_5x5mm_P0.5mm_EP3.1x3.1mm")
+    assert not board.is_bottom("Package_SO:SOIC-8_5.3x5.3mm_P1.27mm")
 
 
 @pytest.mark.parametrize("ang,want", [(0, (-1, -2, 1, 2)), (180, (-1, -2, 1, 2)), (90, (-2, -1, 2, 1))])
@@ -318,9 +323,23 @@ def test_rotated_edge_connectors_carry_pad_orientation(tree):
             assert float(sexp.find1(pad, "at")[3]) == rot, (ref, pad[1])
 
 
-def test_ddr_diff_85_ohm():
-    _, zd = board.diff_z(board.DDR_W, board.DDR_GAP)
-    assert 80 <= zd <= 92
+@pytest.mark.parametrize("w,g,target", [
+    (board.ETH_W, board.ETH_GAP, 100),   # Ethernet MDI pairs through the magjack
+    (board.USB_W, board.USB_GAP, 90),    # USB 2.0 D+/D-
+])
+def test_differential_pair_geometry_hits_its_target(w, g, target):
+    """The netclass widths in project_json must actually give the impedance they are for."""
+    _, zd = board.diff_z(w, g)
+    assert abs(zd - target) <= 0.05 * target, (w, g, round(zd, 1), target)
+
+
+def test_netclass_patterns_cover_the_differential_nets():
+    pj = board.project_json()
+    pats = {(p["netclass"], p["pattern"]) for p in pj["net_settings"]["netclass_patterns"]}
+    assert ("USB", "USB_DP") in pats and ("USB", "USB_DN") in pats
+    assert ("Eth", "ETH_T*") in pats and ("Eth", "ETH_R*") in pats
+    names = {c["name"] for c in pj["net_settings"]["classes"]}
+    assert names == {"Default", "Power", "Eth", "USB"}, names
 
 
 @pytest.mark.skipif(shutil.which("kicad-cli") is None, reason="kicad-cli missing")

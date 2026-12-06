@@ -19,19 +19,26 @@ def rows():
 
 
 def test_ball_data(rows):
+    """Spot checks against NXP IMXRT1060CEC Rev.1 Tables 82/83 (docs/pin-data.md)."""
     names = {r["ball"]: r["name"] for r in rows}
-    assert len(rows) == 486
-    assert names["A1"] == "VSS" and names["A2"] == "DRAM_DQS0_P"
-    assert names["C27"] == "BOOT_MODE2" and names["F27"] == "JTAG_TMS" and names["B5"] == "DRAM_DQ01"
-    assert sum(1 for r in rows if r["name"] == "VSS") == 103
-    assert {r["ball"] for r in rows if r["name"] == "VDD_ARM"} >= {"R13", "W16"}
+    assert len(rows) == 196
+    assert set(names) == B.full_grid(), "the 10 x 10 mm MAPBGA is a full 14 x 14 grid"
+    assert names["A1"] == "VSS" and names["P14"] == "VSS"
+    assert names["K14"] == "GPIO_AD_B0_12" and names["L14"] == "GPIO_AD_B0_13"   # LPUART1 console
+    assert names["F11"] == "GPIO_AD_B0_04" and names["G14"] == "GPIO_AD_B0_05"   # BOOT_MODE[1:0]
+    assert names["P11"] == "XTALI" and names["N11"] == "XTALO"
+    assert sum(1 for r in rows if r["name"] == "VSS") == 19
+    assert {r["ball"] for r in rows if r["name"] == "VDD_SOC_IN"} == \
+        {"F6", "F7", "F8", "F9", "G6", "G9", "H6", "H9", "J9"}
+    assert {r["ball"] for r in rows if r["name"] == "DCDC_IN"} == {"L1", "L2"}
 
 
 def test_ball_xy():
-    assert B.ball_xy("A1") == (-6.5, -6.5)
-    assert B.ball_xy("AG27") == (6.5, 6.5)
-    with pytest.raises(ValueError):
-        B.split_ball("S5")
+    assert B.ball_xy("A1") == pytest.approx((-4.225, -4.225))
+    assert B.ball_xy("P14") == pytest.approx((4.225, 4.225))
+    for bad in ("I5", "O1", "A15", "Q1"):   # I and O are skipped, the grid stops at column 14
+        with pytest.raises(ValueError):
+            B.split_ball(bad)
 
 
 def test_symbol_multiunit(rows):
@@ -43,7 +50,7 @@ def test_symbol_multiunit(rows):
     pins = list(sexp.walk(sym, "pin"))
     assert len(pins) == len(rows)
     nums = [sexp.find1(p, "number")[1] for p in pins]
-    assert len(set(nums)) == 486
+    assert len(set(nums)) == 196
     types = {p[1] for p in pins}
     assert {"power_in", "bidirectional"} <= types
 
@@ -59,24 +66,32 @@ def test_footprint(rows):
     names = [r["ball"] for r in rows]
     tree = sexp.parse(footprint.emit_bga(names))
     pads = sexp.find(tree, "pad")
-    assert len(pads) == 486
+    assert len(pads) == 196
     a1 = next(p for p in pads if p[1] == "A1")
     at = sexp.find1(a1, "at")
-    assert (float(at[1]), float(at[2])) == (-6.5, -6.5)
+    assert (float(at[1]), float(at[2])) == (-4.225, -4.225)
     size = sexp.find1(a1, "size")
-    assert float(size[1]) == pytest.approx(0.30)  # 0.25 opening + SMD copper
-    assert float(sexp.find1(a1, "solder_mask_margin")[1]) == pytest.approx(-0.025)
+    assert float(size[1]) == pytest.approx(0.30)   # NSMD by default: copper == pad
+    assert float(sexp.find1(a1, "solder_mask_margin")[1]) == pytest.approx(0.0)
+    # every pad is on a 0.65 mm grid inside the 10 mm body
+    for p in pads:
+        x, y = (float(v) for v in sexp.find1(p, "at")[1:3])
+        assert abs(x) <= B.BODY / 2 and abs(y) <= B.BODY / 2
+        assert abs(x / B.PITCH * 2 - round(x / B.PITCH * 2)) < 1e-9
 
 
-def test_footprint_plain_pad():
-    tree = sexp.parse(footprint.emit_bga(["A1"], solder_mask_defined=False))
+def test_footprint_mask_defined_pad():
+    tree = sexp.parse(footprint.emit_bga(["A1"], solder_mask_defined=True))
     pad = sexp.find(tree, "pad")[0]
-    assert float(sexp.find1(pad, "size")[1]) == 0.25
+    assert float(sexp.find1(pad, "size")[1]) == pytest.approx(0.35)
+    assert float(sexp.find1(pad, "solder_mask_margin")[1]) == pytest.approx(-0.025)
 
 
 def _design(tmp_path, rows):
     sym = symbol.build_symbol(rows)
-    soc = Part("U1", sym.name, nets={"A1": "GND", "B27": "XTALI"},
+    # K14 is GPIO_AD_B0_12, a bidirectional pad: an input-only pad (XTALI) would make ERC
+    # complain that the two pull-down resistors do not drive it.
+    soc = Part("U1", sym.name, nets={"A1": "GND", "K14": "XTALI"},
                unit_pos={i + 1: (60 + 70 * (i % 4), 80 + 150 * (i // 4)) for i in range(len(sym.units))})
     parts = [soc,
              Part("R1", "R", "10k", "R_0402", "C25744", nets={"1": "XTALI", "2": "GND"}),
@@ -116,11 +131,11 @@ def test_budget_file_valid():
 
 def test_pinparse_roundtrip_if_available(tmp_path):
     # Regenerating from the datasheet text is optional (PDF is not stored in the repo).
-    txt = ROOT / "data" / "IMX8MNCEC.txt"
+    txt = ROOT / "data" / "IMXRT1060CEC.txt"
     if not txt.exists():
         pytest.skip("datasheet text not present")
     from gen import pinparse
-    assert len(pinparse.build(txt.read_text())) == 486
+    assert len(pinparse.build(txt.read_text())) == 196
 
 
 @pytest.mark.skipif(not kicli.have_kicad_cli(), reason="kicad-cli not available")
