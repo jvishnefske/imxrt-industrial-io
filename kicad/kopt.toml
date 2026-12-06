@@ -1,0 +1,38 @@
+# kopt.toml for kicad/imx8nano.kicad_pcb -- the i.MX RT1062 variant of the industrial rack I/O
+# controller. `kopt config --schema` lists every key; `kopt init` wrote the first draft of this file.
+#
+# The board is generated (`just pcb`) and unrouted. kopt is used two ways here:
+#   kopt check kicad/imx8nano.kicad_pcb sides vias reload   # invariants that must hold unrouted
+#   kopt route kicad/imx8nano.kicad_pcb --preset best --out build/routed.kicad_pcb
+# The routed board is a trial artefact and is never committed (docs/stackup.md).
+
+[route]
+preset = 'best'
+budget = 'size'
+
+[rules]
+dru_clearance = 'netclass'   # Default / Power / Eth / USB come from kicad/imx8nano.kicad_pro
+derive_regions = true        # neck-down regions around the fine-pitch parts
+
+# The RT1062 is a 196-ball 0.65 mm MAPBGA on B.Cu; gen/board.py already keeps a 2 mm escape channel
+# clear of multi-pin parts around its F.Cu shadow, and this gives the router the same room.
+[[rules.region]]
+name = 'U1-fanout'
+footprints = 'U1'
+margin = 1.0
+
+[gate]
+# The owner's double-sided rule: only the processor on the bottom. There is no DRAM on this variant,
+# so U1 is the whole bottom-side load (the i.MX 8M Nano board also had U3, the LPDDR4).
+# tests/test_pcb.py::test_bottom_side_is_the_processor_only asserts the same thing on the generated
+# board, so the two cannot drift apart.
+bottom_allow = ['U1']
+through_only = true          # JLCPCB 6-layer: through vias only, no blind/buried
+max_move = 1.0
+max_unrouted = 0             # only meaningful for a routed hand-off, not for the generated board
+
+[check.drc]
+refill = true
+
+[check.unrouted]
+source = 'kicad'
