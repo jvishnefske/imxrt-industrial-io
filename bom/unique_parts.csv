@@ -27,7 +27,6 @@ R,100k,Resistor_SMD:R_0402_1005Metric,C25741,6,Y,100k,field digital-out gate pul
 R,2M,Resistor_SMD:R_0603_1608Metric,C22976,1,Y,imx6 2M,"XTALI bias to GND; HDG Table 4 asks for 2.2 M and 2 M is the nearest value in the imx6 set"
 U,TPS5430DDAR,Package_SO:TI_SO-PowerPAD-8_ThermalVias,C9864,1,Y,imx6 4x TPS5430,24V backplane input -> 3.3V 3A buck (JLC basic)
 U,SP3077EEN-L/TR,Package_SO:SOIC-8_3.9x4.9mm_P1.27mm,C916162,2,N,-,"RS-422 full-duplex 3V3, true fail-safe (open/short/idle), no enables"
-U,ADS1115IDGSR,Package_SO:MSOP-10_3x3mm_P0.5mm,C37593,1,N,-,"16-bit I2C ADC for the 4-20mA inputs; droppable once the field-I/O rework moves to the RT1062's own ADC1"
 U,MCP4728T-E/UN,Package_SO:MSOP-10_3x3mm_P0.5mm,C478093,1,N,-,quad 12-bit I2C DAC + 2.048V internal ref for the 4-20mA outputs
 U,TLV9002IDR,Package_SO:SOIC-8_3.9x4.9mm_P1.27mm,C398360,1,N,-,dual RRIO op-amp on 3V3: 4-20mA current-sink loop driver
 J,86094327313745ELF DIN41612 C/2,Connector_DIN:DIN41612_C2_2x16_Male_Horizontal_THT,C464658,1,N,-,backplane: 24V + GND + SMBus + 3-bit slot ID (docs/backplane.md)

@@ -1,6 +1,6 @@
 # Max unique (value, footprint, LCSC) BOM lines.
 #
-# 26 for the base i.MX RT1062 board, + 24 for the industrial I/O features:
+# 26 for the base i.MX RT1062 board, + 23 for the industrial I/O features:
 #   processor core    MIMXRT1062CVL5B, KSZ8081RNBCA RMII PHY, W25Q128JV QSPI boot flash,
 #                     USBLC6 ESD, 24 MHz + 32.768 kHz crystals, 10 uH on-chip-DCDC inductor,
 #                     USB-C, RJ45 magjack, microSD, JST-SH console + SWD headers, 0603 LED,
@@ -10,8 +10,9 @@
 #   field I/O         1x 12-port RJ45 block, 74HC14D Schmitt DI, 4k7 1206 DI series R,
 #                     2x SP3077EEN RS-422, PSM712 pair protection, HL2310A N-FET,
 #                     SS210 (input block + buck catch + flyback), 1N5819WS clamps,
-#                     MCP2518FD CAN FD + SN65HVD230 transceiver + 40 MHz crystal,
-#                     ADS1115, MCP4728, TLV9002
+#                     SN65HVD230 CAN transceiver (driven by native FlexCAN1/2),
+#                     MCP4728 DAC + TLV9002 op-amp for the 4-20 mA outputs
+#                     (the 4-20 mA inputs are the on-chip 12-bit ADCs: no part at all)
 #   andon             4 x 0805 LED (red/yellow/green/white)
 #
 # History. The i.MX 8M Nano board was 46 lines at tag imx8mn-100x100-v1; the 12-port field-I/O
@@ -42,4 +43,6 @@
 # i.MX 8M Nano had neither a CAN controller nor an ADC (52 -> 50):
 #   -1  MCP2518FD              three FlexCANs on chip; CAN1/CAN2 drive the transceivers directly
 #   -1  40 MHz crystal         it only existed as the MCP2518FD's SYSCLK
-50
+#   -1  ADS1115                two 12-bit ADCs on chip; the eight 4-20 mA shunts tap ADC1/ADC2
+#                              directly.  The MCP4728 DAC stays: this part has no DAC.
+49

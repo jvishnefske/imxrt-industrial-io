@@ -34,7 +34,6 @@ NEW_PARTS = {
     "C83325": "SMBJ33CA 24 V-rail TVS; the JLC basic library has no TVS above 12 V standoff",
     # --- field I/O silicon: no counterpart in the i.MX6 design ---
     "C916162": "SP3077EEN RS-422 full duplex 3V3 (imx6 has only the half-duplex 5 V SP3485EN)",
-    "C37593": "ADS1115 16-bit I2C ADC for 4-20 mA in; kept from the i.MX 8M Nano board, droppable once the field-I/O rework moves to the RT1062's own ADC1",
     "C478093": "MCP4728 quad I2C DAC for 4-20 mA out",
     "C398360": "TLV9002 RRIO op-amp for the 4-20 mA loop driver",
     "C5605": "74HC14D hex Schmitt inverter: the digital-input front end, six channels per package",

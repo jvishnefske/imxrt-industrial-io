@@ -61,8 +61,6 @@ unverified items" and in the owning doc's "Open items".
   compensated, so the output needs 20-60 mOhm of ESR (220 uF polymer fitted).
 - **SP3077EEN-L/TR** [MaxLinear 265DSR00 r2.0.0 Table 16]: 1 VCC, 2 RO, 3 DI, 4 GND, 5 Y, 6 Z,
   7 B, 8 A. **No DE / /RE.**
-- **ADS1115IDGSR** [TI SBAS444E Table 4-1]: 1 ADDR, 2 ALERT/RDY, 3 GND, 4-7 AIN0-3, 8 VDD, 9 SDA,
-  10 SCL. ADDR hard-tied to GND = 0x48.
 - **MCP4728T-E/UN** [Microchip DS22187E Table 3-1]: 1 VDD, 2 SCL, 3 SDA, 4 LDAC, 5 RDY/BSY,
   6-9 VOUT A-D, 10 VSS. Internal 2.048 V reference; LDAC must be GPIO-driven.
 - **TLV9002IDR** [TI, SOIC-8 dual]: 1 OUTA, 2 -INA, 3 +INA, 4 V-, 5 +INB, 6 -INB, 7 OUTB, 8 V+.
