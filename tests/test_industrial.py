@@ -337,9 +337,10 @@ def _di_divider(m, i):
 
 def test_digital_inputs_are_schmitt_gated(m, by_ref):
     """One 74HC14 per six-channel port, inverting, at 3.3 V -- the part the brief asked for."""
-    assert m.N_DI == 6
+    assert m.N_DI == 12, "two full six-contact ports of discrete inputs (docs/field-io.md)"
     gates = [p for p in m.parts if p.lcsc == "C5605"]
-    assert len(gates) == (m.N_DI + 5) // 6, "six channels per package, no package half-used"
+    assert len(gates) == (m.N_DI + 5) // 6 == 2, "six channels per package, no package half-used"
+    assert len({g.ref for g in gates}) == len(gates), "the second package must not reuse a refdes"
     used = set()
     for g in gates:
         assert g.nets["14"] == NVCC_GPIO1 and g.nets["7"] == "GND", "VCC 14 / GND 7"
@@ -591,7 +592,7 @@ def test_one_twelve_port_block_replaces_the_four_single_jacks(m, by_ref):
     assert not [r for r in (f"J{i}" for i in (8, 9, 10)) if r in by_ref], "J8..J10 are gone"
     # 96 signal pads + 24 LED pads + 4 shield tabs
     assert len(j7.nets) == 96 + 24 + 4
-    assert sum(1 for v in j7.nets.values() if v == "NC") == 24 + 6 * 6, "LEDs + the six spare ports"
+    assert sum(1 for v in j7.nets.values() if v == "NC") == 24 + 5 * 6, "LEDs + the five spare ports"
 
 
 def test_every_port_has_the_same_24v_and_gnd_contacts(m, by_ref):
@@ -636,8 +637,18 @@ def test_the_two_bus_ports_put_each_bus_on_its_own_twisted_pair(m):
 
 
 def test_the_digital_ports_carry_whole_channel_groups(m):
+    """Port 3 = the six outputs, ports 4 and 7 = the twelve inputs, six per port and in order, so a
+    port maps to one contiguous GPIO field and a harness never splits a channel group."""
     assert set(_port(m, 3).values()) == {f"DO{i}" for i in range(m.N_DO)} | {"P24V_FIELD", "GND"}
-    assert set(_port(m, 4).values()) == {f"DI{i}_FLD" for i in range(m.N_DI)} | {"P24V_FIELD", "GND"}
+    di = {}
+    for port in (4, 7):
+        pins = _port(m, port)
+        assert set(pins) == set(range(1, 9))
+        for n in range(1, 7):
+            di[pins[n]] = (port, n)
+    assert set(di) == {f"DI{i}_FLD" for i in range(m.N_DI)}
+    assert [di[f"DI{i}_FLD"] for i in range(m.N_DI)] == \
+        [(4, n) for n in range(1, 7)] + [(7, n) for n in range(1, 7)]
 
 
 def test_the_analog_ports_use_every_contact(m):
@@ -654,7 +665,7 @@ def test_the_spare_ports_are_spare_only_in_their_signal_contacts(m):
     """Ports 7..12 are unpopulated for area, not for want of connector: they still carry the same
     +24 V and GND, so a later build can fit channels without re-terminating the harness."""
     spare = [p for p in range(1, m.RJ_PORTS + 1) if "NC" in _port(m, p).values()]
-    assert spare == [7, 8, 9, 10, 11, 12]
+    assert spare == [8, 9, 10, 11, 12]
     for p in spare:
         pins = _port(m, p)
         assert [pins[n] for n in range(1, 7)] == ["NC"] * 6, p
@@ -671,11 +682,11 @@ def test_the_shield_is_grounded_and_the_led_pins_are_not_connected(m, by_ref):
 def test_populated_channel_counts_match_the_published_allocation(m):
     """The brief allows fewer channels than contacts if 100 x 100 mm will not hold them; this pins
     what was actually built so docs/field-io.md cannot drift from it."""
-    assert (m.N_DO, m.N_DI, m.N_AI, m.N_AO, m.N_CAN) == (6, 6, 8, 4, 2)
+    assert (m.N_DO, m.N_DI, m.N_AI, m.N_AO, m.N_CAN) == (6, 12, 8, 4, 2)
     populated = sum(1 for p in range(1, m.RJ_PORTS + 1) if "NC" not in _port(m, p).values())
-    assert populated == 6
+    assert populated == 7, "6 after the 12-port rebuild, + port 7 on the area J1 and J5 freed"
     signal_contacts = sum(1 for (p, n), v in m.RJ_PINOUT.items() if n <= 6 and v != "NC")
-    assert signal_contacts == 36 == 6 * 6
+    assert signal_contacts == 42 == 7 * 6
 
 
 # --------------------------------------------------------------- removed connectors, DNP pads
@@ -807,6 +818,34 @@ def test_bitbanged_buses_live_on_a_3v3_bank_not_the_1v8_i2c_bank(m):
         assert balls[0].startswith("GPIO1_IO"), (net, balls)
     for net in ("FIO_SCL", "FIO_SDA"):
         assert {net, NVCC_GPIO1} in _two_pin_nets(m, "4k7"), net
+
+
+def test_the_field_digital_io_is_two_contiguous_gpio3_fields(m):
+    """The claim DI_PADS makes: six outputs on GPIO3.IO[0..5] and twelve inputs on GPIO3.IO[6..17],
+    each a contiguous run, so firmware reads all twelve inputs as one word out of one gpiochip
+    instead of gathering bits from scattered banks. Checked against the ball table, not a comment."""
+    import csv
+    bits = {}
+    for r in csv.DictReader(open(ROOT / "data/imx8mn_balls.csv", newline="")):
+        fn = r["default_function"]
+        if fn.startswith("GPIO3.IO["):
+            bits[r["name"]] = int(fn[len("GPIO3.IO["):-1])
+    assert len(m.DO_PADS) == m.N_DO and len(m.DI_PADS) >= m.N_DI
+    do = [bits[b] for b in m.DO_PADS]
+    di = [bits[b] for b in m.DI_PADS[:m.N_DI]]
+    assert do == list(range(0, m.N_DO)), do
+    assert di == list(range(m.N_DO, m.N_DO + m.N_DI)) == list(range(6, 18)), di
+    assert set(do) & set(di) == set()
+    # and the nets on those balls are the ones the front ends drive
+    assert [m.DI_BALLS[b] for b in m.DI_PADS[:m.N_DI]] == [f"DI{i}_N" for i in range(m.N_DI)]
+    assert [m.DO_BALLS[b] for b in m.DO_PADS] == [f"DO{i}_G" for i in range(m.N_DO)]
+    # One NAND pad left over. GPIO3 extends past IO[18] onto the SAI5 pads, which are in a
+    # different (1.8 V) bank -- the NAND bank is what the 3.3 V field front ends can drive.
+    nand = {b for b in bits if b.startswith("NAND_")}
+    assert nand - set(m.DO_PADS) - set(m.DI_PADS[:m.N_DI]) == {"NAND_WP_B"}
+    assert max(bits[b] for b in nand) == 18 and len(nand) == 19
+    assert m.POWER_NET["NVCC_NAND"] == "VDD_3V3"
+    assert m.POWER_NET["NVCC_SAI5"] == "VDD_1P8", "the rest of GPIO3 is on a 1.8 V bank"
 
 
 def test_gpio1_allocation_is_complete_and_unique(m):

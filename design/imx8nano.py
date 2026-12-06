@@ -194,9 +194,10 @@ SIGNAL_NET.update({"DRAM_AC00": "DDR_CKE0", "DRAM_AC02": "DDR_CS0", "DRAM_AC04":
                    **{f"DRAM_AC{8 + i:02d}": f"DDR_CA{i}" for i in range(6)}})
 # ---------------- industrial I/O pin map (docs/backplane.md, docs/field-io.md) ----------------
 # Channel counts. Six per port, because the 12-port block gives every port the same six signal
-# contacts (1..6) plus the common +24 V / GND pair (7/8). What limits the count is board area, not
-# the connector: docs/field-io.md "What fits in 100 x 100" has the measured numbers.
-N_DO, N_DI = 6, 6
+# contacts (1..6) plus the common +24 V / GND pair (7/8). What limits the count is board area and
+# the backplane's 24 V contacts, not the connector: docs/field-io.md "What fits in 100 x 100" has
+# the measured numbers, and 12 inputs vs 6 outputs is explained at DI_PADS below.
+N_DO, N_DI = 6, 12
 N_CAN = 2
 # 3-bit backplane slot ID: pulled up on this card, strapped to GND by the backplane (NVCC_GPIO1 = 3V3)
 BID_BALLS = {"GPIO1_IO00": "BID0", "GPIO1_IO01": "BID1", "GPIO1_IO03": "BID2"}
@@ -204,12 +205,19 @@ BID_BALLS = {"GPIO1_IO00": "BID0", "GPIO1_IO01": "BID1", "GPIO1_IO03": "BID2"}
 ANDON_BALLS = {"GPIO1_IO06": "ANDON_R", "GPIO1_IO07": "ANDON_Y",
                "GPIO1_IO08": "ANDON_G", "GPIO1_IO09": "ANDON_W"}
 # NAND bank (NVCC_NAND moved to 3V3 above) carries the field digital I/O. The six outputs take
-# GPIO3.IO[0..5] (the NAND control pins) and the six inputs GPIO3.IO[6..11] (NAND_DATA00..05), so
-# each direction is one contiguous field in one GPIO bank. NAND_DATA06/07 and the five remaining
-# control pins stay free for a later 12 + 12 channel build (docs/field-io.md "Open items").
+# GPIO3.IO[0..5] (six of the NAND control pins) and the twelve inputs GPIO3.IO[6..17] -- the eight
+# NAND_DATA pads plus DQS/RE_B/READY_B/WE_B -- so each direction is one contiguous field in one
+# GPIO bank and a Linux gpio-mockup/gpiochip read picks up all twelve inputs in a single word.
+# NAND_WP_B (GPIO3.IO[18]) is the one NAND pad left over. Ball->bit map: data/imx8mn_balls.csv.
+#
+# Twelve inputs and only six outputs is not an oversight: six more low-side outputs would be
+# 3 A more on the backplane's six 24 V contacts, which the current budget cannot carry
+# (tests/test_industrial.py field_24v_budget). Twelve inputs cost 26 mA. docs/field-io.md.
 DO_PADS = ("NAND_ALE", "NAND_CE0_B", "NAND_CE1_B", "NAND_CE2_B", "NAND_CE3_B", "NAND_CLE")
+DI_PADS = tuple(f"NAND_DATA{i:02d}" for i in range(8)) + ("NAND_DQS", "NAND_RE_B", "NAND_READY_B",
+                                                          "NAND_WE_B")
 DO_BALLS = {DO_PADS[i]: f"DO{i}_G" for i in range(N_DO)}
-DI_BALLS = {f"NAND_DATA{i:02d}": f"DI{i}_N" for i in range(N_DI)}   # _N: the 74HC14 inverts
+DI_BALLS = {DI_PADS[i]: f"DI{i}_N" for i in range(N_DI)}   # _N: the 74HC14 inverts
 # All four hardware I2C pads share NVCC_I2C, which stays at 1.8 V for the PCA9450 (I2C1). The 3.3 V
 # field bus and the 3.3 V backplane SMBus are therefore bit-banged on NVCC_GPIO1 pads (Linux i2c-gpio),
 # which costs no level translators and no extra BOM lines -- see docs/field-io.md "I2C".
@@ -640,9 +648,13 @@ hcn = ic("74HC14", "U", ["1|1A:input", "2|1Y:output", "3|2A:input", "4|2Y:output
                          "6|3Y:output", "7|GND:power_in", "8|4Y:output", "9|4A:input",
                          "10|5Y:output", "11|5A:input", "12|6Y:output", "13|6A:input",
                          "14|VCC:power_in"])
+# Refdes are explicit, not U(12 + p): U13 is the second ADS1115 and U14 the second op-amp, so a
+# second Schmitt package counted off 12 would collide with one of them (tests/test_schematic.py
+# test_structural_invariants catches that, but only after it has silently merged two parts).
+HC14_REFS = ("U12", "U19")
 for _p in range((N_DI + 5) // 6):
     _n = min(6, N_DI - 6 * _p)
-    place(K["hc14"], f"U{12 + _p}", "74HC14", hcn,
+    place(K["hc14"], HC14_REFS[_p], "74HC14", hcn,
           {"VCC": "VDD_3V3", "GND": "GND",
            **{f"{_g + 1}A": f"DI{6 * _p + _g}" for _g in range(_n)},
            **{f"{_g + 1}Y": f"DI{6 * _p + _g}_N" for _g in range(_n)}},
@@ -811,6 +823,10 @@ PORT_FN = {
     5: {n: f"AI{n - 1}" for n in range(1, 7)},
     # pairs 1-2 and 3-6 carry the four current outputs, pair 4-5 the last two current inputs
     6: {1: "AO0", 2: "AO1", 3: "AO2", 6: "AO3", 4: "AI6", 5: "AI7"},
+    # Port 7 (first of the lower row) is the second six digital inputs. It exists because removing
+    # the Ethernet magjack and the JTAG header freed ~380 mm2 of F.Cu, which is more than the
+    # ~130 mm2 a second 74HC14 front end costs. Inputs, not outputs: see N_DI above.
+    7: {n: f"DI{n + 5}_FLD" for n in range(1, 7)},
 }
 assert set(PORT_FN) <= set(range(1, RJ_PORTS + 1))
 RJ_PINOUT = {}
