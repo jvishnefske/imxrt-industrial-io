@@ -116,9 +116,20 @@ supplies VBUS for OTG-device use.
 
 Grown from 100 × 100 mm to **120 × 140 mm** (`board.BOARD_X`, `board.BOARD_Y`):
 
-* rear (top) edge: the DIN 41612 header, centred — 43.2 mm of pads, 55 mm of courtyard;
-* front (bottom) edge: four field-I/O RJ45s (≈21 mm courtyard each = 86 mm) plus the Ethernet magjack;
-* the extra 40 mm of height carries the 24 V input stage, the field I/O circuits and the andon stack.
+* **rear edge** (y = 0): the DIN 41612 header, centred — 43.2 mm of pads, 54.8 mm of courtyard,
+  placed at x 32.6…87.4, mating face 1.2 mm inside the edge;
+* **front edge** (y = 140): the four field-I/O RJ45s on 18 mm centres (16.4 mm courtyard each) at
+  x 9.3…79.7, jacks 1.1 mm inside the edge, with the Ethernet magjack to their right at x 86…102;
+* **left edge**: USB-C, microSD and the two JST debug connectors;
+* **front-right corner**: the andon stack at x 114.3…117.7, y 105…119;
+* the extra 40 mm of height carries the 24 V input stage and the field I/O circuits.
+
+Both the DIN 41612 C/2 and the 8P8C footprints place their pads at one end of the body, so at
+rotation 0 the DIN header's mating face is at −y and the RJ45's at +y. That is why the backplane header
+goes on the rear edge and the jacks on the front edge with **no rotation** — rotating the jacks 180°
+would aim them into the board. `tests/test_pcb.py::test_edge_connectors_reach_their_board_edge` asserts
+each placed courtyard actually reaches its intended edge without overhanging, and
+`test_edge_connector_courtyards_do_not_collide` asserts the six edge connectors fit side by side.
 
 4 × M3 grounded mounting holes stay 4 mm in from each corner (`board.hole_centres()`).
 

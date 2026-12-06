@@ -365,21 +365,29 @@ ANCHORS = {  # footprint-name prefix -> target centre (board mm); everything els
     "BGA-486": (62, 78), "BGA-200": (34, 78),       # SoC + LPDDR4, both on B.Cu
     "HVQFN-56": (98, 42), "QFN-56": (98, 42),       # PMIC
     "QFN-32": (98, 82),                             # Ethernet PHY
-    "RJ45_Hanrun": (104, 126),                      # Ethernet magjack, front edge
-    "USB_C": (12, 134), "microSD": (14, 112),
+    "RJ45_Hanrun": (94, 126),                       # Ethernet magjack, front edge, right of the
+    "USB_C": (12, 112), "microSD": (12, 98),        # four field RJ45s; USB-C + microSD on the left
     "JST_SH_SM07": (8, 40), "JST_SH_SM04": (8, 52),
     "TI_SO-PowerPAD-8": (24, 30),                   # 24 V -> 5 V buck, next to the backplane header
 }
 
-# Refdes-keyed hints for the edge connectors and the andon stack: (centre, rotation deg).
-# Mirrors the refdes assignment in design/imx8nano.py; tests/test_pcb.py asserts every key is placed.
+# Refdes-keyed hints for the edge connectors and the andon stack: (centre, rotation deg, board edge).
+# The edge is the one the part's mating face must reach; tests/test_pcb.py checks that the placed
+# courtyard actually gets there and does not overhang. Mirrors the refdes assignment in
+# design/imx8nano.py, which tests/test_pcb.py also asserts.
+#
+# Both the DIN 41612 C/2 and the 8P8C footprints put their pads at one end of the body, so at rotation 0
+# the mating face is at -y for the DIN header (courtyard -13.23..+6.36) and at +y for the RJ45
+# (courtyard -4.27..+14.47). That is why the backplane header goes on the rear edge and the field jacks
+# on the front edge with no rotation: rotating the jacks 180 degrees would aim them into the board.
 REF_ANCHOR = {
-    "J6": ((BOARD_X / 2, 14.0), 0),                 # DIN 41612 backplane header, rear (top) edge
-    "J7": ((20.0, 129.0), 180), "J8": ((44.0, 129.0), 180),     # field I/O RJ45s, front (bottom) edge,
-    "J9": ((68.0, 129.0), 180), "J10": ((92.0, 129.0), 180),    # rotated so the jacks face outward
-    "D2": ((116.0, 106.0), 0), "D3": ((116.0, 110.0), 0),       # andon stack: red / yellow /
-    "D4": ((116.0, 114.0), 0), "D5": ((116.0, 118.0), 0),       # green / white, top side, front corner
+    "J6": ((BOARD_X / 2, 10.8), 0, "rear"),                     # DIN 41612 backplane header
+    "J7": ((14.0, 129.5), 0, "front"), "J8": ((32.0, 129.5), 0, "front"),    # field I/O RJ45s, spaced
+    "J9": ((50.0, 129.5), 0, "front"), "J10": ((68.0, 129.5), 0, "front"),   # 18 mm (16.4 mm courtyard)
+    "D2": ((116.0, 106.0), 0, None), "D3": ((116.0, 110.0), 0, None),        # andon stack: red / yellow
+    "D4": ((116.0, 114.0), 0, None), "D5": ((116.0, 118.0), 0, None),        # / green / white, F.Cu
 }
+EDGE_TOL = 2.0          # mm: how far a mating face may sit inside its board edge
 
 
 # A part may sit in the F.Cu area opposite a bottom BGA only if it is a two-terminal part this small:

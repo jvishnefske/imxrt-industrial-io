@@ -157,6 +157,77 @@ def test_rot_bbox(ang, want):
     assert [pytest.approx(v) for v in got] == list(want)
 
 
+def _courtyard(f, rot):
+    """Courtyard points of a placed footprint, rotated into board orientation."""
+    pts = []
+    for key in ("fp_line", "fp_rect", "fp_poly", "fp_circle", "fp_arc"):
+        for g in sexp.find(f, key):
+            ly = sexp.find1(g, "layer")
+            if not ly or ly[1] not in ("F.CrtYd", "B.CrtYd"):
+                continue
+            for k in ("start", "end", "center", "mid"):
+                pts += [(float(c[1]), float(c[2])) for c in sexp.find(g, k)]
+            pts += [(float(xy[1]), float(xy[2])) for xy in sexp.walk(g, "xy")]
+    return [board.rotate_pt(x, y, rot) for x, y in pts]
+
+
+def test_edge_connectors_reach_their_board_edge(tree):
+    """A backplane header or field jack whose mating face ends up inboard is useless.
+
+    Catches both halves of that: an anchor that leaves the part short of the edge, and a rotation that
+    aims the mating face the wrong way (the courtyard is asymmetric about the pads, so a 180-degree
+    error moves the face to the opposite side)."""
+    ox, oy = board.ORIGIN
+    checked = 0
+    for f in sexp.find(tree, "footprint"):
+        ref = _ref(f)
+        want = board.REF_ANCHOR.get(ref)
+        if not want or want[2] is None:
+            continue
+        at = sexp.find1(f, "at")
+        X, Y = float(at[1]) - ox, float(at[2]) - oy
+        rot = float(at[3]) if len(at) > 3 else 0.0
+        pts = _courtyard(f, rot)
+        assert pts, ref
+        ys = [Y + y for _, y in pts]
+        if want[2] == "rear":
+            near, limit = min(ys), 0.0
+        else:
+            near, limit = max(ys), board.BOARD_Y
+        assert abs(near - limit) <= board.EDGE_TOL, (ref, want[2], round(near, 2), limit)
+        assert 0.0 <= min(ys) and max(ys) <= board.BOARD_Y, (ref, round(min(ys), 2), round(max(ys), 2))
+        xs = [X + x for x, _ in pts]
+        assert 0.0 <= min(xs) and max(xs) <= board.BOARD_X, (ref, round(min(xs), 2), round(max(xs), 2))
+        checked += 1
+    assert checked == 5, f"expected the DIN header + 4 field RJ45s, checked {checked}"
+
+
+def test_edge_connector_courtyards_do_not_collide(tree):
+    """All five front/rear connectors plus the Ethernet magjack must fit side by side."""
+    ox, oy = board.ORIGIN
+    spans = {}
+    for f in sexp.find(tree, "footprint"):
+        ref = _ref(f)
+        if ref not in set(board.REF_ANCHOR) | {"J1"} or board.REF_ANCHOR.get(ref, (0, 0, "x"))[2] is None:
+            if ref != "J1":
+                continue
+        at = sexp.find1(f, "at")
+        X, Y = float(at[1]) - ox, float(at[2]) - oy
+        rot = float(at[3]) if len(at) > 3 else 0.0
+        pts = _courtyard(f, rot)
+        if pts:
+            spans[ref] = (X + min(x for x, _ in pts), Y + min(y for _, y in pts),
+                          X + max(x for x, _ in pts), Y + max(y for _, y in pts))
+    assert {"J1", "J6", "J7", "J8", "J9", "J10"} <= set(spans), sorted(spans)
+    for a, ba in spans.items():
+        for b, bb in spans.items():
+            if a >= b:
+                continue
+            overlap = (min(ba[2], bb[2]) - max(ba[0], bb[0]) > 0.01
+                       and min(ba[3], bb[3]) - max(ba[1], bb[1]) > 0.01)
+            assert not overlap, (a, ba, b, bb)
+
+
 def test_rotated_edge_connectors_carry_pad_orientation(tree):
     """A rotated footprint must write its orientation on the footprint and on every pad."""
     for f in sexp.find(tree, "footprint"):
