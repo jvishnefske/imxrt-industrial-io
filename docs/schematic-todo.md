@@ -63,8 +63,10 @@ unverified items" and in the owning doc's "Open items".
   7 B, 8 A. **No DE / /RE.**
 - **MCP4728T-E/UN** [Microchip DS22187E Table 3-1]: 1 VDD, 2 SCL, 3 SDA, 4 LDAC, 5 RDY/BSY,
   6-9 VOUT A-D, 10 VSS. Internal 2.048 V reference; LDAC must be GPIO-driven.
-- **TLV9002IDR** [TI, SOIC-8 dual]: 1 OUTA, 2 -INA, 3 +INA, 4 V-, 5 +INB, 6 -INB, 7 OUTB, 8 V+.
-  **Now on 3.3 V**, not 5 V (there is no 5 V rail).
+- **TLV9302IDR** [TI SBOS941D Table 5-2, SOIC-8 dual]: 1 OUTA, 2 -INA, 3 +INA, 4 V-, 5 +INB,
+  6 -INB, 7 OUTB, 8 V+ -- identical to the TLV9002IDR it replaces. 4.5-40 V, so it runs from
+  **P24V_FIELD**: neither 5 V (gone with the PMIC) nor 3.3 V can make the FET gate drive
+  (docs/field-io.md "The compliance problem, and the fix").
 - **HL2310A** [Zhuhai Hongjiacheng datasheet function diagram, SOT-23]: 1 G, 2 S, 3 D.
 - **PSM712-LF-T7** [ProTek 05094.R13, SOT-23]: pin 3 = common/GND, pins 1 and 2 = the protected lines.
   Asymmetric: 12 V standoff with the line positive, 7 V with it negative. JLC mislabels it
@@ -87,8 +89,13 @@ unverified items" and in the owning doc's "Open items".
 - Processor replaced; PMIC, LPDDR4, the 25 MHz PHY crystal and every rail below 3.3 V removed.
 - Decoupling rebuilt to **HDG Table 2** exactly (220n and 4u7 in 0402, 22u in 0805), counted by a
   test rather than estimated.
-- Buck re-targeted from 5 V to **3.3 V** in one stage; `VBUS_5V` no longer exists. The TLV9002 moved
-  to 3.3 V; the USB-C bench-power DNP link was removed.
+- Buck re-targeted from 5 V to **3.3 V** in one stage; `VBUS_5V` no longer exists, and the USB-C
+  bench-power DNP link was removed. The 4-20 mA loop driver could not follow the rail down: it is a
+  **TLV9302 on P24V_FIELD** with a 2 x 10k gate divider, not a TLV9002 on a logic rail.
+- CAN is **native FlexCAN1/FlexCAN2**; the MCP2518FD controllers, their 40 MHz crystals and load
+  capacitors are gone, and so are the SPI, chip-select and interrupt nets.
+- The 4-20 mA inputs are the **on-chip 12-bit ADCs** (4 channels on ADC1, 4 on ADC2); both ADS1115
+  are gone, and the series resistor dropped from 4k7 to 120 R to meet the datasheet's RAS limit.
 - Both 3.3 V I2C buses are now **native LPI2C** (LPI2C1 for the field analog bus, LPI2C4 for the
   backplane SMBus) instead of bit-banged, because every pad bank on this part is one 3.3 V domain.
 - RS-422 moved to **native LPUART3 / LPUART2**; the net names became `RS422A_*` / `RS422B_*` so they
