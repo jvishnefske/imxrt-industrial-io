@@ -161,6 +161,33 @@ def test_bga_shadow_reserve_is_honoured_by_every_front_part(tree):
             assert len(pads) <= board.DECAP_MAX_PADS, (bga, ref, sorted(pads))
 
 
+def test_bgas_keep_an_escape_routing_channel(tree):
+    """A 0.5 mm-pitch BGA needs room to fan out. board.BGA_CHANNEL reserves a ring around each bottom
+    BGA's F.Cu shadow that only two-terminal decoupling may enter; check it actually holds in mm.
+
+    The tolerance is the 0.5 mm occupancy-grid quantisation: a part may land up to half a cell closer
+    than the nominal channel."""
+    ox, oy = board.ORIGIN
+    spans = {}
+    for f in sexp.find(tree, "footprint"):
+        at = sexp.find1(f, "at")
+        X, Y = float(at[1]) - ox, float(at[2]) - oy
+        rot = float(at[3]) if len(at) > 3 else 0.0
+        pts = _courtyard(f, rot)
+        if pts:
+            spans[_ref(f)] = (X + min(x for x, _ in pts), Y + min(y for _, y in pts),
+                              X + max(x for x, _ in pts), Y + max(y for _, y in pts),
+                              _side(f), len(sexp.find(f, "pad")))
+    floor = board.BGA_CHANNEL - board.Grid.R
+    for bga in BOTTOM_REFS:
+        b = spans[bga]
+        for ref, o in spans.items():
+            if ref == bga or o[4] != "F.Cu" or o[5] <= board.DECAP_MAX_PADS:
+                continue
+            gap = max(b[0] - o[2], o[0] - b[2], b[1] - o[3], o[1] - b[3])
+            assert gap >= floor, (bga, ref, round(gap, 2), floor)
+
+
 def test_is_bottom():
     assert board.is_bottom("imx8nano:BGA-486_14x14mm_P0.5mm")
     assert board.is_bottom("Package_BGA:BGA-200_10x14.5mm_Layout12x22_P0.8x0.65mm")

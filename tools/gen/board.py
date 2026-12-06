@@ -401,6 +401,12 @@ EDGE_TOL = 2.0          # mm: how far a mating face may sit inside its board edg
 # that area exists for the BGA's decoupling, not for the next IC the placer happens to pull inwards.
 DECAP_MAX_PADS, DECAP_MAX_AREA = 2, 10.0    # mm^2 of courtyard; admits 0402..0805 and SOD-323
 
+# Escape-routing channel kept clear of multi-pin parts around each bottom BGA's F.Cu shadow. At
+# 100x100 the board is dense enough that the placer otherwise parks a SOIC-8 flush against the shadow
+# (measured 0.0 mm before this), leaving the 0.5 mm-pitch BGA fan-out nowhere to come out. Decoupling
+# still goes inside the shadow -- the ring is only reserved, and decaps ignore reservations.
+BGA_CHANNEL = 2.0
+
 
 def pad_centroid(mod, pad_names):
     """Mean local (x, y) of the named pads of a footprint, or None."""
@@ -445,8 +451,9 @@ def place_all(comps, mods, nets):
     for r in sorted(big, key=lambda r: -area[r]):
         if is_bottom(comps[r]["fp"]):
             pos[r] = gb.place(anchor[r], bbs[r], margin=0.5)
-            b = bbs[r]
-            gf.reserve((pos[r][0] + b[0], pos[r][1] + b[1], pos[r][0] + b[2], pos[r][1] + b[3]))
+            b, c = bbs[r], BGA_CHANNEL
+            gf.reserve((pos[r][0] + b[0] - c, pos[r][1] + b[1] - c,
+                        pos[r][0] + b[2] + c, pos[r][1] + b[3] + c))
     for r in sorted(big, key=lambda r: -area[r]):
         if r not in pos:
             pos[r] = gf.place(anchor[r], bbs[r], margin=0.5,
@@ -469,7 +476,7 @@ def place_all(comps, mods, nets):
             pos[r] = grid(r).place(REF_ANCHOR[r][0], bbs[r], edge=0.3, honour_reserved=True)
             continue
         decap = len(npads.get(r, ())) <= DECAP_MAX_PADS and area[r] <= DECAP_MAX_AREA
-        score = {}
+        score, shadow = {}, False
         for n, size in pins_of.get(r, []):
             for b in big:
                 if n in nets_of.get(b, ()):
@@ -484,8 +491,11 @@ def place_all(comps, mods, nets):
                 tgt = anchor[b]
             else:
                 ox, oy = origin_of(b)
-                tgt = (ox + c[0], oy + c[1])
-        pos[r] = grid(r).place(tgt, bbs[r], honour_reserved=not decap)
+                tgt, shadow = (ox + c[0], oy + c[1]), True
+        # Being small is not enough to earn a place in a BGA shadow: the part must be decoupling *for
+        # that BGA*, i.e. aimed at the centroid of its balls on a shared net. Otherwise a status LED or
+        # a field-input clamp diode drifts in and takes a via site the fan-out needs.
+        pos[r] = grid(r).place(tgt, bbs[r], honour_reserved=not shadow)
     # convert bbox centre -> footprint origin
     return {r: (pos[r][0], pos[r][1], 0) if r.startswith("H") else
             (*origin_of(r), rot[r]) for r in pos}
