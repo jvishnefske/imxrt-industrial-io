@@ -6,7 +6,7 @@ __pycache__/
 *-backups/
 fp-info-cache
 data/*.pdf
-data/IMX8MNCEC.txt
+data/IMXRT1060CEC.txt
 result
 
 # KiCad (GitHub template)
