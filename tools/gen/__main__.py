@@ -33,6 +33,11 @@ def main(argv=None):
         Path(args.o).parent.mkdir(parents=True, exist_ok=True)
         Path(args.o).write_text(footprint.emit_bga([r["ball"] for r in rows], pad_dia=args.pad,
                                                    solder_mask_defined=not args.no_smd_mask))
+        # the 12-port field jack has no stock footprint either: generate it beside the BGA so that
+        # gen.board.load_mod() finds it under build/imx8nano.pretty (docs/field-io.md)
+        rj = Path(args.o).parent / f'{footprint.RJ45_2X6["name"]}.kicad_mod'
+        rj.write_text(footprint.emit_rj45_2x6())
+        print(args.o); print(rj)
     elif args.cmd == "erc":
         out = args.o or str(Path(args.sch).with_suffix(".erc.json"))
         n, _ = kicli.run_erc(args.sch, out, ignore=set(filter(None, args.ignore.split(','))))

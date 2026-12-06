@@ -42,3 +42,128 @@ def emit_bga(ball_names, name="BGA-486_14x14mm_P0.5mm", body=14.0, pitch=0.5, pa
                  f'(solder_paste_margin_ratio -0.1))')
     L.append(")")
     return "\n".join(L) + "\n"
+
+
+# ---------------------------------------------------------------------------------------------
+# Shenzhen Glgnet 45048-99M111 (LCSC C2942265): 2 x 6 stacked 8P8C, shielded, right angle, THT.
+# Every dimension below is read off the vendor drawing GLG-WL-209 ("5931-Q-S-K11-2x6-L-8C-99(G/G)"),
+# which carries a RECOMMENDED P.C.B LAYOUT TOP VIEW at +/-0.05.  No stock KiCad footprint exists.
+#
+# Datum.  The drawing measures every hole from the row of the two 3.25 mm plastic pegs, positive
+# towards the *back* of the connector; the side view puts the mating face 10.8 mm in *front* of that
+# row.  This footprint keeps that datum: local (0, 0) is the centre of the peg row, local +y points
+# at the mating face (so the part goes on the front edge at rotation 0, exactly like the stock 8P8C
+# footprints), and a hole at drawing depth d sits at local y = -d.
+#
+# Pad numbering (there is no vendor numbering for a 12-port block, so this is the project's):
+#   signal  port p = 1..12, contact n = 1..8   ->  pad (p - 1) * 8 + n          (1..96)
+#   LED     upper port p = 1..6, LED pin 13..16 ->  pad 96 + (p - 1) * 4 + (pin - 12)   (97..120)
+#   shield  the four 1.70 mm tabs               ->  pads 121..124
+#   pegs    the two 3.25 mm holes               ->  NPTH, no pad number
+# Ports 1..6 are the upper row (the jacks that carry the two green LEDs), ports 7..12 the lower row;
+# within each row the port index increases with local +x, i.e. left to right on this drawing's top
+# view.  Contact 1 of an upper port is its +x-most contact and contact 1 of a lower port its -x-most,
+# because the two jacks of a column are mirror images (see docs/field-io.md).
+RJ45_2X6 = dict(
+    name="RJ45_Glgnet_45048-99M111_2x6_Shielded_THT",
+    body_w=87.18, body_d=32.5, body_h=25.30, shield_w=86.98,
+    port_pitch=13.98,            # between adjacent jack columns
+    contact_pitch=1.27,          # between adjacent contacts of one jack (the stagger)
+    row_step=2.54,               # depth between the two staggered half-rows of one jack
+    d_upper=15.14,               # depth of the upper jack's odd contacts (1, 3, 5, 7)
+    d_lower=8.89,                # depth of the lower jack's even contacts (2, 4, 6, 8)
+    d_led=18.47,
+    led_span=12.19,              # LED pin 13 to LED pin 16
+    led_pair=2.54,               # 13 to 14, and 15 to 16
+    tab_span=86.86,              # between the outer 1.70 mm shield-tab holes
+    tab_depth_front=3.05,        # both sides
+    tab_depth_left=15.47,        # the second left-hand tab ...
+    tab_depth_right=11.38,       # ... sits deeper than the second right-hand one: the block is keyed
+    peg_span=81.30,
+    face_to_peg=10.8,            # mating face is this far in front of the peg row (side view)
+    dia_signal=1.02, dia_led=1.10, dia_tab=1.70, dia_peg=3.25,
+    ann_signal=0.29, ann_led=0.26, ann_tab=0.30,   # LED pads: 1.79 mm between columns, so 1.62 max
+    courtyard=0.25,
+)
+
+
+def rj45_2x6_pads(S=RJ45_2X6):
+    """[(pad_number, x, y, drill, pad_dia, kind)] in the footprint frame. kind: signal/led/tab/peg."""
+    out = []
+    xc = [(j - 2.5) * S["port_pitch"] for j in range(6)]
+    d_up_even = S["d_upper"] - S["row_step"]
+    d_lo_odd = S["d_lower"] - S["row_step"]
+    for j, x0 in enumerate(xc):
+        for n in range(1, 9):
+            # upper port: contact 1 at +x, odd contacts on the deeper half-row
+            p = j + 1
+            x = x0 + (4.5 - n) * S["contact_pitch"]
+            y = -(S["d_upper"] if n % 2 else d_up_even)
+            out.append(((p - 1) * 8 + n, x, y, S["dia_signal"], S["dia_signal"] + 2 * S["ann_signal"], "signal"))
+            # lower port: mirrored, contact 1 at -x, odd contacts on the shallower half-row
+            p = j + 7
+            x = x0 + (n - 4.5) * S["contact_pitch"]
+            y = -(d_lo_odd if n % 2 else S["d_lower"])
+            out.append(((p - 1) * 8 + n, x, y, S["dia_signal"], S["dia_signal"] + 2 * S["ann_signal"], "signal"))
+        # the two green LEDs of the upper jack: pins 13/14 left, 15/16 right (drawing "LED PIN DEFINE")
+        half, pair = S["led_span"] / 2, S["led_pair"]
+        for k, x in enumerate((-half, -half + pair, half - pair, half)):
+            out.append((96 + j * 4 + k + 1, x0 + x, -S["d_led"], S["dia_led"],
+                        S["dia_led"] + 2 * S["ann_led"], "led"))
+    tx = S["tab_span"] / 2
+    for k, (x, d) in enumerate(((-tx, S["tab_depth_front"]), (-tx, S["tab_depth_left"]),
+                                (tx, S["tab_depth_front"]), (tx, S["tab_depth_right"]))):
+        out.append((121 + k, x, -d, S["dia_tab"], S["dia_tab"] + 2 * S["ann_tab"], "tab"))
+    for x in (-S["peg_span"] / 2, S["peg_span"] / 2):
+        out.append((None, x, 0.0, S["dia_peg"], S["dia_peg"], "peg"))
+    return out
+
+
+def emit_rj45_2x6(S=RJ45_2X6):
+    """Emit the 12-port field-I/O jack .kicad_mod (see RJ45_2X6 for the drawing references)."""
+    hw, cm = S["body_w"] / 2, S["courtyard"]
+    y_face, y_back = S["face_to_peg"], S["face_to_peg"] - S["body_d"]      # +10.8 .. -21.7
+    L = [f'(footprint {q(S["name"])} (version {FP_VERSION}) (generator "imx8nano-gen") '
+         '(generator_version "0.1")', '(layer "F.Cu")',
+         '(descr "Shenzhen Glgnet 45048-99M111 / 5931-Q-S-K11-2x6-L-8C-99(G/G), LCSC C2942265: '
+         '12-port (2x6) shielded right-angle 8P8C with 2 green LEDs per upper jack. '
+         'Generated from drawing GLG-WL-209 by tools/gen/footprint.py")',
+         '(tags "RJ45 8P8C 2x6 12-port shielded THT right-angle Glgnet 45048-99M111")',
+         "(attr through_hole)",
+         f'(property "Reference" "REF**" (at 0 {num(y_back - 1.5)} 0) (layer "F.SilkS") '
+         '(effects (font (size 1 1) (thickness 0.15))))',
+         f'(property "Value" {q(S["name"])} (at 0 {num(y_face + 1.5)} 0) (layer "F.Fab") '
+         '(effects (font (size 1 1) (thickness 0.15))))']
+    L.append(f'(fp_rect (start {num(-hw)} {num(y_back)}) (end {num(hw)} {num(y_face)}) '
+             '(stroke (width 0.1) (type solid)) (fill none) (layer "F.Fab"))')
+    # Silkscreen: the two long body edges plus corner ticks only. The four shield tabs sit 1.08 mm
+    # inside the body edge, so their pads overhang the body outline -- a full silk rectangle would
+    # cross them.
+    g, tick = 0.15, 4.0
+    for y in (y_back - g, y_face + g):
+        L.append(f'(fp_line (start {num(-hw - g)} {num(y)}) (end {num(hw + g)} {num(y)}) '
+                 '(stroke (width 0.12) (type solid)) (layer "F.SilkS"))')
+    for sx in (-1, 1):
+        for y, sy in ((y_back - g, 1), (y_face + g, -1)):
+            L.append(f'(fp_line (start {num(sx * (hw + g))} {num(y)}) '
+                     f'(end {num(sx * (hw + g))} {num(y + sy * tick)}) '
+                     '(stroke (width 0.12) (type solid)) (layer "F.SilkS"))')
+    # Courtyard: must enclose the overhanging shield-tab pads, and is flush with the mating face
+    # because that face is the board edge (docs/field-io.md "Placement").
+    cx = max(hw, S["tab_span"] / 2 + (S["dia_tab"] + 2 * S["ann_tab"]) / 2) + cm
+    L.append(f'(fp_rect (start {num(-cx)} {num(y_back - cm)}) (end {num(cx)} {num(y_face)}) '
+             '(stroke (width 0.05) (type solid)) (fill none) (layer "F.CrtYd"))')
+    # pin-1 marker of port 1 (upper row, +x contact of the -x-most column)
+    p1 = [p for p in rj45_2x6_pads(S) if p[0] == 1][0]
+    L.append(f'(fp_circle (center {num(p1[1])} {num(p1[2] - 1.6)}) (end {num(p1[1] + 0.3)} '
+             f'{num(p1[2] - 1.6)}) (stroke (width 0.12) (type solid)) (fill solid) (layer "F.SilkS"))')
+    for num_, x, y, drill, dia, kind in rj45_2x6_pads(S):
+        if kind == "peg":
+            L.append(f'(pad "" np_thru_hole circle (at {num(x)} {num(y)}) (size {num(drill)} {num(drill)}) '
+                     f'(drill {num(drill)}) (layers "F&B.Cu" "*.Mask"))')
+        else:
+            shape = "rect" if num_ == 1 else "circle"
+            L.append(f'(pad {q(num_)} thru_hole {shape} (at {num(x)} {num(y)}) (size {num(dia)} {num(dia)}) '
+                     f'(drill {num(drill)}) (layers "*.Cu" "*.Mask"))')
+    L.append(")")
+    return "\n".join(L) + "\n"
