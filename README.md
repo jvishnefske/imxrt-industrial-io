@@ -58,8 +58,9 @@ s-expressions directly (`tools/gen/sexp.py`) and do not need it. `easyeda2kicad`
   field-I/O sections
 * `tools/gen/` generators: `symbol.py` (multi-unit .kicad_sym by function group), `footprint.py`
   (BGA .kicad_mod), `schematic.py` (flat .kicad_sch from `Design`/`Part` Python objects, nets by
-  labels), `board.py` (6-layer .kicad_pcb with stackup, outline, netclasses and a first-fit
-  placement), `kicli.py` (ERC / BOM / netlist via kicad-cli), `bom.py`, `pinparse.py`
+  labels), `board.py` (6-layer .kicad_pcb with stackup, outline, netclasses, a first-fit placement and
+  the plane zones -- In1/In4 GND, In3 +3V3, docs/stackup.md "Plane roles and zones"), `kicli.py`
+  (ERC / BOM / netlist via kicad-cli), `bom.py`, `pinparse.py`
 * `tools/rt1062_pinmux.py` re-extracts `data/rt1062_pinmux.csv` from the SDK header
 * `tools/pinmap_doc.py` regenerates `docs/rt1062-pinmap.md` (`just pinmap`; `tests/test_docs.py`
   fails if it is stale)

@@ -1,7 +1,8 @@
 """Emit kicad/imx8nano.kicad_pcb: 6-layer JLC stackup, 100x100 outline, schematic footprints with nets.
 
 Flow: kicad-cli netlist (from the generated schematic) -> footprints from KiCad libs (+ build/imx8nano.pretty)
--> nets assigned to pads -> first-fit starting placement (not routed, no zones).
+-> nets assigned to pads -> first-fit starting placement -> the plane zones (not routed; the zones are
+emitted unfilled and KiCad fills them, see zone_rect).
 Net names have the sheet-root '/' prefix stripped (schematic uses local labels).
 
 Double-sided load: on this variant only the RT1062 BGA is flipped onto B.Cu (there is no DRAM), and
@@ -101,6 +102,32 @@ STACKUP = [  # (name, type, thickness mm, er, material)
     ("B.Cu", "copper", CU_OUTER, None, None),
 ]
 COPPER = ["F.Cu", "In1.Cu", "In2.Cu", "In3.Cu", "In4.Cu", "B.Cu"]
+
+# ---- copper planes (zones). In1/In4 are GND and In3 is the +3V3 plane, which leaves In2 as the only
+# inner signal layer: 0.1088 mm from the 3V3 plane above it and 0.55 mm from the In1 GND plane below.
+# In3 rather than In2 for the 3V3 plane because U1, the only footprint on B.Cu, reaches In3 through
+# one prepreg and one core from the back -- the shortest via stub its power balls can have to a plane
+# that is not GND -- while In2 would be a second core further away. docs/stackup.md "Plane roles".
+PLANE_NET = {"In1.Cu": "GND", "In3.Cu": "VDD_3V3", "In4.Cu": "GND"}
+ZONE_EDGE = 0.25          # zone outline inset from Edge.Cuts; RULES min_copper_edge_clearance is 0.2
+ZONE_CLEARANCE = 0.2      # zone to foreign copper (netclass clearance is 0.1 Default / 0.15 Power)
+ZONE_MIN_THICKNESS = 0.25  # no slivers: JLC's inner-layer minimum is 0.09 mm
+THERMAL_GAP, THERMAL_SPOKE = 0.3, 0.5   # relief on THT pads only; SMD pads and vias connect solid
+
+# Rails that get plane copper of their own rather than a routed track, as (layer, net, margin mm):
+# a rectangle around that net's pads, at a higher priority than the plane sharing the layer, so the
+# plane fills around it.
+#   VDD_SOC    -- the ~1.15 V core rail of the RT1062's internal DC-DC: L1 and C1..C7 back to U1's
+#                 VDD_SOC_IN balls. Its 18 pads span 28.5 x 5 mm, so the island is ~2 % of the In3
+#                 plane and the plane stays continuous around it (48 mm of plane one side, 21 the other).
+#   P24V_FIELD -- the field supply, and deliberately *not* on In3: its 31 pads span 76 x 32 mm, a
+#                 quarter of the board, so an inner island would cost a quarter of the 3V3 plane and
+#                 sit 0.1088 mm from the In2 signal layer. It is also the rail the D9..D20 freewheel
+#                 diodes dump 12 inductive loads into, which is current no one wants broadside to a
+#                 signal layer. Every one of its pads is on F.Cu (J7's 12 THT supply contacts, those
+#                 diodes, C83..C85, U14..U16, R57), and F.Cu is 1 oz against the inner 0.5 oz, so the
+#                 outer pour carries twice the current of the same shape on In3.
+ISLANDS = (("In3.Cu", "VDD_SOC", 1.0), ("F.Cu", "P24V_FIELD", 1.0))
 
 # ---- JLCPCB 6-layer capabilities used as board rules (mm)
 RULES = dict(min_clearance=0.1, min_track_width=0.1, min_via_diameter=0.3, min_through_hole_diameter=0.15,
@@ -666,15 +693,16 @@ def place_all(comps, mods, nets):
 
 # ------------------------------------------------------------------ board text
 def layers_block():
-    L = [(0, "F.Cu", "signal"), (4, "In1.Cu", "signal"), (6, "In2.Cu", "signal"), (8, "In3.Cu", "signal"),
-         (10, "In4.Cu", "signal"), (2, "B.Cu", "signal")]
+    # Copper layer order is F, In1..In4, B; the KiCad layer *type* is "power" on the three plane
+    # layers (PLANE_NET) and "signal" on the rest, which is what a fab house reads off the stackup.
+    L = [(0, "F.Cu"), (4, "In1.Cu"), (6, "In2.Cu"), (8, "In3.Cu"), (10, "In4.Cu"), (2, "B.Cu")]
     U = [(9, "F.Adhes", "F.Adhesive"), (11, "B.Adhes", "B.Adhesive"), (13, "F.Paste", None), (15, "B.Paste", None),
          (5, "F.SilkS", "F.Silkscreen"), (7, "B.SilkS", "B.Silkscreen"), (1, "F.Mask", None), (3, "B.Mask", None),
          (17, "Dwgs.User", "User.Drawings"), (19, "Cmts.User", "User.Comments"), (21, "Eco1.User", "User.Eco1"),
          (23, "Eco2.User", "User.Eco2"), (25, "Edge.Cuts", None), (27, "Margin", None),
          (31, "F.CrtYd", "F.Courtyard"), (29, "B.CrtYd", "B.Courtyard"), (35, "F.Fab", None), (33, "B.Fab", None)]
     s = ["\t(layers"]
-    s += [f'\t\t({i} {q(n)} signal)' for i, n, _ in L]
+    s += [f'\t\t({i} {q(n)} {"power" if n in PLANE_NET else "signal"})' for i, n in L]
     s += [f'\t\t({i} {q(n)} user' + (f' {q(a)}' if a else "") + ")" for i, n, a in U]
     return "\n".join(s + ["\t)"])
 
@@ -698,6 +726,67 @@ def setup_block():
     return "\n".join(s)
 
 
+# ------------------------------------------------------------------ plane zones
+def pad_boxes(fps, wanted):
+    """Bounding box (x0, y0, x1, y1) of the pads of each net in `wanted`, in board coordinates.
+
+    Pad coordinates stay in the footprint frame -- KiCad applies the footprint orientation -- so this
+    repeats that rotation, exactly as `rotate_pt` defines it."""
+    box = {}
+    for fp in fps:
+        at = sexp.find1(fp, "at")
+        fx, fy = float(at[1]), float(at[2])
+        ang = float(at[3]) if len(at) > 3 else 0.0
+        for pad in sexp.find(fp, "pad"):
+            net = sexp.find1(pad, "net")
+            if net is None or net[2] not in wanted:
+                continue
+            pat = sexp.find1(pad, "at")
+            dx, dy = rotate_pt(float(pat[1]), float(pat[2]), ang)
+            x, y, b = fx + dx, fy + dy, box.get(net[2])
+            box[net[2]] = (min(b[0], x), min(b[1], y), max(b[2], x), max(b[3], y)) if b else (x, y, x, y)
+    return box
+
+
+def zone_rect(net, code, layer, rect, priority=0, name=None):
+    """One rectangular zone. Emitted *unfilled*: the fill is a derived artefact like a routed board,
+    and KiCad computes it (`kicad-cli pcb drc --refill-zones`, tools/check.sh) rather than the
+    generator approximating a polygon fill. Pad connection is thermal reliefs for through-hole pads
+    only, so SMD pads and vias land solid on the plane."""
+    x0, y0, x1, y1 = rect
+    pts = " ".join(f"(xy {num(x)} {num(y)})" for x, y in ((x0, y0), (x1, y0), (x1, y1), (x0, y1)))
+    name = name or f"{layer} {net}"
+    s = [f'\t(zone (net {code}) (net_name {q(net)}) (layer {q(layer)}) (uuid {q(uid("zone:" + name))})',
+         f'\t\t(name {q(name)})',
+         '\t\t(hatch edge 0.5)']
+    if priority:
+        s.append(f'\t\t(priority {priority})')
+    s += [f'\t\t(connect_pads thru_hole_only (clearance {ZONE_CLEARANCE}))',
+          f'\t\t(min_thickness {ZONE_MIN_THICKNESS})',
+          '\t\t(filled_areas_thickness no)',
+          f'\t\t(fill yes (thermal_gap {THERMAL_GAP}) (thermal_bridge_width {THERMAL_SPOKE}))',
+          f'\t\t(polygon (pts {pts}))',
+          '\t)']
+    return "\n".join(s)
+
+
+def zone_blocks(fps, codes, outline):
+    """The plane zones: PLANE_NET over the whole board inside ZONE_EDGE, plus the ISLANDS rails."""
+    x0, y0, x1, y1 = outline
+    plane = (x0 + ZONE_EDGE, y0 + ZONE_EDGE, x1 - ZONE_EDGE, y1 - ZONE_EDGE)
+    s = [zone_rect(net, codes[net], layer, plane, name=f"{layer} {net} plane")
+         for layer, net in PLANE_NET.items()]
+    boxes = pad_boxes(fps, {net for _l, net, _m in ISLANDS})
+    for layer, net, margin in ISLANDS:
+        bb = boxes.get(net)
+        if bb is None:
+            raise RuntimeError(f"island net {net} has no pads on the board")
+        r = (max(plane[0], bb[0] - margin), max(plane[1], bb[1] - margin),
+             min(plane[2], bb[2] + margin), min(plane[3], bb[3] + margin))
+        s.append(zone_rect(net, codes[net], layer, r, priority=1, name=f"{layer} {net} island"))
+    return s
+
+
 def emit_pcb(comps, nets, mods, pos):
     ox, oy = ORIGIN
     codes = {n: i + 1 for i, n in enumerate(sorted(nets))}
@@ -712,10 +801,12 @@ def emit_pcb(comps, nets, mods, pos):
     x0, y0, x1, y1 = ox, oy, ox + BOARD_X, oy + BOARD_Y
     out.append(f'\t(gr_rect (start {num(x0)} {num(y0)}) (end {num(x1)} {num(y1)}) (stroke (width 0.1) (type default)) '
                f'(fill no) (layer "Edge.Cuts") (uuid {q(uid("outline"))}))')
+    fps = []
     for r in sorted(comps):
         x, y, rot = pos[r]
-        fp = build_footprint(mods[r], r, comps[r]["value"], (ox + x, oy + y), pinnet.get(r, {}), codes, rot)
-        out.append("\t" + dump(fp, 1))
+        fps.append(build_footprint(mods[r], r, comps[r]["value"], (ox + x, oy + y), pinnet.get(r, {}), codes, rot))
+    out += ["\t" + dump(fp, 1) for fp in fps]
+    out += zone_blocks(fps, codes, (x0, y0, x1, y1))
     out.append(")")
     return "\n".join(out) + "\n"
 

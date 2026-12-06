@@ -31,6 +31,12 @@ through_only = true          # JLCPCB 6-layer: through vias only, no blind/burie
 max_move = 1.0
 max_unrouted = 0             # only meaningful for a routed hand-off, not for the generated board
 
+# The three plane layers carry zones now (In1/In4 GND, In3 +3V3, plus a VDD_SOC island on In3 and a
+# P24V_FIELD pour on F.Cu -- docs/stackup.md "Plane roles and zones"). kopt skips zone nets when it
+# picks nets to route, so GND / VDD_3V3 / VDD_SOC are left to their planes. There is no layer
+# allow/deny for routing in kopt.toml, so nothing here can stop the router putting a signal on In3:
+# tests/test_pcb.py::test_no_tracks_on_the_plane_layers is the guard, and `kopt legacy route
+# --zone-fills obstacle` is the only switch that makes a filled plane repel foreign nets.
 [check.drc]
 refill = true
 

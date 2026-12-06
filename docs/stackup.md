@@ -4,25 +4,104 @@ Generated into `kicad/imx8nano.kicad_pcb` by `tools/gen/board.py` (`just pcb`). 
 published impedance stackup (https://jlcpcb.com/impedance, JLC06161H-3313); re-check against JLC's current download
 before ordering. Board: **100 x 100 mm** -- JLCPCB's lowest 6-layer price tier (<= 100 x 100). All four edges
 carry connectors to make that fit; see docs/backplane.md "Board outline" for the per-edge budget. Four M3 holes
-(3.2 mm, 6 mm GND pad with vias) 4 mm from each corner.
+(3.2 mm, 6 mm GND pad with vias): the rear pair 4 mm in from the rear corners, the front pair **inboard at y 61.5**,
+immediately behind the 12-port field block, which owns the whole front edge and the first 33 mm of board behind it
+(`board.hole_centres()` -> (4, 4), (96, 4), (4, 61.5), (96, 61.5);
+`tests/test_pcb.py::test_four_grounded_corner_holes`).
 
 | # | Layer | Type | Thickness (mm) | Copper | er |
 |---|-------|------|----------------|--------|----|
 | 1 | F.Cu | signal | 0.035 | 1 oz | |
 | | prepreg 3313 | dielectric | 0.0994 | | 4.1 |
-| 2 | In1.Cu | plane (GND) | 0.0175 | 0.5 oz | |
+| 2 | In1.Cu | power: **GND** plane | 0.0175 | 0.5 oz | |
 | | core | dielectric | 0.55 | | 4.6 |
-| 3 | In2.Cu | signal/power | 0.0175 | 0.5 oz | |
+| 3 | In2.Cu | signal (the only inner signal layer) | 0.0175 | 0.5 oz | |
 | | prepreg 2116 | dielectric | 0.1088 | | 4.16 |
-| 4 | In3.Cu | signal/power | 0.0175 | 0.5 oz | |
+| 4 | In3.Cu | power: **+3V3** plane (`VDD_3V3`) | 0.0175 | 0.5 oz | |
 | | core | dielectric | 0.55 | | 4.6 |
-| 5 | In4.Cu | plane (GND) | 0.0175 | 0.5 oz | |
+| 5 | In4.Cu | power: **GND** plane | 0.0175 | 0.5 oz | |
 | | prepreg 3313 | dielectric | 0.0994 | | 4.1 |
 | 6 | B.Cu | signal | 0.035 | 1 oz | |
 
 Sum of copper + dielectric = 1.548 mm (JLC finished thickness ~1.55 mm; `general thickness` is the nominal 1.6).
-JLC lists inner copper as ~15.2 um after processing; 17.5 um (0.5 oz) is used as specified. Plane roles are a plan
-(no zones yet). Finish ENIG, mask 0.01 mm.
+JLC lists inner copper as ~15.2 um after processing; 17.5 um (0.5 oz) is used as specified. Finish ENIG, mask
+0.01 mm. The three plane layers carry the KiCad layer type `power` and a generated zone each -- see "Plane roles
+and zones" below.
+
+## Plane roles and zones
+
+The plane roles used to be a plan in this file; they are copper now. `gen.board.PLANE_NET` assigns the layer and
+`gen.board.zone_blocks()` emits the zones, so `just pcb` produces them and `tests/test_pcb.py` holds them:
+
+| layer | KiCad type | zone | net | outline |
+|-------|-----------|------|-----|---------|
+| In1.Cu | power | plane | `GND` | whole board, 0.25 mm inside Edge.Cuts |
+| In2.Cu | signal | *(none -- the only inner signal layer)* | | |
+| In3.Cu | power | plane | `VDD_3V3` | whole board, 0.25 mm inside Edge.Cuts |
+| In3.Cu | power | island, priority 1 | `VDD_SOC` | 30.5 x 7 mm around the rail's pads |
+| F.Cu | signal | pour, priority 1 | `P24V_FIELD` | 78.3 x 34.3 mm over the field block |
+
+**Why In3 is the +3V3 plane and not In2.** U1 (the RT1062) is the only footprint on B.Cu, so its power balls break
+out downwards: from B.Cu the first inner layer is In4 (GND, 0.0994 mm of 3313 away) and the second is In3, one
+0.55 mm core further. In2 would be a second core beyond that, i.e. roughly twice the via stub on every one of the
+processor's supply balls, on the layer pair that most needs a short one. Choosing In3 also fixes the problem that
+prompted this change: In2 and In3 were both "signal/power" 0.1088 mm apart and 0.55 mm from the nearest plane, so
+a track on one was broadside-coupled to a track on the other with no reference plane between them. With In3 a
+plane, **In2 is the only inner signal layer** and it is referenced to the 3V3 plane 0.1088 mm above it -- which is
+a usable reference because the rail carries 136 pads' worth of decoupling (28 caps inside the processor outline
+alone, "Double-sided load" above).
+
+**The one island in the 3V3 plane.** `VDD_SOC` is the ~1.15 V core rail of the RT1062's *internal* DC-DC: L1
+(10 uH, `DCDC_LP` -> `VDD_SOC`) and 27.8 uF in C1..C7 have to get back to the `VDD_SOC_IN` balls F6-F9/G6/G9/H6/
+H9/J9 (design/rt1062_core.py). That is 18 pads spanning 28.5 x 5 mm, so a 30.5 x 7 mm island (213 mm2 filled,
+~2 % of the plane) puts solid copper under the inductor-to-ball path and still leaves the 3V3 plane continuous
+around it -- 48 mm of plane to its left and 21 mm to its right. It fills at priority 1, so the plane keeps clear
+of it. No other rail earns one: `NVCC_PLL`, `PHY_VDD1V2`, `VDD_HIGH_CAP`, `VDD_SNVS_CAP` and `VDD_USB_CAP` are
+2--3 pad filtered taps that want a track and a bead, not plane area, and `VDDA_ADC_3P3` (ball N14) is **not** a
+separate net on this variant -- it is tied straight to `VDD_3V3` with its own 220 nF + 1 uF, so the In3 plane
+already is its supply.
+
+**Why the 24 V field rail is a pour on F.Cu instead.** `P24V_FIELD`'s 31 pads span 76 x 32 mm, a quarter of the
+board, so an In3 island would cost a quarter of the 3V3 plane *and* put the field rail 0.1088 mm from the In2
+signal layer -- and this rail is where the twelve D9..D20 SS210 freewheel diodes dump their inductive-load energy
+every time a digital output turns off (`DO{n}` anode, `P24V_FIELD` cathode, design/imx8nano.py), which is not
+current to run broadside to signals. Every one of its pads is on F.Cu anyway: J7's 12 through-hole field-supply
+contacts, those twelve diodes, C83..C85 (100 nF), the three TLV9302 op-amps U14..U16, and R57, the 0 ohm
+`P24V` -> `P24V_FIELD` link that is also the F1 fuse position. F.Cu is 1 oz against the inner 0.5 oz, so the same
+shape out there carries twice the current: the pour stays on F.Cu, bounded to the field block, and fills
+1914 mm2 in 2 pieces. `P24V` (the 24 V input) and `BP_24V` (the backplane feed) have 7 pads each spread over
+47 x 43 mm and 38 x 9 mm -- too spread for a pour to be anything but a stray antenna, so they stay routed tracks
+in the `Power` netclass (0.3 mm track, 0.6/0.3 via).
+
+**Fill settings** (`gen.board` constants, `tests/test_pcb.py::test_jlc_safe_zone_fill_settings_on_every_zone`):
+0.25 mm outline inset from Edge.Cuts (JLC copper-to-edge is 0.2 mm), 0.2 mm zone clearance to foreign copper
+(stricter than the 0.1/0.15 mm netclass clearances), 0.25 mm minimum fill thickness so no sliver goes below the
+fab minimum, and pad connection **thermal reliefs for through-hole pads only** (0.3 mm gap, 0.5 mm spokes) --
+SMD pads and vias land solid on the plane, which is what the BGA fan-out and the decoupling want. Island removal
+is KiCad's default, "always", so an unconnected fragment is removed rather than left floating.
+
+**The zones are emitted unfilled.** A fill is a derived artefact, like a routed board: KiCad computes it
+(`kicad-cli pcb drc --refill-zones`, which is how `tools/check.sh` runs DRC, and which also writes a filled copy
+to `build/imx8nano.filled.kicad_pcb` for inspection). Filled areas on the generated board: In1 GND 9366 mm2,
+In4 GND 9366 mm2 and In3 +3V3 8969 mm2 of a 9900 mm2 sheet, the balance being pad and hole clearances. Each GND
+plane fills as **one** piece, and the 3V3 plane as one 8968 mm2 piece spanning the full 100 x 100 outline plus two
+sub-mm2 slivers trapped in a pad cluster near (88, 65): the connector hole fields do not cut it in two.
+
+**Isolated copper on In3 is the unrouted state, and the only warning left.** DRC reports four
+`isolated_copper` warnings, all on In3: the three fill pieces of the `VDD_3V3` plane (the whole-board piece and
+the two slivers) and the one `VDD_SOC` island. Neither net has a single through-hole pad anywhere on the board --
+136 and 18 pads, all SMD -- so until something drops a via there is nothing on In3 for the fill to connect to,
+and KiCad keeps an entirely unconnected zone rather than deleting it. `GND` has 80 THT pads (the M3 pad-and-via
+holes, J6, J7) and `P24V_FIELD` 12, which is why those three zones are connected as generated. The first via into
+the 3V3 plane clears all four warnings and takes the two slivers with it (island removal is "always");
+`tests/test_pcb.py::test_the_zones_fill_the_planes` asserts that no *other* zone is ever isolated.
+
+**Keeping signals off In3.** The KiCad layer type is `power`, which is what a fab reads, but neither KiCad's
+router nor kopt treats it as a routing keep-out: **kopt has no layer allow/deny for routing** (`kopt.toml`
+`[[rules.region]] layers` only scopes a region's rules, and `[tune] layers` only scopes the meander tuner). What
+kopt does do is skip zone nets when selecting nets to route, so `GND`, `VDD_3V3` and `VDD_SOC` are left to their
+planes, and `kopt legacy route --zone-fills obstacle` can make the filled polygons obstacles for foreign nets.
+The guard that travels with the design is `tests/test_pcb.py::test_no_tracks_on_the_plane_layers`.
 
 ## Double-sided load (assembly impact -- read before ordering)
 
@@ -107,10 +186,18 @@ geometry governs the PHY-to-pad stubs and **nothing beyond them has been designe
 single-ended at 50 MHz, so it wants length control (keep the eight `RMII_*` lines and `ENET_REF_CLK`
 within a few hundred ps of each other) rather than impedance control.
 
-Inner signal layers (In2/In3) sit 0.55 mm from one plane and 0.109 mm from the other, so they are
-asymmetric striplines: do not use inner layers for controlled impedance without JLC's field solver.
-Confirm all values with JLC's impedance calculator (they will adjust trace width). At 0.65 mm pitch and
-0.30 mm pads the BGA escape is comfortable on 0.1 mm tracks with a via between balls.
+**In2, the one inner signal layer, is an asymmetric stripline referenced to the +3V3 plane.** It sits
+0.1088 mm (2116 prepreg, er 4.16) under the In3 3V3 plane and 0.55 mm (core, er 4.6) over the In1 GND
+plane. Treating that as two microstrips in parallel (`Z0 ~ Za Zb / (Za + Zb)`, Za to the near plane and
+Zb to the far one, both from `board.diff_z()`) gives a **rough 44 ohm for a 0.1 mm track**, falling to
+~38 ohm at 0.15 mm and ~33 ohm at 0.2 mm. Those are estimates on the high side -- the microstrip
+effective-er the formula uses still has air above the line, which an embedded one does not -- so read
+them as "In2 is a low-40s layer, not a 50 ohm one". **Nothing on this board is routed to a controlled
+impedance on In2, and nothing should be without JLC's field solver**: confirm every value with JLC's
+impedance calculator (they will adjust trace width). Return paths on In2 run in the 3V3 plane, not in
+GND, so a signal that must change layer between F.Cu and In2 needs a nearby 3V3-to-GND decoupling cap
+(there are 136 3V3 pads' worth) rather than a stitching via. At 0.65 mm pitch and 0.30 mm pads the BGA
+escape is comfortable on 0.1 mm tracks with a via between balls.
 
 ## Known gaps
 No footprint on this board is a placeholder any more: `gen.board.STUB_SIZE` is **empty**, because the

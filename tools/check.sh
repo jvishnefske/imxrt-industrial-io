@@ -33,6 +33,13 @@ if command -v kicad-cli >/dev/null; then
   python3 -m gen mod
   python3 -m gen sym
   python3 -m gen pcb
-  kicad-cli pcb drc --severity-all --format json -o build/imx8nano.drc.json kicad/imx8nano.kicad_pcb | tail -3
+  # --refill-zones: the generator emits the plane zones (In1/In4 GND, In3 +3V3) unfilled, because a
+  # fill is a derived artefact like a routed board. DRC fills them in memory, so the clearances and
+  # the isolated-copper state of the planes are checked for real (docs/stackup.md "Plane roles").
+  kicad-cli pcb drc --severity-all --refill-zones --format json -o build/imx8nano.drc.json kicad/imx8nano.kicad_pcb | tail -3
+  # ... and a filled copy under build/ for inspection (never committed; the planes are generated)
+  cp kicad/imx8nano.kicad_pcb build/imx8nano.filled.kicad_pcb
+  cp kicad/imx8nano.kicad_pro build/imx8nano.filled.kicad_pro
+  kicad-cli pcb drc --refill-zones --save-board -o /dev/null build/imx8nano.filled.kicad_pcb >/dev/null
 fi
 echo "OK"
