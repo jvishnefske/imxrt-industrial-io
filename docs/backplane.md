@@ -127,17 +127,34 @@ supplies VBUS for OTG-device use.
 
 ## Board outline
 
-Grown from 100 × 100 mm to **120 × 140 mm** (`board.BOARD_X`, `board.BOARD_Y`):
+**100 × 100 mm** (`board.BOARD_X`, `board.BOARD_Y`) — JLCPCB's lowest 6-layer price tier. All four
+edges carry connectors:
 
-* **rear edge** (y = 0): the DIN 41612 header, centred — 43.2 mm of pads, 54.8 mm of courtyard,
-  placed at x 32.6…87.4, mating face 1.2 mm inside the edge;
-* **front edge** (y = 140): the four field-I/O RJ45s on 18 mm centres (16.3 mm courtyard each) at
-  x 9.3…79.7, jacks 1.1 mm inside the edge, with the Ethernet magjack to their right at x 86…102;
-* **left edge**: USB-C (rotated 270° so its opening faces −x), microSD and the two JST debug
-  connectors. Only USB-C's orientation is set by the generator — the microSD and JST courtyards are
-  symmetric, so their mating direction is not inferable and they are placed, not aimed;
-* **front-right corner**: the andon stack at x 114.3…117.7, y 105…119;
-* the extra 40 mm of height carries the 24 V input stage and the field I/O circuits.
+* **rear edge** (y = 0): the DIN 41612 header, centred — 43.2 mm of pads, 54.9 mm of courtyard,
+  placed at x 22.55…77.44, mating face 1.2 mm inside the edge;
+* **front edge** (y = 100): the four field-I/O RJ45s on 17.5 mm centres (16.31 mm courtyard each,
+  so 1.19 mm between courtyards) at x 9.35…79.66, jacks 1.13 mm inside the edge;
+* **left edge** (x = 0): USB-C (rotated 270° so its opening faces −x) at y 40.7…51.3, microSD at
+  y 55.5…68.5, and the two JST debug connectors at y 17.7…24.3 and 26.7…33.3. Only USB-C's
+  orientation is set by the generator — the microSD and JST courtyards are symmetric, so their
+  mating direction is not inferable and they are placed, not aimed;
+* **right edge** (x = 100): the Ethernet magjack at y 27.25…48.75 and the andon LED stack at
+  x 94.3…97.7, y 61…75.
+
+### Why the magjack is not on the front edge
+
+It does not fit, by 1.62 mm. The M3 keep-outs at (4, 96) and (96, 96) each reach 4.5 mm, so the front
+edge offers **83.0 mm**; four field-jack courtyards (4 × 16.31 = 65.24 mm) plus the magjack's
+19.38 mm of courtyard-and-pads need **84.62 mm** with the courtyards touching, before any assembly
+clearance. Closing the jack pitch to zero gap does not recover it. The magjack therefore goes on the
+right edge and the andon stack moves down that edge to make room.
+`tests/test_pcb.py::test_front_edge_cannot_also_hold_the_magjack` pins the arithmetic, so if a slimmer
+8P8C ever lands in the BOM the test fails and asks for the decision to be revisited.
+
+Interior: the two BGAs sit at (58, 52) and (33, 52) on B.Cu with an 11.5 mm channel between them, and
+`board.BGA_CHANNEL` keeps multi-pin parts 2 mm clear of both shadows for the fan-out (docs/stackup.md).
+F.Cu courtyard fill is 44% of the board; `test_no_courtyard_overlaps_on_either_side` checks every pair
+of same-side courtyards, not just the connectors.
 
 Both the DIN 41612 C/2 and the 8P8C footprints place their pads at one end of the body, so at
 rotation 0 the DIN header's mating face is at −y and the RJ45's at +y. That is why the backplane header
@@ -145,6 +162,11 @@ goes on the rear edge and the jacks on the front edge with **no rotation** — r
 would aim them into the board. `tests/test_pcb.py::test_edge_connectors_reach_their_board_edge` asserts
 each placed courtyard actually reaches its intended edge without overhanging, and
 `test_edge_connector_courtyards_do_not_collide` asserts the six edge connectors fit side by side.
+
+The HR911130A magjack is the exception: it is still a generated placeholder with a symmetric courtyard,
+so its mating direction cannot be inferred or asserted. It is anchored hard against the right edge
+(courtyard to x 96.5, pads to ~98.5) so the real footprint has the space, but **check its orientation by
+hand** when that footprint is dropped in.
 
 4 × M3 grounded mounting holes stay 4 mm in from each corner (`board.hole_centres()`).
 

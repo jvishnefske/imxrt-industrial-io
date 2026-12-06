@@ -2,8 +2,8 @@
 
 Generated into `kicad/imx8nano.kicad_pcb` by `tools/gen/board.py` (`just pcb`). Layer values follow JLCPCB's
 published impedance stackup (https://jlcpcb.com/impedance, JLC06161H-3313); re-check against JLC's current download
-before ordering. Board: **120 x 140 mm** (grown from 100 x 100 for the DIN 41612 backplane header on the rear
-edge and four field-I/O RJ45s on the front edge; see docs/backplane.md "Board outline"), four M3 holes
+before ordering. Board: **100 x 100 mm** -- JLCPCB's lowest 6-layer price tier (<= 100 x 100). All four edges
+carry connectors to make that fit; see docs/backplane.md "Board outline" for the per-edge budget. Four M3 holes
 (3.2 mm, 6 mm GND pad with vias) 4 mm from each corner.
 
 | # | Layer | Type | Thickness (mm) | Copper | er |
@@ -32,11 +32,17 @@ on the back, and also fails if any top-side part leaks a B.Paste, B.Mask or B.Si
 
 The point of the arrangement is decoupling: `gen.board.place_all` keeps independent occupancy grids for the
 two sides, reserves the F.Cu area directly opposite each bottom BGA for two-terminal parts only, and aims
-each decoupling cap at the centroid of that BGA's balls on its rail. The result is 26 caps on F.Cu inside
-the SoC outline and 16 caps plus one two-pin resistor inside the LPDDR4 outline -- directly opposite the
-power balls, one via pair away, instead of ringing the package. Only two-terminal parts of 0402..0805
-size may land there (`DECAP_MAX_PADS` / `DECAP_MAX_AREA`), including parts with an explicit
-`REF_ANCHOR`; `tests/test_pcb.py::test_bga_shadow_reserve_is_honoured_by_every_front_part` enforces it.
+each decoupling cap at the centroid of that BGA's balls on its rail. The result is 33 caps on F.Cu inside
+the SoC outline and 17 caps plus one two-pin resistor inside the LPDDR4 outline -- directly opposite the
+power balls, one via pair away, instead of ringing the package.
+
+Two conditions gate that area. A part must be two-terminal and 0402..0805 size (`DECAP_MAX_PADS` /
+`DECAP_MAX_AREA`), *and* it must be decoupling for that BGA, i.e. the placer aimed it at the centroid of
+that BGA's balls on a shared net -- being small is not enough, or a status LED drifts in and takes a via
+site. Beyond the shadow, `BGA_CHANNEL` (2 mm) reserves an escape-routing ring that no multi-pin part may
+enter; at 100 x 100 the placer would otherwise pack a SOIC-8 flush against the package outline.
+`tests/test_pcb.py::test_bga_shadow_reserve_is_honoured_by_every_front_part` and
+`::test_bgas_keep_an_escape_routing_channel` enforce both in mm.
 
 **Assembly consequence: this is no longer a single-side SMT job.** JLCPCB's standard SMT service assembles
 one side; two fine-pitch BGAs on the opposite side mean either

@@ -20,7 +20,8 @@ and 2 × 4-20 mA out (I²C DAC + op-amp + ground-referenced sink); **andon LED s
 white, all JLC basic); 3-bit backplane slot ID; SMBus and the field analog bus bit-banged on 3.3 V GPIO
 because the SoC's single `NVCC_I2C` bank stays at 1.8 V for the PMIC.
 
-Layout (docs/stackup.md): 6-layer JLC06161H-3313, **120 × 140 mm**, **double-sided load — only the SoC and
+Layout (docs/stackup.md): 6-layer JLC06161H-3313, **100 × 100 mm** (JLCPCB's lowest 6-layer price
+tier), **double-sided load — only the SoC and
 the LPDDR4 on B.Cu**, their decoupling on F.Cu directly opposite the power balls.
 
 ## Tasks
@@ -34,7 +35,7 @@ the LPDDR4 on B.Cu**, their decoupling on F.Cu directly opposite the power balls
 | 5 | verify [E] items vs HDG (docs/hdg-verification.md) | HDG items done and applied; open: IMX8MNCEC/PCA9450 datasheet items, LCSC numbers of the 4 core ICs (SoC, PCA9450, LPDDR4, RTL8201F) |
 | 6 | schematic generation: design/imx8nano.py → kicad/imx8nano.kicad_sch | done (stubs/TODO in docs/schematic-todo.md) |
 | 7 | ERC clean + BOM within budget | done: 46 lines, 0 ERC errors. 510k replaced by 5 × 100k, so no passive carries an unverified LCSC; `tests/test_parts_from_imx6.py` gates every commodity line against `data/imx6_parts.csv` |
-| 8 | PCB: 6-layer, placement, netlist import | partly done: `just pcb` → 120 × 140 mm, 265 footprints, 474 nets, 4 grounded M3 holes, double-sided load, edge connectors rotated to face outward, unrouted; DRC 368 silk/placeholder violations + 499 unconnected. Open: routing, GND/power planes, DDR length matching, netclass tuning, JLC DFM check |
+| 8 | PCB: 6-layer, placement, netlist import | partly done: `just pcb` → 100 × 100 mm, 265 footprints, 474 nets, 4 grounded M3 holes, double-sided load, connectors on all four edges rotated to face outward, 0 courtyard overlaps, 2 mm BGA escape channels, unrouted; DRC 368 silk violations (0 clearance/courtyard/hole) + 499 unconnected. Open: routing, GND/power planes, DDR length matching, netclass tuning, JLC DFM check |
 | 9 | footprints | open: HR911130A (placeholder), microSD shield pad 11, DIN 41612 and field RJ45 aliased/unverified, PMIC + LPDDR4 stock-footprint aliases |
 | 10 | backplane: DIN 41612 C/2 pinout, 24 V input, buck | done (docs/backplane.md); open items listed there |
 | 11 | field I/O: 4 × RJ45, RS-422, DI/DO, 4-20 mA | done (docs/field-io.md); open items listed there |
@@ -100,8 +101,12 @@ recorded in the doc that owns it.
 ### Mechanical / assembly
 21. **Double-sided assembly is required** (or hand placement of the two bottom BGAs). The bottom has no
     silkscreen except U1/U3, so bottom placement must come from the CPL file. (docs/stackup.md)
-22. **Board grew to 120 × 140 mm**; the mechanical envelope of the target rack has not been checked. A 3U
-    Eurocard (100 × 160 mm) would also have fitted the connectors and is the obvious alternative.
+22. **The board is 100 × 100 mm** for JLCPCB's cheapest 6-layer tier; the mechanical envelope of the
+    target rack has not been checked. That size is not a standard Eurocard — a 3U card is 100 × 160 mm,
+    so this board needs its own carrier or an adapter. It fits the connectors with 1.19 mm between
+    field-jack courtyards and 83.0 mm of usable front edge against 84.62 mm wanted, which is why the
+    Ethernet magjack sits on the right edge (docs/backplane.md "Board outline"). Going back to
+    100 × 160 mm would relieve the front edge and the 44% F.Cu courtyard fill.
 23. **Placement is first-fit only** and the board is unrouted. Mating-face orientation is set only for
     the parts whose footprint courtyard is asymmetric enough to infer it (the DIN header, the four field
     RJ45s, USB-C); the microSD and JST courtyards are symmetric, so those parts are placed but not aimed.
