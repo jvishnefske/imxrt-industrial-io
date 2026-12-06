@@ -93,10 +93,13 @@ is empty and every footprint on the board now comes from the stock KiCad library
 `tools/gen/footprint.py`. `board.stub_footprint()` remains as the fallback for the next missing part.
 
 Added on the industrial-io branch: the DIN 41612 header uses KiCad's Harting-based
-`DIN41612_C2_2x16_Male_Horizontal_THT`, **assumed** equivalent to the Amphenol 86094327313745ELF — it is
-the last aliased connector, listed in `gen.board.ALIAS` and in docs/backplane.md "Open items".
-Rotation support is new: edge connectors carry `(at x y rot)` plus the absolute orientation on every
-pad, as KiCad writes it.
+`DIN41612_C2_2x16_Male_Horizontal_THT`, now **verified** equivalent to the Amphenol 86094327313755ELF
+against FCI drawing C-8609-2003 rev G, pad for pad, by
+`tests/test_pcb.py::test_stock_din41612_footprint_matches_the_amphenol_drawing` (docs/backplane.md
+"Placement datum"). It is also the one part on the board whose courtyard crosses Edge.Cuts: a DIN
+41612 right-angle male hangs 7.44 mm of housing off the card edge by design, so it is placed on its
+card-edge datum and listed in `board.EDGE_OVERHANG`. Rotation support is new: edge connectors carry
+`(at x y rot)` plus the absolute orientation on every pad, as KiCad writes it.
 
 The 12-port field block is **generated, not aliased**: `tools/gen/footprint.emit_rj45_2x6()` builds
 `imx8nano:RJ45_Glgnet_45048-99M111_2x6_Shielded_THT` from the vendor drawing and `python3 -m gen mod`

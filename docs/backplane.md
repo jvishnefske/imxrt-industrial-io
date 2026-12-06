@@ -1,11 +1,113 @@
 # Backplane interface — DIN 41612 C/2, 32-way
 
-Connector: **Amphenol 86094327313745ELF**, DIN 41612 style **C/2**, rows **a** and **c** loaded (16
+Connector: **Amphenol 86094327313755ELF**, DIN 41612 style **C/2**, rows **a** and **c** loaded (16
 positions each), right-angle male header, through hole, 2.54 mm pitch, **1.5 A per contact**,
-LCSC **C464658**. Mates with 86094328314745V1LF on the backplane.
+LCSC **C464622**. Mates with 86094328314745V1LF on the backplane.
 
 Footprint: KiCad stock `Connector_DIN:DIN41612_C2_2x16_Male_Horizontal_THT` (pads `a1…a16`, `c1…c16`
-plus two unnamed board-lock posts). **Assumed** equivalent to the Amphenol part — see *Assumptions*.
+plus the two flange mounting holes). Checked pad-for-pad against the vendor drawing — see
+*Connector variant* and *Placement datum* below.
+
+## Connector variant: …745ELF → …755ELF
+
+The owner's production card (MS1.5 ADL 5500, Mechanical Systems Inc., Wichita KS) carries a header
+marked **`AFCI 8609 432 73 13 755 ELF 24 44`**. This board previously specified `…745ELF`
+(LCSC C464658). The two are the same part with one field of the 8609 ordering key changed.
+
+The key is printed on the drawing itself (FCI **C-8609-2003 rev G**, ORDERING INFORMATION block):
+
+```
+8609 | 4 | 32 | 7 | 3 | 13 | 7 | 4/5/6 | 5 | ELF
+  |     |   |    |   |    |    |    |     |    └ lead-free version
+  |     |   |    |   |    |    |    |     └ pitch per row, 2.54 mm
+  |     |   |    |   |    |    |    └ PERFORMANCE CLASS: 4 = class 3, 5 = class 2, 6 = class 1
+  |     |   |    |   |    |    └ options: 7 = no harpoons
+  |     |   |    |   |    └ termination: 13 = angled spill (right angle)
+  |     |   |    |   └ method of mounting: 3 = standard mounting, style C/2
+  |     |   |    └ type of insulator: 7 = 3-row male insulator
+  |     |   └ number of contacts: 32
+  |     └ rows fitted with contacts: 4 = rows a and c
+  └ series 8609
+```
+
+So **745 → 755 changes the DIN 41612 performance class from 3 to 2 and nothing else**: same
+insulator, same body, same 3 mm angled spill, same 2.54 mm pitch, same flanges. Class 2 is the
+higher-durability grade (200 operations + 4 days SO₂ industrial atmosphere + 200 operations, against
+class 3's 50 operations with no SO₂ exposure) — the right grade for a rack card in a plant, and it
+is Amphenol's core catalogue item rather than the economy one.
+
+| | 86094327313745ELF | 86094327313755ELF |
+|---|---|---|
+| performance class | DIN 41612 class 3 | **DIN 41612 class 2** |
+| termination | 13, angled spill, 3 mm tail | same |
+| PCB footprint | identical | identical |
+| LCSC | C464658, stock 0 | **C464622, stock 64**, extended library |
+
+**Footprint compatibility: identical.** Both part numbers are generated from the single PCB LAYOUT
+view on C-8609-2003 rev G, and LCSC serves that same drawing as the datasheet for both catalogue
+entries. The differing digit is in the plating/performance-class field only. The swap needs no PCB
+change; the BOM line count is unchanged at 49.
+
+## Placement datum: the housing overhangs the card edge
+
+A DIN 41612 right-angle male is a **card-edge** connector, and its drawing says so: the PCB LAYOUT
+view dimensions the hole pattern *from the PCB front edge*, and the plan view dimensions the mating
+face *from the mounting-hole centres*. The board edge is therefore a dimensioned feature of the
+part, and the housing deliberately hangs off it.
+
+From C-8609-2003 rev G (all dimensioned on the drawing unless noted):
+
+| from | to | mm | view |
+|---|---|---|---|
+| PCB front edge | row a | **5.3** ±0.1 | PCB LAYOUT |
+| row a | mounting-hole centre | **2.54** ±0.1 | PCB LAYOUT |
+| mating face | mounting-hole centre | **10.2** +0/−0.2 | plan |
+| — | mounting-hole centres, c/c | 48.26 ±0.1 | plan / PCB LAYOUT |
+| — | PCB mounting hole Ø | 2.8 +0.1/−0 (flange bore 2.5 MIN ⇒ **M2.5**) | PCB LAYOUT |
+| — | contact hole Ø | 1.0 ±0.1 | PCB LAYOUT |
+| — | contact field, 15 × 2.54 | 38.1 ±0.06 | PCB LAYOUT |
+| — | body depth | 11.1 MAX | end view |
+| — | overall length incl. flanges | 54 max | front |
+
+Chaining the first three:
+
+> **card edge → mating face = 10.2 − (5.3 − 2.54) = 7.44 mm**
+
+So **7.44 mm of the 11.1 mm housing hangs off the laminate and 3.66 mm (33 %) sits on it** — only
+the two flanges and the tail field are on the card. Layout consequences, all on the rear edge:
+
+```
+   y = -7.44 .. 0   housing, off the board (and -7.93 for the courtyard)
+   y = 0            CARD EDGE  <- the datum, Edge.Cuts
+   y = 2.76         flange mounting holes, Ø2.85 NPTH, 48.26 apart, x 25.865 / 74.125
+   y = 5.3          row a
+   y = 10.38        row c
+   y = 11.66        rear of the courtyard
+```
+
+The 7.44 mm is *derived* rather than dimensioned — the drawing never calls out "board edge to mating
+face" directly. Three independent cross-checks agree:
+
+1. **The shoulder in the moulding.** On the plan view, calibrated against the 16 tails at 2.54 mm
+   pitch (and checked against the dimensioned 10.2, which measures back as 10.07), the shroud steps
+   out from ~48.2 mm wide to the 54 mm flange section **7.07 mm** behind the mating face — 0.4 mm in
+   front of the derived card edge. That shoulder is what the card edge butts against.
+2. **The TERMINATION section.** The three pin rows locate the board plane at 5.3 / 7.84 / 10.38
+   (measured 5.5 / 8.1 / 10.7), and the housing lip drops below that plane **≈7.2 mm** in front of
+   the mating face.
+3. **The owner's photo.** The board edge runs along the moulding shoulder for the whole length of
+   the connector: measured, the shoulder sits **0.9 ± 1.6 mm** behind the fitted board-edge line.
+   Measuring the overhang directly off the photo gives **≈5.3 mm of an ≈11.2 mm body (≈47 %)**
+   against the drawing's 7.44 / 11.1 (67 %); the photo is an oblique hand-held shot and the mating
+   face is ~11 mm above the board plane, so it projects toward the camera and reads short. The body
+   depth, which lies in the board plane, measures 11.2 mm against the drawing's 11.1 — i.e. the
+   scale is right and the shortfall is the out-of-plane projection.
+
+**Card insertion depth.** The card's leading edge stops **7.44 mm short of the mating plane**. Card
+guides, the front panel and any rack hardware must leave that 7.44 mm (7.93 mm to the courtyard)
+clear of laminate on the rear edge, and nothing may be fitted there. The backplane receptacle
+swallows the overhanging shroud as the card seats; the shoulder in the moulding, not the laminate,
+takes the insertion load.
 
 ## Why this board defines the pinout
 
@@ -163,7 +265,9 @@ edge belongs entirely to the field I/O block; the other three carry everything e
   face **flush with the edge**. That is **29 % of the board** and it leaves 5.17 mm at each end —
   nothing else fits there;
 * **rear edge** (y = 0): the DIN 41612 header, centred — 43.2 mm of pads, 54.9 mm of courtyard,
-  placed at x 22.55…77.44, **mating face flush with the edge** (see *Both card-edge faces are flush*);
+  placed at x 22.55…77.44, on its **card-edge datum**: the housing overhangs the edge by 7.44 mm
+  (courtyard 7.93 mm) and only y 0…11.66 of the card is spent on it, of which y 0…3.66 is under the
+  body (see *Placement datum* and *Both card-edge connectors are placed on a datum*);
 * **left edge** (x = 0): the UART console JST, USB-C (rotated 270° so its opening faces −x) and the
   microSD, all between the rear M3 keep-out (y ≤ 8) and the relocated front one (y 57.5…65.5);
 * **right edge** (x = 100): the andon LED stack beside the field block at x ≈ 97, y 71…83. The
@@ -189,24 +293,45 @@ The card is therefore supported over y 4…61.5 and the connector end overhangs 
 front panel carries that end; on a bench, support it. This is a real mechanical change and the
 alternative is a 100 × 160 mm outline.
 
-### Both card-edge faces are flush
+### Both card-edge connectors are placed on a datum, not searched for
 
-A right-angle card-edge connector is mounted with its **body edge on the board edge**. The backplane
-header's shroud bottoms against the laminate as the card seats, and the field block's front face is
-the panel line. A gap there is not slack, it is a card that fouls instead of seating.
+Neither of the two card-edge parts may be left to the first-fit placer. `EDGE_TOL` allowed 2 mm of
+slop (the right figure for a USB-C shell, where the overhang is the connector's own business) and
+the occupancy grid's `edge=0.3` floor stopped any search from reaching the edge at all, so both
+parts sat short of it — the DIN header by **0.96 mm** and the field block by **0.63 mm**.
 
-Both were short of their edge: the DIN header by **0.96 mm** and the field block by **0.63 mm**. The
-cause was the placer — `EDGE_TOL` allowed 2 mm of slop (which is the right figure for a USB-C shell,
-where the overhang is the connector's own business) and the occupancy grid's `edge=0.3` floor stopped
-any first-fit search from reaching 0 anyway.
+Both are now computed: `board.EDGE_FLUSH = ("J6", "J7")`, `board.flush_centre()` returns the bbox
+centre that puts the part's **card-edge datum** on the edge, and `Grid.place_at()` marks that exact
+cell set or raises — the nearest free cell is the wrong answer for a part whose position is
+determined. What differs is where each part's datum is:
 
-Fixed by taking those two out of the search: `board.EDGE_FLUSH = ("J6", "J7")` and
-`board.flush_centre()` compute the bbox centre that puts the mating face *on* the edge, and
-`Grid.place_at()` marks that exact cell set or raises — the nearest free cell is the wrong answer for
-a part whose position is determined. Both faces now measure **0.000 mm**, and
-`tests/test_pcb.py::test_j6_mating_face_is_flush_with_the_rear_board_edge` plus
-`test_every_flush_connector_is_actually_flush` pin it at 0 ± 0.1 mm. The DIN pads stay 9.27 mm behind
-the face, far inside the 0.2 mm copper-to-edge rule.
+| | J7, 12-port field block | J6, DIN 41612 C/2 |
+|---|---|---|
+| datum | the mating face | the **card edge**, 7.44 mm behind the mating face |
+| on the laminate | the whole housing | the flanges + tail field only (3.66 of 11.1 mm) |
+| courtyard vs edge | ends at the edge | crosses it by **7.93 mm** |
+
+`board.EDGE_OVERHANG = ("J6",)` is the single documented exception to "a courtyard stays on the
+board", and `board.din_card_edge()` derives the datum from the footprint's own row-a pads
+(datum = row a − 5.3) rather than a hard-coded offset, so changing the footprint moves the datum
+with it. The datum measures **0.0000 mm** on the rear edge.
+
+Making the DIN header's *face* flush instead — which is what this board did up to 6ecdc7f — put the
+whole housing on the card, moved every contact 7.44 mm inboard and left the shroud nothing to plug
+into. The header moved 7.93 mm rearward when this was fixed; the ~7.9 × 55 mm that freed up on the
+rear edge went back to the first-fit crowd (148 parts re-flowed, no overlaps).
+
+Three tests hold it: `test_j6_housing_overhangs_the_rear_edge_on_the_card_edge_datum` pins the datum
+at 0 ± 0.1 mm *and* checks the overhang is 7.44 mm and every dimensioned feature is at its drawing
+distance from the edge; `test_every_flush_connector_is_actually_flush` measures each entry in
+`EDGE_FLUSH` at its own datum; and `test_stock_din41612_footprint_matches_the_amphenol_drawing`
+checks the stock footprint pad-for-pad against C-8609-2003 rev G, which is what retired the
+"footprint equivalence unverified" assumption this document used to carry.
+
+The overhang exception buys the **body** only. Copper and holes stay inside the outline: the nearest
+pad edge is 4.5 mm behind the board edge and the flange holes 1.34 mm, both far inside the 0.2 mm
+copper-to-edge rule. KiCad DRC reports **no violation of any kind against J6** — no courtyard-
+crossing-edge warning, no silk clipping (the stock footprint's silk starts 0.5 mm inside the edge).
 
 One consequence had to be fixed in the footprint: the field block drew its front silk line and its
 F.Fab value text 0.15 mm *ahead* of the mating face, which with a flush face is off the laminate
@@ -230,9 +355,16 @@ whatever is left, which for a probe pad defeats the point.
 
 ## Open items / assumptions
 
-1. **Footprint equivalence unverified.** `DIN41612_C2_2x16_Male_Horizontal_THT` is KiCad's Harting-based
-   C/2 footprint; the Amphenol 86094327313745ELF drawing has not been checked against it. Verify pad
-   pattern, body outline and board-lock positions before fabrication.
+1. ~~**Footprint equivalence unverified.**~~ **Closed.** `DIN41612_C2_2x16_Male_Horizontal_THT` was
+   checked against FCI drawing C-8609-2003 rev G and matches it: 32 contacts on 2.54 mm in rows a
+   and c 5.08 apart, 15 × 2.54 = 38.1 field, Ø1.0 contact holes, two Ø2.85 NPTH flange holes 48.26
+   apart and 2.54 in front of row a, F.Fab reaching the mating face 12.74 in front of row a, body
+   54 max. `tests/test_pcb.py::test_stock_din41612_footprint_matches_the_amphenol_drawing` asserts
+   all of it, so a stock-library change cannot undo it silently. One conservative difference
+   remains: the stock F.Fab draws the body 12.74 mm deep from the mating face to the row-a line,
+   where the real moulding is 11.1 mm — the fab outline is 1.64 mm larger than the part, never
+   smaller, and the courtyard is drawn from the F.Fab, so the placer reserves slightly too much
+   rather than too little.
 2. **The TPS5430's own 40 V VIN absolute maximum is still below the 53.3 V TVS clamp.** Every diode on
    a 24 V node is now 100 V (SS210), so the buck IC is the single remaining part under-rated against
    its own clamp. No 600 W TVS stands off a 19.2–30 V rail *and* clamps below 40 V — the clamping

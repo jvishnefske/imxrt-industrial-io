@@ -67,8 +67,17 @@ recorded in the doc that owns it.
    (docs/field-io.md)
 2. **The four core ICs still carry LCSC `unverified`** — MIMX8MN1DVTJZAA, PCA9450BHNY, the LPDDR4 x32 and
    RTL8201F-VB-CG. (docs/parts-from-imx6.md)
-3. **DIN 41612 footprint equivalence.** `DIN41612_C2_2x16_Male_Horizontal_THT` is KiCad's Harting-based
-   C/2 footprint; the Amphenol 86094327313745ELF drawing has not been checked against it.
+3. ~~**DIN 41612 footprint equivalence.**~~ **Closed.** `DIN41612_C2_2x16_Male_Horizontal_THT` was
+   checked against FCI drawing C-8609-2003 rev G and matches the Amphenol 86094327313755ELF; the
+   assertion lives in `tests/test_pcb.py::test_stock_din41612_footprint_matches_the_amphenol_drawing`.
+   What the check also established is that the header is a **card-edge** part: 7.44 mm of its
+   11.1 mm housing overhangs the rear board edge and only the flanges and tail field land on the
+   laminate, so J6 is placed on its card-edge datum (`board.EDGE_OVERHANG`) rather than with its
+   mating face flush. The BOM moved from the …745ELF (class 3, LCSC C464658, stock 0) to the
+   …755ELF (class 2, **C464622**) the owner's production card carries — same footprint, same body,
+   different performance-class digit only. (docs/backplane.md "Connector variant", "Placement datum")
+   One residual: the stock F.Fab draws the body 12.74 mm deep where the moulding is 11.1 mm, i.e.
+   1.64 mm conservative, never undersized.
 4. **The field RJ45 footprint is generated from a drawing, not measured.** Every dimension of
    `RJ45_Glgnet_45048-99M111_2x6_Shielded_THT` is transcribed from Glgnet drawing GLG-WL-209 and
    pinned by `tests/test_gen.py`, but **no physical part has been offered to it**. Print it 1:1 and
