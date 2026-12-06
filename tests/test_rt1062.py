@@ -151,18 +151,21 @@ def test_boot_straps_select_internal_flexspi_boot(m, core):
     assert pulls["BOOT_MODE1"] == ["VDD_3V3"]
 
 
-def test_reserved_pads_keep_a_spare_flexcan_and_eight_adc_channels(core):
-    """FlexCAN1/2 are wired to the field transceivers now, so what RESERVED still has to hold is
-    the eight ADC1 channels for the 4-20 mA inputs plus the one spare, CAN-FD-capable instance."""
+def test_both_sets_of_reserved_pads_were_actually_spent(core):
+    """The fork held FlexCAN1/2 and eight GPIO_AD_B1_* ADC pads unconnected through the field-I/O
+    merge so the merged design could drop its external SPI CAN controllers and I2C ADC onto them.
+    Both moves have happened, so those pads must now be wired and out of RESERVED -- and what is
+    left reserved must be real spare capacity, not a stale promise."""
     r = core.RESERVED
-    for fn in ("FLEXCAN3_TX", "FLEXCAN3_RX"):
-        assert any(fn in v for v in r.values()), fn
     for b in (1, 2):
         assert any(a == f"ALT3 FLEXCAN{b}_TX" for _n, a, _w in core.PINMAP.values()), b
         assert any(a == f"ALT3 FLEXCAN{b}_RX" for _n, a, _w in core.PINMAP.values()), b
-    adc = [v for v in r.values() if v.startswith("ADC1_IN")]
-    assert len(adc) >= 8, adc
-    assert len(set(adc)) == len(adc), adc
+    assert len(core.ADC_PADS) >= 8, core.ADC_PADS
+    for pad, _gpio, _ch in core.ADC_PADS:
+        assert pad in core.PINMAP and pad not in r, pad
+    # what is still held: the CAN-FD instance and the spare LPI2C3, and nothing that is also used
+    assert any("FLEXCAN3_TX" in v for v in r.values())
+    assert any("LPI2C3" in v for v in r.values())
     assert not set(r) & set(core.PINMAP), sorted(set(r) & set(core.PINMAP))
 
 

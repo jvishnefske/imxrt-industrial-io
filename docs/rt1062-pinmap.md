@@ -72,6 +72,14 @@ RT1052 the crate documents (HDG sec.1), so its pad/GPIO/ALT rules carry over unc
 
 | signal (net) | ball | pad | ALT / function | note |
 |---|---|---|---|---|
+| `AI0_S` | H13 | `GPIO_AD_B1_08` | ALT5 GPIO1_IO24 | 4-20 mA input 0 shunt tap, ADC1_IN13 |
+| `AI1_S` | M13 | `GPIO_AD_B1_09` | ALT5 GPIO1_IO25 | 4-20 mA input 1 shunt tap, ADC1_IN14 |
+| `AI2_S` | L13 | `GPIO_AD_B1_10` | ALT5 GPIO1_IO26 | 4-20 mA input 2 shunt tap, ADC1_IN15 |
+| `AI3_S` | J13 | `GPIO_AD_B1_11` | ALT5 GPIO1_IO27 | 4-20 mA input 3 shunt tap, ADC1_IN0 |
+| `AI4_S` | H12 | `GPIO_AD_B1_12` | ALT5 GPIO1_IO28 | 4-20 mA input 4 shunt tap, ADC2_IN1 |
+| `AI5_S` | H11 | `GPIO_AD_B1_13` | ALT5 GPIO1_IO29 | 4-20 mA input 5 shunt tap, ADC2_IN2 |
+| `AI6_S` | G12 | `GPIO_AD_B1_14` | ALT5 GPIO1_IO30 | 4-20 mA input 6 shunt tap, ADC2_IN3 |
+| `AI7_S` | J14 | `GPIO_AD_B1_15` | ALT5 GPIO1_IO31 | 4-20 mA input 7 shunt tap, ADC2_IN4 |
 | `ANDON_G` | H3 | `GPIO_EMC_08` | ALT5 GPIO4_IO08 | andon green |
 | `ANDON_R` | H5 | `GPIO_EMC_06` | ALT5 GPIO4_IO06 | andon red, active low |
 | `ANDON_W` | A6 | `GPIO_EMC_13` | ALT5 GPIO4_IO13 | andon white / user |
@@ -96,7 +104,7 @@ RT1052 the crate documents (HDG sec.1), so its pad/GPIO/ALT rules carry over unc
 | `DO3_G` | G4 | `GPIO_EMC_03` | ALT5 GPIO4_IO03 | field digital out 3 gate |
 | `DO4_G` | F2 | `GPIO_EMC_04` | ALT5 GPIO4_IO04 | field digital out 4 gate |
 | `DO5_G` | G5 | `GPIO_EMC_05` | ALT5 GPIO4_IO05 | field digital out 5 gate |
-| `FIO_SCL` | J11 | `GPIO_AD_B1_00` | ALT3 LPI2C1_SCL | field analog bus (ADS1115 + MCP4728) |
+| `FIO_SCL` | J11 | `GPIO_AD_B1_00` | ALT3 LPI2C1_SCL | field analog bus (MCP4728 DAC) |
 | `FIO_SDA` | K11 | `GPIO_AD_B1_01` | ALT3 LPI2C1_SDA | field analog bus |
 | `RS422A_RXD` | K10 | `GPIO_AD_B1_07` | ALT2 LPUART3_RX | RS-422 port A receiver output |
 | `RS422A_TXD` | J12 | `GPIO_AD_B1_06` | ALT2 LPUART3_TX | RS-422 port A driver input |
@@ -178,14 +186,6 @@ pull-ups so an open console port cannot trigger a false UART download (HDG Table
 
 | ball | pad | reserved for |
 |---|---|---|
-| J13 | `GPIO_AD_B1_11` | ADC1_IN0 |
-| H12 | `GPIO_AD_B1_12` | ADC1_IN1 |
-| H13 | `GPIO_AD_B1_08` | ADC1_IN13 |
-| M13 | `GPIO_AD_B1_09` | ADC1_IN14 |
-| L13 | `GPIO_AD_B1_10` | ADC1_IN15 |
-| H11 | `GPIO_AD_B1_13` | ADC1_IN2 |
-| G12 | `GPIO_AD_B1_14` | ADC1_IN3 |
-| J14 | `GPIO_AD_B1_15` | ADC1_IN4 |
 | E4 | `GPIO_EMC_37` | FLEXCAN3_RX (ALT9, CAN-FD) |
 | C3 | `GPIO_EMC_36` | FLEXCAN3_TX (ALT9, CAN-FD) |
 | F1 | `GPIO_EMC_22` | LPI2C3_SCL (ALT2), spare |

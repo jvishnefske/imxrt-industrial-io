@@ -123,7 +123,7 @@ Six of twelve ports are populated. The limit is board area, not the connector �
 
 Ports 1 and 2 put each bus on its own twisted pair: TX on 1-2, RX on 3-6, CAN on 4-5.
 Port 6 puts the four current outputs on pairs 1-2 and 3-6 and the last two current inputs on 4-5, so
-both ADS1115s and the MCP4728 are fully used with nothing stranded.
+the MCP4728's four channels and all eight ADC channels are used with nothing stranded.
 
 **Spare ports keep their +24 V and GND.** They are unpopulated for area, not for want of connector:
 a later build can fit channels on ports 7–12 without re-terminating or re-labelling the harness.
@@ -356,30 +356,111 @@ bounce, not a bandwidth limit for a 24 V input.
 
 | | channels | silicon |
 |---|---|---|
-| in | **8** (AI0–AI5 on port 5, AI6–AI7 on port 6) | 2 × ADS1115, 0x48 and 0x49, 4 channels each |
+| in | **8** (AI0–AI5 on port 5, AI6–AI7 on port 6) | **on-chip**: 4 on ADC1, 4 on ADC2 |
 | out | **4** (AO0–AO3 on port 6) | 1 × MCP4728 quad DAC, 2 × TLV9002 dual op-amp, 4 × HL2310A |
 
 Every device is fully used: eight ADC channels for eight inputs, four DAC channels and four op-amp
-channels for four outputs. Nothing is half-populated.
+channels for four outputs. Nothing is half-populated. There is no external ADC — the MCP4728 DAC
+stays because this part has **no DAC** of any kind.
 
-### Inputs — shunt into an I²C ADC
+### Inputs — shunt straight into the on-chip 12-bit ADC
 
-> **`rt1062` branch note.** The RT1062 has **two 12-bit ADCs of its own**, so the external ADC below
-> is no longer forced by the silicon. Eight `GPIO_AD_B1_*` pads (ADC1_IN13, IN14, IN15, IN0..IN4) are
-> **reserved and unconnected** for exactly that move; see `design/rt1062_core.RESERVED` and
-> docs/rt1062-pinmap.md "What is reserved and why".
-> Trade: the ADS1115 is 16-bit with a ±4.096 V PGA and its own reference; the RT1062's ADC is 12-bit
-> referenced to `VDDA_ADC_3P3`, so dropping the external part costs resolution and absolute accuracy
-> and wants a 3.3 V-scaled shunt.
+```
++24V_FIELD (contact 7) ── field transmitter ── AIn (contact 1..6)
+                                                 │
+                                                 ├── 120 R shunt ── GND
+                                                 │
+                                       120 R ────┴──── AIn_S ──┬── 4u7 ── GND
+                                     (RAS limit)               ├── 1N5819WS ── +3V3
+                                                               ├── GND ── 1N5819WS
+                                                               └── GPIO_AD_B1_08..15 (ADC pad)
+```
 
-The i.MX 8M Nano had **no ADC**, so the field current flows into `AIn`, through a **120 Ω** shunt to
-GND, and **U9 / U13 ADS1115IDGSR** (LCSC **C37593**, VSSOP-10, 16-bit, 4 single-ended channels,
-internal reference and oscillator) measure it. 4-20 mA → **0.48–2.40 V**, inside the ±4.096 V PGA
-range and inside the 3.3 V supply; 125 µV/LSB = **1.04 µA**, 0.0065 % of span. `ADDR` is strapped to
-GND on U9 (**0x48**) and to VDD on U13 (**0x49**) — never two devices on one address.
-Each input taps the shunt through **4k7 + 100 nF** (the ADC input is high impedance, so the series
-resistor adds no error and the RC doubles as an anti-aliasing filter) with **two 1N5819WS clamps**,
-to +3V3 and from GND.
+The i.MX 8M Nano has **no ADC at all**, which is why the `industrial-io` build needed two
+ADS1115IDGSR (LCSC C37593, 16-bit, 4 single-ended channels each) on a bit-banged I²C bus. The
+RT1062 has **two 12-bit ADCs**, so the shunt node goes straight to a pad.
+
+**Which pads, and which ADC.** Eight channels do **not** fit on ADC1 alone. The pad table for this
+family is:
+
+| | channel map |
+|---|---|
+| ADC1 | IN0 = `GPIO_AD_B1_11`; **IN1–IN4 = `GPIO_AD_B0_12..15`**; IN5–IN15 = `GPIO_AD_B1_00..10` |
+| ADC2 | IN0–IN4 = `GPIO_AD_B1_11..15`; IN5–IN15 = `GPIO_AD_B1_00..10` |
+
+ADC1's IN1–IN4 are on `GPIO_AD_B0_12..15`, and this board spends three of those on the LPUART1
+console and the microSD card detect. So the eight reserved `GPIO_AD_B1_08..15` pads are four ADC1
+channels and four ADC2 channels:
+
+| net | pad | ball | channel | port contact |
+|---|---|---|---|---|
+| `AI0_S` | `GPIO_AD_B1_08` | H13 | **ADC1_IN13** | 5.1 |
+| `AI1_S` | `GPIO_AD_B1_09` | M13 | **ADC1_IN14** | 5.2 |
+| `AI2_S` | `GPIO_AD_B1_10` | L13 | **ADC1_IN15** | 5.3 |
+| `AI3_S` | `GPIO_AD_B1_11` | J13 | **ADC1_IN0** | 5.4 |
+| `AI4_S` | `GPIO_AD_B1_12` | H12 | **ADC2_IN1** | 5.5 |
+| `AI5_S` | `GPIO_AD_B1_13` | H11 | **ADC2_IN2** | 5.6 |
+| `AI6_S` | `GPIO_AD_B1_14` | G12 | **ADC2_IN3** | 6.4 |
+| `AI7_S` | `GPIO_AD_B1_15` | J14 | **ADC2_IN4** | 6.5 |
+
+Both instances are the same converter and share the one `VDDA_ADC_3P3` ball, so using two costs
+nothing and buys two independent sequencers — the eight channels can be read as two simultaneous
+groups of four. An ADC input here is **not** an IOMUXC ALT function: the pad is muxed to its plain
+GPIO (ALT5) and the analog path is always present, which is what NXP's own
+`driver_examples/adc/polling/pin_mux.c` does and what the ALT column of docs/rt1062-pinmap.md
+records.
+
+> **This corrects what this repo used to say.** The old reserved-pad table extrapolated the
+> `GPIO_AD_B1_n = ADC1_IN(5+n)` rule past n = 11 and called `GPIO_AD_B1_12..15` "ADC1_IN1..IN4".
+> They are **ADC2_IN1..IN4**. Source: NuttX `arch/arm/src/imxrt/hardware/rt106x/imxrt106x_pinmux.h`
+> (this exact family), which agrees with every one of the six channels the MCUXpresso SDK examples
+> pin down and with `~/src/middleware/board-pins/src/imxrt/evkb.rs`. Still not an NXP table —
+> recorded in *Open items*.
+
+**Scaling.** 120 Ω shunt, unchanged, because it is already a BOM line and nothing nearer 155 Ω is:
+4-20 mA → **0.48–2.40 V** against VREFH = VDDA = `VDDA_ADC_3P3` = 3.3 V. That is 73 % of full scale,
+and the headroom reads an over-range to **27.5 mA** — comfortably past NAMUR NE 43's 23 mA
+out-of-range band, and 0 mA (a cut loop) reads 0 V.
+
+**Resolution, honestly, in mA.** The code width is 3.3 V / 4096 = 805.7 µV = **6.71 µA**, but that
+is not the resolution. The datasheet's ENOB for 12-bit mode with 32× hardware averaging is
+**10.1 bits minimum, 10.7 typical** (IMXRT1060CEC Table 55), so:
+
+| | ADS1115 (was) | on-chip ADC (is) |
+|---|---|---|
+| nominal LSB | 125 µV = **1.04 µA** | 805.7 µV = 6.71 µA |
+| at datasheet ENOB | — (16-bit, noise-free code dominated) | **25.1 µA** min, 16.5 µA typ |
+| as % of the 16 mA span | 0.0065 % | **0.157 %** min, 0.103 % typ |
+| reference | internal, ±0.05 % typ | **VDDA = the 3.3 V buck output** |
+
+So this is roughly **24× coarser** than the part it replaces, and still better than 0.2 % of span —
+which is finer than the 1 % shunt resistor in front of it. The real loss is not resolution but
+**absolute accuracy**: VREFH *is* the switching regulator's output, nominally 3.3226 V and good to
+about ±3 % over reference tolerance and divider tolerance, so the gain error of every channel tracks
+the rail rather than a reference. A board that needs an absolute 4-20 mA reading has to be
+calibrated — store a per-board gain and offset, or measure the rail against a known voltage. The
+ADS1115 did not need that. `tests/test_industrial.py::test_the_twelve_bit_resolution_is_stated_in_milliamps`
+holds every number in this table.
+
+**Why the series resistor is 120 Ω and not 4k7.** IMXRT1060CEC **Table 54** caps the analog source
+resistance at **RAS = 1 kΩ** for 12-bit mode at the fastest sample setting (Tsamp 150 ns, ADLSMP=0
+ADSTS=10 ADHSC=1); higher RAS is legal only with a longer sample time, off a chart in the reference
+manual. The ADS1115's 4k7 would have made the sample-time setting a board constraint. 120 Ω — in
+series with the 120 Ω shunt, so 240 Ω at worst with the loop open — meets RAS at **every** setting.
+The sampling capacitor is 2 pF max (Table 54) against a 4.7 µF filter, i.e. 1000:1, so charge
+sharing is not an error term either.
+
+**The filter moved with it.** 120 Ω × 4.7 µF = 564 µs, **282 Hz**, where the ADS1115's 4k7 × 100 nF
+gave 339 Hz — so the anti-alias behaviour is preserved, not traded away. Both values are existing
+BOM lines, and the part count per channel is unchanged (2 resistors, 1 capacitor, 2 clamp diodes).
+Caveat: 4.7 µF in 0402 is a high-density X5R with a real DC-bias coefficient, so the effective
+capacitance at 0.5–2.4 V may be ~30 % low and the corner correspondingly ~400 Hz. That only affects
+settling time (~3 ms to 0.1 %), which a 4-20 mA loop does not care about.
+
+**Clamps.** Two 1N5819WS per channel, to +3V3 and from GND, unchanged. The 4k7 used to limit fault
+current into the pad as well; at 120 Ω it no longer does, but the dominant fault limit was always
+the 120 Ω shunt itself — 24 V on an `AIn` contact puts 200 mA through it either way, which is
+*Open items* #9 and was never the series resistor's job.
 
 ### Outputs — DAC + ground-referenced current sink
 
@@ -423,7 +504,7 @@ sensing is ground-referenced and no high-side level shift is needed:
 
 | bus | pads | ALT | pull-ups |
 |---|---|---|---|
-| field analog (ADS1115 + MCP4728) | `GPIO_AD_B1_00` SCL, `GPIO_AD_B1_01` SDA | ALT3 LPI2C1, SION | 4k7 to 3V3 |
+| field analog (MCP4728 DAC only) | `GPIO_AD_B1_00` SCL, `GPIO_AD_B1_01` SDA | ALT3 LPI2C1, SION | 4k7 to 3V3 |
 | backplane SMBus | `GPIO_EMC_12` SMBCLK, `GPIO_EMC_11` SMBDAT | ALT2 LPI2C4 | 4k7 to 3V3 |
 | *(spare)* | `GPIO_EMC_22` SCL, `GPIO_EMC_21` SDA | ALT2 LPI2C3 | reserved, unconnected |
 
@@ -535,8 +616,11 @@ C34499 `whiteLEDSMD`). The BOM carries the real MPNs.
     error figure, and nothing is calibrated.
 11. **RS-422 is point-to-point only** (no driver enable). Multi-drop 4-wire needs SN65HVD34DR
     (C2878579, SOIC-14, DE + /RE) instead; note its pin 13 = VCC where SP3491/MAX3491 have NC.
-12. **ADS1115 sourcing warning.** C37593 has documented LCSC pricing and authenticity problems
-    (reported Oct 2025); re-quote against a live cart, and note the card needs two of them.
+12. **The ADC channel map is not from an NXP table.** `design/rt1062_core.ADC_PADS` follows NuttX's
+    RT106x pad header, cross-checked against six channels the MCUXpresso SDK examples pin down and
+    against the owner's `board-pins` crate. Three sources agree and it only affects firmware, not
+    the netlist — any `GPIO_AD_B1_*` pad is an ADC input on this part — but the *channel number*
+    per pad has not been read out of IMXRT1060RM.
 13. **PSM712 is mislabelled "unidirectional" in JLC's database.** It is a 3-pin asymmetrical array;
     trust the ProTek datasheet.
 14. **No galvanic isolation anywhere.** Field GND is board GND is backplane GND. Acceptable inside
@@ -546,5 +630,7 @@ C34499 `whiteLEDSMD`). The BOM carries the real MPNs.
     *Confirm before ordering.*
 16. **The 4-20 mA output driver does not reach 20 mA on 3.3 V** (see *Outputs*). Known shortfall of
     this merge; re-worked in the next commit.
-17. **The external ADS1115 pair is still fitted.** The RT1062 has two 12-bit ADCs and eight
-    `GPIO_AD_B1_*` pads are reserved for them; replaced in the next commit.
+17. **The 4-20 mA inputs are 12-bit on the 3.3 V rail, not 16-bit on a reference.** Resolution
+    0.157 % of span worst case (was 0.0065 %), and the gain error of every channel is the buck's
+    output error because VREFH = VDDA. **Nothing is calibrated** — see #10. A board that needs an
+    absolute reading must store a per-board gain and offset.

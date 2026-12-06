@@ -21,6 +21,37 @@ Sources, all primary unless marked:
   FW   ~/src/middleware/firmware-imxrt + board-pins (the firmware this board must run)
 """
 
+# ------------------------------------------------------- on-chip ADC inputs
+# (pad, ALT5 GPIO name, which ADC channel it is). An ADC input on this part is NOT an IOMUXC ALT
+# function: the pad is muxed to its plain GPIO (ALT5) and the analog path is always present, which
+# is what NXP's own SDK `driver_examples/adc/polling/pin_mux.c` does and what the ALT column below
+# records. The channel number in the third field is documentation for firmware.
+#
+# Channel assignment, from NuttX `arch/arm/src/imxrt/hardware/rt106x/imxrt106x_pinmux.h` (the RT106x
+# header, i.e. this exact family) cross-checked against the six channels the MCUXpresso SDK examples
+# pin down and against `~/src/middleware/board-pins/src/imxrt/evkb.rs`:
+#
+#   ADC1: IN0 = GPIO_AD_B1_11,  IN1..IN4  = GPIO_AD_B0_12..15,  IN5..IN15 = GPIO_AD_B1_00..10
+#   ADC2: IN0..IN4 = GPIO_AD_B1_11..15,                         IN5..IN15 = GPIO_AD_B1_00..10
+#
+# This CORRECTS what docs/rt1062-pinmap.md used to assert. The old entry extrapolated the
+# "GPIO_AD_B1_n = ADC1_IN(5+n)" rule past n = 11 and called GPIO_AD_B1_12..15 "ADC1_IN1..IN4"; they
+# are ADC2_IN1..IN4. ADC1's IN1..IN4 are on GPIO_AD_B0_12..15, which this board spends on the
+# console UART and the microSD card detect. So eight channels on the eight reserved GPIO_AD_B1_08..15
+# pads is necessarily four on ADC1 and four on ADC2 -- not ADC1 alone. Both instances are the same
+# 12-bit converter and share the one VDDA_ADC_3P3 ball, so using two costs nothing and buys two
+# independent sequencers.
+ADC_PADS = [
+    ("GPIO_AD_B1_08", "GPIO1_IO24", "ADC1_IN13"),
+    ("GPIO_AD_B1_09", "GPIO1_IO25", "ADC1_IN14"),
+    ("GPIO_AD_B1_10", "GPIO1_IO26", "ADC1_IN15"),
+    ("GPIO_AD_B1_11", "GPIO1_IO27", "ADC1_IN0"),
+    ("GPIO_AD_B1_12", "GPIO1_IO28", "ADC2_IN1"),
+    ("GPIO_AD_B1_13", "GPIO1_IO29", "ADC2_IN2"),
+    ("GPIO_AD_B1_14", "GPIO1_IO30", "ADC2_IN3"),
+    ("GPIO_AD_B1_15", "GPIO1_IO31", "ADC2_IN4"),
+]
+
 # ---------------------------------------------------------------- pin map
 # pad -> (net, "ALTn function", why). ALT numbers are checked against data/rt1062_pinmux.csv by
 # tests/test_rt1062.py, so a wrong ALT here is a test failure, not a fabrication surprise.
@@ -85,7 +116,7 @@ PINMAP = {
     "GPIO_EMC_11": ("SMBDAT", "ALT2 LPI2C4_SDA", "backplane SMBus data"),
     "GPIO_EMC_23": ("SMBALERT_N", "ALT5 GPIO4_IO23", "backplane SMBALERT#"),
     "GPIO_EMC_24": ("DAC_LDAC", "ALT5 GPIO4_IO24", "MCP4728 LDAC"),
-    "GPIO_AD_B1_00": ("FIO_SCL", "ALT3 LPI2C1_SCL", "field analog bus (ADS1115 + MCP4728)"),
+    "GPIO_AD_B1_00": ("FIO_SCL", "ALT3 LPI2C1_SCL", "field analog bus (MCP4728 DAC)"),
     "GPIO_AD_B1_01": ("FIO_SDA", "ALT3 LPI2C1_SDA", "field analog bus"),
     "GPIO_AD_B1_06": ("RS422A_TXD", "ALT2 LPUART3_TX", "RS-422 port A driver input"),
     "GPIO_AD_B1_07": ("RS422A_RXD", "ALT2 LPUART3_RX", "RS-422 port A receiver output"),
@@ -101,6 +132,9 @@ PINMAP = {
     "GPIO_EMC_18": ("CAN1_RX", "ALT3 FLEXCAN1_RX", "field CAN bus 1 receive"),
     "GPIO_EMC_09": ("CAN2_TX", "ALT3 FLEXCAN2_TX", "field CAN bus 2 transmit (port 2)"),
     "GPIO_EMC_10": ("CAN2_RX", "ALT3 FLEXCAN2_RX", "field CAN bus 2 receive"),
+    # --- 4-20 mA inputs on the on-chip 12-bit ADCs (ADC_PADS below) ---
+    **{pad: (f"AI{i}_S", f"ALT5 {gpio}", f"4-20 mA input {i} shunt tap, {ch}")
+       for i, (pad, gpio, ch) in enumerate(ADC_PADS)},
 }
 
 # Boot configuration straps BT_CFG[11:0] = GPIO_B0_04..15 (HDG Figure 4). All pulled low, i.e.
@@ -109,14 +143,13 @@ PINMAP = {
 # so the straps only have to name the boot device, not the flash's timing.
 BT_CFG_PADS = [f"GPIO_B0_{4 + i:02d}" for i in range(12)]
 
-# Pads deliberately left unconnected. FlexCAN1/2 came out of this set when the field-I/O merge's
-# external SPI CAN controllers were replaced by the on-chip peripheral; the eight ADC1 pads are
-# still held for the 4-20 mA inputs. Nothing else may use any of them.
+# Pads deliberately left unconnected. Both sets of pads the fork reserved through the field-I/O
+# merge have now been spent on the peripherals they were held for -- FlexCAN1/2 on the CAN
+# transceivers, GPIO_AD_B1_08..15 on the 4-20 mA inputs -- so what is left is genuine spare
+# capacity. Nothing else may use any of it.
 RESERVED = {
+    # the one CAN-FD-capable FlexCAN instance; FlexCAN1/2 are classic CAN only
     "GPIO_EMC_36": "FLEXCAN3_TX (ALT9, CAN-FD)", "GPIO_EMC_37": "FLEXCAN3_RX (ALT9, CAN-FD)",
-    "GPIO_AD_B1_08": "ADC1_IN13", "GPIO_AD_B1_09": "ADC1_IN14", "GPIO_AD_B1_10": "ADC1_IN15",
-    "GPIO_AD_B1_11": "ADC1_IN0", "GPIO_AD_B1_12": "ADC1_IN1", "GPIO_AD_B1_13": "ADC1_IN2",
-    "GPIO_AD_B1_14": "ADC1_IN3", "GPIO_AD_B1_15": "ADC1_IN4",
     # Spare bus: LPI2C3 on the EMC bank, next to the field-I/O pads.
     "GPIO_EMC_21": "LPI2C3_SDA (ALT2), spare", "GPIO_EMC_22": "LPI2C3_SCL (ALT2), spare",
 }

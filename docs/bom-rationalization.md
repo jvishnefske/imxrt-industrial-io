@@ -55,4 +55,4 @@ Looked up for this branch (all as of 2026-12-05, all volatile):
 Remaining plausibility concerns, carried over: `C52923`'s voltage rating must be ≥ 10 V
 (the `1u` on `USB_VBUS` sees 5 V and HDG Table 2 asks for a 10 V part); `C179634`'s load
 capacitance against the 15p loads was never read; `C34499` is an **assumption** for the requested
-`c3499` (docs/field-io.md open item 1); `C37593` (ADS1115) has documented LCSC sourcing warnings.
+`c3499` (docs/field-io.md open item 15).

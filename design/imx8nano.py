@@ -51,7 +51,7 @@ K = dict(mcu=bom_key("MIMXRT1062"), phy=bom_key("KSZ8081"), flash=bom_key("W25Q1
          buck=bom_key("TPS5430"), din=bom_key("86094327313745ELF"), rjf=bom_key("45048-99M111"),
          ind15=bom_key("15uH"), fet=bom_key("HL2310A"), fly=bom_key("SS210"),
          tvs=bom_key("SMBJ33CA"), clamp=bom_key("1N5819WS"), cout=bom_key("220u/10V"),
-         rs422=bom_key("SP3077EEN"), pairtvs=bom_key("PSM712"), adc=bom_key("ADS1115"),
+         rs422=bom_key("SP3077EEN"), pairtvs=bom_key("PSM712"),
          dac=bom_key("MCP4728"), opa=bom_key("TLV9002"),
          ledr=bom_key("LED NCD0805R1"), ledy=bom_key("LED KT-0805Y"),
          ledg=bom_key("LED KT-0805G"), ledw=bom_key("LED KT-0805W"),
@@ -257,7 +257,7 @@ hcn = ic("74HC14", "U", ["1|1A:input", "2|1Y:output", "3|2A:input", "4|2Y:output
                          "14|VCC:power_in"])
 for _p in range((N_DI + 5) // 6):
     _n = min(6, N_DI - 6 * _p)
-    place(K["hc14"], f"U{12 + _p}", "74HC14", hcn,
+    place(K["hc14"], f"U{15 + _p}", "74HC14", hcn,
           {"VCC": "VDD_3V3", "GND": "GND",
            **{f"{_g + 1}A": f"DI{6 * _p + _g}" for _g in range(_n)},
            **{f"{_g + 1}Y": f"DI{6 * _p + _g}_N" for _g in range(_n)}},
@@ -299,33 +299,27 @@ for _i, (_ref, _p, _uart) in enumerate((("U7", "A", "RS422A"), ("U8", "B", "RS42
           {"IO1": f"RX{_p}_P", "IO2": f"RX{_p}_N", "COM": "GND"}, (RSX + 100, RSY + 90 * _i))
 
 # =============================================================== field I/O: 4-20 mA in and out
-# In:  field current -> AIn pin -> 120 R shunt -> GND; the ADS1115 taps the shunt through 4k7 + 100n
-#      (anti-alias; the ADC input is high impedance so the series R adds no error). PGA = +/-4.096 V,
-#      so 4-20 mA reads 0.48-2.40 V, 125 uV/LSB = 1.04 uA.
+# In:  field current -> AIn pin -> 120 R shunt -> GND, tapped through 120 R + 4u7 into an on-chip
+#      12-bit ADC pad (rt1062_core.ADC_PADS). 4-20 mA reads 0.48-2.40 V against VREFH =
+#      VDDA_ADC_3P3 = 3.3 V -- 73 % of full scale, with room to read a 27.5 mA over-range.
+#      805.7 uV/LSB = 6.71 uA/code, but the honest figure is the ENOB, not the code width:
+#      10.1 bits min / 10.7 typ with 32x hardware averaging (DS Table 55) = 25.1 uA / 16.5 uA,
+#      i.e. 0.157 % / 0.103 % of the 16 mA span. The ADS1115 it replaces was 1.04 uA.
+#      The series R is 120 R, not the 4k7 the ADS1115 had, because DS Table 54 caps the analog
+#      source resistance at RAS = 1 kOhm for 12-bit mode at the fastest sample setting (Tsamp
+#      150 ns). 120 R + the 120 R shunt is 240 R at worst, so sample time stays firmware's choice
+#      rather than a board constraint. 120 R x 4u7 puts the anti-alias corner at 282 Hz, where
+#      4k7 x 100n had it at 339 Hz (docs/field-io.md).
 # Out: the board sources the loop from P24V_FIELD and regulates it with a ground-referenced low-side
 #      sink: MCP4728 (0-2.048 V) -> TLV9002 -> HL2310A gate, 2 x 120 R = 60 R sense in the source.
 #      20 mA needs 1.20 V of setpoint, inside the DAC's internal 2.048 V reference at gain 1.
-# The RT1062 has two 12-bit ADCs of its own; AD_B1_08..15 are reserved for them
-# (rt1062_core.RESERVED), so the ADS1115 pair below is droppable (docs/field-io.md).
+# There is no native DAC on this part, which is why the MCP4728 stays where the ADC went away.
 N_AI, N_AO = 8, 4
 AX, AY = 60, 1400
-adcn = ic("ADS1115", "U", ["1|ADDR:input", "2|ALERT:open_collector", "3|GND:power_in",
-                           "4|AIN0:input", "5|AIN1:input", "6|AIN2:input", "7|AIN3:input",
-                           "8|VDD:power_in", "9|SDA:bidirectional", "10|SCL:input"])
-# Two ADS1115: ADDR to GND = 0x48 and ADDR to VDD = 0x49, so the eight 4-20 mA inputs are four
-# single-ended channels each with nothing left over.
-for _k, (_ref, _addr) in enumerate((("U9", "GND"), ("U13", "VDD_3V3"))):
-    place(K["adc"], _ref, "ADS1115", adcn,
-          {"ADDR": _addr, "GND": "GND", "VDD": "VDD_3V3", "SDA": "FIO_SDA", "SCL": "FIO_SCL",
-           **{f"AIN{_c}": (f"AI{4 * _k + _c}_S" if 4 * _k + _c < N_AI else "GND") for _c in range(4)}},
-          (AX + 300 * _k, AY),
-          TODO="ADDR GND = 0x48, ADDR VDD = 0x49; ALERT/RDY unused; re-quote C37593 "
-               "(LCSC pricing/authenticity warnings)")
-    cap("VDD_3V3", "100n", (AX + 60 + 300 * _k, AY))
 dacn = ic("MCP4728", "U", ["1|VDD:power_in", "2|SCL:input", "3|SDA:bidirectional", "4|LDAC:input",
                            "5|RDY:open_collector", "6|VOUTA:output", "7|VOUTB:output",
                            "8|VOUTC:output", "9|VOUTD:output", "10|VSS:power_in"])
-place(K["dac"], "U10", "MCP4728", dacn,
+place(K["dac"], "U9", "MCP4728", dacn,
       {"VDD": "VDD_3V3", "VSS": "GND", "SCL": "FIO_SCL", "SDA": "FIO_SDA", "LDAC": "DAC_LDAC",
        **{f"VOUT{'ABCD'[_c]}": f"AO{_c}_SET" for _c in range(N_AO)}}, (AX + 120, AY),
       TODO="I2C address 0x60 (EEPROM, reprogrammable); LDAC must be GPIO-driven for address writes")
@@ -333,7 +327,7 @@ cap("VDD_3V3", "100n", (AX + 180, AY))
 cap("VDD_3V3", "1u", (AX + 192, AY))
 opn = ic("TLV9002", "U", ["1|OUTA:output", "2|INA_N:input", "3|INA_P:input", "4|VM:power_in",
                           "5|INB_P:input", "6|INB_N:input", "7|OUTB:output", "8|VP:power_in"])
-for _k, _ref in enumerate(("U11", "U14")[:(N_AO + 1) // 2]):
+for _k, _ref in enumerate(("U10", "U11")[:(N_AO + 1) // 2]):
     _a, _b = 2 * _k, 2 * _k + 1
     place(K["opa"], _ref, "TLV9002", opn,
           {"VP": "VDD_3V3", "VM": "GND",
@@ -344,13 +338,15 @@ for _k, _ref in enumerate(("U11", "U14")[:(N_AO + 1) // 2]):
                "reach Vgs + 1.20 V to pass 20 mA through the 60 R sense, which does not fit under "
                "3.3 V worst case -- re-worked in the next commit (docs/field-io.md)")
     cap("VDD_3V3", "100n", (AX + 300 + 120 * _k, AY))
-res("4k7", "FIO_SCL", "VDD_3V3", (AX + 312, AY))     # LPI2C1 bus pull-ups
+res("4k7", "FIO_SCL", "VDD_3V3", (AX + 312, AY))     # LPI2C1 pull-ups (the DAC is alone on it)
 
 res("4k7", "FIO_SDA", "VDD_3V3", (AX + 324, AY))
 for _i in range(N_AI):
     res("120R", f"AI{_i}", "GND", (AX + 60 * _i, AY + 60))            # 4-20 mA shunt
-    res("4k7", f"AI{_i}", f"AI{_i}_S", (AX + 60 * _i + 12, AY + 60))
-    cap(f"AI{_i}_S", "100n", (AX + 60 * _i + 24, AY + 60))
+    # 120 R, not 4k7: RAS <= 1 kOhm at the fastest 12-bit sample setting (DS Table 54). With the
+    # 4u7 as the local charge reservoir the ADC's 2 pF sampling capacitor sees 240 R at worst.
+    res("120R", f"AI{_i}", f"AI{_i}_S", (AX + 60 * _i + 12, AY + 60))
+    cap(f"AI{_i}_S", "4u7", (AX + 60 * _i + 24, AY + 60))
     add(K["clamp"], f"D{D_AI_CLAMP + 2 * _i}", "D", {"1": "VDD_3V3", "2": f"AI{_i}_S"},
         (AX + 60 * _i + 36, AY + 60))
     add(K["clamp"], f"D{D_AI_CLAMP + 1 + 2 * _i}", "D", {"1": f"AI{_i}_S", "2": "GND"},
@@ -375,7 +371,7 @@ trxn = ic("SN65HVD230", "U", ["1|D:input", "2|GND:power_in", "3|VCC:power_in", "
                               "8|RS:input"])
 for _i in range(N_CAN):
     _b = _i + 1
-    place(K["cantrx"], f"U{15 + _i}", "SN65HVD230", trxn,
+    place(K["cantrx"], f"U{13 + _i}", "SN65HVD230", trxn,
           {"VCC": "VDD_3V3", "GND": "GND", "D": f"CAN{_b}_TX", "R": f"CAN{_b}_RX",
            "CANH": f"CAN{_b}_H", "CANL": f"CAN{_b}_L", "RS": f"CAN{_b}_RS"},
           (CX, CY + 120 * _i),

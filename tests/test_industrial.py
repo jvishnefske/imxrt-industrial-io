@@ -10,7 +10,12 @@ from pathlib import Path
 import pytest
 
 ROOT = Path(__file__).resolve().parents[1]
-VREF_ADC = 4.096        # ADS1115 PGA setting used for the 4-20 mA shunts
+# On-chip 12-bit ADC, IMXRT1060CEC Rev.1 Tables 54 and 55. VREFH = VDDA = VDDA_ADC_3P3 = 3.3 V.
+VREF_ADC = 3.3
+ADC_BITS = 12
+ADC_ENOB_MIN, ADC_ENOB_TYP = 10.1, 10.7   # Table 55, 12-bit mode, AVGE=1 AVGS=11 (32 samples)
+ADC_RAS_MAX = 1000.0    # Table 54: analog source resistance, 12-bit, Tsamp = 150 ns (fastest)
+ADC_CADIN = 2e-12       # Table 54 input capacitance, max
 VREF_DAC = 2.048        # MCP4728 internal reference, gain 1
 V24_MAX = 30.0          # IEC 61131-2 upper bound for a nominal 24 V rail
 V3V3 = 3.3
@@ -474,14 +479,87 @@ def test_digital_input_clamp_idles_at_the_nominal_rail(m):
 
 # --------------------------------------------------------------- 4-20 mA
 def test_analog_input_shunt_fits_the_adc_range(m):
-    assert m.N_AI == 8, "two ADS1115 at 0x48/0x49, four single-ended channels each, none spare"
+    """Every 4-20 mA input is a 120 R shunt read by an on-chip ADC pad, and 20 mA has to land
+    inside VREFH = VDDA_ADC_3P3 with over-range left over."""
+    assert m.N_AI == 8
     for i in range(m.N_AI):
         assert {f"AI{i}", "GND"} in _two_pin_nets(m, "120R"), "4-20 mA shunt"
-        assert {f"AI{i}", f"AI{i}_S"} in _two_pin_nets(m, "4k7"), "series to the ADC input"
-    v_full = 0.020 * 120
-    assert v_full < VREF_ADC, "20 mA must stay inside the PGA full scale"
-    assert v_full < 3.3, "and inside the ADC supply"
-    assert 0.004 * 120 > 0.4, "4 mA still well above the noise floor"
+    v_full, v_zero = LOOP_A * 120, 0.004 * 120
+    assert (round(v_zero, 4), round(v_full, 4)) == (0.48, 2.4)
+    assert v_full < VREF_ADC, "20 mA must stay inside the ADC full scale"
+    assert v_full / VREF_ADC > 0.70, "and must use most of it, or the resolution is thrown away"
+    # NAMUR NE 43 wants an over-range reading up to 23 mA; the headroom to VREFH gives 27.5 mA
+    assert VREF_ADC / 120 > 0.023, round(VREF_ADC / 120 * 1e3, 1)
+
+
+def test_the_four_to_twenty_milliamp_inputs_are_on_real_adc_pads(m, core):
+    """No external ADC: each shunt taps a pad that the silicon can actually convert. Eight
+    channels do not fit on ADC1 alone -- ADC1's IN1..IN4 are on GPIO_AD_B0_12..15, which this
+    board spends on the console UART and the microSD card detect -- so four are on ADC1 and four
+    on ADC2 (design/rt1062_core.ADC_PADS)."""
+    assert not [p for p in m.parts if p.lcsc == "C37593"], "no ADS1115"
+    assert not [p for p in m.parts if "ADS11" in p.value or "ADC" in p.value]
+    pads = core.ADC_PADS
+    assert len(pads) == m.N_AI, (len(pads), m.N_AI)
+    # no pad reuse, and every pad is in the one bank whose pads are ADC inputs on this part
+    assert len({pad for pad, _g, _c in pads}) == m.N_AI
+    assert all(pad.startswith("GPIO_AD_B") for pad, _g, _c in pads)
+    chans = [c for _p, _g, c in pads]
+    assert len(set(chans)) == m.N_AI, chans
+    assert sum(c.startswith("ADC1_") for c in chans) == 4
+    assert sum(c.startswith("ADC2_") for c in chans) == 4
+    # the channel assignment must agree with the family's pad table
+    assert dict(zip((p for p, _g, _c in pads), chans)) == {
+        "GPIO_AD_B1_08": "ADC1_IN13", "GPIO_AD_B1_09": "ADC1_IN14",
+        "GPIO_AD_B1_10": "ADC1_IN15", "GPIO_AD_B1_11": "ADC1_IN0",
+        "GPIO_AD_B1_12": "ADC2_IN1", "GPIO_AD_B1_13": "ADC2_IN2",
+        "GPIO_AD_B1_14": "ADC2_IN3", "GPIO_AD_B1_15": "ADC2_IN4"}
+    # and each one carries exactly its own channel's filtered shunt node, with nothing doubled up
+    nets = {core.PINMAP[pad][0] for pad, _g, _c in pads}
+    assert nets == {f"AI{i}_S" for i in range(m.N_AI)}, nets
+    assert len([1 for _p, (n, _a, _w) in core.PINMAP.items() if n in nets]) == m.N_AI
+    # VDDA_ADC_3P3 is the reference as well as the supply, so it has to be the 3.3 V rail
+    assert core.POWER_NET["VDDA_ADC_3P3"] == "VDD_3V3"
+
+
+def test_the_adc_source_resistance_meets_the_datasheet_limit(m, core):
+    """IMXRT1060CEC Table 54 caps the analog source resistance at 1 kOhm for 12-bit mode at the
+    fastest sample setting. The ADS1115's 4k7 series resistor would have broken that, so the
+    series resistor is 120 R and the filter capacitor is 4u7 instead of 100n."""
+    for i in range(m.N_AI):
+        series = resistors_between(m, f"AI{i}", f"AI{i}_S")
+        assert series == [120.0], (i, series)
+        shunt = resistors_between(m, f"AI{i}", "GND")
+        assert shunt == [120.0], (i, shunt)
+        filt = [p for p in m.parts if set(p.nets.values()) == {f"AI{i}_S", "GND"}
+                and p.ref.startswith("C")]
+        assert len(filt) == 1 and filt[0].value == "4u7", (i, filt)
+    # worst case the sampling capacitor sees the series R plus the shunt, with the loop open
+    r_source = 120.0 + 120.0
+    assert r_source <= ADC_RAS_MAX, r_source
+    # 1000x margin between the filter capacitor and the ADC's own sampling capacitor, so charge
+    # sharing is not a source of error either
+    assert 4.7e-6 / ADC_CADIN > 1000
+    # anti-alias corner: 120 R x 4u7 = 282 Hz, where the ADS1115's 4k7 x 100n gave 339 Hz
+    fc = 1 / (2 * 3.141592653589793 * 120.0 * 4.7e-6)
+    assert 250 < fc < 300, round(fc, 1)
+
+
+def test_the_twelve_bit_resolution_is_stated_in_milliamps(m):
+    """12-bit on the rail, not 16-bit with its own reference. The claim this board may make is the
+    ENOB, not the code width -- and in mA, because that is what the field cares about."""
+    lsb_v = VREF_ADC / 2 ** ADC_BITS
+    lsb_ua = lsb_v / 120 * 1e6
+    assert round(lsb_v * 1e6, 1) == 805.7 and round(lsb_ua, 2) == 6.71, (lsb_v, lsb_ua)
+    span_ua = 16e3
+    for enob, want_ua in ((ADC_ENOB_MIN, 25.1), (ADC_ENOB_TYP, 16.5)):
+        eff_ua = VREF_ADC / 2 ** enob / 120 * 1e6
+        assert round(eff_ua, 1) == want_ua, (enob, round(eff_ua, 2))
+        assert eff_ua / span_ua < 0.002, "better than 0.2 % of span"
+    # and it is honestly worse than the part it replaced: ADS1115, 16-bit, +/-4.096 V PGA
+    ads_ua = 4.096 / 2 ** 15 / 120 * 1e6
+    assert round(ads_ua, 2) == 1.04
+    assert VREF_ADC / 2 ** ADC_ENOB_MIN / 120 * 1e6 / ads_ua > 20, "~24x coarser, stated as such"
 
 
 def test_analog_output_sink_fits_the_dac_range(m):
@@ -510,18 +588,7 @@ def test_opamp_runs_off_3v3_and_still_reaches_the_20ma_setpoint(m):
     assert needed >= V3V3 - TLV9002_VOH_DROP, (round(needed, 3), "no gate-drive headroom left")
 
 
-def test_both_adcs_are_strapped_to_different_addresses(m):
-    adcs = [p for p in m.parts if p.lcsc == "C37593"]
-    assert len(adcs) == -(-m.N_AI // 4), "four single-ended inputs per ADS1115"
-    addrs = {a.nets["1"] for a in adcs}       # pin 1 = ADDR
-    assert addrs == {"GND", NVCC_GPIO1}, "0x48 and 0x49; never two devices on one address"
-    reading = {n for a in adcs for k, n in a.nets.items() if k in "4567" and n.startswith("AI")}
-    assert reading == {f"AI{i}_S" for i in range(m.N_AI)}
-
-
-def test_adc_and_dac_addresses_are_strapped(m):
-    adc = [p for p in m.parts if p.lcsc == "C37593"][0]
-    assert "GND" in adc.nets.values(), "ADDR strapped (0x48), never floating"
+def test_dac_address_is_strapped(m):
     dac = [p for p in m.parts if p.lcsc == "C478093"][0]
     assert "DAC_LDAC" in dac.nets.values(), "LDAC must be GPIO-driven to program the I2C address"
 
@@ -681,7 +748,7 @@ def test_the_digital_ports_carry_whole_channel_groups(m):
 
 def test_the_analog_ports_use_every_contact(m):
     """Six 4-20 mA inputs on port 5; the remaining two inputs share port 6 with the four outputs,
-    which is what makes both ADS1115 and the MCP4728 fully used."""
+    which is what makes the MCP4728's four channels and all eight ADC channels fully used."""
     got = set(_port(m, 5).values()) | set(_port(m, 6).values())
     assert got == ({f"AI{i}" for i in range(m.N_AI)} | {f"AO{i}" for i in range(m.N_AO)}
                    | {"P24V_FIELD", "GND"})

@@ -195,7 +195,10 @@ in the doc that owns it.
 23. **Hot swap is not supported** — no sequencing, inrush limiting or staggered contacts.
 24. **HL2310A Rds(on) at Vgs = 3.3 V is not published**; only the 4.5 V figure (125 mΩ max).
     IRLML0060TRPbF (C67274) is the pin-compatible, better-documented Extended alternative.
-25. **ADS1115 (C37593) sourcing.** Documented LCSC pricing/authenticity problems. Re-quote live.
+25. **The ADC channel numbers are not from an NXP table.** `rt1062_core.ADC_PADS` follows NuttX's
+    RT106x pad header, which agrees with the six channels the MCUXpresso SDK examples pin down and
+    with the owner's `board-pins` crate, but not with IMXRT1060RM directly. It affects firmware,
+    not the netlist. (docs/field-io.md open item 12)
 26. **JLC basic/preferred classes and all stock/price figures are as of 2026-12-05** and are volatile.
 
 ### Part numbers and footprints
