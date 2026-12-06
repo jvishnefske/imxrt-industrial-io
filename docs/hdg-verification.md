@@ -25,6 +25,9 @@ all the following hardware design guide for MIMXRT1050 is applicable to MIMXRT10
 | **DS sec. 4.2.2** "all the supply pins named `*_CAP` must be connected to external capacitors … should not be powered externally" | `VDD_HIGH_CAP`, `VDD_SNVS_CAP`, `VDD_USB_CAP` and `NVCC_PLL` are typed `power_out` in the ball CSV, carry caps only, and `tests/test_rt1062.py::test_internal_ldo_outputs_are_never_driven` fails if anything but a capacitor touches them |
 | **DS sec. 4.2.1.1** POR_B low through the whole power-up; **HDG Table 10 #1** an external POR_B pull-up must go to VDD_SNVS_IN | 10k to `VDD_3V3`, which *is* VDD_SNVS_IN here, so no SNVS leakage path. No external reset IC — see *Open items* |
 | **DS Table 10** VDDA_ADC_3P3 must be powered even when the ADC is unused, and may not be powered when the other supplies are off | on the single 3.3 V rail, so it can never be the only live supply |
+| **DS Table 54** 12-bit ADC analog source resistance **RAS <= 1 kOhm** at the fastest sample setting (Tsamp 150 ns, ADLSMP=0 ADSTS=10 ADHSC=1); higher RAS needs a longer sample time, off a chart in the reference manual | each 4-20 mA input taps its 120 Ohm shunt through **120 Ohm**, so the worst case with the loop open is 240 Ohm -- legal at *every* sample setting, which keeps sample time out of the board's constraints. The ADS1115 this replaced used 4k7 and would not have been. `tests/test_industrial.py::test_the_adc_source_resistance_meets_the_datasheet_limit` |
+| **DS Table 54** ADC input capacitance CADIN 2 pF max, input resistance RADIN 5-7 kOhm (ADHSC=1) -- a switched-capacitor input, so no DC load | 4.7 uF of local filter against a 2 pF sampling cap is 2 350 000:1, so charge sharing is not an error term; the series resistor sees only pad leakage, hence no divider error from it |
+| **DS Table 55** 12-bit ENOB **10.1 bits min / 10.7 typ** with AVGE=1 AVGS=11 (32-sample hardware average); accuracy specified only with calibration enabled | the published 4-20 mA resolution is the ENOB figure, not the code width: **25.1 uA worst case** (0.157 % of span), not the 6.71 uA an LSB would suggest. VREFH = VDDA = the buck output, so gain error tracks the rail and the channels need per-board calibration (docs/field-io.md "Resolution, honestly, in mA") |
 | **HDG Table 10 #4 / DS Table 3** GPANAIO must be a no-connect | NC, enforced by `test_signals_that_must_float_are_not_connected` |
 | **HDG Table 10 #3** TEST_MODE: float or tie to GND | 4k7 to GND, reinforcing the on-chip pull-down |
 | **HDG Table 10 #2** ONOFF may be a no-connect; a 4.7k-10k series resistor if quiescent current matters | 10k pull-up and a pin on the debug header |
@@ -105,3 +108,13 @@ for 50 MHz RMII mode.
    (docs/pin-data.md gap 5).
 9. **BGA land pattern** (0.30 mm NSMD) is a convention, not a datasheet number
    (docs/pin-data.md gap 1).
+10. **ADC channel numbers** are from NuttX's RT106x pad header, not from an NXP table. Three
+    independent sources agree (NuttX, six channels the MCUXpresso SDK examples pin down, and the
+    owner's `board-pins` crate) and it affects firmware rather than the netlist -- any
+    `GPIO_AD_B1_*` pad is an ADC input on this part -- but the channel *number* per pad has not
+    been read out of IMXRT1060RM (docs/field-io.md open item 12).
+11. **The ADC is not calibrated and the sample-time setting is not chosen.** DS Table 55's note
+    says the accuracy spec is met only with calibration enabled, and the ENOB figures assume
+    AVGE=1/AVGS=11. Both are firmware settings this board has never run. The 282 Hz anti-alias
+    corner also assumes the 4u7 0402's nominal capacitance; a high-density X5R at 0.5-2.4 V of DC
+    bias may be ~30 % low, moving the corner to ~400 Hz. Affects settling time, not accuracy.

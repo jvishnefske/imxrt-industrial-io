@@ -11,7 +11,7 @@
 #                     2x SP3077EEN RS-422, PSM712 pair protection, HL2310A N-FET,
 #                     SS210 (input block + buck catch + flyback), 1N5819WS clamps,
 #                     SN65HVD230 CAN transceiver (driven by native FlexCAN1/2),
-#                     MCP4728 DAC + TLV9002 op-amp for the 4-20 mA outputs
+#                     MCP4728 DAC + TLV9302 op-amp for the 4-20 mA outputs
 #                     (the 4-20 mA inputs are the on-chip 12-bit ADCs: no part at all)
 #   andon             4 x 0805 LED (red/yellow/green/white)
 #
@@ -40,9 +40,20 @@
 #   +1  4k7 1206               digital-input series R: 136 mW at 28.8 V needs a 250 mW package
 #
 # Then the RT1062's own peripherals replace the externals that only existed because the
-# i.MX 8M Nano had neither a CAN controller nor an ADC (52 -> 50):
+# i.MX 8M Nano had neither a CAN controller nor an ADC (52 -> 49):
 #   -1  MCP2518FD              three FlexCANs on chip; CAN1/CAN2 drive the transceivers directly
 #   -1  40 MHz crystal         it only existed as the MCP2518FD's SYSCLK
-#   -1  ADS1115                two 12-bit ADCs on chip; the eight 4-20 mA shunts tap ADC1/ADC2
+#   -1  ADS1115                two 12-bit ADCs on chip; the 4-20 mA shunts tap ADC1/ADC2
 #                              directly.  The MCP4728 DAC stays: this part has no DAC.
+#    0  TLV9002 -> TLV9302    the 4-20 mA loop driver has to run from the 24 V field rail, so the
+#                              5.5 V part became a 40 V one.  Same footprint, same line count.
+#
+# The 49 lines then carried 24 field channels on 6 of the block's 12 ports.  Filling 11 ports with
+# 52 channels (docs/field-io.md "What fits in 100 x 100") added NO new BOM lines at all -- every
+# extra channel is more of parts already on the card:
+#   12 DO  18 HL2310A, 14 SS210          (was 6 DO: 5 and 5)
+#   18 DI   3 74HC14D, 18 4k7 1206       (was 6 DI: 1 and 6)
+#   16 AI  69 120R, 50 1N5819WS          (was 8 AI)
+#    6 AO   2 MCP4728, 3 TLV9302         (was 4 AO: 1 and 2)
+# 212 placed footprints at the fork, 297 after the merge, 442 as built.
 49

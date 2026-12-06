@@ -5,7 +5,8 @@ import pytest
 from pathlib import Path
 from gen import sexp, board
 
-PCB = Path(__file__).resolve().parents[1] / "kicad/imx8nano.kicad_pcb"
+ROOT = Path(__file__).resolve().parents[1]
+PCB = ROOT / "kicad/imx8nano.kicad_pcb"
 
 
 @pytest.fixture(scope="module")
@@ -373,3 +374,35 @@ def test_drc_runs(tmp_path):
     subprocess.run(["kicad-cli", "pcb", "drc", "--format", "json", "-o", str(out), str(PCB)], check=True,
                    capture_output=True)
     assert out.exists()
+
+# docs/field-io.md "What fits in 100 x 100" publishes these figures; tools/area_budget.py measures
+# them off the generated board. They are the argument for the port allocation, so they may not be
+# an estimate and they may not drift from the doc.
+AREA_BUDGET = {"the 12-port field block": 2973, "DIN 41612 backplane header": 1098,
+               "Ethernet magjack": 429, "microSD + USB-C + 2 x JST": 425}
+AREA_TOTAL_PCT = 83.5
+AREA_CONNECTORS_PCT = 51.8
+
+
+def test_the_published_area_budget_is_the_measured_one():
+    """The port count is argued from measured courtyard area, so the numbers in the doc have to be
+    the numbers the board has. A 1 % tolerance absorbs placer jitter, nothing more."""
+    import area_budget
+    m = area_budget.measure(PCB)
+    rows = {name: a for name, _n, a in m["rows"]}
+    for name, want in AREA_BUDGET.items():
+        assert abs(rows[name] - want) < 0.01 * want, (name, round(rows[name]), want)
+    pct = m["total"] / m["outline"] * 100
+    assert abs(pct - AREA_TOTAL_PCT) < 1.0, round(pct, 2)
+    assert abs(m["connectors"] / m["outline"] * 100 - AREA_CONNECTORS_PCT) < 1.0
+    # the connectors and their keep-outs are over half the board: that is the headline
+    assert m["connectors"] > 0.5 * m["outline"]
+    # and the board is full enough that the next port does not fit (docs/field-io.md)
+    assert pct > 80.0, round(pct, 2)
+
+
+def test_only_the_processor_is_on_the_bottom_side():
+    """kicad/kopt.toml `bottom_allow` says the same thing to the router; the two cannot drift."""
+    import tomllib
+    cfg = tomllib.loads((ROOT / "kicad/kopt.toml").read_text())
+    assert cfg["gate"]["bottom_allow"] == sorted(BOTTOM_REFS)

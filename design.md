@@ -59,16 +59,26 @@ stays reserved. Eight `GPIO_AD_B1_*` ADC1 pads are still reserved for the 4-20 m
 **Industrial I/O** (docs/backplane.md, docs/field-io.md): DIN 41612 C/2 32-way backplane at 24 V;
 **one 12-port (2 × 6) RJ45 block** (Glgnet 45048-99M111, C2942265) owning the front edge, every port
 with the same **+24 V on contact 7 and GND on contact 8** and six signal contacts on three twisted
-pairs — 2 × (RS-422 full duplex on LPUART3/LPUART2 **+ CAN** on FlexCAN1/2), 6 digital out (low-side
-60 V FET + 100 V flyback), 6 digital in (**74HC14** Schmitt, IEC 61131-2 Type 1 load),
-8 × 4-20 mA in (**on-chip ADC1 + ADC2**, no external ADC) and 4 × 4-20 mA out (MCP4728 DAC →
-**TLV9302 on the 24 V field rail** → ground-referenced sink); ports 7–12 spare for board area.
-**Andon LED stack**; 3-bit backplane slot ID.
+pairs. **11 of the 12 ports populated, 52 channels**:
+
+| ports | channels | how |
+|---|---|---|
+| 1–2 | 2 × RS-422 full duplex + 2 × CAN | SP3077EEN on LPUART4/LPUART5; SN65HVD230 on **native FlexCAN1/2** |
+| 3–4 | **12** digital out | low-side 60 V FET + 100 V flyback, 0.3 A per channel all-on |
+| 5–7 | **18** digital in | **74HC14** Schmitt, IEC 61131-2 Type 1 load |
+| 8–10 | **16** 4-20 mA in | **on-chip ADC1 (11 ch) + ADC2 (5 ch)**, no external ADC |
+| 11 | **6** 4-20 mA out | MCP4728 DAC → **TLV9302 on the 24 V field rail** → ground-referenced sink |
+| 12 | spare | +24 V and GND only; does not fit (measured) |
+
+Plus an **andon LED stack** and a 3-bit backplane slot ID. The merge from `industrial-io` arrived
+with 24 channels on 6 ports; dropping the PMIC, the LPDDR4, the two SPI CAN controllers and the two
+I²C ADCs paid for 28 more channels and 5 more ports.
 
 **Layout** (docs/stackup.md): 6-layer JLC06161H-3313, **100 × 100 mm** (JLCPCB's lowest 6-layer price
 tier), **double-sided load — only the processor on B.Cu**, its decoupling on F.Cu directly opposite
-the power balls. The field block is 29.4 % of F.Cu on its own, so the two front M3 holes moved
-inboard to y 61.5 and the placer runs a 0.25 mm grid with a 0.15 mm courtyard margin.
+the power balls. The field block is 29.7 % of F.Cu on its own and the connectors with their
+keep-outs 51.8 %; the board finishes **83.5 % full at 442 footprints**, and every allocation that
+reaches the 12th port fails to place (docs/field-io.md "What fits in 100 × 100").
 
 ## Firmware
 
@@ -84,10 +94,19 @@ support. What ports unchanged:
 What needs work:
 
 * **CAN is FlexCAN, not SPI.** The `industrial-io` design drove two MCP2518FD controllers over SPI;
-  this board has nothing on SPI. The firmware wants `FLEXCAN1` and `FLEXCAN2` instances on
-  `GPIO_EMC_17/18` and `GPIO_EMC_09/10` (ALT3), bit timing derived from the 24 MHz crystal through
-  the CAN clock root, and no chip-select or interrupt GPIO at all. There is no CAN FD on these two
+  this board has nothing on SPI. The firmware wants `FLEXCAN1` on `GPIO_B0_02/03` (ALT2) and
+  `FLEXCAN2` on `GPIO_AD_B0_02/03` (ALT0), bit timing derived from the 24 MHz crystal through the
+  CAN clock root, and no chip-select or interrupt GPIO at all. There is no CAN FD on these two
   instances; `FLEXCAN3` is the FD-capable one and its pads are unconnected.
+* **The field I/O is wide now, and it is register-shaped.** 12 discrete outputs are `GPIO4` mask
+  `0x000020FF`, 18 discrete inputs are `GPIO4` mask `0xFFFFC000` — one masked access per direction,
+  and the inputs are inverted by the 74HC14. 16 analog inputs are `ADC1` channels IN5–IN15 and
+  `ADC2` channels IN0–IN4, which can be sequenced concurrently. 6 analog outputs are two MCP4728s
+  that both arrive at I²C 0x60 and have to be re-addressed one at a time through `DAC_LDAC0` /
+  `DAC_LDAC1` at commissioning — that is the one piece of real firmware work the channel count
+  added. docs/rt1062-pinmap.md is the generated pad table.
+* **RS-422 is LPUART4 / LPUART5**, not LPUART3 / LPUART2: the analog inputs took the whole
+  `GPIO_AD_B1` bank. The field I²C bus is LPI2C1 on its `GPIO_SD_B1_04/05` alternates.
 
 * **Flash driver.** `src/hyperflash.rs` is HyperFlash-specific. QSPI NOR needs its own FlexSPI LUT,
   a new Flash Configuration Block (cf. `fixtures/rt1050-evkb-factory-fcb.bin`) and a 16 MB /
@@ -110,10 +129,10 @@ What needs work:
 | 5 | verify items against the HDG / datasheet (docs/hdg-verification.md) | done and applied; open: the **industrial** datasheet IMXRT1060IEC has not been read, and there is no external reset supervisor |
 | 6 | schematic generation: design/rt1062_core.py + design/imx8nano.py → kicad/imx8nano.kicad_sch | done (remaining placeholders in docs/schematic-todo.md) |
 | 7 | ERC clean + BOM within budget | done: 52 lines, 0 ERC errors, **no LCSC `unverified` anywhere** |
-| 8 | PCB: 6-layer, placement, netlist import | partly done: `just pcb` → 100 × 100 mm, double-sided load, 0 courtyard overlaps, 2 mm BGA escape channel, unrouted; DRC 0 clearance/courtyard/hole errors. Open: finishing the route, GND/power zones, RMII length matching, JLC DFM check |
+| 8 | PCB: 6-layer, placement, netlist import | partly done: `just pcb` → 100 × 100 mm, **442 footprints, 366 nets, 83.5 % of F.Cu**, double-sided load, 0 courtyard overlaps, 2 mm BGA escape channel, unrouted; DRC **0 clearance/courtyard/hole errors**, 400 silkscreen warnings. Open: finishing the route, GND/power zones, RMII length matching, JLC DFM check |
 | 9 | footprints | **field RJ45 done** — C2942265 generated from drawing GLG-WL-209 (`tools/gen/footprint.py`), every dimension pinned by `tests/test_gen.py`, not yet offered to a physical part. Open: HR911130A (placeholder), microSD shield pad 11, DIN 41612 unverified, KSZ8081 exposed-pad size assumed, the RT1062 BGA land is a convention |
 | 10 | backplane: DIN 41612 C/2 pinout, 24 V input, buck | done (docs/backplane.md); re-targeted to 3.3 V on this branch |
-| 11 | field I/O: 12-port block, RS-422 + CAN, DI/DO, 4-20 mA | done (docs/field-io.md); re-mapped to RT1062 pads, I²C now native — board area, not the connector, limits the port count |
+| 11 | field I/O: 12-port block, RS-422 + CAN, DI/DO, 4-20 mA | done (docs/field-io.md): **52 channels on 11 of 12 ports**, CAN on native FlexCAN, 4-20 mA in on the native ADCs, both I²C buses native. Measured board area (83.5 %) is what stops the 12th port; the ADC pad count is what stops a 17th analog input |
 | 12 | andon stack + user LED | done; C34499 is an assumption for the requested `c3499` |
 | 13 | parts re-sourced to the imx6 basic set | done (docs/parts-from-imx6.md) |
 | 14 | open electrical items | see *Assumptions and unverified items* below |
@@ -185,7 +204,8 @@ in the doc that owns it.
     divider can meet both corners; this one guarantees OFF ≤ 4.37 V and ON ≥ 17.43 V. A compliant
     worst case needs a comparator or a dedicated DI front end. (docs/field-io.md)
 18. **No fuse fitted.** The F1 position between `P24V` and `P24V_FIELD` carries a 0 Ω link, and it
-    now feeds twelve field contacts rather than four. A 4 A PTC or 5 A slow-blow is the right part
+    now feeds twelve field contacts rather than four, at a 4.24 A worst case. A 5 A PTC or
+    6.3 A slow-blow is the right part
     (docs/backplane.md "Field 24 V distribution").
 18b. **The CAN pair TVS does not cover the SN65HVD230's −4 V DC bus rating.** The PSM712 stands off
     −7 V; no TVS covers −4 V (the usual CAN arrays are ±24 V). With no isolation on this card the

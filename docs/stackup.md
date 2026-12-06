@@ -131,10 +131,16 @@ dimensions and the JLC hole/pad minima are pinned by `tests/test_gen.py` (docs/f
 
 ## Placement density
 
-The 12-port block changed what the placer has to do. Its courtyard is 89.66 x 32.75 mm = **29 % of a
-100 x 100 mm board**, and with the DIN header, the magjack, the microSD, USB-C, the two JSTs and the
-four M3 keep-outs, **51 % of the board is spoken for before a single passive is placed**. The F.Cu
-placement grid finishes **84.8 % occupied**; raw courtyard fill is 69.2 %, against 44 % before.
+The 12-port block changed what the placer has to do. Its courtyard is 89.66 x 32.75 mm = **29.7 % of
+a 100 x 100 mm board**, and with the DIN header, the magjack, the microSD, USB-C, the two JSTs and
+the four M3 keep-outs, **51.8 % of the board is spoken for before a single passive is placed**
+(docs/field-io.md "What fits in 100 x 100" has the measured table, and
+`tests/test_pcb.py::test_the_published_area_budget_is_the_measured_one` holds it to the board).
+
+As built: **442 footprints, 441 of them on F.Cu, 83.5 % of the outline consumed**. The one part on
+B.Cu is the processor, at 1.3 %. The board is full in the literal sense -- the measured ceiling is
+about 84 %, and every field-channel allocation that reaches the 12th port of the block raises
+`RuntimeError: board full` instead of placing.
 
 Three changes in `gen.board` were needed to seat everything at all, and all three are improvements
 in their own right:
@@ -144,9 +150,9 @@ in their own right:
 * **`Grid.MARGIN` 0.25 -> 0.15 mm.** A KiCad courtyard already carries its assembly clearance, so
   this is pure extra gap; 0.15 mm is still a visible one.
 * **`bbox()` now reads `B.CrtYd` as well as `F.CrtYd`.** A footprint that has been through
-  `flip_mod()` carries `B.CrtYd`, so the two bottom BGAs' bbox had been collapsing to their pad
-  field — which silently shrank the escape-routing reserve around them by ~1.5 mm per side. Fixing
-  it made `test_bgas_keep_an_escape_routing_channel` meaningful again.
+  `flip_mod()` carries `B.CrtYd`, so the bottom BGA's bbox had been collapsing to its pad field
+  (±4.375 mm instead of ±5.5 mm) — which silently shrank the escape-routing reserve around it.
+  Fixing it made `test_bgas_keep_an_escape_routing_channel` meaningful again.
 
 The finer grid cost run time, so `Grid.free()` gained an early exit and `Grid.place()` a
 centre-cell reject: `gen pcb` is ~18 s, against ~2 min for the naive 0.25 mm version.

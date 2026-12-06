@@ -158,15 +158,21 @@ def test_both_sets_of_reserved_pads_were_actually_spent(core):
     left reserved must be real spare capacity, not a stale promise."""
     r = core.RESERVED
     for b in (1, 2):
-        assert any(a == f"ALT3 FLEXCAN{b}_TX" for _n, a, _w in core.PINMAP.values()), b
-        assert any(a == f"ALT3 FLEXCAN{b}_RX" for _n, a, _w in core.PINMAP.values()), b
+        assert any(a.endswith(f"FLEXCAN{b}_TX") for _n, a, _w in core.PINMAP.values()), b
+        assert any(a.endswith(f"FLEXCAN{b}_RX") for _n, a, _w in core.PINMAP.values()), b
     assert len(core.ADC_PADS) >= 8, core.ADC_PADS
     for pad, _gpio, _ch in core.ADC_PADS:
         assert pad in core.PINMAP and pad not in r, pad
-    # what is still held: the CAN-FD instance and the spare LPI2C3, and nothing that is also used
-    assert any("FLEXCAN3_TX" in v for v in r.values())
-    assert any("LPI2C3" in v for v in r.values())
+    # LPI2C3's spare EMC pads went to the digital channels when the port count grew, so what is
+    # still held is the CAN-FD instance and nothing else -- and nothing held is also used.
+    assert sorted(r) == ["GPIO_EMC_36", "GPIO_EMC_37"], sorted(r)
+    assert all("FLEXCAN3" in v for v in r.values()), r
     assert not set(r) & set(core.PINMAP), sorted(set(r) & set(core.PINMAP))
+    # genuine spare capacity is what is in neither set: every IOMUXC pad the board never names
+    pads = {n for n in (row["name"] for row in B.load_balls()) if n.startswith("GPIO_")}
+    spare = pads - set(core.PINMAP) - set(r) - set(core.BT_CFG_PADS)
+    assert len(spare) >= 8, sorted(spare)
+    assert "GPIO_AD_B0_11" in spare, "JTAG_TRSTB must stay unconnected (HDG Table 10)"
 
 
 def test_reserved_pads_really_carry_those_functions(core, mux):

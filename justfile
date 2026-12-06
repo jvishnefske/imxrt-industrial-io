@@ -29,6 +29,10 @@ pcb: sch lib
 pinmap:
     python3 tools/pinmap_doc.py
 
+# F.Cu area budget of the generated board (docs/field-io.md "What fits in 100 x 100")
+area:
+    python3 tools/area_budget.py
+
 # Unique-BOM-line count against bom/budget.txt
 bom: sch
     python3 tools/bom_unique.py kicad/imx8nano.kicad_sch

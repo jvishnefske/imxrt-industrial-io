@@ -71,6 +71,22 @@ def add(key, ref, sym, nets, pos, **fields):
 
 # passives -------------------------------------------------------------
 _cnt = {"C": 0, "R": 0, "L": 0}
+# U and D refdes for everything outside the processor core. The core takes U1..U3 + U5 (U4 is
+# intentionally unused, it was the i.MX 8M Nano's RTL8201F) and D1; the andon stack keeps D2..D5
+# because gen.board.REF_ANCHOR pins those four to fixed positions. Everything else is allocated in
+# source order, so adding a channel cannot collide with a hard-coded number.
+# tests/test_schematic.py::test_structural_invariants is the backstop.
+_seq = {"U": 5, "D": 5}
+
+
+def uref():
+    _seq["U"] += 1
+    return f"U{_seq['U']}"
+
+
+def dref():
+    _seq["D"] += 1
+    return f"D{_seq['D']}"
 
 
 def cap(net, val, pos, net2="GND"):
@@ -86,6 +102,37 @@ def res(val, n1, n2, pos, dnp=False, **f):
 def inductor(key, n1, n2, pos):
     _cnt["L"] += 1
     add(key, f"L{_cnt['L']}", "L", {"1": n1, "2": n2}, pos)
+
+
+# ---------------- sheet layout ----------------
+# Positions carry no connectivity -- every net is a local label on a pin end -- but two parts at the
+# same coordinate put two different nets' labels on the same point, and KiCad then merges those
+# nets. That is not a cosmetic failure: it silently shorted GND to a 4-20 mA shunt tap the first
+# time the channel counts grew past what the hand-placed section origins had room for.
+# `band()` hands each section a y range sized from its own channel count, and `cell()` wraps a
+# per-channel group into rows, so the layout grows with the counts instead of colliding with the
+# next section. The guards are tests/test_schematic.py::test_no_two_parts_share_a_position and
+# ::test_no_two_labels_land_on_the_same_point -- the second is the one that matters, because a big
+# multi-unit symbol reaches across a whole band from a single origin.
+# The stack runs past the bottom of the A0 sheet; it always has. Nothing reads the frame.
+BAND = {"y": 900}
+CELL_W, ROW_H, PER_ROW = 72, 30, 6
+
+
+def band(rows=1):
+    """Reserve `rows` rows of sheet for the next section and return its top y."""
+    y = BAND["y"]
+    BAND["y"] += rows * ROW_H + ROW_H
+    return y
+
+
+def cell(i, y, per_row=PER_ROW):
+    """(x, y) of channel `i` in a wrapped grid whose first row is at `y`."""
+    return CELL_W * (i % per_row), y + ROW_H * (i // per_row)
+
+
+def rows_for(n, per_row=PER_ROW):
+    return -(-n // per_row)
 
 
 def row(net, caps, x0, y, step=7.62):
@@ -137,11 +184,12 @@ ctx = types.SimpleNamespace(add=add, cap=cap, res=res, row=row, ic=ic, place=pla
 PINMAP = rt1062_core.build(ctx)
 
 # ---------------- industrial I/O counts (docs/backplane.md, docs/field-io.md) ----------------
-# Six per port, because the 12-port block gives every port the same six signal contacts (1..6)
-# plus the common +24 V / GND pair (7/8). What limits the count is board area, not the connector:
-# docs/field-io.md "What fits in 100 x 100" has the measured numbers.
-N_DO, N_DI = 6, 6
-N_CAN = 2
+# Six per port, because the 12-port block gives every port the same six signal contacts (1..6) plus
+# the common +24 V / GND pair (7/8). What limits the count is board area and -- for the discrete
+# outputs -- the backplane's six 24 V contacts; never the connector. The counts live in
+# design/rt1062_core.py because they size the pad allocation, and docs/field-io.md
+# "What fits in 100 x 100" has the measured area that sets them.
+N_DO, N_DI, N_CAN = rt1062_core.N_DO, rt1062_core.N_DI, rt1062_core.N_CAN
 
 # =============================================================== backplane: DIN 41612 C/2, 32-way
 # Amphenol 86094327313745ELF: style C/2, rows a + c loaded, 16 positions each, 2.54 mm, 1.5 A/contact.
@@ -162,7 +210,7 @@ BP_PINOUT = {
 }
 assert set(BP_PINOUT) == set(BP_ROWS), set(BP_ROWS) ^ set(BP_PINOUT)
 bpn = ic("DIN41612_C2_2x16", "J", [f"{p}|{p}:passive" for p in BP_ROWS])
-DX, DY = 60, 900
+DX, DY = 60, band(1)
 place(K["din"], "J6", "DIN41612_C2_2x16", bpn, BP_PINOUT, (DX, DY),
       TODO="stock footprint DIN41612_C2_2x16_Male_Horizontal_THT assumed equivalent to 86094327313745ELF")
 res("0R", "PRESENT_N", "GND", (DX + 60, DY))          # card-present strap (DNP to disable)
@@ -177,16 +225,16 @@ for _i, _b in enumerate(("BID0", "BID1", "BID2")):    # slot ID pull-ups
 # 3.3 V. The i.MX 8M Nano board made 5 V here and let the PCA9450 PMIC derive everything else; the
 # RT1062 needs only 3.3 V (its core rail comes from the on-chip DCDC), and nothing else on the board
 # wants 5 V now that USB-C is device-only, so this is a single stage. See docs/backplane.md.
-PWX, PWY = 60, 980
-add(K["fly"], "D6", "D", {"1": "P24V", "2": "BP_24V"}, (PWX, PWY))   # 100 V: sees the field surge
-add(K["tvs"], "D8", "D", {"1": "P24V", "2": "GND"}, (PWX + 8, PWY))  # bidirectional: no polarity
+PWX, PWY = 60, band(1)
+add(K["fly"], dref(), "D", {"1": "P24V", "2": "BP_24V"}, (PWX, PWY))   # 100 V: sees the field surge
+add(K["tvs"], dref(), "D", {"1": "P24V", "2": "GND"}, (PWX + 8, PWY))  # bidirectional: no polarity
 cap("P24V", "10u/50V", (PWX + 20, PWY))
 cap("P24V", "10u/50V", (PWX + 32, PWY))
 cap("P24V", "100n/50V", (PWX + 44, PWY))
 bkn = ic("TPS5430DDAR", "U", ["1|BOOT:passive", "2|NC1:no_connect", "3|NC2:no_connect",
                               "4|VSENSE:input", "5|EN:input", "6|GND:power_in",
                               "7|VIN:power_in", "8|PH:output", "9|GNDPAD:power_in"])
-place(K["buck"], "U6", "TPS5430DDAR", bkn,
+place(K["buck"], uref(), "TPS5430DDAR", bkn,
       {"BOOT": "BUCK_BOOT", "VSENSE": "BUCK_FB", "GND": "GND", "VIN": "P24V",
        "PH": "BUCK_PH", "GNDPAD": "GND"}, (PWX + 70, PWY),
       TODO="EN left floating = always on (internal pull-up current source); do not tie to the 24 V "
@@ -198,7 +246,7 @@ inductor(K["ind15"], "BUCK_PH", "VDD_3V3", (PWX + 152, PWY))
 # 40 V diode would avalanche inside its own protection envelope. Same 100 V SS210 as the field flyback:
 # one BOM line, no 40 V part anywhere. At 3.3 V out it dissipates ~0.37 W at the 0.5 A design point,
 # a third of what it did on the 5 V rail, because the output current is lower (docs/backplane.md).
-add(K["fly"], "D7", "D", {"1": "BUCK_PH", "2": "GND"}, (PWX + 164, PWY))
+add(K["fly"], dref(), "D", {"1": "BUCK_PH", "2": "GND"}, (PWX + 164, PWY))
 # The TPS5430 is internally compensated: the output needs 20-60 mOhm of ESR, which ceramics do not
 # provide. 220 uF / 30 mOhm polymer, plus a ceramic bypass.
 _cnt["C"] += 1
@@ -216,7 +264,7 @@ res("0R", "P24V", "P24V_FIELD", (PWX + 260, PWY), Note="F1 position: fit a fuse 
 
 # =============================================================== andon stack (top side, front corner)
 # Active low: GPIO sinks the LED. 120R from 3V3 gives ~11 mA red / ~2.5 mA green-white (Vf ~3.0 V).
-ANX, ANY = 60, 1060
+ANX, ANY = 60, band(1)
 for _i, (_ref, _k, _net) in enumerate((("D2", "ledr", "ANDON_R"), ("D3", "ledy", "ANDON_Y"),
                                        ("D4", "ledg", "ANDON_G"), ("D5", "ledw", "ANDON_W"))):
     res("120R", "VDD_3V3", f"{_net}_A", (ANX + 30 * _i, ANY))
@@ -225,18 +273,17 @@ for _i, (_ref, _k, _net) in enumerate((("D2", "ledr", "ANDON_R"), ("D3", "ledy",
 # =============================================================== field digital I/O
 # Outputs: low-side HL2310A (60 V), 120R gate series + 100k pulldown (off at reset), flyback from the
 # drain to the port's own +24 V contact. Inputs: 4k7/750R divider into a 74HC14 Schmitt inverter.
-FIX, FIY = 60, 1120
-D_FLYBACK = 15                       # D15 .. D15+N_DO-1
-D_DI_CLAMP = D_FLYBACK + N_DO        # one Schottky clamp per digital input
-D_AI_CLAMP = D_DI_CLAMP + N_DI       # two clamps per 4-20 mA input
+FIX = 60
+DO_Y = band(rows_for(N_DO))          # one row per six discrete outputs
 fetn = ic("HL2310A", "Q", ["1|G:input", "2|S:passive", "3|D:passive"])
 for _i in range(N_DO):
+    _x, _y = cell(_i, DO_Y)
     place(K["fet"], f"Q{_i + 1}", "HL2310A", fetn,
-          {"G": f"DO{_i}_GR", "S": "GND", "D": f"DO{_i}"}, (FIX + 60 * _i, FIY),
+          {"G": f"DO{_i}_GR", "S": "GND", "D": f"DO{_i}"}, (FIX + _x, _y),
           TODO="SOT-23 1=G 2=S 3=D; Rds(on) at Vgs=3.3 V not published (docs/field-io.md)")
-    res("120R", f"DO{_i}_G", f"DO{_i}_GR", (FIX + 60 * _i + 20, FIY + 20))
-    res("100k", f"DO{_i}_GR", "GND", (FIX + 60 * _i + 32, FIY + 20))
-    add(K["fly"], f"D{D_FLYBACK + _i}", "D", {"1": "P24V_FIELD", "2": f"DO{_i}"}, (FIX + 60 * _i + 44, FIY + 20))
+    res("120R", f"DO{_i}_G", f"DO{_i}_GR", (FIX + _x + 16, _y + 10))
+    res("100k", f"DO{_i}_GR", "GND", (FIX + _x + 28, _y + 10))
+    add(K["fly"], dref(), "D", {"1": "P24V_FIELD", "2": f"DO{_i}"}, (FIX + _x + 40, _y + 10))
 
 # Digital inputs: 74HC14 hex Schmitt inverter, one package per six-channel port, run at 3.3 V off
 # NVCC_NAND so its output swing matches the GPIO bank it drives. Firmware inverts (DIn_N).
@@ -255,22 +302,26 @@ hcn = ic("74HC14", "U", ["1|1A:input", "2|1Y:output", "3|2A:input", "4|2Y:output
                          "6|3Y:output", "7|GND:power_in", "8|4Y:output", "9|4A:input",
                          "10|5Y:output", "11|5A:input", "12|6Y:output", "13|6A:input",
                          "14|VCC:power_in"])
-for _p in range((N_DI + 5) // 6):
+N_HC14 = rows_for(N_DI)
+HC_Y = band(N_HC14)
+for _p in range(N_HC14):
     _n = min(6, N_DI - 6 * _p)
-    place(K["hc14"], f"U{15 + _p}", "74HC14", hcn,
+    place(K["hc14"], uref(), "74HC14", hcn,
           {"VCC": "VDD_3V3", "GND": "GND",
            **{f"{_g + 1}A": f"DI{6 * _p + _g}" for _g in range(_n)},
            **{f"{_g + 1}Y": f"DI{6 * _p + _g}_N" for _g in range(_n)}},
-          (FIX, FIY + 60 + 90 * _p),
+          (FIX + CELL_W * _p, HC_Y),
           TODO="inverting: a closed field contact reads 0. 3.3 V thresholds are interpolated "
                "between the datasheet's 2.0 V and 4.5 V rows (docs/field-io.md)")
-    cap("VDD_3V3", "100n", (FIX + 60, FIY + 60 + 90 * _p))
+    cap("VDD_3V3", "100n", (FIX + CELL_W * _p + 40, HC_Y + 14))
+DI_Y = band(rows_for(N_DI))
 for _i in range(N_DI):
-    res("4k7 1206", f"DI{_i}_FLD", f"DI{_i}", (FIX + 60 * _i, FIY + 240))
-    res("1k5", f"DI{_i}", "GND", (FIX + 60 * _i + 12, FIY + 240))     # two in parallel = 750R
-    res("1k5", f"DI{_i}", "GND", (FIX + 60 * _i + 24, FIY + 240))
-    cap(f"DI{_i}", "100n", (FIX + 60 * _i + 36, FIY + 240))
-    add(K["clamp"], f"D{D_DI_CLAMP + _i}", "D", {"1": "VDD_3V3", "2": f"DI{_i}"}, (FIX + 60 * _i + 48, FIY + 240))
+    _x, _y = cell(_i, DI_Y)
+    res("4k7 1206", f"DI{_i}_FLD", f"DI{_i}", (FIX + _x, _y))
+    res("1k5", f"DI{_i}", "GND", (FIX + _x + 12, _y))             # two in parallel = 750R
+    res("1k5", f"DI{_i}", "GND", (FIX + _x + 24, _y))
+    cap(f"DI{_i}", "100n", (FIX + _x + 36, _y))
+    add(K["clamp"], dref(), "D", {"1": "VDD_3V3", "2": f"DI{_i}"}, (FIX + _x + 48, _y))
 
 # =============================================================== field I/O: RS-422 A and B
 # SP3077EEN-L/TR, SOIC-8, 3.3 V, full duplex, driver and receiver permanently enabled (the 8-pin
@@ -278,25 +329,25 @@ for _i in range(N_DI):
 # network is needed -- only the 120 R termination across each receive pair.
 # Port A is LPUART3, port B is LPUART2 on this variant; the net names say what the pair does rather
 # than which peripheral drives it, so re-mapping a pad never reaches this section.
-RSX, RSY = 60, 1220
+RSX, RSY = 60, band(2)
 rsn = ic("SP3077EEN", "U", ["1|VCC:power_in", "2|RO:output", "3|DI:input", "4|GND:power_in",
                             "5|Y:output", "6|Z:output", "7|B:input", "8|A:input"])
 ptv = ic("PSM712", "D", ["1|IO1:passive", "2|IO2:passive", "3|COM:power_in"])
-for _i, (_ref, _p, _uart) in enumerate((("U7", "A", "RS422A"), ("U8", "B", "RS422B"))):
-    place(K["rs422"], _ref, "SP3077EEN", rsn,
+for _i, (_p, _uart) in enumerate((("A", "RS422A"), ("B", "RS422B"))):
+    place(K["rs422"], uref(), "SP3077EEN", rsn,
           {"VCC": "VDD_3V3", "GND": "GND", "DI": f"{_uart}_TXD", "RO": f"{_uart}_RXD",
            "Y": f"TX{_p}_P", "Z": f"TX{_p}_N", "A": f"RX{_p}_P", "B": f"RX{_p}_N"},
-          (RSX, RSY + 90 * _i),
+          (RSX, RSY + ROW_H * _i),
           TODO="pinout 1 VCC 2 RO 3 DI 4 GND 5 Y 6 Z 7 B 8 A is the 75179 full-duplex assignment "
                "(MaxLinear 265DSR00 Table 16, matching the Exar SP3490 SOIC-8 table). It is NOT the "
                "half-duplex MAX485 order (VCC on 8, GND on 5) - confirm against the primary PDF")
-    cap("VDD_3V3", "100n", (RSX + 60, RSY + 90 * _i))
-    res("120R", f"RX{_p}_P", f"RX{_p}_N", (RSX + 72, RSY + 90 * _i))   # receive-pair termination
+    cap("VDD_3V3", "100n", (RSX + 160, RSY + ROW_H * _i))
+    res("120R", f"RX{_p}_P", f"RX{_p}_N", (RSX + 172, RSY + ROW_H * _i))  # receive-pair termination
     # PSM712: pin 3 = common, pins 1/2 = the two protected lines. One array per differential pair.
-    place(K["pairtvs"], f"D{9 + 2 * _i}", "PSM712", ptv,
-          {"IO1": f"TX{_p}_P", "IO2": f"TX{_p}_N", "COM": "GND"}, (RSX + 84, RSY + 90 * _i))
-    place(K["pairtvs"], f"D{10 + 2 * _i}", "PSM712", ptv,
-          {"IO1": f"RX{_p}_P", "IO2": f"RX{_p}_N", "COM": "GND"}, (RSX + 100, RSY + 90 * _i))
+    place(K["pairtvs"], dref(), "PSM712", ptv,
+          {"IO1": f"TX{_p}_P", "IO2": f"TX{_p}_N", "COM": "GND"}, (RSX + 184, RSY + ROW_H * _i))
+    place(K["pairtvs"], dref(), "PSM712", ptv,
+          {"IO1": f"RX{_p}_P", "IO2": f"RX{_p}_N", "COM": "GND"}, (RSX + 200, RSY + ROW_H * _i))
 
 # =============================================================== field I/O: 4-20 mA in and out
 # In:  field current -> AIn pin -> 120 R shunt -> GND, tapped through 120 R + 4u7 into an on-chip
@@ -325,56 +376,72 @@ for _i, (_ref, _p, _uart) in enumerate((("U7", "A", "RS422A"), ("U8", "B", "RS42
 #      on a 30 V rail against the HL2310A's +/-20 V limit. The divider returns to GND and not to
 #      the sense node, so its current never passes through the 60 R and adds no measurement error.
 # There is no native DAC on this part, which is why the MCP4728 stays where the ADC went away.
-N_AI, N_AO = 8, 4
-AX, AY = 60, 1400
+N_AI, N_AO = rt1062_core.N_AI, rt1062_core.N_AO
+N_AI_P = 6 * -(-N_AI // 6)      # the analog-in group rounds up to whole ports
+N_DAC = rt1062_core.N_DAC            # four channels per MCP4728, one LDAC pad each
+N_OPA = rows_for(N_AO, 2)            # two channels per TLV9302
+AX = 60
+AY = band(max(N_DAC, N_OPA))
 dacn = ic("MCP4728", "U", ["1|VDD:power_in", "2|SCL:input", "3|SDA:bidirectional", "4|LDAC:input",
                            "5|RDY:open_collector", "6|VOUTA:output", "7|VOUTB:output",
                            "8|VOUTC:output", "9|VOUTD:output", "10|VSS:power_in"])
-place(K["dac"], "U9", "MCP4728", dacn,
-      {"VDD": "VDD_3V3", "VSS": "GND", "SCL": "FIO_SCL", "SDA": "FIO_SDA", "LDAC": "DAC_LDAC",
-       **{f"VOUT{'ABCD'[_c]}": f"AO{_c}_SET" for _c in range(N_AO)}}, (AX + 120, AY),
-      TODO="I2C address 0x60 (EEPROM, reprogrammable); LDAC must be GPIO-driven for address writes")
-cap("VDD_3V3", "100n", (AX + 180, AY))
-cap("VDD_3V3", "1u", (AX + 192, AY))
+# One quad DAC per four current outputs. Every MCP4728 leaves the factory at 0x60, and the only way
+# to re-address one is the I2C general-call address-write, which uses LDAC as the device-select
+# qualifier -- so each device needs its OWN LDAC GPIO (DAC_LDAC0, DAC_LDAC1, ...) and the devices
+# have to be re-addressed one at a time at commissioning. That is the whole cost of going past four
+# outputs, and it is firmware work, not board work (docs/field-io.md "Outputs").
+for _k in range(N_DAC):
+    _n = min(4, N_AO - 4 * _k)
+    place(K["dac"], uref(), "MCP4728", dacn,
+          {"VDD": "VDD_3V3", "VSS": "GND", "SCL": "FIO_SCL", "SDA": "FIO_SDA",
+           "LDAC": f"DAC_LDAC{_k}",
+           **{f"VOUT{'ABCD'[_c]}": f"AO{4 * _k + _c}_SET" for _c in range(_n)}},
+          (AX, AY + ROW_H * _k),
+          TODO="ships at I2C address 0x60 (EEPROM, reprogrammable); LDAC must be GPIO-driven, and "
+               "is per-device so that two of them can be told apart at commissioning")
+    cap("VDD_3V3", "100n", (AX + 60, AY + ROW_H * _k))
+    cap("VDD_3V3", "1u", (AX + 72, AY + ROW_H * _k))
 # Same SOIC-8 pinout as the TLV9002 it replaces (TI SBOS941D Table 5-2), so the symbol is unchanged.
 opn = ic("TLV9302", "U", ["1|OUTA:output", "2|INA_N:input", "3|INA_P:input", "4|VM:power_in",
                           "5|INB_P:input", "6|INB_N:input", "7|OUTB:output", "8|VP:power_in"])
-for _k, _ref in enumerate(("U10", "U11")[:(N_AO + 1) // 2]):
+for _k in range(N_OPA):
     _a, _b = 2 * _k, 2 * _k + 1
-    place(K["opa"], _ref, "TLV9302", opn,
+    place(K["opa"], uref(), "TLV9302", opn,
           {"VP": "P24V_FIELD", "VM": "GND",
            "INA_P": f"AO{_a}_SET", "INA_N": f"AO{_a}_SNS", "OUTA": f"AO{_a}_GATE",
-           "INB_P": f"AO{_b}_SET", "INB_N": f"AO{_b}_SNS", "OUTB": f"AO{_b}_GATE"},
-          (AX + 240 + 120 * _k, AY),
+           **({"INB_P": f"AO{_b}_SET", "INB_N": f"AO{_b}_SNS", "OUTB": f"AO{_b}_GATE"}
+              if _b < N_AO else {})},
+          (AX + 120, AY + ROW_H * _k),
           TODO="4.5-40 V, abs max 42 V. Both inputs sit within 1.2 V of GND, which is inside the "
                "(V-) - 0.2 V end of the common-mode range; the (V+) - 2 V end is never approached. "
                "Vos +/-2.75 V/1000 over temperature is 0.29 % of span through the 60 R sense -- "
                "worse than the TLV9002's 0.16 %, and calibratable at the DAC (docs/field-io.md)")
-    cap("P24V_FIELD", "100n/50V", (AX + 300 + 120 * _k, AY))
-res("4k7", "FIO_SCL", "VDD_3V3", (AX + 312, AY))     # LPI2C1 pull-ups (the DAC is alone on it)
-
-res("4k7", "FIO_SDA", "VDD_3V3", (AX + 324, AY))
+    cap("P24V_FIELD", "100n/50V", (AX + 180, AY + ROW_H * _k))
+res("4k7", "FIO_SCL", "VDD_3V3", (AX + 240, AY))     # field I2C pull-ups: the DACs are alone on it
+res("4k7", "FIO_SDA", "VDD_3V3", (AX + 252, AY))
+AI_Y = band(rows_for(N_AI))
 for _i in range(N_AI):
-    res("120R", f"AI{_i}", "GND", (AX + 60 * _i, AY + 60))            # 4-20 mA shunt
+    _x, _y = cell(_i, AI_Y)
+    res("120R", f"AI{_i}", "GND", (AX + _x, _y))                      # 4-20 mA shunt
     # 120 R, not 4k7: RAS <= 1 kOhm at the fastest 12-bit sample setting (DS Table 54). With the
     # 4u7 as the local charge reservoir the ADC's 2 pF sampling capacitor sees 240 R at worst.
-    res("120R", f"AI{_i}", f"AI{_i}_S", (AX + 60 * _i + 12, AY + 60))
-    cap(f"AI{_i}_S", "4u7", (AX + 60 * _i + 24, AY + 60))
-    add(K["clamp"], f"D{D_AI_CLAMP + 2 * _i}", "D", {"1": "VDD_3V3", "2": f"AI{_i}_S"},
-        (AX + 60 * _i + 36, AY + 60))
-    add(K["clamp"], f"D{D_AI_CLAMP + 1 + 2 * _i}", "D", {"1": f"AI{_i}_S", "2": "GND"},
-        (AX + 60 * _i + 48, AY + 60))
+    res("120R", f"AI{_i}", f"AI{_i}_S", (AX + _x + 12, _y))
+    cap(f"AI{_i}_S", "4u7", (AX + _x + 24, _y))
+    add(K["clamp"], dref(), "D", {"1": "VDD_3V3", "2": f"AI{_i}_S"}, (AX + _x + 36, _y))
+    add(K["clamp"], dref(), "D", {"1": f"AI{_i}_S", "2": "GND"}, (AX + _x + 48, _y))
+AO_Y = band(rows_for(N_AO, 3))
 for _i in range(N_AO):
+    _x, _y = cell(_i, AO_Y, per_row=3)
     place(K["fet"], f"Q{N_DO + 1 + _i}", "HL2310A", fetn,
-          {"G": f"AO{_i}_GR", "S": f"AO{_i}_SNS", "D": f"AO{_i}"}, (AX + 120 * _i, AY + 120))
+          {"G": f"AO{_i}_GR", "S": f"AO{_i}_SNS", "D": f"AO{_i}"}, (AX + 2 * _x, _y))
     # 2 x 10k from the op-amp output to GND, gate on the midpoint: halves the gate drive so an
     # open loop cannot take Vgs past the HL2310A's +/-20 V. To GND, not to the source, so the
     # divider current bypasses the 60 R sense and costs no accuracy.
-    res("10k", f"AO{_i}_GATE", f"AO{_i}_GR", (AX + 120 * _i + 24, AY + 120))
-    res("10k", f"AO{_i}_GR", "GND", (AX + 120 * _i + 36, AY + 120))
-    cap(f"AO{_i}_GATE", "100n", (AX + 120 * _i + 48, AY + 120), net2=f"AO{_i}_SNS")   # loop compensation
-    res("120R", f"AO{_i}_SNS", "GND", (AX + 120 * _i + 60, AY + 120))                 # 2 x 120R = 60R
-    res("120R", f"AO{_i}_SNS", "GND", (AX + 120 * _i + 72, AY + 120))
+    res("10k", f"AO{_i}_GATE", f"AO{_i}_GR", (AX + 2 * _x + 24, _y))
+    res("10k", f"AO{_i}_GR", "GND", (AX + 2 * _x + 36, _y))
+    cap(f"AO{_i}_GATE", "100n", (AX + 2 * _x + 48, _y), net2=f"AO{_i}_SNS")   # loop compensation
+    res("120R", f"AO{_i}_SNS", "GND", (AX + 2 * _x + 60, _y))                 # 2 x 120R = 60R
+    res("120R", f"AO{_i}_SNS", "GND", (AX + 2 * _x + 72, _y))
 
 # =============================================================== field I/O: CAN x 2
 # Native FlexCAN. The RT1062 has three FlexCAN instances, so each bus is a transceiver and nothing
@@ -382,29 +449,29 @@ for _i in range(N_AO):
 # line. The i.MX 8M Nano variant needed an MCP2518FD per bus because that SoC has no CAN peripheral
 # at all; FlexCAN1 and FlexCAN2 are on four EMC pads reserved through the merge for this
 # (docs/rt1062-pinmap.md). CAN{n}_TX/RX are the MCU pads, named as the transceiver sees them.
-CX, CY = 60, 1560
+CX, CY = 60, band(N_CAN)
 trxn = ic("SN65HVD230", "U", ["1|D:input", "2|GND:power_in", "3|VCC:power_in", "4|R:output",
                               "5|VREF:output", "6|CANL:bidirectional", "7|CANH:bidirectional",
                               "8|RS:input"])
 for _i in range(N_CAN):
     _b = _i + 1
-    place(K["cantrx"], f"U{13 + _i}", "SN65HVD230", trxn,
+    place(K["cantrx"], uref(), "SN65HVD230", trxn,
           {"VCC": "VDD_3V3", "GND": "GND", "D": f"CAN{_b}_TX", "R": f"CAN{_b}_RX",
            "CANH": f"CAN{_b}_H", "CANL": f"CAN{_b}_L", "RS": f"CAN{_b}_RS"},
-          (CX, CY + 120 * _i),
+          (CX, CY + ROW_H * _i),
           TODO="SOIC-8 1 D 2 GND 3 VCC 4 R 5 Vref 6 CANL 7 CANH 8 RS (SLOS346O sec 7). "
                "Vref (VCC/2) left open: no split termination fitted")
-    cap("VDD_3V3", "100n", (CX + 60, CY + 120 * _i))
+    cap("VDD_3V3", "100n", (CX + 160, CY + ROW_H * _i))
     # RS to GND through 10k = slope-control mode, ~15 V/us: the field cable is unscreened twisted pair
-    res("10k", f"CAN{_b}_RS", "GND", (CX + 72, CY + 120 * _i))
+    res("10k", f"CAN{_b}_RS", "GND", (CX + 172, CY + ROW_H * _i))
     # bus termination: 120 R in series with a fitted 0 R. Depopulate the 0 R on a middle node.
-    res("120R", f"CAN{_b}_H", f"CAN{_b}_TERM", (CX + 84, CY + 120 * _i))
-    res("0R", f"CAN{_b}_TERM", f"CAN{_b}_L", (CX + 96, CY + 120 * _i),
+    res("120R", f"CAN{_b}_H", f"CAN{_b}_TERM", (CX + 184, CY + ROW_H * _i))
+    res("0R", f"CAN{_b}_TERM", f"CAN{_b}_L", (CX + 196, CY + ROW_H * _i),
         Note="CAN bus termination link: depopulate on a node that is not at the end of the bus")
     # same PSM712 array as the RS-422 pairs. 12 V / 7 V standoff sits above the CAN common mode and
     # below the SN65HVD230's -4..+16 V bus absolute maximum, so it protects the transceiver as well.
-    place(K["pairtvs"], f"D{13 + _i}", "PSM712", ptv,
-          {"IO1": f"CAN{_b}_H", "IO2": f"CAN{_b}_L", "COM": "GND"}, (CX + 108, CY + 120 * _i))
+    place(K["pairtvs"], dref(), "PSM712", ptv,
+          {"IO1": f"CAN{_b}_H", "IO2": f"CAN{_b}_L", "COM": "GND"}, (CX + 208, CY + ROW_H * _i))
 
 # =============================================================== field jack (docs/field-io.md)
 # ONE Glgnet 45048-99M111: 12 ports in a 2 x 6 block, 96 contacts + 24 LED pins + 4 shield tabs.
@@ -418,16 +485,21 @@ for _i in range(N_CAN):
 RJ_PORTS = 12
 RJ_LED_PORTS = 6            # only the six upper jacks have LED pins (4 each)
 RJ_V, RJ_G = "P24V_FIELD", "GND"
+# Port allocation. Six signal contacts per port, so every channel group is a whole number of ports
+# and a port only ever does one thing -- the harness is labelled per port. Ports 1 and 2 are the
+# two bus ports; the rest are filled in the priority order the brief set (DI, DO, AI, AO) up to
+# what the board area measures out at (docs/field-io.md "What fits in 100 x 100").
 PORT_FN = {
-    # port: {contact: net}. Contacts 7/8 are added below for every port.
+    # pairs 1-2 TX, 3-6 RX, 4-5 CAN: each bus on its own twisted pair
     1: {1: "TXA_P", 2: "TXA_N", 3: "RXA_P", 4: "CAN1_H", 5: "CAN1_L", 6: "RXA_N"},
     2: {1: "TXB_P", 2: "TXB_N", 3: "RXB_P", 4: "CAN2_H", 5: "CAN2_L", 6: "RXB_N"},
-    3: {n: f"DO{n - 1}" for n in range(1, 7)},
-    4: {n: f"DI{n - 1}_FLD" for n in range(1, 7)},
-    5: {n: f"AI{n - 1}" for n in range(1, 7)},
-    # pairs 1-2 and 3-6 carry the four current outputs, pair 4-5 the last two current inputs
-    6: {1: "AO0", 2: "AO1", 3: "AO2", 6: "AO3", 4: "AI6", 5: "AI7"},
 }
+# first port of each group, in the order they sit on the block
+P_DO, P_DI, P_AI, P_AO = 3, 3 + N_DO // 6, 3 + (N_DO + N_DI) // 6, 3 + (N_DO + N_DI + N_AI_P) // 6
+for _c, (_first, _n, _fmt) in enumerate((
+        (P_DO, N_DO, "DO{}"), (P_DI, N_DI, "DI{}_FLD"), (P_AI, N_AI, "AI{}"), (P_AO, N_AO, "AO{}"))):
+    for _ch in range(_n):
+        PORT_FN.setdefault(_first + _ch // 6, {})[_ch % 6 + 1] = _fmt.format(_ch)
 assert set(PORT_FN) <= set(range(1, RJ_PORTS + 1))
 RJ_PINOUT = {}
 for _p in range(1, RJ_PORTS + 1):
@@ -443,7 +515,9 @@ place(K["rjf"], "J7", "RJ45_2x6_12port", rjf,
       {**{f"P{p}_{n}": net for (p, n), net in RJ_PINOUT.items() if net != "NC"},
        # the metal shell: four tabs, all to board GND (this card has no separate chassis net)
        **{f"SHIELD{k + 1}": "GND" for k in range(4)}},
-      (FIX + 200, FIY + 320),
+      # Its own column: a 124-pin symbol is ~160 mm of pin stack, centred on the origin, which is
+      # taller than any band and would reach back into the CAN section if it shared the x column.
+      (700, 1000),
       TODO="24 LED pins (2 green LEDs in each upper jack) left unconnected: no GPIOs remain and a "
            "permanently-on indicator would cost 12 resistors for no diagnostic value "
            "(docs/field-io.md 'Port LEDs')")

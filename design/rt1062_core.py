@@ -21,6 +21,32 @@ Sources, all primary unless marked:
   FW   ~/src/middleware/firmware-imxrt + board-pins (the firmware this board must run)
 """
 
+# ------------------------------------------------------- field I/O channel counts
+# These live here, with the pad allocation, because PINMAP below has to size itself from them and
+# because one of the three limits is a pin limit. Measured limits, not aspirations:
+#   * area  -- 11 of the 12 ports populate at 83.5 % of F.Cu; every allocation that reaches the
+#              12th port makes the placer fail (docs/field-io.md "What fits in 100 x 100").
+#   * pads  -- N_AI is capped at 16 by the silicon: GPIO_AD_B1_00..15 are the only ADC-capable
+#              pads this board can spare (ADC1_IN1..IN4 live on GPIO_AD_B0_12..15, which carry the
+#              LPUART1 console and the microSD card detect).
+#   * 24 V  -- N_DO x DO_CHANNEL_A has to fit the backplane's six 24 V contacts
+#              (docs/backplane.md "Current budget at 24 V"), which is what sets the published
+#              0.3 A per channel rather than any FET limit.
+N_DO, N_DI, N_AI, N_AO, N_CAN = 12, 18, 16, 6, 2
+N_DAC = -(-N_AO // 4)        # MCP4728s, four channels each, one GPIO-driven LDAC apiece
+
+# ------------------------------------------------------- field digital I/O pads
+# Both directions live entirely in the EMC bank, i.e. entirely in GPIO4, so each direction is one
+# masked access to one 32-bit GPIO4 register no matter how the bits fall. GPIO_EMC_11/12 sit in the
+# middle of the bank carrying the backplane SMBus -- LPI2C4 has no other pads on this package
+# except GPIO_AD_B0_12/13, which the boot ROM owns for the serial downloader -- so a single
+# contiguous 12-bit field and a single contiguous 18-bit field cannot both be had. The 18 inputs
+# get the contiguous one:
+#   DO0..11  = GPIO4_IO[10:0] + IO13   (mask 0x000020FF)
+#   DI0..17  = GPIO4_IO[31:14]         (mask 0xFFFFC000, contiguous)
+DO_PADS = [f"GPIO_EMC_{i:02d}" for i in range(11)] + ["GPIO_EMC_13"]
+DI_PADS = [f"GPIO_EMC_{i}" for i in range(14, 32)]
+
 # ------------------------------------------------------- on-chip ADC inputs
 # (pad, ALT5 GPIO name, which ADC channel it is). An ADC input on this part is NOT an IOMUXC ALT
 # function: the pad is muxed to its plain GPIO (ALT5) and the analog path is always present, which
@@ -36,21 +62,17 @@ Sources, all primary unless marked:
 #
 # This CORRECTS what docs/rt1062-pinmap.md used to assert. The old entry extrapolated the
 # "GPIO_AD_B1_n = ADC1_IN(5+n)" rule past n = 11 and called GPIO_AD_B1_12..15 "ADC1_IN1..IN4"; they
-# are ADC2_IN1..IN4. ADC1's IN1..IN4 are on GPIO_AD_B0_12..15, which this board spends on the
-# console UART and the microSD card detect. So eight channels on the eight reserved GPIO_AD_B1_08..15
-# pads is necessarily four on ADC1 and four on ADC2 -- not ADC1 alone. Both instances are the same
-# 12-bit converter and share the one VDDA_ADC_3P3 ball, so using two costs nothing and buys two
-# independent sequencers.
-ADC_PADS = [
-    ("GPIO_AD_B1_08", "GPIO1_IO24", "ADC1_IN13"),
-    ("GPIO_AD_B1_09", "GPIO1_IO25", "ADC1_IN14"),
-    ("GPIO_AD_B1_10", "GPIO1_IO26", "ADC1_IN15"),
-    ("GPIO_AD_B1_11", "GPIO1_IO27", "ADC1_IN0"),
-    ("GPIO_AD_B1_12", "GPIO1_IO28", "ADC2_IN1"),
-    ("GPIO_AD_B1_13", "GPIO1_IO29", "ADC2_IN2"),
-    ("GPIO_AD_B1_14", "GPIO1_IO30", "ADC2_IN3"),
-    ("GPIO_AD_B1_15", "GPIO1_IO31", "ADC2_IN4"),
-]
+# are ADC2_IN1..IN4.
+#
+# All sixteen GPIO_AD_B1 pads are used, which is every ADC input this board can spare: ADC1's
+# IN1..IN4 are on GPIO_AD_B0_12..15, and the board spends three of those on the LPUART1 console
+# (the boot ROM owns it) and the microSD card detect. A channel number exists on both instances,
+# so what has to be unique is the (instance, channel) pair, and the only split that gets sixteen
+# distinct pairs out of these sixteen pads is ADC1 on the low eleven (IN5..IN15) and ADC2 on the
+# high five (IN0..IN4). Both instances are the same converter on the one VDDA_ADC_3P3 ball, so
+# using two costs nothing and buys two sequencers that can run concurrently.
+ADC_PADS = ([(f"GPIO_AD_B1_{i:02d}", f"GPIO1_IO{16 + i}", f"ADC1_IN{5 + i}") for i in range(11)]
+            + [(f"GPIO_AD_B1_{11 + i}", f"GPIO1_IO{27 + i}", f"ADC2_IN{i}") for i in range(5)])
 
 # ---------------------------------------------------------------- pin map
 # pad -> (net, "ALTn function", why). ALT numbers are checked against data/rt1062_pinmux.csv by
@@ -94,47 +116,57 @@ PINMAP = {
     # USDHC1_CD_B has only one pad on this package (GPIO_SD_B1_12), which the 196-ball part does
     # not have, so card detect is a polled GPIO (docs/rt1062-pinmap.md).
     "GPIO_AD_B0_14": ("SD_CD_B", "ALT5 GPIO1_IO14", "microSD card detect, polled GPIO"),
-    # --- field I/O: same net names as the i.MX 8M Nano board, re-mapped to RT1062 pads ---
-    # Each direction is one contiguous field in one GPIO bank, so firmware reads or writes six
-    # channels as a single 6-bit field: DO = GPIO4_IO[5:0], DI = GPIO4_IO[30:25].
-    **{f"GPIO_EMC_{i:02d}": (f"DO{i}_G", f"ALT5 GPIO4_IO{i:02d}", f"field digital out {i} gate")
-       for i in range(6)},
+    # --- field digital I/O: the whole EMC bank except the SMBus pair, the spare tail and MDIO ---
+    **{pad: (f"DO{i}_G", f"ALT5 GPIO4_IO{pad[9:]}", f"field digital out {i} gate")
+       for i, pad in enumerate(DO_PADS)},
     # _N: the 74HC14 Schmitt front end inverts, so a closed field contact reads 0 (docs/field-io.md)
-    **{f"GPIO_EMC_{25 + i}": (f"DI{i}_N", f"ALT5 GPIO4_IO{25 + i}", f"field digital in {i}")
-       for i in range(6)},
-    "GPIO_EMC_06": ("ANDON_R", "ALT5 GPIO4_IO06", "andon red, active low"),
-    "GPIO_EMC_07": ("ANDON_Y", "ALT5 GPIO4_IO07", "andon yellow"),
-    "GPIO_EMC_08": ("ANDON_G", "ALT5 GPIO4_IO08", "andon green"),
-    "GPIO_EMC_13": ("ANDON_W", "ALT5 GPIO4_IO13", "andon white / user"),
-    "GPIO_EMC_14": ("BID0", "ALT5 GPIO4_IO14", "backplane slot ID bit 0"),
-    "GPIO_EMC_15": ("BID1", "ALT5 GPIO4_IO15", "backplane slot ID bit 1"),
-    "GPIO_EMC_16": ("BID2", "ALT5 GPIO4_IO16", "backplane slot ID bit 2"),
-    # Backplane SMBus on native LPI2C4 and the field analog bus on native LPI2C1: every GPIO bank
-    # of this part is one 3.3 V NVCC_GPIO/NVCC_EMC domain, so neither bus needs bit-banging or a
-    # level translator -- the i.MX 8M Nano had to do both (docs/field-io.md "I2C").
+    **{pad: (f"DI{i}_N", f"ALT5 GPIO4_IO{pad[9:]}", f"field digital in {i}")
+       for i, pad in enumerate(DI_PADS)},
+    # Backplane SMBus on native LPI2C4. These are the only LPI2C4 pads this board can use -- the
+    # alternates are GPIO_AD_B0_12/13, which the boot ROM owns -- so they are also the reason the
+    # digital-output field is split (see DO_PADS above).
     "GPIO_EMC_12": ("SMBCLK", "ALT2 LPI2C4_SCL", "backplane SMBus clock"),
     "GPIO_EMC_11": ("SMBDAT", "ALT2 LPI2C4_SDA", "backplane SMBus data"),
-    "GPIO_EMC_23": ("SMBALERT_N", "ALT5 GPIO4_IO23", "backplane SMBALERT#"),
-    "GPIO_EMC_24": ("DAC_LDAC", "ALT5 GPIO4_IO24", "MCP4728 LDAC"),
-    "GPIO_AD_B1_00": ("FIO_SCL", "ALT3 LPI2C1_SCL", "field analog bus (MCP4728 DAC)"),
-    "GPIO_AD_B1_01": ("FIO_SDA", "ALT3 LPI2C1_SDA", "field analog bus"),
-    "GPIO_AD_B1_06": ("RS422A_TXD", "ALT2 LPUART3_TX", "RS-422 port A driver input"),
-    "GPIO_AD_B1_07": ("RS422A_RXD", "ALT2 LPUART3_RX", "RS-422 port A receiver output"),
-    "GPIO_AD_B1_02": ("RS422B_TXD", "ALT2 LPUART2_TX", "RS-422 port B driver input"),
-    "GPIO_AD_B1_03": ("RS422B_RXD", "ALT2 LPUART2_RX", "RS-422 port B receiver output"),
+    # --- everything the digital channels pushed out of the EMC bank ---
+    # The field analog bus stays native LPI2C1, on its GPIO_SD_B1 alternates rather than on
+    # GPIO_AD_B1_00/01, because every GPIO_AD_B1 pad is now an ADC input. Every pad bank on this
+    # part is one 3.3 V domain, so none of this needs bit-banging or a level translator -- the
+    # i.MX 8M Nano had to do both (docs/field-io.md "I2C").
+    "GPIO_SD_B1_04": ("FIO_SCL", "ALT2 LPI2C1_SCL", "field analog bus (MCP4728 DACs)"),
+    "GPIO_SD_B1_05": ("FIO_SDA", "ALT2 LPI2C1_SDA", "field analog bus"),
+    # RS-422 moves from LPUART3/LPUART2 (both on GPIO_AD_B1) to LPUART4/LPUART5 on GPIO_B1 spares.
+    # LPUART2's only alternates are GPIO_SD_B1_10/11, which are FlexSPI data lines, so it could not
+    # have stayed; the net names say what the pair does, so this does not reach the field-I/O code.
+    "GPIO_B1_00": ("RS422A_TXD", "ALT2 LPUART4_TX", "RS-422 port A driver input"),
+    "GPIO_B1_01": ("RS422A_RXD", "ALT2 LPUART4_RX", "RS-422 port A receiver output"),
+    "GPIO_B1_12": ("RS422B_TXD", "ALT1 LPUART5_TX", "RS-422 port B driver input"),
+    "GPIO_B1_13": ("RS422B_RXD", "ALT1 LPUART5_RX", "RS-422 port B receiver output"),
+    # andon stack and the slot ID, active low, on GPIO2 and GPIO3 spares
+    "GPIO_B0_00": ("ANDON_R", "ALT5 GPIO2_IO00", "andon red, active low"),
+    "GPIO_B0_01": ("ANDON_Y", "ALT5 GPIO2_IO01", "andon yellow"),
+    "GPIO_B1_02": ("ANDON_G", "ALT5 GPIO2_IO18", "andon green"),
+    "GPIO_B1_03": ("ANDON_W", "ALT5 GPIO2_IO19", "andon white / user"),
+    "GPIO_SD_B1_00": ("BID0", "ALT5 GPIO3_IO00", "backplane slot ID bit 0"),
+    "GPIO_SD_B1_01": ("BID1", "ALT5 GPIO3_IO01", "backplane slot ID bit 1"),
+    "GPIO_SD_B1_02": ("BID2", "ALT5 GPIO3_IO02", "backplane slot ID bit 2"),
+    "GPIO_SD_B1_03": ("SMBALERT_N", "ALT5 GPIO3_IO03", "backplane SMBALERT#"),
+    # one LDAC per MCP4728: it is the device-select qualifier for the I2C address-write, so two
+    # DACs that both ship at 0x60 can only be told apart by separate LDAC lines
+    **{f"GPIO_AD_B0_{i:02d}": (f"DAC_LDAC{i}", f"ALT5 GPIO1_IO{i:02d}",
+                               f"MCP4728 #{i} LDAC") for i in range(N_DAC)},
     # --- CAN: the two field buses are native FlexCAN, straight into the transceivers ---
-    # These four pads were held unconnected by RESERVED through the field-I/O merge for exactly
-    # this. They are in the EMC bank, the same corner of the package as the field digital I/O, so
-    # they fan out towards the field block. FlexCAN3 (GPIO_EMC_36/37, ALT9) is the CAN-FD-capable
+    # FlexCAN1/2 were reserved on GPIO_EMC_17/18 and 09/10 through the field-I/O merge and wired
+    # there first; the digital-channel expansion took the whole EMC bank, so both buses moved to
+    # their GPIO_B0 / GPIO_AD_B0 alternates. FlexCAN3 (GPIO_EMC_36/37, ALT9) is the CAN-FD-capable
     # instance and stays reserved: nothing on the card needs a third bus, and a CAN-FD build would
     # move a bus to it rather than add one.
-    "GPIO_EMC_17": ("CAN1_TX", "ALT3 FLEXCAN1_TX", "field CAN bus 1 transmit (port 1)"),
-    "GPIO_EMC_18": ("CAN1_RX", "ALT3 FLEXCAN1_RX", "field CAN bus 1 receive"),
-    "GPIO_EMC_09": ("CAN2_TX", "ALT3 FLEXCAN2_TX", "field CAN bus 2 transmit (port 2)"),
-    "GPIO_EMC_10": ("CAN2_RX", "ALT3 FLEXCAN2_RX", "field CAN bus 2 receive"),
-    # --- 4-20 mA inputs on the on-chip 12-bit ADCs (ADC_PADS below) ---
+    "GPIO_B0_02": ("CAN1_TX", "ALT2 FLEXCAN1_TX", "field CAN bus 1 transmit (port 1)"),
+    "GPIO_B0_03": ("CAN1_RX", "ALT2 FLEXCAN1_RX", "field CAN bus 1 receive"),
+    "GPIO_AD_B0_02": ("CAN2_TX", "ALT0 FLEXCAN2_TX", "field CAN bus 2 transmit (port 2)"),
+    "GPIO_AD_B0_03": ("CAN2_RX", "ALT0 FLEXCAN2_RX", "field CAN bus 2 receive"),
+    # --- 4-20 mA inputs on the on-chip 12-bit ADCs (ADC_PADS above) ---
     **{pad: (f"AI{i}_S", f"ALT5 {gpio}", f"4-20 mA input {i} shunt tap, {ch}")
-       for i, (pad, gpio, ch) in enumerate(ADC_PADS)},
+       for i, (pad, gpio, ch) in enumerate(ADC_PADS[:N_AI])},
 }
 
 # Boot configuration straps BT_CFG[11:0] = GPIO_B0_04..15 (HDG Figure 4). All pulled low, i.e.
@@ -150,8 +182,6 @@ BT_CFG_PADS = [f"GPIO_B0_{4 + i:02d}" for i in range(12)]
 RESERVED = {
     # the one CAN-FD-capable FlexCAN instance; FlexCAN1/2 are classic CAN only
     "GPIO_EMC_36": "FLEXCAN3_TX (ALT9, CAN-FD)", "GPIO_EMC_37": "FLEXCAN3_RX (ALT9, CAN-FD)",
-    # Spare bus: LPI2C3 on the EMC bank, next to the field-I/O pads.
-    "GPIO_EMC_21": "LPI2C3_SDA (ALT2), spare", "GPIO_EMC_22": "LPI2C3_SCL (ALT2), spare",
 }
 
 # Supply balls -> board net. Everything the board drives is 3.3 V: this part has one GPIO voltage
