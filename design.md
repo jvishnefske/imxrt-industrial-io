@@ -1,25 +1,36 @@
 # design.md: the industrial rack I/O controller — **i.MX RT1062 variant**
 
 Goal: a KiCad project, generated from Python, with a minimum unique BOM and every commodity part
-taken from the imx6 reference design's JLCPCB-basic set. Reference BOM ~115 lines → **52**
+taken from the imx6 reference design's JLCPCB-basic set. Reference BOM ~115 lines → **47**
 (`bom/unique_parts.csv`).
 
 Tooling: `nix develop --extra-experimental-features 'nix-command flakes' -c just check`
-(pytest + BOM budget + ERC + PCB regeneration + DRC summary). Budget: `bom/budget.txt` (52, itemised).
+(pytest + BOM budget + ERC + PCB regeneration + DRC summary). Budget: `bom/budget.txt` (47, itemised).
 **The schematic and PCB are generated** — edit `design/rt1062_core.py` (processor) or
 `design/imx8nano.py` (board), then `just sch` / `just pcb` / `just pinmap`. Never hand-edit
 `kicad/*.kicad_sch` or `kicad/*.kicad_pcb`.
 
-## Naming
+## Naming, and the deprecated Nano variant
 
-This branch (`rt1062`) forked the i.MX 8M Nano board at tag `imx8mn-100x100-v1`, replaced the
-application processor with a microcontroller, and has now merged the 12-port field-I/O rebuild from
-`industrial-io`. **The repository, `design/imx8nano.py`, `kicad/imx8nano.*` and the `imx8nano:`
-footprint library keep their names**: keeping them is what let the fork and the field-I/O rework
-merge without a rename-plus-content conflict. Everything processor-specific lives in
-`design/rt1062_core.py`, which `design/imx8nano.py` calls through a small helper namespace.
+**The i.MX 8M Nano variant is deprecated.** This board — the RT1062 — is the product, and it lives
+on `main` as linear history. The Nano work is reference only, archived on two branches that are not
+maintained and that nothing should be ported *to*:
 
-Rename the paths when there is no other branch in flight.
+* **`industrial-io`** — the 12-port field-I/O rebuild carried out on the i.MX 8M Nano. Its newer
+  commits (dropping J1/J5 for DNP pads, the DIN 41612 card-edge datum) have been ported here.
+* **`pcb`** — the Nano board before that rework, with the owner's local KiCad GUI edits.
+
+`main` was built as: the common history to the 100 × 100 outline, then the four `industrial-io`
+12-port commits, then the eight RT1062 fork commits replayed on top of them (the merge rebased
+away), then the RT1062's native-peripheral and channel-count work, then these ports. No merge
+commits.
+
+**The repository, `design/imx8nano.py`, `kicad/imx8nano.*` and the `imx8nano:` footprint library
+keep their names**: keeping them is what let the fork and the field-I/O rework combine without a
+rename-plus-content conflict. Everything processor-specific lives in `design/rt1062_core.py`, which
+`design/imx8nano.py` calls through a small helper namespace.
+
+Rename the paths now that no other branch is in flight.
 
 ## Decisions
 
@@ -37,12 +48,23 @@ nothing needs one. Consequence: USB-C can no longer bench-power the board.
 `BOOT_MODE = 0b10` and all 12 `BT_CFG` pads strapped low. Recovery by ROM serial downloader over
 USB OTG1 or LPUART1. The firmware's HyperFlash driver needs a QSPI equivalent — see *Firmware* below.
 
-**Ethernet**: **KSZ8081RNBCA** (C89763) on RMII in 50 MHz reference-clock mode, at MDIO address 2,
-with the HR911130A magjack carried over. Chosen because it is the PHY the owner's firmware already
-drives on the MIMXRT1050-EVKB; it also needs no crystal of its own.
+**Ethernet — a PHY, and no port**: **KSZ8081RNBCA** (C89763) on RMII in 50 MHz reference-clock mode,
+at MDIO address 2. Chosen because it is the PHY the owner's firmware already drives on the
+MIMXRT1050-EVKB; it also needs no crystal of its own. The **HR911130A magjack is not fitted**: the
+two MDI pairs, the magjack's two centre taps and the PHY's two LED outputs end on unpopulated DNP
+pads TP1…TP8, a short run from the QFN-32. Everything on the processor side stays, so a jack can
+come back on a later revision without touching the MAC — but **there is no usable ENET link on this
+build**: no magnetics, no Bob-Smith network, and no impedance work on the pair stubs. Where Ethernet
+leaves the board (a magjack, or two pairs on a wider backplane connector) is deliberately open.
 
-**Debug**: SWD (the RT1060 defaults to SWD), on the existing 7-pin JST-SH together with POR_B, ONOFF
-and WAKEUP. LPUART1 console on the 4-pin JST-SH. No SWO.
+**Debug — DNP pads, not a connector**: SWD (the RT1060 defaults to SWD) on **TP9…TP15**: 3V3, SWDIO,
+SWCLK, POR_B, ONOFF, WAKEUP, GND, in the order the deleted 7-pin JST-SH (SM07B-SRSS-TB, C160406) had
+them, so an existing fly-lead harness still maps 1:1. **VREF is 3.3 V** — the RT1062 has one I/O
+domain and `NVCC_GPIO` = `VDD_3V3`, so TP9 is both the probe's level reference and the 3V3 service
+pad. (On the i.MX 8M Nano `NVCC_JTAG` was the 1.8 V bank, so there VREF had to be a separate 1.8 V
+pad; this is the one place the two builds' debug pads differ.) No SWO: it needs `JTAG_TDO` on
+`GPIO_AD_B0_10`, which carries `PHY_INT_B`. LPUART1 console stays on the 4-pin JST-SH. Flashing is
+unaffected — ROM serial downloader over USB-C.
 
 **One 3.3 V I/O domain**: every pad bank (`NVCC_GPIO`, `NVCC_EMC`, `NVCC_SD0`, `NVCC_SD1`) is at
 3.3 V, so there is no level translation anywhere and both I²C buses — the field analog bus (LPI2C1)
@@ -68,17 +90,26 @@ pairs. **11 of the 12 ports populated, 52 channels**:
 | 5–7 | **18** digital in | **74HC14** Schmitt, IEC 61131-2 Type 1 load |
 | 8–10 | **16** 4-20 mA in | **on-chip ADC1 (11 ch) + ADC2 (5 ch)**, no external ADC |
 | 11 | **6** 4-20 mA out | MCP4728 DAC → **TLV9302 on the 24 V field rail** → ground-referenced sink |
-| 12 | spare | +24 V and GND only; does not fit (measured) |
+| 12 | spare | +24 V and GND only |
 
-Plus an **andon LED stack** and a 3-bit backplane slot ID. The merge from `industrial-io` arrived
-with 24 channels on 6 ports; dropping the PMIC, the LPDDR4, the two SPI CAN controllers and the two
-I²C ADCs paid for 28 more channels and 5 more ports.
+Plus an **andon LED stack** and a 3-bit backplane slot ID. The field-I/O rebuild arrived with 24
+channels on 6 ports; dropping the PMIC, the LPDDR4, the two SPI CAN controllers and the two I²C ADCs
+paid for 28 more channels and 5 more ports.
+
+Port 12 is unpopulated because that is what the area measured out at **when the Ethernet magjack and
+the debug header were still fitted**. Dropping both for DNP pads handed 393 mm² back, and the
+12th port now *does* place: 12 DO / 24 DI / 16 AI / 6 AO — 58 channels on all twelve ports — places
+at **82.0 %** (re-measured). It has not been built, because that is an allocation decision and not
+part of porting the connector changes. See docs/field-io.md "What fits in 100 × 100" and open
+item 18d.
 
 **Layout** (docs/stackup.md): 6-layer JLC06161H-3313, **100 × 100 mm** (JLCPCB's lowest 6-layer price
 tier), **double-sided load — only the processor on B.Cu**, its decoupling on F.Cu directly opposite
 the power balls. The field block is 29.7 % of F.Cu on its own and the connectors with their
-keep-outs 51.8 %; the board finishes **83.5 % full at 442 footprints**, and every allocation that
-reaches the 12th port fails to place (docs/field-io.md "What fits in 100 × 100").
+keep-outs 46.8 %; the board finishes **79.6 % full at 453 footprints** (docs/field-io.md "What fits
+in 100 × 100"). The backplane header is placed on its **card-edge datum**, so 7.44 mm of its housing
+overhangs the rear edge — the one documented exception to "every courtyard stays on the board"
+(docs/backplane.md "Placement datum").
 
 ## Firmware
 
@@ -128,11 +159,11 @@ What needs work:
 | 4 | alternate pin functions | **done** — `data/rt1062_pinmux.csv`, 984 ALT options from NXP's own `fsl_iomuxc.h`; every ALT the design uses is checked against it by a test |
 | 5 | verify items against the HDG / datasheet (docs/hdg-verification.md) | done and applied; open: the **industrial** datasheet IMXRT1060IEC has not been read, and there is no external reset supervisor |
 | 6 | schematic generation: design/rt1062_core.py + design/imx8nano.py → kicad/imx8nano.kicad_sch | done (remaining placeholders in docs/schematic-todo.md) |
-| 7 | ERC clean + BOM within budget | done: 52 lines, 0 ERC errors, **no LCSC `unverified` anywhere** |
-| 8 | PCB: 6-layer, placement, netlist import | partly done: `just pcb` → 100 × 100 mm, **442 footprints, 366 nets, 83.5 % of F.Cu**, double-sided load, 0 courtyard overlaps, 2 mm BGA escape channel, unrouted; DRC **0 clearance/courtyard/hole errors**, 400 silkscreen warnings. Open: finishing the route, GND/power zones, RMII length matching, JLC DFM check |
-| 9 | footprints | **field RJ45 done** — C2942265 generated from drawing GLG-WL-209 (`tools/gen/footprint.py`), every dimension pinned by `tests/test_gen.py`, not yet offered to a physical part. Open: HR911130A (placeholder), microSD shield pad 11, DIN 41612 unverified, KSZ8081 exposed-pad size assumed, the RT1062 BGA land is a convention |
+| 7 | ERC clean + BOM within budget | done: 47 lines, 0 ERC errors, **no LCSC `unverified` anywhere** |
+| 8 | PCB: 6-layer, placement, netlist import | partly done: `just pcb` → 100 × 100 mm, **453 footprints, 360 nets, 79.6 % of F.Cu**, double-sided load, 0 courtyard overlaps, 2 mm BGA escape channel, unrouted; DRC **0 clearance/courtyard/hole errors**, 400 silkscreen warnings. Open: finishing the route, GND/power zones, RMII length matching, JLC DFM check |
+| 9 | footprints | **field RJ45 done** — C2942265 generated from drawing GLG-WL-209 (`tools/gen/footprint.py`), every dimension pinned by `tests/test_gen.py`, not yet offered to a physical part. **DIN 41612 done** — the stock footprint is checked pad for pad against FCI C-8609-2003 rev G. **No placeholder footprints left** (`gen.board.STUB_SIZE` is empty; the HR911130A was the last one and the part is gone). Open: microSD shield pad 11, KSZ8081 exposed-pad size assumed, the RT1062 BGA land is a convention |
 | 10 | backplane: DIN 41612 C/2 pinout, 24 V input, buck | done (docs/backplane.md); re-targeted to 3.3 V on this branch |
-| 11 | field I/O: 12-port block, RS-422 + CAN, DI/DO, 4-20 mA | done (docs/field-io.md): **52 channels on 11 of 12 ports**, CAN on native FlexCAN, 4-20 mA in on the native ADCs, both I²C buses native. Measured board area (83.5 %) is what stops the 12th port; the ADC pad count is what stops a 17th analog input |
+| 11 | field I/O: 12-port block, RS-422 + CAN, DI/DO, 4-20 mA | done (docs/field-io.md): **52 channels on 11 of 12 ports**, CAN on native FlexCAN, 4-20 mA in on the native ADCs, both I²C buses native. Board area was what stopped the 12th port at 83.5 % occupancy; at 79.6 % it no longer does (open item 18d). The ADC pad count is still what stops a 17th analog input |
 | 12 | andon stack + user LED | done; C34499 is an assumption for the requested `c3499` |
 | 13 | parts re-sourced to the imx6 basic set | done (docs/parts-from-imx6.md) |
 | 14 | open electrical items | see *Assumptions and unverified items* below |
@@ -212,6 +243,20 @@ in the doc that owns it.
     field GND must be common. (docs/field-io.md)
 18c. **CAN has not been clocked, enumerated or driven.** The wiring is from datasheets only; nothing
     has been built or probed.
+18d. **The 12th field port now fits, and has not been taken.** The published "the 12th port does not
+    place" result was measured with the Ethernet magjack and the debug header fitted. Dropping both
+    for DNP pads freed 393 mm² (3.9 % of the board, measured), and re-sweeping the counts shows
+    12 DO / 24 DI / 16 AI / 6 AO — 58 channels filling all twelve ports — places at 82.0 %. The
+    built allocation is still 52 channels on 11 ports: taking the port is an allocation decision,
+    not a consequence of the connector change. (docs/field-io.md "Where the ceiling is, measured")
+18e. **No Ethernet magnetics, no Bob-Smith network, no pair-stub impedance work.** The MDI pairs end
+    on DNP pads, so this build has an Ethernet PHY and **no working Ethernet port**. A magjack (or
+    whatever terminates them) brings its own transformer, common-mode choke and terminations; none of
+    that is on this card and the `Eth` netclass's 100 Ω geometry is not carried through to the pads.
+18f. **The debug pads have never been probed.** TP9…TP15 are the right nets at the right voltage on
+    paper. No probe has been clipped to them, and no clearance check was done for a probe body, a
+    pogo fixture or a tack-on connector around the cluster — they were placed on an anchor grid, not
+    to a fixture drawing. Same for TP1…TP8.
 19. **No series protection on the 4-20 mA shunts**: 24 V applied to an `AIn` pin puts 4.8 W into a
     120 Ω 0402. Same exposure as the MS1 reference.
 20. **Analog accuracy is not budgeted end to end** and nothing is calibrated.
@@ -245,7 +290,8 @@ in the doc that owns it.
     check before committing a panel — especially the asymmetric shield-tab depths (3.05/15.47 left,
     3.05/11.38 right), which are the one feature a mirrored transcription would hide.
     (docs/field-io.md)
-31. **HR911130A, microSD pad 11** — pre-existing gaps, unchanged (docs/stackup.md "Known gaps").
+31. **microSD pad 11** — pre-existing gap, unchanged (docs/stackup.md "Known gaps"). The HR911130A
+    placeholder-footprint gap is closed by deletion: the part is off the card.
 32. **USB-C pad numbering** is a third-party transcription of the LCSC datasheet.
 33. **USB-C CC Rd is 4k7, not the spec 5k1** (inside the ±20 % window).
 34. **The SP3077EEN pin map is the 75179 full-duplex assignment**, not the half-duplex MAX485 order.

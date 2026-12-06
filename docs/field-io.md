@@ -9,8 +9,10 @@ Connector: **Shenzhen Glgnet 45048-99M111**, title `5931-Q-S-K11-2x6-L-8C-99(G/G
 hole, two green LEDs in each of the six upper jacks. 87.18 × 32.5 × 25.30 mm, 96 contacts + 24 LED
 pins + 4 shield tabs + 2 plastic pegs. Extended at JLC, ~84 in stock at the time of writing.
 
-These are field-wiring ports, not Ethernet — the Ethernet magjack (HR911130A, C54408) is unchanged
-and separate, on the right edge.
+These are field-wiring ports, not Ethernet. **There is no Ethernet jack on this card at all**: the
+HR911130A magjack (C54408) was removed and the PHY's MDI pairs end on DNP pads on the right edge
+(design.md "Ethernet"). The contact allocation below still keeps +24 V off the pairs 10/100BASE-TX
+uses, because something will terminate those pads eventually.
 
 > **What this replaced.** The previous revision carried four × **C77853**, believing each to be a
 > single jack. It is not: DS1131-S80BP is itself an 8-port 2 × 4 block, 59.2 × 28.2 × 25.3 mm. The
@@ -82,7 +84,8 @@ wider than the 87.18 mm body because the shield-tab pads overhang it — which i
 Consequences, all enforced by `tests/test_pcb.py`:
 
 * **Nothing else can be on the front edge.** 100 − 89.66 = 10.34 mm, i.e. 5.17 mm at each end, less
-  than the 8 mm an M3 keep-out needs and far less than the magjack's 16.5 mm.
+  than the 8 mm an M3 keep-out needs. (It was also far less than the 16.5 mm the Ethernet magjack
+  needed, which is why that stayed on the right edge for as long as it was fitted.)
 * **The two front M3 holes move inboard**, from (4, 96) and (96, 96) to **(4, 61.5) and (96, 61.5)**
   — immediately behind the block's courtyard, which starts at y 66.6. The rear pair stays at (4, 4)
   and (96, 4). The card is therefore supported over y 4…61.5 with the connector end overhanging
@@ -191,16 +194,22 @@ board, so it cannot drift into an estimate.
 |---|---|---|---|
 | the 12-port block | 1 | 2 973 | **29.7** |
 | DIN 41612 backplane header | 1 | 1 098 | 11.0 |
-| Ethernet magjack | 1 | 429 | 4.3 |
-| microSD + USB-C + 2 × JST | 4 | 425 | 4.2 |
+| microSD + USB-C + console header | 3 | 349 | 3.5 |
 | 4 × M3 keep-out (8 mm square) | 4 | 256 | 2.6 |
-| **connectors and mounting** | | **5 181** | **51.8** |
-| everything else | 430 | 3 167 | 31.7 |
-| **total** | 441 | **8 348** | **83.5** |
+| **connectors and mounting** | | **4 675** | **46.8** |
+| everything else | 443 | 3 280 | 32.8 |
+| **total** | 452 | **7 955** | **79.6** |
 
-The block alone costs **29.7 %** of the board and the connectors with their keep-outs **51.8 %**,
-which leaves about 4 800 mm² for every IC, passive and discrete on the card. The design uses 3 167
-of it — 442 footprints, 441 of them on F.Cu, one (the processor) on B.Cu at 1.3 % of the outline.
+The block alone costs **29.7 %** of the board and the connectors with their keep-outs **46.8 %**,
+which leaves about 5 300 mm² for every IC, passive and discrete on the card. The design uses 3 280
+of it — 453 footprints, 452 of them on F.Cu, one (the processor) on B.Cu at 1.3 % of the outline.
+
+There is no "Ethernet magjack" row and no second JST row any more: J1 and J5 were dropped for DNP
+pads, which returned **393 mm² (3.9 % of the board)**, measured: the magjack's 429.0 mm² plus the
+header's 76.1 mm², less the 117.6 mm² the fifteen 1.5 mm pads cost (7.84 mm² each), plus the ~4 mm²
+of the two magjack LED anode resistors. The pads are small parts and fall under "everything else"
+like anything else that size. That 3.9 % is why the occupancy figures moved from 83.5 % / 51.8 % and
+why the ceiling below had to be re-measured.
 
 ### Where the room came from
 
@@ -213,6 +222,7 @@ The i.MX 8M Nano build seated 24 channels on 6 ports. Three things freed area, i
 | native ADC | 2 × ADS1115 MSOP-10, 2 bypass caps |
 
 That paid for **28 more channels and 5 more ports**: 297 footprints at 72.5 % became 442 at 83.5 %.
+Dropping J1 and J5 afterwards took the same 52 channels down to **453 footprints at 79.6 %**.
 
 ### Where the ceiling is, measured
 
@@ -220,23 +230,54 @@ The placer is first-fit on a 0.25 mm grid with a 0.15 mm courtyard margin and it
 `RuntimeError: board full` rather than overlapping anything, so the limit is a real measurement.
 Sweeping the channel counts (DO / DI / AI / AO):
 
+**With the Ethernet magjack and the debug header fitted** (the measurement the built allocation was
+chosen from):
+
 | DO | DI | AI | AO | mm² | % | result |
 |---|---|---|---|---|---|---|
-| 6 | 6 | 8 | 4 | 7 248 | 72.5 | placed — what the merge arrived with |
+| 6 | 6 | 8 | 4 | 7 248 | 72.5 | placed — what the field-I/O rebuild arrived with |
 | 12 | 12 | 8 | 4 | 7 783 | 77.8 | placed |
 | 12 | 12 | 12 | 8 | 8 114 | 81.1 | placed |
 | 12 | 18 | 16 | 4 | 8 214 | 82.1 | placed |
-| **12** | **18** | **16** | **6** | **8 348** | **83.5** | **placed — built** |
+| **12** | **18** | **16** | **6** | **8 348** | **83.5** | **placed — chosen, and built** |
 | 12 | 18 | 18 | 6 | 8 394 | 83.9 | placed, but 18 AI has no pads |
 | 18 | 12 | 12 | 8 | 8 405 | 84.1 | placed, but DI is the first priority |
-| 12 | 18 | 16 | 8 | — | ~84.7 | **board full** |
-| 12 | 24 | 16 | 4 | — | ~84.4 | **board full** |
-| 18 | 18 | 16 | 4 | — | ~84.7 | **board full** |
-| 18 | 18 | 18 | 8 | — | ~86 | **board full** |
+| 12 | 18 | 16 | 8 | — | ~84.7 | board full |
+| 12 | 24 | 16 | 4 | — | ~84.4 | board full |
+| 18 | 18 | 16 | 4 | — | ~84.7 | board full |
+| 18 | 18 | 18 | 8 | — | ~86 | board full |
 
-So the cliff is at about **84 %** — roughly 8 420 mm² — and no allocation that reaches the 12th port
-gets under it. Ten of the combinations tried were tried *because* they would have filled all twelve;
-every one of them failed to place.
+The cliff was at about **84 %** — roughly 8 420 mm² — and no allocation that reached the 12th port
+got under it.
+
+**Re-measured after J1 and J5 came off**, which freed 393 mm²:
+
+| DO | DI | AI | AO | mm² | % | ports | result |
+|---|---|---|---|---|---|---|---|
+| **12** | **18** | **16** | **6** | **7 955** | **79.6** | 11 | **built — unchanged** |
+| 12 | 18 | 18 | 6 | 8 002 | 80.0 | 11 | placed, but 18 AI has no pads |
+| 18 | 12 | 12 | 8 | 8 013 | 80.1 | 11 | placed |
+| 12 | 18 | 16 | 8 | 8 059 | 80.6 | 11 | placed *(was board full)* |
+| 12 | 24 | 16 | 4 | 8 065 | 80.7 | **12** | placed *(was board full)* |
+| 18 | 18 | 16 | 4 | 8 112 | 81.1 | **12** | placed *(was board full)* |
+| 12 | 24 | 18 | 4 | 8 112 | 81.1 | **12** | placed |
+| 12 | 18 | 24 | 6 | 8 142 | 81.4 | **12** | placed, but >16 AI has no pads |
+| 12 | 24 | 16 | 5 | 8 170 | 81.7 | **12** | placed |
+| 12 | 18 | 16 | 10 | 8 193 | 81.9 | **12** | placed |
+| **12** | **24** | **16** | **6** | **8 199** | **82.0** | **12** | **placed — the full connector** |
+| 18 | 18 | 16 | 6 | 8 246 | 82.5 | **12** | placed |
+| 18 | 18 | 18 | 8 | — | — | 13 | needs a 13th port: fails the contact count, not the area |
+| 12 | 24 | 24 | 6 | — | — | 13 | needs a 13th port |
+| 18 | 24 | 18 | 8 | — | — | 14 | needs a 14th port |
+
+**The 12th port now fits.** `12 / 24 / 16 / 6` — 58 channels on all twelve ports, six more digital
+inputs than the built card — places at 82.0 %. Nothing in the table now fails on *area*: every
+remaining failure is `assert set(PORT_FN) <= set(range(1, 13))`, i.e. an allocation that would need
+a thirteenth port on a twelve-port block. The ceiling has moved from the board to the connector.
+
+The built allocation is **unchanged at 52 channels on 11 ports**, because taking the twelfth port is
+an allocation decision and the connector rework was not the place to make it (design.md assumption
+18d). Both caps in the next section still hold, so a 12th-port build would be six more DI.
 
 ### Why this allocation and not another
 
@@ -847,3 +888,16 @@ C34499 `whiteLEDSMD`). The BOM carries the real MPNs.
     0.157 % of span worst case (was 0.0065 %), and the gain error of every channel is the buck's
     output error because VREFH = VDDA. **Nothing is calibrated** — see #10. A board that needs an
     absolute reading must store a per-board gain and offset.
+18. **The Ethernet magjack is gone and nothing replaces it.** The HR911130A (C54408) was removed and
+    the PHY's two MDI pairs, the magjack's two centre taps and the PHY's two LED outputs end on
+    unpopulated DNP pads TP1…TP8. The card therefore has an **Ethernet PHY and no Ethernet port**:
+    no magnetics, no Bob-Smith network, no termination, and the `Eth` netclass's 100 Ω pair geometry
+    is not carried through to the pads. Deciding where Ethernet leaves the board — a magjack on a
+    later revision, or two pairs on a wider backplane connector — is deferred, not resolved.
+19. **The debug header is gone and the pads have never been probed.** The SM07B-SRSS-TB (C160406)
+    was removed for DNP pads TP9…TP15, same seven signals in the same order. They are the right nets
+    at 3.3 V on paper; no probe has been clipped to them, and no clearance check was done for a probe
+    body, a pogo fixture or a tack-on connector around either cluster.
+20. **The 12th port fits now and has not been taken.** See *Where the ceiling is, measured*:
+    freeing the two connectors' area moved the limit from the board to the connector, and
+    12 DO / 24 DI / 16 AI / 6 AO places at 82.0 %. The build stays at 52 channels on 11 ports.

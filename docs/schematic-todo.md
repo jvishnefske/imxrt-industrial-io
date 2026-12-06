@@ -45,9 +45,12 @@ unverified items" and in the owning doc's "Open items".
   19 REF_CLK/B-CAST_OFF, 20 RXER/ISO, 21 INTRP/NAND_Tree#, 22 NC, 23 TXEN, 24 TXD0, 25 TXD1,
   26 NC, 27 NC, 28 CONFIG0, 29 CONFIG1, 30 LED0/NWAYEN, 31 LED1/SPEED, 32 RST#, paddle GND.
   In 50 MHz mode pins 8 and 19 are no-connects.
-- **HR911130A** [Hanrun datasheet schematic]: P1 chip-side CT, P2/P3 MDI0 +/-, P4/P7 MDI1 +/-,
+- **HR911130A** [Hanrun datasheet schematic] — *the part is no longer fitted; this pin map is kept
+  as the spec any replacement jack has to match.* P1 chip-side CT, P2/P3 MDI0 +/-, P4/P7 MDI1 +/-,
   P5/P6 MDI2, P8/P9 MDI3, P10 line-side CT, 11/12 green LED A/K, 14/13 yellow LED A/K.
-  LED0 and LED1 now drive those LEDs through 120R from 3V3 (the Nano board left them unused).
+  What is on the card instead: TP1..TP4 = MDI0 +/- and MDI1 +/- (ETH_TXP/N, ETH_RXP/N), TP5 = the
+  chip-side CT rail (3V3), TP6 = the line-side CT / shield (GND), TP7/TP8 = the PHY's LED0/LED1
+  sinks. The two 120R LED anode resistors went with the jack -- a replacement brings its own.
 - **HRO TYPE-C-31-M-12**: numbering from the kingkevin/qeda_library transcription of the LCSC
   datasheet (**not** checked against the PDF).
 - **microSD Molex 104031-0811**: pins 1-8 are the SD standard order; CD/CD_COM/SHIELD pads 9-11 are
@@ -113,9 +116,9 @@ unverified items" and in the owning doc's "Open items".
 
 - **microSD CD/CD_COM/SHIELD pads 9-11** and the **RJ45 shield pad number** (`SH`).
 - **USB-C pad numbering** (third-party transcription).
-- **HR911130A has no stock footprint**: `gen.board.stub_footprint` emits a placeholder THT outline
-  (16.0 x 21.5 mm body from the Hanrun outline drawing). `just pcb` prints
-  `WARNING placeholder footprints`.
+- *(closed by deletion)* ~~**HR911130A has no stock footprint**~~ -- the part is off the card, and it
+  was the only one that needed a placeholder. `gen.board.STUB_SIZE` is now empty and `just pcb` no
+  longer prints `WARNING placeholder footprints` at all. `stub_footprint` stays as the fallback.
 - **KSZ8081 exposed-pad size** 3.1 x 3.1 mm, assumed from the stock KiCad footprint.
 - **1k5 instead of 1.0 k** on the PHY's MDIO and INTRP open-drain pull-ups. MDC is <= 2.5 MHz so the
   RC has about two orders of margin, but it is a datasheet deviation. Fit 1 k if the MDIO bus is
@@ -123,8 +126,13 @@ unverified items" and in the owning doc's "Open items".
 - **No series resistor on FLASH_SCLK.** A 22R series damping resistor is common on FlexSPI clocks at
   100+ MHz. Not fitted (no 22R line, and the trace is short); add if ringing shows up on the first
   board.
-- **No Bob-Smith network on the magjack**: chip-side centre tap to 3V3, line-side centre tap to GND,
-  carried over from the i.MX 8M Nano board.
+- **No Ethernet magnetics at all, let alone a Bob-Smith network.** There is no magjack: the MDI
+  pairs end on DNP pads, so this build has an Ethernet PHY and no Ethernet port. The centre-tap
+  pads carry what a jack would want (3V3 chip-side, GND line-side), and nothing else about the line
+  side -- transformer, common-mode choke, terminations, pair impedance past the pads -- exists.
+- **The DNP pads have never been probed** and no probe/fixture clearance check was done around
+  either cluster (TP1..TP8, TP9..TP15). They were placed on an anchor grid, not to a fixture
+  drawing.
 - **USB-C CC Rd 4k7 rather than the spec 5k1** (inside the +/-20 % window, kept from the previous BOM).
 - **`BOOT_CFG = 0x00` selects "FlexSPI serial NOR"**, which is what HDG Table 11 lists for this
   pinout, but the exact `BOOT_CFG1[7:4]` encoding was not read out of IMXRT1060RM's System Boot

@@ -35,10 +35,10 @@ re-verified against `data/imx6_parts.csv` on the `rt1062` branch:
 | USBLC6-2SC6 | SOT-23-6 | C2827654 | `USBLC6-2SC6` ×2 |
 | 24MHz | Crystal_SMD_3225-4Pin | C179634 | `24MHz` (imx6 uses a local `rex:CRYSTAL` footprint) |
 | USB-C TYPE-C-31-M-12 | USB_C_Receptacle_HRO | C165948 | `TYPE-C-31-M-12` ×2 |
-| HR911130A RJ45 | RJ45_Hanrun_HR911130A | C54408 | `HR911130A` ×2 (imx6 uses `rex:HR911130A`) |
+| ~~HR911130A RJ45~~ | RJ45_Hanrun_HR911130A | C54408 | **no longer used** — J1 removed, MDI pairs on DNP pads |
 | microSD 104031-0811 | microSD_HC_Molex | C585350 | `104031-0811` |
 | SM04B-SRSS-TB | JST_SH_SM04B | C160404 | `Qwiic SM04B-SRSS-TB` |
-| SM07B-SRSS-TB | JST_SH_SM07B | C160406 | `SM07B-SRSS-TB` |
+| ~~SM07B-SRSS-TB~~ | JST_SH_SM07B | C160406 | **no longer used** — J5 removed, SWD on DNP pads |
 
 Dropped from that list on the `rt1062` branch: `10u` C_0603 (C19702, nothing uses it any more),
 `2.2uH` SWPA4020S (C83423, the PMIC's buck inductor), and the `25MHz` crystal (C9006, the RTL8201F's
@@ -129,7 +129,7 @@ Realised from values already on the BOM instead, to keep the line count down:
 | PHY MDIO / INTRP pull-up 1.0 kΩ | 1k5 | +50 %, MDC ≤ 2.5 MHz so the RC has margin |
 | XTALI bias 2.2 MΩ | 2 M (C22976) | −9 %, start-up time only |
 | buck feedback for 3.3 V | 2 × 10k over (120R + 1k5 + 10k) | +0.68 % |
-| magjack LED series resistor | 120R (the same line as the andon stack) | ~11 mA |
+| ~~magjack LED series resistor~~ | 120R | **not fitted** — the LEDs lived in the jack; TP7/TP8 bring LED0/LED1 out instead |
 | DI divider 68 k / 10 k (MS1) | 100k over (10k + 4k7) | 24 V → 3.08 V |
 | 4-20 mA shunt 100 Ω / 150 Ω | single 120R, ADC PGA at ±4.096 V | 20 mA → 2.40 V |
 | 4-20 mA sink sense 100 Ω | 2 × 120R in parallel = 60 Ω | 20 mA → 1.20 V, inside the DAC ref |
@@ -146,5 +146,9 @@ Realised from values already on the BOM instead, to keep the line count down:
   and its 0.30 mm NSMD land is a convention rather than a datasheet number (docs/pin-data.md gap 1).
 * The imx6 design uses local footprints (`rex:CRYSTAL`, `rex:HR911130A`, `rex:inductor`) for several of
   these LCSC parts; this repo uses the nearest KiCad stock footprint instead. Footprint equivalence is
-  **unverified** for `Crystal_SMD_3225-4Pin` (24 MHz) and `RJ45_Hanrun_HR911130A` (not in stock at all —
-  `gen.board` emits a placeholder; see the `WARNING placeholder footprints` line from `just pcb`).
+  **unverified** for `Crystal_SMD_3225-4Pin` (24 MHz). The `RJ45_Hanrun_HR911130A` case is closed by
+  deletion — the magjack is off the card, `gen.board.STUB_SIZE` is empty and `just pcb` no longer
+  prints `WARNING placeholder footprints`.
+* Two lines above are struck through: C54408 (magjack) and C160406 (7-pin JST). Neither is in
+  `bom/unique_parts.csv` any more; the rows are kept here because this file is the imx6-reuse audit
+  trail, and "we reused it, then stopped" is part of that record.

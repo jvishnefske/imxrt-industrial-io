@@ -1,21 +1,39 @@
-# imx8nano — now the **i.MX RT1062** variant
+# imx8nano — the **i.MX RT1062** industrial rack I/O controller
 
 Reproducible KiCad 8/9 project tooling and a generated schematic/PCB for an industrial rack I/O
 controller built on the NXP **MIMXRT1062CVL5B** (i.MX RT1062, Cortex-M7 528 MHz, MAPBGA-196,
 10 x 10 mm, 0.65 mm pitch, LCSC **C2990557**).
 
+> **The i.MX 8M Nano variant is deprecated.** The RT1062 board on `main` is the product. The Nano
+> work is kept for reference only, archived on branches **`industrial-io`** (the 12-port field-I/O
+> rebuild on the Nano) and **`pcb`** (the Nano board before that rework). Neither is maintained;
+> nothing should be ported *to* them.
+
 The repository, the design script and the KiCad files are still called `imx8nano`: the board started
-as an i.MX 8M Nano (tag `imx8mn-100x100-v1`), this branch forked it onto a microcontroller, and the
-12-port field-I/O rebuild from `industrial-io` has been merged in. The names were kept so that the
-two could merge without a rename conflict — see **design.md** "Naming".
+as an i.MX 8M Nano (tag `imx8mn-100x100-v1`), was forked onto a microcontroller, and the 12-port
+field-I/O rebuild was replayed on top. The names were kept so that the fork and the field-I/O
+rework could combine without a rename conflict — see **design.md** "Naming".
 
 The board is a **rack I/O controller**: powered from a DIN 41612 C/2 backplane at 24 V, with **one
 12-port RJ45 field block** (Glgnet 45048-99M111, C2942265) carrying **52 channels on 11 of its 12
 ports** — 2 × RS-422 full duplex, 2 × CAN on native FlexCAN, 12 discrete outputs, 18 discrete
-inputs, 16 × 4-20 mA in on the on-chip ADCs and 6 × 4-20 mA out — plus an andon LED stack, Ethernet,
-microSD, USB-C and a double-sided load (the processor alone on B.Cu, so its decoupling sits on F.Cu
-directly opposite the power balls). 49 unique BOM lines, 442 footprints, 83.5 % of a 100 × 100 mm
-outline. See **docs/requirements.md**, **docs/rt1062-pinmap.md**, **docs/hdg-verification.md**,
+inputs, 16 × 4-20 mA in on the on-chip ADCs and 6 × 4-20 mA out — plus an andon LED stack, microSD,
+USB-C and a double-sided load (the processor alone on B.Cu, so its decoupling sits on F.Cu directly
+opposite the power balls). 47 unique BOM lines, 453 footprints, 79.6 % of a 100 × 100 mm outline.
+
+**Ethernet: a PHY and no port.** The KSZ8081RNBCA, its straps and the whole RMII + MDIO bus are on
+the card, but the HR911130A magjack is not: the MDI pairs, the two centre taps and the PHY's two LED
+outputs end on unpopulated DNP pads (TP1…TP8). There is **no usable ENET link on this build** — no
+magnetics, no Bob-Smith network, no impedance work done on the pair stubs. Where Ethernet leaves the
+board is deliberately still open.
+
+**Debug: DNP pads, not a connector.** SWD comes out on TP9…TP15 — 3V3, SWDIO, SWCLK, POR_B, ONOFF,
+WAKEUP, GND, in the order the deleted 7-pin JST-SH had them. VREF is **3.3 V** (`NVCC_GPIO`; the
+i.MX 8M Nano's was 1.8 V). No SWO. Flashing is unchanged: ROM serial downloader over USB-C.
+
+**The backplane header overhangs the card edge.** J6 is placed on its card-edge datum per FCI
+drawing C-8609-2003 rev G, so 7.44 mm of its 11.1 mm housing hangs off the rear edge and only the
+flanges and tail field land on the laminate — see **docs/backplane.md** "Placement datum". See **docs/requirements.md**, **docs/rt1062-pinmap.md**, **docs/hdg-verification.md**,
 **docs/backplane.md**, **docs/field-io.md** and **docs/stackup.md**. The schematic and PCB are
 generated and unrouted.
 

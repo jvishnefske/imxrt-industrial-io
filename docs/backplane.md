@@ -195,14 +195,17 @@ edge belongs entirely to the field I/O block; the other three carry everything e
 
 * **front edge** (y = 100): the **one** 12-port RJ45 block (Glgnet 45048-99M111, C2942265), centred.
   Body 87.18 mm wide, courtyard **89.66 × 32.75 mm** (the shield-tab pads overhang the body), mating
-  face on the edge, 0.6 mm inside it as placed. That is **29 % of the board** and it leaves 5.17 mm
-  at each end — nothing else fits there;
+  face **flush with the edge** (0.000 mm, computed not searched — `board.EDGE_FLUSH`). That is
+  **29 % of the board** and it leaves 5.17 mm at each end — nothing else fits there;
 * **rear edge** (y = 0): the DIN 41612 header, centred — 43.2 mm of pads, 54.9 mm of courtyard,
-  placed at x 22.55…77.44, mating face 1.2 mm inside the edge;
-* **left edge** (x = 0): the two JST debug connectors, USB-C (rotated 270° so its opening faces −x)
-  and the microSD, all between the rear M3 keep-out (y ≤ 8) and the relocated front one (y 57.5…65.5);
-* **right edge** (x = 100): the Ethernet magjack at y ≈ 27…49, and the andon LED stack moved to the
-  strip beside the field block at x ≈ 97, y 71…83.
+  placed at x 22.55…77.44, on its **card-edge datum**: the datum is on the edge at 0.0000 mm and
+  7.44 mm of the housing overhangs the laminate. See *Placement datum* below;
+* **left edge** (x = 0): the LPUART1 console JST, USB-C (rotated 270° so its opening faces −x) and
+  the microSD, all between the rear M3 keep-out (y ≤ 8) and the relocated front one (y 57.5…65.5);
+* **right edge** (x = 100): the two **DNP pad clusters** — TP1…TP8 (PHY MDI breakout, centre taps
+  and LED outputs) at x 85…94, y 27…30, and TP9…TP15 (SWD, reset, ONOFF/WAKEUP, VREF/3V3, GND) at
+  x 85…94, y 38…41 — plus the andon LED stack beside the field block at x ≈ 97, y 71…83. This strip
+  held the Ethernet magjack until J1 was removed; the pads inherited its area.
 
 ### The mounting holes had to move
 
@@ -258,14 +261,19 @@ nearest pad edge stays 4.5 mm inside the outline and the flange holes 1.34 mm, b
 0.2 mm copper-to-edge rule. `gen.board.din_card_edge()` derives the datum from the footprint's own
 row-a pads rather than from a constant, so changing the footprint moves the datum with it.
 
-### Why the magjack is not on the front edge
+### Why there is no magjack at all
 
-It is no longer a question of millimetres: the field block takes the whole front edge, and the
-magjack would need 16.5 mm of it. It stays on the right edge.
+It stopped being a question of millimetres and became a question of whether it earned its place.
+The field block takes the whole front edge, and a magjack needs 16.5 mm of it; on the right edge it
+cost 429 mm² — 4.3 % of the board — for a port that nothing in the brief asks for, on a card whose
+reason to exist is the twelve field ports. So J1 came off and the PHY's MDI pairs end on DNP pads on
+that same strip. The PHY, its straps and the whole RMII + MDIO bus stay, so a later revision can
+terminate them without touching the processor side. This build has **no working Ethernet port** —
+see docs/field-io.md open item 18.
 
-Interior: the two BGAs sit at (58, 52) and (33, 52) on B.Cu with an 11.5 mm channel between them, and
-`board.BGA_CHANNEL` keeps multi-pin parts 2 mm clear of both shadows for the fan-out
-(docs/stackup.md). With the field block in place the F.Cu grid runs at ~83 % occupancy, which is why
+Interior: the one BGA — the RT1062, the only part on B.Cu — sits at (52, 42), and
+`board.BGA_CHANNEL` keeps multi-pin parts 2 mm clear of its shadow for the fan-out
+(docs/stackup.md). With the field block in place the F.Cu grid runs at ~80 % occupancy, which is why
 `Grid.R` dropped to 0.25 mm and `Grid.MARGIN` to 0.15 mm — see docs/stackup.md "Placement density".
 
 4 × M3 grounded mounting holes stay 4 mm in from each corner (`board.hole_centres()`).

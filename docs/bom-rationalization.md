@@ -32,8 +32,12 @@ parts** (265 → 212 footprints); `bom/budget.txt` itemises the move line by lin
   `10u` 0603.
 - **Added:** MIMXRT1062CVL5B, KSZ8081RNBCA, W25Q128JVSIQ (the part has no internal flash), a
   32.768 kHz crystal, `220n`, `4u7`, `2M` and the 10 µH SWPA4030S.
-- **Kept connectors (7):** USB-C, RJ45 magjack, microSD, JST-SH 4-pin (console), JST-SH 7-pin (SWD),
-  DIN 41612 C/2 (backplane), 4 × field RJ45 — all unchanged.
+- **Connectors, now 5:** USB-C, microSD, JST-SH 4-pin (LPUART1 console), DIN 41612 C/2 (backplane,
+  now the …755ELF the owner's card carries — C464622) and the one 12-port field block. The RJ45
+  magjack (C54408) and the JST-SH 7-pin SWD header (C160406) were **removed and replaced by
+  unpopulated DNP test pads**, which are copper rather than BOM lines: TP1…TP8 for the PHY's MDI
+  pairs, centre taps and LED outputs, TP9…TP15 for SWD/reset/ONOFF/WAKEUP/VREF/GND. See
+  `bom/budget.txt` for the itemised 26 → 52 → 49 → 47 history.
 
 ## LCSC verification
 

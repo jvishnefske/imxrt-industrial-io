@@ -101,7 +101,9 @@ Z_diff = 2 Z0 (1 - 0.48 exp(-0.96 s/h)); `board.diff_z()`:
 
 `tests/test_pcb.py::test_differential_pair_geometry_hits_its_target` checks both netclass widths land
 within 5 % of their target, so the numbers in `.kicad_pro` cannot drift from what they are for. There
-are only two differential pairs on this board now: the magjack's two MDI pairs and USB. The RMII bus is
+are only two differential pairs on this board now: the PHY's two MDI pairs and USB. The MDI pairs no
+longer reach a magjack — J1 is gone and they end on DNP pads TP1…TP4 — so the `Eth` netclass's 100 Ω
+geometry governs the PHY-to-pad stubs and **nothing beyond them has been designed**. The RMII bus is
 single-ended at 50 MHz, so it wants length control (keep the eight `RMII_*` lines and `ENET_REF_CLK`
 within a few hundred ps of each other) rather than impedance control.
 
@@ -111,7 +113,9 @@ Confirm all values with JLC's impedance calculator (they will adjust trace width
 0.30 mm pads the BGA escape is comfortable on 0.1 mm tracks with a via between balls.
 
 ## Known gaps
-HR911130A has no stock footprint (placeholder THT outline); microSD shield pin 11 has no pad; the
+No footprint on this board is a placeholder any more: `gen.board.STUB_SIZE` is **empty**, because the
+HR911130A magjack was the only part that needed one and the part is off the card. microSD shield
+pin 11 has no pad; the
 KSZ8081RNBCA uses `QFN-32-1EP_5x5mm_P0.5mm_EP3.1x3.1mm` with the exposed-pad size **assumed**; the
 RT1062's own footprint is generated with a **0.30 mm NSMD land that is a convention, not a datasheet
 number** (docs/pin-data.md gap 1); USB-C pads are mapped from schematic pin numbers to A1/B12 names in
@@ -135,15 +139,21 @@ dimensions and the JLC hole/pad minima are pinned by `tests/test_gen.py` (docs/f
 ## Placement density
 
 The 12-port block changed what the placer has to do. Its courtyard is 89.66 x 32.75 mm = **29.7 % of
-a 100 x 100 mm board**, and with the DIN header, the magjack, the microSD, USB-C, the two JSTs and
-the four M3 keep-outs, **51.8 % of the board is spoken for before a single passive is placed**
+a 100 x 100 mm board**, and with the DIN header, the microSD, USB-C, the console JST and the four M3
+keep-outs, **46.8 % of the board is spoken for before a single passive is placed** (it was 51.8 %
+while the Ethernet magjack and the debug header were fitted; dropping both returned 393 mm²)
 (docs/field-io.md "What fits in 100 x 100" has the measured table, and
 `tests/test_pcb.py::test_the_published_area_budget_is_the_measured_one` holds it to the board).
 
-As built: **442 footprints, 441 of them on F.Cu, 83.5 % of the outline consumed**. The one part on
-B.Cu is the processor, at 1.3 %. The board is full in the literal sense -- the measured ceiling is
-about 84 %, and every field-channel allocation that reaches the 12th port of the block raises
-`RuntimeError: board full` instead of placing.
+As built: **453 footprints, 452 of them on F.Cu, 79.6 % of the outline consumed**. The one part on
+B.Cu is the processor, at 1.3 %.
+
+The board used to be full in the literal sense: the ceiling measured about 84 %, and every
+field-channel allocation reaching the 12th port raised `RuntimeError: board full`. That is no longer
+true. At 79.6 % the limit has moved from the board to the connector -- `12 / 24 / 16 / 6`, 58
+channels on all twelve ports, places at 82.0 %, and the allocations that still fail now fail the
+twelve-port contact count rather than the area (docs/field-io.md "Where the ceiling is, measured").
+The built allocation is unchanged; the headroom is recorded, not spent.
 
 Three changes in `gen.board` were needed to seat everything at all, and all three are improvements
 in their own right:

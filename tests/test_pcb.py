@@ -562,7 +562,7 @@ def test_the_published_area_budget_is_the_measured_one():
     assert abs(m["connectors"] / m["outline"] * 100 - AREA_CONNECTORS_PCT) < 1.0
     # The connectors and their keep-outs are still the single biggest claim on the board: 46.8 %,
     # just under half. It was 51.8 % while the Ethernet magjack was fitted; dropping J1 and J5 for
-    # DNP pads handed ~411 mm2 (4.1 % of the board) back, which is why the two figures above moved
+    # DNP pads handed 393 mm2 (3.9 % of the board) back, which is why the two figures above moved
     # and why "the next port does not fit" is no longer asserted here -- it was argued from 83.5 %
     # occupancy and that argument has to be re-measured before it can be made again
     # (docs/field-io.md "What fits in 100 x 100", Open items).

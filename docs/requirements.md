@@ -44,7 +44,7 @@ One switching stage and the processor's own DCDC. There is **no 5 V rail** on th
 | `VDD_HIGH_CAP` 2.5, `VDD_SNVS_CAP` 1.1, `VDD_USB_CAP` 3.0, `NVCC_PLL` 1.1 | — | — | on-chip LDOs | **capacitors only, never driven** [V: DS sec. 4.2.2] |
 
 3.3 V budget [E]: MCU 0.15 (DCDC_IN 0.11 + VDD_HIGH_IN), PHY 0.07, QSPI flash 0.02, microSD 0.10
-peak, 4 andon LEDs + power LED 0.055, 2 magjack LEDs 0.022, 2 x RS-422 0.03, ADC/DAC/op-amp 0.01,
+peak, 4 andon LEDs + power LED 0.055, 2 magjack LEDs 0.022 (**not fitted — see sec. 8**), 2 x RS-422 0.03, ADC/DAC/op-amp 0.01,
 pull-ups and straps 0.02, field-input dividers 0.01 => about 0.49 A typical, 0.7 A design point.
 The TPS5430 is a 3 A part.
 
@@ -117,6 +117,19 @@ microSD on USDHC1 stays as removable media, not as a boot device (`BOOT_CFG` sel
 
 ## 7. Debug and USB
 
+> **SUPERSEDED (the connector, not the signals).** The 7-pin JST-SH is no longer fitted. The same
+> seven signals come out on **unpopulated DNP pads TP9…TP15**, in the header's own pin order, so a
+> fly-lead harness built for it still maps 1:1. A test pad is copper, not a BOM line, so this
+> removed a line (C160406) rather than replacing one. The requirement below stands as the signal
+> set; only "on a 7-pin JST-SH" is out of date.
+>
+> The pad voltage domain, which this section used to leave as an open "[E]", is settled: **3.3 V**.
+> The RT1062 has a single I/O domain and `NVCC_GPIO` = `VDD_3V3`, so SWD here is 3.3 V logic and
+> TP9 serves as both the probe's VREF and the 3V3 service pad. (The i.MX 8M Nano's `NVCC_JTAG` was
+> the 1.8 V bank, which is why that build needed a separate 1.8 V VREF pad.)
+>
+> Never probed — see design.md assumption 18f.
+
 * **SWD** on a 7-pin JST-SH (SM07B-SRSS-TB): 3V3, SWDIO, SWCLK, POR_B, ONOFF, WAKEUP, GND.
   RT1050/RT1060 silicon defaults to SWD [V: HDG sec. 5]. No SWO — see docs/rt1062-pinmap.md gap 2.
 * **LPUART1 console** on a 4-pin JST-SH (SM04B-SRSS-TB): GND, 3V3, TXD, RXD. The same port the ROM
@@ -127,8 +140,17 @@ microSD on USDHC1 stays as removable media, not as a boot device (`BOOT_CFG` sel
 
 ## 8. Ethernet
 
+> **PARTLY SUPERSEDED.** The PHY and everything that serves it are on the card exactly as specified
+> below. The **magjack is not**: the HR911130A (C54408) was removed and the two MDI pairs, its two
+> centre taps and the PHY's two LED outputs end on unpopulated DNP pads TP1…TP8. So this build has
+> an **Ethernet PHY and no Ethernet port** — no link, and no magnetics, Bob-Smith network or
+> pair-stub impedance work fitted (design.md assumption 18e). Where Ethernet leaves the board is
+> deliberately left open: a magjack on a later revision, or two pairs on a wider backplane
+> connector. The 3.3 V budget below still counts 2 magjack LEDs; they are not fitted either, which
+> makes the budget 22 mA conservative.
+
 **Microchip KSZ8081RNBCA-TR** (LCSC **C89763**, QFN-32 5x5), RMII, 10/100, in **50 MHz
-reference-clock mode**, with the HR911130A magjack carried over.
+reference-clock mode**. The HR911130A magjack this section originally carried over is gone (above).
 
 Chosen over the i.MX 8M Nano board's RTL8201F because it is the PHY
 `~/src/middleware/firmware-imxrt` already drives: `src/enet.rs` has the KSZ8081 identity check,
