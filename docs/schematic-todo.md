@@ -98,7 +98,7 @@ unverified items" and in the owning doc's "Open items".
   are gone, and the series resistor dropped from 4k7 to 120 R to meet the datasheet's RAS limit.
 - Both 3.3 V I2C buses are now **native LPI2C** (LPI2C1 for the field analog bus, LPI2C4 for the
   backplane SMBus) instead of bit-banged, because every pad bank on this part is one 3.3 V domain.
-- RS-422 moved to **native LPUART3 / LPUART2**; the net names became `RS422A_*` / `RS422B_*` so they
+- RS-422 moved to **native LPUART4 / LPUART5**; the net names became `RS422A_*` / `RS422B_*` so they
   say what the pair does rather than which peripheral drives it.
 - `XTALI`/`XTALO`/`RTC_XTALI`/`RTC_XTALO` are typed `passive` in the ball CSV, so ERC stops asking
   an oscillator for a driver.

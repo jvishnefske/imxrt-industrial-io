@@ -55,3 +55,30 @@ def test_every_part_has_a_footprint_and_an_lcsc():
             continue
         assert p.footprint, p.ref
         assert p.lcsc, p.ref
+
+def test_no_two_parts_share_a_position():
+    """Two parts at the same coordinate put two different nets' labels on the same point, and KiCad
+    merges those nets. It is not cosmetic: the first time the field channel counts outgrew the
+    hand-placed section origins it silently shorted GND to a 4-20 mA shunt tap, and the only
+    symptom was a net missing from the exported netlist."""
+    import collections
+    at = collections.defaultdict(list)
+    for p in _load().parts:
+        at[tuple(p.pos)].append(p.ref)
+    dup = {k: v for k, v in at.items() if len(v) > 1}
+    assert not dup, dup
+
+
+def test_no_two_labels_land_on_the_same_point(tmp_path):
+    """The real invariant behind test_no_two_parts_share_a_position, checked on the emitted
+    schematic: one net per label point. A big multi-unit symbol can reach across a whole band, so
+    distinct part positions are necessary but not sufficient."""
+    import collections
+    from gen import sexp
+    tree = sexp.parse(_load().write(tmp_path).read_text())
+    by = collections.defaultdict(set)
+    for lbl in sexp.find(tree, "label"):
+        a = sexp.find1(lbl, "at")
+        by[(round(float(a[1]), 3), round(float(a[2]), 3))].add(lbl[1])
+    clash = {k: sorted(v) for k, v in by.items() if len(v) > 1}
+    assert not clash, clash

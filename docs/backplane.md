@@ -43,7 +43,7 @@ Totals: **6 × +24 V, 16 × GND, 10 signals** (3 SMBus, 3 slot ID, PRESENT#, 3 r
 
 Rationale:
 
-* **+24 V on 6 contacts** = 9 A of contact rating against a 3.39 A worst case (below), and the pins sit
+* **+24 V on 6 contacts** = 9 A of contact rating against a 4.24 A worst case (below), and the pins sit
   at both ends of the connector so insertion force and current are spread.
 * **16 GND returns**, i.e. more ground than power, with **one GND in row c facing every row-a signal**
   (c5…c14). Every signal therefore has an adjacent return for its whole length through the connector.
@@ -122,20 +122,22 @@ along with the PMIC. See docs/requirements.md sec. 2.
 | load | at | worst case | reflected to 24 V |
 |---|---|---|---|
 | MCU + PHY + flash + microSD + logic | 3.3 V | 0.7 A (2.3 W) | 0.113 A (85 % buck η) |
-| 6 × discrete output, at the per-channel budget | 24 V field | 6 × 0.5 A | 3.000 A |
-| 8 × 4-20 mA in + 4 × 4-20 mA out | 24 V field | 12 × 20 mA | 0.240 A |
-| 6 × digital input, IEC Type 1 load | 24 V field | 6 × 4.40 mA | 0.026 A |
+| **12** × discrete output, at the per-channel budget | 24 V field | 12 × **0.3 A** | 3.600 A |
+| **16** × 4-20 mA in + **6** × 4-20 mA out | 24 V field | 22 × 20 mA | 0.440 A |
+| **18** × digital input, IEC Type 1 load | 24 V field | 18 × 4.40 mA | 0.079 A |
 | andon LEDs + indicators | 3.3 V | 30 mA | 0.010 A |
-| | | | **3.39 A** |
+| | | | **4.24 A** |
 
-6 contacts × 1.5 A = **9 A**, so 2.56× margin on a worst case where every output is on, every loop is
-at 20 mA and every input is energised.
+6 contacts × 1.5 A = **9 A**, so **2.12× margin** on a worst case where all twelve outputs are on,
+all twenty-two loops are at 20 mA and all eighteen inputs are energised. That margin is what sets
+the per-channel output budget — see below.
 `tests/test_industrial.py::test_backplane_24v_contacts_cover_the_current_budget` recomputes the whole
 total from `N_DO` / `N_DI` / `N_AI` / `N_AO` and fails if the contact count stops covering 2× it.
 
-**0.5 A per discrete output is a backplane number, not a FET number.** The HL2310A would do 2.4 A at
+**0.3 A per discrete output is a backplane number, not a FET number.** The HL2310A would do 2.4 A at
 100 °C and the SOT-23 package ~1.0 A thermally; what caps a channel is its share of the 4.5 A the
-six contacts allow at the 2× rule. **One** channel may still be loaded to 1.0 A as long as the card
+six contacts allow at the 2× rule. 12 × 0.3 A = 3.6 A of that 4.5 A, with the loops, the inputs and
+the logic taking 0.64 A more. **One** channel may still be loaded to 1.0 A as long as the card
 total stays under budget — `test_the_do_channel_budget_is_what_the_contacts_allow` checks that the
 headroom is actually there.
 
@@ -147,13 +149,14 @@ populated or not.
 | limit | value | source |
 |---|---|---|
 | per 8P8C contact | **1.5 A** *(assumed — the drawing gives no rating)* | usual 8P8C figure |
-| per port, as built | ≤ 0.5 A (one discrete-output channel) | the DO budget above |
-| whole card, worst case | **3.52 A** | the table above |
+| per port, as built | ≤ 1.8 A (six discrete-output channels at 0.3 A) | the DO budget above |
+| whole card, worst case | **4.24 A** | the table above |
 | F1 position | 0 Ω link, **no fuse fitted** | see *Open items* |
 
-A **4 A PTC or a 5 A slow-blow** in the F1 position between `P24V` and `P24V_FIELD` is the right
-part: above the 3.52 A worst case, below the 9 A the contacts can carry, and it protects every
-field conductor on the card from one place. The 0 Ω is what ships today.
+A **5 A PTC or a 6.3 A slow-blow** in the F1 position between `P24V` and `P24V_FIELD` is the right
+part: above the 4.24 A worst case, below the 9 A the contacts can carry, and it protects every
+field conductor on the card from one place. (It was a 4 A part when the card had six outputs; 12 ×
+0.3 A moved it up a size.) The 0 Ω is what ships today.
 
 ## USB-C after the change
 
@@ -225,7 +228,7 @@ Interior: the two BGAs sit at (58, 52) and (33, 52) on B.Cu with an 11.5 mm chan
    which holds VIN down while the TVS absorbs the energy; **this has not been verified by analysis or
    test.** A 55 V-class buck (MP2459, 0.5 A) or a series input choke would close it properly.
 3. **No fuse fitted.** The F1 position carries a 0 Ω link. That mattered less when four ports left
-   the card; it matters more now that twelve contacts export +24 V. Fit a 4 A PTC or a 5 A slow-blow
+   the card; it matters more now that twelve contacts export +24 V. Fit a 5 A PTC or a 6.3 A slow-blow
    (see *Field 24 V distribution* above) unless the rack has per-slot protection upstream.
 4. *(closed on the `rt1062` branch: the SMBus is hardware LPI2C4 at 3.3 V — this part has one I/O
    voltage domain, so the 1.8 V constraint below no longer exists.)* **`NVCC_I2C` is kept at 1.8 V**, so the SMBus is bit-banged rather than on hardware I²C. Moving the

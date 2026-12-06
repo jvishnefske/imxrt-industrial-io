@@ -5,16 +5,19 @@ controller built on the NXP **MIMXRT1062CVL5B** (i.MX RT1062, Cortex-M7 528 MHz,
 10 x 10 mm, 0.65 mm pitch, LCSC **C2990557**).
 
 The repository, the design script and the KiCad files are still called `imx8nano`: the board started
-as an i.MX 8M Nano (tag `imx8mn-100x100-v1`) and this branch forks it onto a microcontroller. The
-names are kept so that the field-I/O rework on the `industrial-io` branch merges without a rename
-conflict — see **design.md** "Naming".
+as an i.MX 8M Nano (tag `imx8mn-100x100-v1`), this branch forked it onto a microcontroller, and the
+12-port field-I/O rebuild from `industrial-io` has been merged in. The names were kept so that the
+two could merge without a rename conflict — see **design.md** "Naming".
 
-The board is a **rack I/O controller**: powered from a DIN 41612 C/2 backplane at 24 V, with four
-RJ45 field ports (2 x RS-422, digital in/out, 4-20 mA in/out), an andon LED stack, Ethernet, microSD,
-USB-C and a double-sided load (the processor alone on B.Cu, so its decoupling sits on F.Cu directly
-opposite the power balls). See **docs/requirements.md**, **docs/rt1062-pinmap.md**,
-**docs/hdg-verification.md**, **docs/backplane.md**, **docs/field-io.md** and **docs/stackup.md**.
-The schematic and PCB are generated and unrouted.
+The board is a **rack I/O controller**: powered from a DIN 41612 C/2 backplane at 24 V, with **one
+12-port RJ45 field block** (Glgnet 45048-99M111, C2942265) carrying **52 channels on 11 of its 12
+ports** — 2 × RS-422 full duplex, 2 × CAN on native FlexCAN, 12 discrete outputs, 18 discrete
+inputs, 16 × 4-20 mA in on the on-chip ADCs and 6 × 4-20 mA out — plus an andon LED stack, Ethernet,
+microSD, USB-C and a double-sided load (the processor alone on B.Cu, so its decoupling sits on F.Cu
+directly opposite the power balls). 49 unique BOM lines, 442 footprints, 83.5 % of a 100 × 100 mm
+outline. See **docs/requirements.md**, **docs/rt1062-pinmap.md**, **docs/hdg-verification.md**,
+**docs/backplane.md**, **docs/field-io.md** and **docs/stackup.md**. The schematic and PCB are
+generated and unrouted.
 
 ## Environment
 ```
@@ -42,6 +45,8 @@ s-expressions directly (`tools/gen/sexp.py`) and do not need it. `easyeda2kicad`
 * `tools/rt1062_pinmux.py` re-extracts `data/rt1062_pinmux.csv` from the SDK header
 * `tools/pinmap_doc.py` regenerates `docs/rt1062-pinmap.md` (`just pinmap`; `tests/test_docs.py`
   fails if it is stale)
+* `tools/area_budget.py` measures the F.Cu area budget off the generated board (`just area`); it is
+  what docs/field-io.md "What fits in 100 x 100" publishes and what decides the port count
 * `tools/bom_unique.py` fails if unique (value, footprint, LCSC) lines exceed `bom/budget.txt`
 * `tools/imx6_parts.py` re-extracts `data/imx6_parts.csv`, the imx6 reference design's JLC-basic part
   set that `tests/test_parts_from_imx6.py` gates every commodity BOM line against

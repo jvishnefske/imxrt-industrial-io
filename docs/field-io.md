@@ -1,5 +1,9 @@
 # Field I/O — one 12-port RJ45 block (RS-422 + CAN, digital, analog)
 
+**11 of 12 ports, 52 channels**: 2 bus ports (RS-422 full duplex + CAN each), 12 discrete outputs,
+18 discrete inputs, 16 × 4-20 mA in, 6 × 4-20 mA out. Every port carries the same +24 V on contact 7
+and GND on contact 8.
+
 Connector: **Shenzhen Glgnet 45048-99M111**, title `5931-Q-S-K11-2x6-L-8C-99(G/G)`, LCSC
 **C2942265**, **one** off. A **2 × 6 block of twelve 8P8C jacks**: shielded, right angle, through
 hole, two green LEDs in each of the six upper jacks. 87.18 × 32.5 × 25.30 mm, 96 contacts + 24 LED
@@ -14,9 +18,10 @@ and separate, on the right edge.
 > blocks. C2942265 is the part that was actually wanted, and it gets placement priority over
 > everything else on the card.
 
-Source of truth for every table below: `RJ_PINOUT` / `PORT_FN` / `N_DO` / `N_DI` / `N_AI` / `N_AO` /
-`N_CAN` in `design/imx8nano.py` and `RJ45_2X6` in `tools/gen/footprint.py`, asserted by
-`tests/test_industrial.py` and `tests/test_gen.py`.
+Source of truth for every table below: `RJ_PINOUT` / `PORT_FN` in `design/imx8nano.py`, the channel
+counts `N_DO` / `N_DI` / `N_AI` / `N_AO` / `N_CAN` and the pad pools in `design/rt1062_core.py`, and
+`RJ45_2X6` in `tools/gen/footprint.py` — all asserted by `tests/test_industrial.py`,
+`tests/test_rt1062.py` and `tests/test_gen.py`.
 
 ## The footprint is generated, from the drawing
 
@@ -108,32 +113,56 @@ The 8P8C pairs are **1-2, 3-6, 4-5, 7-8** (T568), so pin order is not signal ord
 
 ### Port allocation
 
-Six of twelve ports are populated. The limit is board area, not the connector — see *What fits in
-100 × 100* below.
+**Eleven of twelve ports are populated: 52 channels.** One port does one thing, so every group is a
+whole number of ports and the harness is labelled per port. The limits are measured, not guessed —
+see *What fits in 100 × 100* below.
 
 | port | function | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 |
 |---|---|---|---|---|---|---|---|---|---|
-| 1 | RS-422 A (LPUART3) + CAN 1 (FlexCAN1) | TXA+ | TXA− | RXA+ | CAN1_H | CAN1_L | RXA− | +24V | GND |
-| 2 | RS-422 B (LPUART2) + CAN 2 (FlexCAN2) | TXB+ | TXB− | RXB+ | CAN2_H | CAN2_L | RXB− | +24V | GND |
+| 1 | RS-422 A (LPUART4) + CAN 1 (FlexCAN1) | TXA+ | TXA− | RXA+ | CAN1_H | CAN1_L | RXA− | +24V | GND |
+| 2 | RS-422 B (LPUART5) + CAN 2 (FlexCAN2) | TXB+ | TXB− | RXB+ | CAN2_H | CAN2_L | RXB− | +24V | GND |
 | 3 | digital out ×6 | DO0 | DO1 | DO2 | DO3 | DO4 | DO5 | +24V | GND |
-| 4 | digital in ×6 | DI0 | DI1 | DI2 | DI3 | DI4 | DI5 | +24V | GND |
-| 5 | analog in ×6 | AI0 | AI1 | AI2 | AI3 | AI4 | AI5 | +24V | GND |
-| 6 | analog out ×4 + analog in ×2 | AO0 | AO1 | AO2 | AI6 | AI7 | AO3 | +24V | GND |
-| 7–12 | **spare** — contacts 1–6 NC | NC | NC | NC | NC | NC | NC | +24V | GND |
+| 4 | digital out ×6 | DO6 | DO7 | DO8 | DO9 | DO10 | DO11 | +24V | GND |
+| 5 | digital in ×6 | DI0 | DI1 | DI2 | DI3 | DI4 | DI5 | +24V | GND |
+| 6 | digital in ×6 | DI6 | DI7 | DI8 | DI9 | DI10 | DI11 | +24V | GND |
+| 7 | digital in ×6 | DI12 | DI13 | DI14 | DI15 | DI16 | DI17 | +24V | GND |
+| 8 | analog in ×6 | AI0 | AI1 | AI2 | AI3 | AI4 | AI5 | +24V | GND |
+| 9 | analog in ×6 | AI6 | AI7 | AI8 | AI9 | AI10 | AI11 | +24V | GND |
+| 10 | analog in ×4 | AI12 | AI13 | AI14 | AI15 | NC | NC | +24V | GND |
+| 11 | analog out ×6 | AO0 | AO1 | AO2 | AO3 | AO4 | AO5 | +24V | GND |
+| 12 | **spare** — contacts 1–6 NC | NC | NC | NC | NC | NC | NC | +24V | GND |
 
 Ports 1 and 2 put each bus on its own twisted pair: TX on 1-2, RX on 3-6, CAN on 4-5.
-Port 6 puts the four current outputs on pairs 1-2 and 3-6 and the last two current inputs on 4-5, so
-the MCP4728's four channels and all eight ADC channels are used with nothing stranded.
 
-**Spare ports keep their +24 V and GND.** They are unpopulated for area, not for want of connector:
-a later build can fit channels on ports 7–12 without re-terminating or re-labelling the harness.
+**How this grew.** The merge from `industrial-io` arrived with 24 channels on 6 ports — the most the
+i.MX 8M Nano build could seat once its PMIC, LPDDR4, two SPI CAN controllers and two I²C ADCs had
+taken their area. Removing those (the processor swap, then the two native-peripheral commits) freed
+enough for **28 more channels and 5 more ports**, in the priority order the brief set:
 
-**Consequence of the common supply pin, stated plainly:** a 4-20 mA loop now runs out on the shared
+| | merged | now | ×  | what set the limit |
+|---|---|---|---|---|
+| digital in | 6 | **18** | 3.0 | board area |
+| digital out | 6 | **12** | 2.0 | the backplane's six 24 V contacts, not area |
+| analog in (4-20 mA) | 8 | **16** | 2.0 | **ADC pads**: 16 is every one the silicon can spare |
+| analog out (4-20 mA) | 4 | **6** | 1.5 | board area |
+| CAN / RS-422 | 2 / 2 | 2 / 2 | — | one of each per bus port, unchanged |
+| **channels** | **24** | **52** | 2.2 | |
+| **ports populated** | **6** | **11** | | the 12th does not place |
+
+**Only two contacts in eleven populated ports are dead** (port 10 contacts 5–6), and that is a
+silicon limit, not sloppiness: 16 analog inputs are the 16 `GPIO_AD_B1_*` pads, which is every ADC
+pad left once the LPUART1 console and the microSD card detect have taken `GPIO_AD_B0_12..14`.
+
+**The spare port keeps its +24 V and GND.** Port 12 is unpopulated for area, not for want of
+connector: a 100 × 160 mm build can fit channels on it without re-terminating or re-labelling the
+harness.
+
+**Consequence of the common supply pin, stated plainly:** a 4-20 mA loop runs out on the shared
 contact 7 and back on its own signal contact, so the loop's two conductors are *not* a twisted pair
-and several loops share one conductor. 12 loops × 20 mA = 240 mA on one 8P8C contact is well inside
-its rating, and 4-20 mA into a 120 Ω shunt is a low-impedance DC signal, but for long or noisy runs
-use screened cable or give a loop a port to itself. The previous revision gave every loop its own
-pair; that is what "the same supply pins on every port" costs.
+and up to six loops share one conductor. Six loops × 20 mA = 120 mA on one 8P8C contact is well
+inside its rating, and 4-20 mA into a 120 Ω shunt is a low-impedance DC signal, but for long or
+noisy runs use screened cable or give a loop a port to itself. The revision before the 12-port
+rebuild gave every loop its own pair; that is what "the same supply pins on every port" costs.
 
 ### Port LEDs
 
@@ -151,33 +180,92 @@ go to. The 4 grounded M3 holes tie the same net to the rack.
 
 ## What fits in 100 × 100
 
-The brief allowed fewer channels than contacts if the board would not hold them. It will not.
-Measured off the generated board, F.Cu courtyard inflated by the placer's 0.15 mm margin, as a
-fraction of the 10 000 mm² outline:
+The brief allowed fewer channels than contacts if the board would not hold them, and that is still
+the binding constraint — but the processor swap moved it a long way. Everything below is **measured**
+off the generated board by `tools/area_budget.py`: F.Cu courtyard inflated by the placer's own
+0.15 mm margin, as a fraction of the 10 000 mm² outline.
+`tests/test_pcb.py::test_the_published_area_budget_is_the_measured_one` holds this table to the
+board, so it cannot drift into an estimate.
 
 | item | parts | mm² | % of board |
 |---|---|---|---|
 | the 12-port block | 1 | 2 973 | **29.7** |
 | DIN 41612 backplane header | 1 | 1 098 | 11.0 |
-| Ethernet magjack | 1 | 355 | 3.6 |
+| Ethernet magjack | 1 | 429 | 4.3 |
 | microSD + USB-C + 2 × JST | 4 | 425 | 4.2 |
 | 4 × M3 keep-out (8 mm square) | 4 | 256 | 2.6 |
-| **connectors and mounting** | | **5 107** | **51.1** |
-| everything else | 349 | 2 641 | 26.4 |
-| **total** | | **7 748** | **77.5** |
+| **connectors and mounting** | | **5 181** | **51.8** |
+| everything else | 430 | 3 167 | 31.7 |
+| **total** | 441 | **8 348** | **83.5** |
 
-The block alone costs **29.7 %** of the board and the connectors with their keep-outs **51.1 %**,
-which leaves under 4 900 mm² for every IC, passive and discrete on the card. Including the
-quantisation of the 0.25 mm placement grid, the F.Cu grid finishes **84.8 % occupied** (B.Cu, which
-holds only the two BGAs, is at 7.1 %). Raw courtyard fill is 69.2 %, against 44 % before this change.
+The block alone costs **29.7 %** of the board and the connectors with their keep-outs **51.8 %**,
+which leaves about 4 800 mm² for every IC, passive and discrete on the card. The design uses 3 167
+of it — 442 footprints, 441 of them on F.Cu, one (the processor) on B.Cu at 1.3 % of the outline.
 
-Twelve fully populated ports — 12 DO + 12 DI + 12 AI + 12 AO plus the two bus ports — measured
-**85 %** demand before quantisation and the placer could not seat the last forty parts
-(`RuntimeError: board full`). The allocation above does place, and is what the repository builds.
+### Where the room came from
 
-What a full 12-port card would need, in order of cheapness: a 100 × 160 mm Eurocard (the obvious
-answer — the front edge relief alone pays for the two extra ports), or permission to put passives on
-B.Cu, or a DO flyback in SOD-123 instead of SMA (12 × SMA is 290 mm² of the digital-output budget).
+The i.MX 8M Nano build seated 24 channels on 6 ports. Three things freed area, in this order:
+
+| change | what left the board |
+|---|---|
+| processor swap (before the merge) | PCA9450 PMIC + its 5 buck inductors and 5 bulk caps, LPDDR4 x32 and its whole rail set, RTL8201F, the 25 MHz crystal, ~15 decoupling caps |
+| native FlexCAN | 2 × MCP2518FD SOIC-14, 2 × 40 MHz crystal, 4 × 15 pF, 4 bypass caps |
+| native ADC | 2 × ADS1115 MSOP-10, 2 bypass caps |
+
+That paid for **28 more channels and 5 more ports**: 297 footprints at 72.5 % became 442 at 83.5 %.
+
+### Where the ceiling is, measured
+
+The placer is first-fit on a 0.25 mm grid with a 0.15 mm courtyard margin and it raises
+`RuntimeError: board full` rather than overlapping anything, so the limit is a real measurement.
+Sweeping the channel counts (DO / DI / AI / AO):
+
+| DO | DI | AI | AO | mm² | % | result |
+|---|---|---|---|---|---|---|
+| 6 | 6 | 8 | 4 | 7 248 | 72.5 | placed — what the merge arrived with |
+| 12 | 12 | 8 | 4 | 7 783 | 77.8 | placed |
+| 12 | 12 | 12 | 8 | 8 114 | 81.1 | placed |
+| 12 | 18 | 16 | 4 | 8 214 | 82.1 | placed |
+| **12** | **18** | **16** | **6** | **8 348** | **83.5** | **placed — built** |
+| 12 | 18 | 18 | 6 | 8 394 | 83.9 | placed, but 18 AI has no pads |
+| 18 | 12 | 12 | 8 | 8 405 | 84.1 | placed, but DI is the first priority |
+| 12 | 18 | 16 | 8 | — | ~84.7 | **board full** |
+| 12 | 24 | 16 | 4 | — | ~84.4 | **board full** |
+| 18 | 18 | 16 | 4 | — | ~84.7 | **board full** |
+| 18 | 18 | 18 | 8 | — | ~86 | **board full** |
+
+So the cliff is at about **84 %** — roughly 8 420 mm² — and no allocation that reaches the 12th port
+gets under it. Ten of the combinations tried were tried *because* they would have filled all twelve;
+every one of them failed to place.
+
+### Why this allocation and not another
+
+Two things are not area, and both bite before it does:
+
+* **Analog in is capped at 16 by the silicon, not by the board.** An ADC input on this part has to
+  be a `GPIO_AD_B1_*` or `GPIO_AD_B0_12..15` pad, and `GPIO_AD_B0_12/13/14` carry the LPUART1
+  console (which the boot ROM owns) and the microSD card detect. That leaves the sixteen
+  `GPIO_AD_B1` pads and one spare, and taking the 17th would cost `GPIO_AD_B0_15` for one channel.
+  Getting even to 16 meant moving the field I²C bus onto LPI2C1's `GPIO_SD_B1_04/05` alternates and
+  both RS-422 ports onto LPUART4/LPUART5 on `GPIO_B1` spares.
+* **Digital out is capped at 12 by the backplane, not by the board.** Twelve outputs at the
+  published 0.3 A each is 3.6 A of the 4.5 A the six 24 V contacts allow at 2× derating
+  (docs/backplane.md "Current budget at 24 V"). Eighteen outputs *do* fit the area at 84.1 %, but
+  only at 0.22 A per channel — and a 24 V discrete output that cannot hold a quarter of an amp with
+  every channel on is a worse product than twelve that hold 0.3 A. One channel may still peak at
+  1.0 A.
+
+With those two fixed, the brief's priority order (DI, DO, AI, AO) picks the rest: DI takes three
+ports (18), DO two (12), AI three (16), AO one (6). `18 / 12 / 12 / 8` also places and is 0.6 %
+denser, but it buys digital *outputs* with digital *inputs*, against the stated priority.
+
+### What a full 12-port card would need
+
+In order of cheapness: a **100 × 160 mm Eurocard** (the obvious answer — the front-edge relief alone
+pays for the extra ports, and it is a standard 3U size where 100 × 100 is not), or permission to put
+passives on B.Cu, or a DO flyback in SOD-123 instead of SMA (12 × SMA is 230 mm² of the
+digital-output budget, and a 100 V SOD-123 would be a new BOM line). Note that even with unlimited
+area the analog inputs stop at 17 — that one is silicon.
 
 ## Ports 1 / 2 — RS-422 full duplex
 
@@ -188,7 +276,7 @@ B.Cu, or a DO flyback in SOD-123 instead of SMA (12 × SMA is 290 mm² of the di
 | 3 | RX+ (receiver A) | 3-6 |
 | 6 | RX− (receiver B) | 3-6 |
 
-* **U7 / U8 SP3077EEN-L/TR** (LCSC **C916162**, SOIC-8). 3.0–3.6 V, 16 Mbps, ±15 kV HBM, 1/8 unit
+* **U10 / U11 SP3077EEN-L/TR** (LCSC **C916162**, SOIC-8). 3.0–3.6 V, 16 Mbps, ±15 kV HBM, 1/8 unit
   load, and **true fail-safe on open, shorted *and* idle-terminated inputs** — which is why no
   fail-safe bias network is fitted. Pinout (MaxLinear 265DSR00 Table 16, independently confirmed
   against the identical SP3490 SOIC-8 assignment): `1 VCC, 2 RO, 3 DI, 4 GND, 5 Y, 6 Z, 7 B, 8 A`.
@@ -212,16 +300,16 @@ The RT1062 has **three FlexCAN instances** (FlexCAN3 is the CAN-FD-capable one),
 transceiver and four passives — nothing else:
 
 ```
-   GPIO_EMC_17  CAN1_TX ──► D  U15 SN65HVD230  CANH ── 120R ─┬─ 0R ── CANL
-   GPIO_EMC_18  CAN1_RX ◄── R                                │  (depopulate
-   (ALT3 FLEXCAN1)             RS ── 10k ── GND          D13/D14 PSM712
+   GPIO_B0_02  CAN1_TX ──► D  U17 SN65HVD230  CANH ── 120R ─┬─ 0R ── CANL
+   GPIO_B0_03  CAN1_RX ◄── R                                 │  (depopulate
+   (ALT2 FLEXCAN1)            RS ── 10k ── GND          D75/D76 PSM712
                                                             on a middle node)
 ```
 
 **This is the one place the processor swap pays for itself twice.** The i.MX 8M Nano has no CAN
 peripheral of any kind — no FlexCAN, no m_can — so the `industrial-io` build needed an **MCP2518FD
 SPI controller plus a 40 MHz crystal and two load capacitors per bus**, a shared SPI bus with two
-chip selects and two interrupt lines, and three BOM lines (controller, crystal, and the ECSPI bank
+chip selects and two interrupt lines, and three BOM lines (controller, crystal, and the SPI bank
 re-levelled to 3.3 V). All of that is gone:
 
 | | i.MX 8M Nano build | RT1062 build |
@@ -242,7 +330,7 @@ re-levelled to 3.3 V). All of that is gone:
   add one. Note that *this* build is therefore **classic CAN, not CAN FD** — FlexCAN1/2 are
   2.0B-only on the RT1062 — which is a capability the MCP2518FD had and this does not. The
   transceiver (1 Mbit/s class) was never the FD bottleneck; the controller was.
-* **U15 / U16 SN65HVD230DR** (LCSC **C12084**, SOIC-8, **JLC preferred**). 3.3 V CAN transceiver,
+* **U17 / U18 SN65HVD230DR** (LCSC **C12084**, SOIC-8, **JLC preferred**). 3.3 V CAN transceiver,
   ISO 11898-2, ±16 kV HBM on the bus pins, up to 120 nodes. Pinout (SLOS346O §7):
   `1 D, 2 GND, 3 VCC, 4 R, 5 Vref, 6 CANL, 7 CANH, 8 RS`. 100 nF bypass to GND.
 * **RS to GND through 10 kΩ = slope-control mode**, ≈15 V/µs. The field cable is unscreened twisted
@@ -252,21 +340,21 @@ re-levelled to 3.3 V). All of that is gone:
   bus to make 2 × 60 Ω out of the 120 Ω line.
 * **Termination: 120 Ω in series with a fitted 0 Ω link.** Depopulate the 0 Ω on a node that is not
   at the end of the bus; you never have to desolder the 120 Ω.
-* **PSM712 on each CAN pair** (D13, D14), the same array as the RS-422 pairs. Its 12 V / 7 V standoff
+* **PSM712 on each CAN pair** (D75, D76), the same array as the RS-422 pairs. Its 12 V / 7 V standoff
   brackets the ISO 11898-2 −2…+7 V common-mode range without loading the bus, and 12 V is inside the
   SN65HVD230's +16 V bus absolute maximum. **It does not bring the negative side inside the
   transceiver's −4 V DC rating** — no TVS does; the usual CAN arrays stand off ±24 V. That −4 V is a
   steady-state limit, and with no galvanic isolation on this card it is an installation constraint:
   the field GND must be common. Recorded in *Open items*.
 
-## Port 3 — digital out, low-side FET with flyback
+## Ports 3–4 — digital out, low-side FET with flyback
 
 ```
 +24V_FIELD (contact 7) ─── solenoid / relay coil / stack light ─── DOn (contact 1..6)
         │                                                             │
-        └──────────────── D15..D20 SS210 (flyback) ───────────────────┤
+        └──────────────── D9..D20 SS210 (flyback) ────────────────────┤
                                                                       │  Q1..Q6 HL2310A
-   GPIO3.IO[n] ── 120R ──┬── gate                                drain │
+   GPIO4.IO[n] ── 120R ──┬── gate                                drain │
    (3.3 V, NAND bank)    └── 100k ── GND                      source ──┴── GND
 ```
 
@@ -280,7 +368,7 @@ re-levelled to 3.3 V). All of that is gone:
   allowance (docs/backplane.md). **A single channel may still be loaded to 1.0 A**, the SOT-23
   thermal ceiling, as long as the card total stays under the budget.
 * **Gate**: 120 Ω series and 100 kΩ to GND, so the output is off while the GPIO is high-Z in reset.
-* **Flyback D15–D20: SS210** (LCSC **C14996**, SMA, JLC basic), 100 V / 2 A, cathode on
+* **Flyback D9–D20: SS210** (LCSC **C14996**, SMA, JLC basic), 100 V / 2 A, cathode on
   `+24V_FIELD`, anode on the drain. 100 V is deliberate: the on-board TVS clamps at 53.3 V, so a 40 V
   part would avalanche inside its own protection envelope. Same line as the 24 V input block and the
   buck catch diode, so no 40 V part appears on any 24 V node —
@@ -289,21 +377,22 @@ re-levelled to 3.3 V). All of that is gone:
 * **12 V loads need their own supply.** Contact 7 is the card's own 24 V; a 12 V solenoid must be fed
   externally and only switched by the DO contact.
 
-## Port 4 — digital in, 74HC14 Schmitt inverter
+## Ports 5–7 — digital in, 74HC14 Schmitt inverter
 
 ```
 DIn_FLD ──[4k7, 1206]──┬──[1k5 ∥ 1k5 = 750R]── GND
   (contact 1..6)       ├── 100n ── GND                  (RC filter, tau = 65 us)
                        ├── 1N5819WS ── +3V3             (clamp)
-                       └── 74HC14 nA ──► nY = DIn_N ──► GPIO3.IO[6+n]
+                       └── 74HC14 nA ──► nY = DIn_N ──► GPIO4.IO[14+n]
 ```
 
-* **U12 74HC14D,653** (Nexperia, LCSC **C5605**, SO-14, **JLC basic**): hex inverting Schmitt
-  trigger, **six channels per package**, one package per six-channel port. Run at **3.3 V** off
-  `NVCC_NAND` so its output swing matches the GPIO bank it drives. Pinning (rev 10 §6.1):
+* **U7 / U8 / U9 74HC14D,653** (Nexperia, LCSC **C5605**, SO-14, **JLC basic**): hex inverting
+  Schmitt trigger, **six channels per package**, one package per six-channel port, so three
+  packages for the three input ports and none half-used. Run at **3.3 V** off `NVCC_EMC` so its
+  output swing matches the GPIO4 bank it drives. Pinning (rev 10 §6.1):
   `1 1A, 2 1Y, 3 2A, 4 2Y, 5 3A, 6 3Y, 7 GND, 8 4Y, 9 4A, 10 5Y, 11 5A, 12 6A… 13 6A, 14 VCC`.
 * **It inverts, so firmware inverts back**: a closed field contact reads 0 at the GPIO. The net the
-  SoC sees is `DIn_N`, which is what `DI_BALLS` maps.
+  MCU sees is `DIn_N`, which is what `rt1062_core.DI_PADS` maps.
 * **Divider: 4k7 over 750 Ω, k = 0.1376.** The top resistor is **1206** (LCSC **C17936**, JLC basic,
   250 mW) and the bottom is two existing 1k5 0402s in parallel.
 
@@ -352,16 +441,16 @@ Schottky is there to take that current first.
 **RC filter.** 100 nF against the 647 Ω the node sees gives τ = 65 µs, ≈2.5 kHz — EMI and contact
 bounce, not a bandwidth limit for a 24 V input.
 
-## Ports 5 / 6 — analog, 4-20 mA
+## Ports 8–11 — analog, 4-20 mA
 
 | | channels | silicon |
 |---|---|---|
-| in | **8** (AI0–AI5 on port 5, AI6–AI7 on port 6) | **on-chip**: 4 on ADC1, 4 on ADC2 |
-| out | **4** (AO0–AO3 on port 6) | 1 × MCP4728 quad DAC, 2 × TLV9302 dual op-amp **on the 24 V field rail**, 4 × HL2310A |
+| in | **16** (AI0–AI15 on ports 8, 9, 10) | **on-chip**: 11 on ADC1, 5 on ADC2 |
+| out | **6** (AO0–AO5 on port 11) | 2 × MCP4728 quad DAC, 3 × TLV9302 dual op-amp **on the 24 V field rail**, 6 × HL2310A |
 
-Every device is fully used: eight ADC channels for eight inputs, four DAC channels and four op-amp
-channels for four outputs. Nothing is half-populated. There is no external ADC — the MCP4728 DAC
-stays because this part has **no DAC** of any kind.
+There is no external ADC — the MCP4728 stays only because this part has **no DAC** of any kind.
+Two of the eight DAC channels and three of the six op-amp channels are spare, which is the cost of
+six outputs rather than four: the second MCP4728 brings four channels and the third TLV9302 two.
 
 ### Inputs — shunt straight into the on-chip 12-bit ADC
 
@@ -373,15 +462,15 @@ stays because this part has **no DAC** of any kind.
                                        120 R ────┴──── AIn_S ──┬── 4u7 ── GND
                                      (RAS limit)               ├── 1N5819WS ── +3V3
                                                                ├── GND ── 1N5819WS
-                                                               └── GPIO_AD_B1_08..15 (ADC pad)
+                                                               └── GPIO_AD_B1_00..15 (ADC pad)
 ```
 
 The i.MX 8M Nano has **no ADC at all**, which is why the `industrial-io` build needed two
 ADS1115IDGSR (LCSC C37593, 16-bit, 4 single-ended channels each) on a bit-banged I²C bus. The
 RT1062 has **two 12-bit ADCs**, so the shunt node goes straight to a pad.
 
-**Which pads, and which ADC.** Eight channels do **not** fit on ADC1 alone. The pad table for this
-family is:
+**Which pads, and which ADC.** Sixteen channels do **not** fit on ADC1 alone, and sixteen is the
+ceiling: these are every ADC-capable pad the board can spare. The pad table for this family is:
 
 | | channel map |
 |---|---|
@@ -389,23 +478,35 @@ family is:
 | ADC2 | IN0–IN4 = `GPIO_AD_B1_11..15`; IN5–IN15 = `GPIO_AD_B1_00..10` |
 
 ADC1's IN1–IN4 are on `GPIO_AD_B0_12..15`, and this board spends three of those on the LPUART1
-console and the microSD card detect. So the eight reserved `GPIO_AD_B1_08..15` pads are four ADC1
-channels and four ADC2 channels:
+console (which the boot ROM owns, so it cannot move) and the microSD card detect. That leaves the
+sixteen `GPIO_AD_B1` pads, and the only way to use sixteen *distinct* channels on them is the low
+eleven on ADC1 (IN5–IN15) and the high five on ADC2 (IN0–IN4) — a channel number exists on both
+instances, so what has to be unique is the (instance, channel) pair:
 
 | net | pad | ball | channel | port contact |
 |---|---|---|---|---|
-| `AI0_S` | `GPIO_AD_B1_08` | H13 | **ADC1_IN13** | 5.1 |
-| `AI1_S` | `GPIO_AD_B1_09` | M13 | **ADC1_IN14** | 5.2 |
-| `AI2_S` | `GPIO_AD_B1_10` | L13 | **ADC1_IN15** | 5.3 |
-| `AI3_S` | `GPIO_AD_B1_11` | J13 | **ADC1_IN0** | 5.4 |
-| `AI4_S` | `GPIO_AD_B1_12` | H12 | **ADC2_IN1** | 5.5 |
-| `AI5_S` | `GPIO_AD_B1_13` | H11 | **ADC2_IN2** | 5.6 |
-| `AI6_S` | `GPIO_AD_B1_14` | G12 | **ADC2_IN3** | 6.4 |
-| `AI7_S` | `GPIO_AD_B1_15` | J14 | **ADC2_IN4** | 6.5 |
+| `AI0_S` | `GPIO_AD_B1_00` | J11 | **ADC1_IN5** | 8.1 |
+| `AI1_S` | `GPIO_AD_B1_01` | K11 | **ADC1_IN6** | 8.2 |
+| `AI2_S` | `GPIO_AD_B1_02` | L11 | **ADC1_IN7** | 8.3 |
+| `AI3_S` | `GPIO_AD_B1_03` | M12 | **ADC1_IN8** | 8.4 |
+| `AI4_S` | `GPIO_AD_B1_04` | L12 | **ADC1_IN9** | 8.5 |
+| `AI5_S` | `GPIO_AD_B1_05` | K12 | **ADC1_IN10** | 8.6 |
+| `AI6_S` | `GPIO_AD_B1_06` | J12 | **ADC1_IN11** | 9.1 |
+| `AI7_S` | `GPIO_AD_B1_07` | K10 | **ADC1_IN12** | 9.2 |
+| `AI8_S` | `GPIO_AD_B1_08` | H13 | **ADC1_IN13** | 9.3 |
+| `AI9_S` | `GPIO_AD_B1_09` | M13 | **ADC1_IN14** | 9.4 |
+| `AI10_S` | `GPIO_AD_B1_10` | L13 | **ADC1_IN15** | 9.5 |
+| `AI11_S` | `GPIO_AD_B1_11` | J13 | **ADC2_IN0** | 9.6 |
+| `AI12_S` | `GPIO_AD_B1_12` | H12 | **ADC2_IN1** | 10.1 |
+| `AI13_S` | `GPIO_AD_B1_13` | H11 | **ADC2_IN2** | 10.2 |
+| `AI14_S` | `GPIO_AD_B1_14` | G12 | **ADC2_IN3** | 10.3 |
+| `AI15_S` | `GPIO_AD_B1_15` | J14 | **ADC2_IN4** | 10.4 |
 
 Both instances are the same converter and share the one `VDDA_ADC_3P3` ball, so using two costs
-nothing and buys two independent sequencers — the eight channels can be read as two simultaneous
-groups of four. An ADC input here is **not** an IOMUXC ALT function: the pad is muxed to its plain
+nothing and buys two independent sequencers — eleven channels sampled on one and five on the other,
+concurrently. Getting to sixteen cost the `GPIO_AD_B1` bank its other jobs: the field I²C bus moved
+to LPI2C1's `GPIO_SD_B1_04/05` alternates, and the two RS-422 ports from LPUART3/LPUART2 to
+LPUART4/LPUART5 on `GPIO_B1` spares. An ADC input here is **not** an IOMUXC ALT function: the pad is muxed to its plain
 GPIO (ALT5) and the analog path is always present, which is what NXP's own
 `driver_examples/adc/polling/pin_mux.c` does and what the ALT column of docs/rt1062-pinmap.md
 records.
@@ -470,23 +571,26 @@ sensing is ground-referenced and no high-side level shift is needed:
 ```
 +24V_FIELD (contact 7) ── field receiver ── AOn ── Qn drain
         │                                              │
-        └── V+ of U10/U11 ──┐                          │
+        └── V+ of U14..U16 ──┐                          │
                             │                  Qn gate ◄── AOn_GR ──┬── 10k ── GND
-   U9 MCP4728 VOUTx ──► TLV9302 +IN                                 │
+  U12 MCP4728 VOUTx ──► TLV9302 +IN                                 │
                              −IN ◄── Qn source ──┬── 2 x 120R ── GND│
                             OUTx ────────────────┼───── 10k ────────┘
                                                  │  (= 60 R sense)
                                    100n OUTx→−IN (loop compensation)
 ```
 
-* **U9 MCP4728T-E/UN** (LCSC **C478093**, MSOP-10), quad 12-bit I²C DAC with a **2.048 V internal
-  reference**, so full scale does not move with the 3.3 V rail. Address **0x60** (EEPROM,
-  user-reprogrammable). `LDAC` is driven by `GPIO_EMC_24` (GPIO4_IO24) — not optional: LDAC is the
-  device-select qualifier for the I²C address-write command. Power-up default is code 0 = 0 V = 0 mA,
-  a below-range fault indication rather than a live setpoint.
-  **One DAC, so one address — no programming dance at commissioning.** A second MCP4728 would arrive
-  at the same 0x60 and have to be re-addressed one device at a time through separate LDAC lines; that
-  is the reason the card has four current outputs and not eight.
+* **U12 / U13 MCP4728T-E/UN** (LCSC **C478093**, MSOP-10), quad 12-bit I²C DAC with a **2.048 V
+  internal reference**, so full scale does not move with the 3.3 V rail. Power-up default is code
+  0 = 0 V = 0 mA — a below-range fault indication rather than a live setpoint.
+* **Two DACs means two addresses, and that is the one piece of real firmware work the sixth output
+  cost.** Every MCP4728 ships at **0x60**, and the only way to re-address one is the I²C
+  general-call address-write — which uses **LDAC as the device-select qualifier**. So each device
+  gets its own GPIO-driven LDAC (`DAC_LDAC0` on `GPIO_AD_B0_00`, `DAC_LDAC1` on `GPIO_AD_B0_01`)
+  and they have to be re-addressed one at a time at commissioning, with the other's LDAC held off.
+  Two of the eight channels are spare; a fifth and sixth output could not have been had any other
+  way, because this part has no DAC of its own.
+  `tests/test_industrial.py::test_every_dac_has_its_own_ldac` holds that each one has its own line.
 
 #### The compliance problem, and the fix
 
@@ -506,7 +610,7 @@ So the loop compliance was never the problem — the *gate* was. A 3.3 V rail le
 
 **The fix: supply the loop driver from the 24 V field rail and divide the gate drive.**
 
-* **U10 / U11 TLV9302IDR** (LCSC **C882648**, SOIC-8, JLC *Extended*) replaces the TLV9002IDR
+* **U14 / U15 / U16 TLV9302IDR** (LCSC **C882648**, SOIC-8, JLC *Extended*) replaces the TLV9002IDR
   (C398360). **4.5–40 V**, abs max 42 V, dual, rail-to-rail *output*, Vos ±0.5 mV typ / **±2.75 mV
   max** over −40…125 °C (TI SBOS941D). **Same SOIC-8 pinout as the TLV9002** — `1 OUTA, 2 −INA,
   3 +INA, 4 V−, 5 +INB, 6 −INB, 7 OUTB, 8 V+` — so the symbol, footprint and BOM line count are all
@@ -531,7 +635,7 @@ So the loop compliance was never the problem — the *gate* was. A 3.3 V rail le
   1115 Ω at 24 V nominal — **1.75× the 500 Ω requirement at the worst corner**.
 * **Sense = 2 × 120 Ω in parallel = 60 Ω**, so 20 mA needs **1.20 V** of setpoint — inside the DAC's
   2.048 V reference at gain ×1. DAC resolution 500 µV / 60 Ω = 8.3 µA = 0.052 % of span.
-* **Q7–Q10** are the same HL2310A as the discrete outputs (same BOM line), with the 100 nF
+* **Q13–Q18** are the same HL2310A as the discrete outputs (same BOM line), with the 100 nF
   compensation cap from the op-amp output to its inverting input, unchanged.
 
 Every number above is held by `tests/test_industrial.py` —
@@ -571,37 +675,94 @@ split the analog devices off the backplane bus.
 
 | function | pad | ball | ALT | state |
 |---|---|---|---|---|
-| FLEXCAN1_TX / RX | `GPIO_EMC_17` / `GPIO_EMC_18` | A4 / B2 | ALT3 | **wired** to U15 |
-| FLEXCAN2_TX / RX | `GPIO_EMC_09` / `GPIO_EMC_10` | C2 / G1 | ALT3 | **wired** to U16 |
+| FLEXCAN1_TX / RX | `GPIO_B0_02` / `GPIO_B0_03` | E7 / D8 | ALT2 | **wired** to U17 |
+| FLEXCAN2_TX / RX | `GPIO_AD_B0_02` / `GPIO_AD_B0_03` | M11 / G11 | ALT0 | **wired** to U18 |
 | FLEXCAN3_TX / RX (CAN-FD) | `GPIO_EMC_36` / `GPIO_EMC_37` | C3 / E4 | ALT9 | reserved, unconnected |
 
 ## Pad allocation
 
-The full table is generated into **docs/rt1062-pinmap.md**; this is the field-I/O slice of it. Every
-one of these pads is in the **EMC bank** (42 pads, `NVCC_EMC` at 3.3 V) except the two I²C and four
-RS-422 pads, which are in `AD_B1`:
+The full table is generated into **docs/rt1062-pinmap.md**; this is the field-I/O slice of it. 52
+channels plus the buses and housekeeping take **100 of the 124 IOMUXC pads**, which is what made the
+allocation a puzzle rather than a list.
 
-| net | pad | ball | GPIO / ALT | | net | pad | ball | GPIO / ALT |
-|---|---|---|---|---|---|---|---|---|
-| DO0_G | `GPIO_EMC_00` | E3 | GPIO4_IO00 | | ANDON_R | `GPIO_EMC_06` | H5 | GPIO4_IO06 |
-| DO1_G | `GPIO_EMC_01` | F3 | GPIO4_IO01 | | ANDON_Y | `GPIO_EMC_07` | H4 | GPIO4_IO07 |
-| DO2_G | `GPIO_EMC_02` | F4 | GPIO4_IO02 | | ANDON_G | `GPIO_EMC_08` | H3 | GPIO4_IO08 |
-| DI0 | `GPIO_EMC_03` | G4 | GPIO4_IO03 | | ANDON_W | `GPIO_EMC_13` | A6 | GPIO4_IO13 |
-| DI1 | `GPIO_EMC_04` | F2 | GPIO4_IO04 | | BID0 | `GPIO_EMC_14` | B6 | GPIO4_IO14 |
-| DI2 | `GPIO_EMC_05` | G5 | GPIO4_IO05 | | BID1 | `GPIO_EMC_15` | B1 | GPIO4_IO15 |
-| SMBCLK | `GPIO_EMC_12` | H1 | LPI2C4_SCL | | BID2 | `GPIO_EMC_16` | A5 | GPIO4_IO16 |
-| SMBDAT | `GPIO_EMC_11` | G3 | LPI2C4_SDA | | SMBALERT# | `GPIO_EMC_23` | G2 | GPIO4_IO23 |
-| FIO_SCL | `GPIO_AD_B1_00` | J11 | LPI2C1_SCL | | DAC_LDAC | `GPIO_EMC_24` | D3 | GPIO4_IO24 |
-| FIO_SDA | `GPIO_AD_B1_01` | K11 | LPI2C1_SDA | | RS422A_TXD/RXD | `GPIO_AD_B1_06/07` | J12/K10 | LPUART3 |
-| | | | | | RS422B_TXD/RXD | `GPIO_AD_B1_02/03` | L11/M12 | LPUART2 |
+**The EMC bank is now the digital-channel bank, and nothing else.** All 30 discrete channels live
+there, i.e. entirely within `GPIO4`, so each direction is **one masked access to one 32-bit
+register** — `GPIO4` mask `0x000020FF` for the twelve outputs and `0xFFFFC000` for the eighteen
+inputs. `GPIO_EMC_11/12` sit in the middle of the bank carrying the backplane SMBus, which is why
+the output field is not contiguous: LPI2C4 has no other pads on this package except
+`GPIO_AD_B0_12/13`, and the boot ROM owns those for the serial downloader. The eighteen inputs get
+the contiguous field.
 
-**15 EMC pads stay free** on top of the six reserved for FlexCAN and the two for LPI2C3, so more
-digital channels cost no other bank. The i.MX 8M Nano variant had to spread the same signals over all
-16 `GPIO1` pads plus the NAND bank (re-levelled from 1.8 V to 3.3 V) and bit-bang both I²C buses;
-here one 42-pad 3.3 V bank holds the whole field side with room left over.
+Everything the channels displaced moved to the `GPIO_B0` / `GPIO_B1` / `GPIO_SD_B1` / `GPIO_AD_B0`
+spares — including both CAN buses, which started this merge on the reserved `GPIO_EMC_17/18` and
+`09/10` and now sit on their `FLEXCAN1`/`FLEXCAN2` alternates.
+
+**digital out, GPIO4_IO[10:0] + IO13**
+
+| net | pad | ball | ALT / function |
+|---|---|---|---|
+| `DO0_G` | `GPIO_EMC_00` | E3 | ALT5 GPIO4_IO00 |
+| `DO1_G` | `GPIO_EMC_01` | F3 | ALT5 GPIO4_IO01 |
+| … | … | … | … |
+| `DO10_G` | `GPIO_EMC_10` | G1 | ALT5 GPIO4_IO10 |
+| `DO11_G` | `GPIO_EMC_13` | A6 | ALT5 GPIO4_IO13 |
+
+**digital in, GPIO4_IO[31:14]**
+
+| net | pad | ball | ALT / function |
+|---|---|---|---|
+| `DI0_N` | `GPIO_EMC_14` | B6 | ALT5 GPIO4_IO14 |
+| `DI1_N` | `GPIO_EMC_15` | B1 | ALT5 GPIO4_IO15 |
+| … | … | … | … |
+| `DI16_N` | `GPIO_EMC_30` | C6 | ALT5 GPIO4_IO30 |
+| `DI17_N` | `GPIO_EMC_31` | C5 | ALT5 GPIO4_IO31 |
+
+**4-20 mA in, every GPIO_AD_B1 pad**
+
+| net | pad | ball | ALT / function |
+|---|---|---|---|
+| `AI0_S` | `GPIO_AD_B1_00` | J11 | ALT5 GPIO1_IO16 |
+| `AI1_S` | `GPIO_AD_B1_01` | K11 | ALT5 GPIO1_IO17 |
+| … | … | … | … |
+| `AI14_S` | `GPIO_AD_B1_14` | G12 | ALT5 GPIO1_IO30 |
+| `AI15_S` | `GPIO_AD_B1_15` | J14 | ALT5 GPIO1_IO31 |
+
+**buses and housekeeping**
+
+| net | pad | ball | ALT / function |
+|---|---|---|---|
+| `SMBCLK` | `GPIO_EMC_12` | H1 | ALT2 LPI2C4_SCL |
+| `SMBDAT` | `GPIO_EMC_11` | G3 | ALT2 LPI2C4_SDA |
+| `SMBALERT_N` | `GPIO_SD_B1_03` | M4 | ALT5 GPIO3_IO03 |
+| `FIO_SCL` | `GPIO_SD_B1_04` | P2 | ALT2 LPI2C1_SCL |
+| `FIO_SDA` | `GPIO_SD_B1_05` | N3 | ALT2 LPI2C1_SDA |
+| `RS422A_TXD` | `GPIO_B1_00` | A11 | ALT2 LPUART4_TX |
+| `RS422A_RXD` | `GPIO_B1_01` | B11 | ALT2 LPUART4_RX |
+| `RS422B_TXD` | `GPIO_B1_12` | D13 | ALT1 LPUART5_TX |
+| `RS422B_RXD` | `GPIO_B1_13` | D14 | ALT1 LPUART5_RX |
+| `CAN1_TX` | `GPIO_B0_02` | E8 | ALT2 FLEXCAN1_TX |
+| `CAN1_RX` | `GPIO_B0_03` | D8 | ALT2 FLEXCAN1_RX |
+| `CAN2_TX` | `GPIO_AD_B0_02` | M11 | ALT0 FLEXCAN2_TX |
+| `CAN2_RX` | `GPIO_AD_B0_03` | G11 | ALT0 FLEXCAN2_RX |
+| `ANDON_R` | `GPIO_B0_00` | D7 | ALT5 GPIO2_IO00 |
+| `ANDON_Y` | `GPIO_B0_01` | E7 | ALT5 GPIO2_IO01 |
+| `ANDON_G` | `GPIO_B1_02` | C11 | ALT5 GPIO2_IO18 |
+| `ANDON_W` | `GPIO_B1_03` | D11 | ALT5 GPIO2_IO19 |
+| `BID0` | `GPIO_SD_B1_00` | L5 | ALT5 GPIO3_IO00 |
+| `BID1` | `GPIO_SD_B1_01` | M5 | ALT5 GPIO3_IO01 |
+| `BID2` | `GPIO_SD_B1_02` | M3 | ALT5 GPIO3_IO02 |
+| `DAC_LDAC0` | `GPIO_AD_B0_00` | M14 | ALT5 GPIO1_IO00 |
+| `DAC_LDAC1` | `GPIO_AD_B0_01` | H10 | ALT5 GPIO1_IO01 |
+
+**What is left.** `GPIO_EMC_32..35`, `38`, `39` (6 pads, `GPIO3`), `GPIO_B1_14/15`,
+`GPIO_AD_B0_15`, and `GPIO_EMC_36/37` still reserved for the CAN-FD-capable FlexCAN3.
+`GPIO_AD_B0_11` (JTAG_TRSTB) must stay unconnected. The i.MX 8M Nano variant had to spread six
+outputs and six inputs over the NAND bank re-levelled from 1.8 V to 3.3 V *and* bit-bang both I²C
+buses; here one 42-pad bank holds thirty channels and every bus is a hardware peripheral.
 
 `tests/test_industrial.py::test_field_io_pin_allocation_is_complete_and_unique` asserts every net
-above has exactly one pad and no pad carries two nets.
+above has exactly one pad and no pad carries two nets;
+`tests/test_rt1062.py::test_no_pad_is_used_twice` covers the whole package.
 
 ## Andon stack
 
@@ -630,8 +791,9 @@ C34499 `whiteLEDSMD`). The BOM carries the real MPNs.
 
 ## Open items / assumptions
 
-1. **Only six of twelve ports are populated.** Ports 7–12 carry +24 V and GND but no signals. The
-   reason is measured board area, not the connector (see *What fits in 100 × 100*).
+1. **Eleven of twelve ports are populated; port 12 carries +24 V and GND but no signals**, and two
+   contacts of port 10 are dead. The port is measured board area (see *What fits in 100 × 100*);
+   the two contacts are the 16-pad ADC ceiling.
 2. **The footprint is generated from a drawing, not from a vendor library.** Every dimension in
    `tools/gen/footprint.RJ45_2X6` is transcribed from GLG-WL-209 and pinned by `tests/test_gen.py`,
    but **nothing has been checked against a physical part**. Print it 1:1 and offer the connector to

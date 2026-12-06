@@ -22,7 +22,7 @@ V3V3 = 3.3
 V3V3_MAX = 3.42         # buck output 3.3226 V nominal, +3 % worst case (reference + divider)
 # Per-channel continuous budget with every output driven, published in docs/field-io.md. It is set
 # by the backplane's six 24 V contacts, not by the FET: a single channel may carry DO_PEAK_A.
-DO_CHANNEL_A = 0.5
+DO_CHANNEL_A = 0.3
 DO_PEAK_A = 1.0
 LOOP_A = 0.020          # full-scale 4-20 mA loop current, in and out
 BOARD_3V3_A = 0.7       # worst-case board draw on the 3.3 V rail (docs/backplane.md)
@@ -170,7 +170,7 @@ def test_backplane_24v_contacts_cover_the_current_budget(m):
     The logic side is smaller than on the i.MX 8M Nano board: one 3.3 V rail at ~0.7 A instead of a
     5 V rail feeding a PMIC and LPDDR4, which is what buys the extra field channels."""
     budget_a = field_24v_budget(m)
-    assert 3.3 < budget_a < 3.5, round(budget_a, 3)
+    assert 4.2 < budget_a < 4.3, round(budget_a, 3)
     n = sum(1 for v in m.BP_PINOUT.values() if v == "BP_24V")
     assert n * 1.5 >= 2 * budget_a, (n, round(budget_a, 3))
 
@@ -249,12 +249,19 @@ def test_buck_minimum_on_time_has_margin(m):
     assert on_ns > PART_RATING["C9864"]["ton_min_ns"], round(on_ns, 1)
 
 
-def test_buck_has_bootstrap_inductor_and_catch_diode(m, by_ref):
+def _diode(m, nets):
+    """The one diode wired exactly like this. Refdes in the power and field sections are allocated
+    in source order (design/imx8nano.uref/dref), so a test may not name one."""
+    got = [p for p in m.parts if p.ref.startswith("D") and p.nets == nets]
+    assert len(got) == 1, (nets, [p.ref for p in got])
+    return got[0]
+
+
+def test_buck_has_bootstrap_inductor_and_catch_diode(m):
     assert {"BUCK_BOOT", "BUCK_PH"} in _two_pin_nets(m, "10n")
     assert any(set(p.nets.values()) == {"BUCK_PH", "VDD_3V3"} for p in m.parts if p.ref.startswith("L"))
-    d7 = by_ref["D7"]
-    assert d7.nets == {"1": "BUCK_PH", "2": "GND"}, "catch diode cathode on PH"
-    assert d7.lcsc == "C14996", "100 V, same line as the flyback (see test_every_diode_on_a_24v_node)"
+    catch = _diode(m, {"1": "BUCK_PH", "2": "GND"})       # cathode on PH
+    assert catch.lcsc == "C14996", "100 V, same line as the flyback (see the TVS-clamp test)"
 
 
 def test_buck_output_has_an_esr_cap(m):
@@ -263,11 +270,11 @@ def test_buck_output_has_an_esr_cap(m):
                for p in m.parts)
 
 
-def test_24v_input_protection(m, by_ref):
-    assert by_ref["D6"].nets == {"1": "P24V", "2": "BP_24V"}, "series blocking diode, cathode inboard"
-    assert by_ref["D6"].lcsc == "C14996", "100 V: BP_24V is the surge-exposed node"
-    assert by_ref["D8"].lcsc == "C83325", "SMBJ33CA TVS across the 24 V rail"
-    assert set(by_ref["D8"].nets.values()) == {"P24V", "GND"}
+def test_24v_input_protection(m):
+    block = _diode(m, {"1": "P24V", "2": "BP_24V"})       # series blocking, cathode inboard
+    assert block.lcsc == "C14996", "100 V: BP_24V is the surge-exposed node"
+    tvs = _diode(m, {"1": "P24V", "2": "GND"})
+    assert tvs.lcsc == "C83325", "SMBJ33CA TVS across the 24 V rail"
     assert {"P24V", "P24V_FIELD"} in _two_pin_nets(m, "0R"), "F1 position"
 
 
@@ -324,7 +331,7 @@ def test_power_led_survives(m, by_ref):
 
 # --------------------------------------------------------------- discrete outputs
 def test_low_side_outputs(m, by_ref):
-    assert m.N_DO == 6, "one full six-contact port of discrete outputs (docs/field-io.md)"
+    assert m.N_DO == 12 and m.N_DO % 6 == 0, "whole six-contact ports (docs/field-io.md)"
     for i in range(m.N_DO):
         q = by_ref[f"Q{i + 1}"]
         assert q.lcsc == "C7420347", "HL2310A: 60 V, logic-level"
@@ -346,18 +353,20 @@ def _rating(part):
     return PART_RATING[part.lcsc]
 
 
-def test_every_diode_on_a_24v_node_outranks_the_tvs_clamp(m, by_ref):
+def test_every_diode_on_a_24v_node_outranks_the_tvs_clamp(m):
     """The TVS is the last thing standing between the 24 V rails and a surge, so anything that stays
     reverse-biased on one of those rails must survive the voltage the TVS lets through."""
-    tvs = _rating(by_ref["D8"])
+    tvs = _rating(_diode(m, {"1": "P24V", "2": "GND"}))
     clamp = tvs["vclamp"]
     assert tvs["vwm"] > V24_MAX, "the TVS must not conduct on a legal 30 V rail"
-    on_24v = {"D6": "backplane input block", "D7": "buck catch diode"}
+    on_24v = {_diode(m, {"1": "P24V", "2": "BP_24V"}).ref: "backplane input block",
+              _diode(m, {"1": "BUCK_PH", "2": "GND"}).ref: "buck catch diode"}
     for i in range(m.N_DO):      # locate the flybacks by connectivity, not by refdes
         fly = [p for p in m.parts if p.nets.get("1") == "P24V_FIELD" and p.nets.get("2") == f"DO{i}"]
         assert len(fly) == 1, f"DO{i} flyback"
         on_24v[fly[0].ref] = f"DO{i} flyback"
     assert len(on_24v) == 2 + m.N_DO
+    by_ref = {q.ref: q for q in m.parts}
     for ref, what in on_24v.items():
         r = _rating(by_ref[ref])
         assert r["vrrm"] > clamp, (ref, what, r["mpn"], r["vrrm"], clamp)
@@ -402,7 +411,7 @@ def _di_divider(m, i):
 
 def test_digital_inputs_are_schmitt_gated(m, by_ref, core):
     """One 74HC14 per six-channel port, inverting, at 3.3 V -- the part the brief asked for."""
-    assert m.N_DI == 6
+    assert m.N_DI == 18 and m.N_DI % 6 == 0
     gates = [p for p in m.parts if p.lcsc == "C5605"]
     assert len(gates) == (m.N_DI + 5) // 6, "six channels per package, no package half-used"
     used = set()
@@ -491,14 +500,19 @@ def test_digital_input_clamp_idles_at_the_nominal_rail(m):
         assert 24.0 * k < V3V3 + SCHOTTKY_VF, (i, round(24.0 * k, 3))
         assert V24_MAX * k > V3V3, "at 30 V the clamp should actually be doing something"
         i_clamp = (V24_MAX - (V3V3 + SCHOTTKY_VF)) / top - (V3V3 + SCHOTTKY_VF) / bot
-        assert 0 < i_clamp * m.N_DI < 0.010, round(i_clamp * m.N_DI * 1e3, 2)   # mA into the 3V3 rail
+        assert 0 < i_clamp < 1e-3, round(i_clamp * 1e3, 3)
+    # Every input at the 30 V corner at once pushes this much back into the 3.3 V rail. The rail
+    # draws ~0.7 A, so its other loads absorb it with two orders of magnitude to spare -- the buck
+    # cannot sink current, so this is the number that has to stay small, not merely finite.
+    worst = i_clamp * m.N_DI
+    assert worst < 0.05 * BOARD_3V3_A, (round(worst * 1e3, 2), "mA injected into the 3V3 rail")
 
 
 # --------------------------------------------------------------- 4-20 mA
 def test_analog_input_shunt_fits_the_adc_range(m):
     """Every 4-20 mA input is a 120 R shunt read by an on-chip ADC pad, and 20 mA has to land
     inside VREFH = VDDA_ADC_3P3 with over-range left over."""
-    assert m.N_AI == 8
+    assert m.N_AI == 16
     for i in range(m.N_AI):
         assert {f"AI{i}", "GND"} in _two_pin_nets(m, "120R"), "4-20 mA shunt"
     v_full, v_zero = LOOP_A * 120, 0.004 * 120
@@ -510,33 +524,34 @@ def test_analog_input_shunt_fits_the_adc_range(m):
 
 
 def test_the_four_to_twenty_milliamp_inputs_are_on_real_adc_pads(m, core):
-    """No external ADC: each shunt taps a pad that the silicon can actually convert. Eight
-    channels do not fit on ADC1 alone -- ADC1's IN1..IN4 are on GPIO_AD_B0_12..15, which this
-    board spends on the console UART and the microSD card detect -- so four are on ADC1 and four
-    on ADC2 (design/rt1062_core.ADC_PADS)."""
+    """No external ADC: each shunt taps a pad the silicon can actually convert, and no pad is
+    reused. Sixteen channels do not fit on ADC1 alone -- ADC1's IN1..IN4 are on GPIO_AD_B0_12..15,
+    which this board spends on the LPUART1 console and the microSD card detect -- so the split is
+    eleven on ADC1 and five on ADC2 (design/rt1062_core.ADC_PADS)."""
     assert not [p for p in m.parts if p.lcsc == "C37593"], "no ADS1115"
-    assert not [p for p in m.parts if "ADS11" in p.value or "ADC" in p.value]
+    assert not [p for p in m.parts if "ADS11" in p.value]
     pads = core.ADC_PADS
-    assert len(pads) == m.N_AI, (len(pads), m.N_AI)
-    # no pad reuse, and every pad is in the one bank whose pads are ADC inputs on this part
+    assert len(pads) == m.N_AI == 16, (len(pads), m.N_AI)
+    # every pad is in the one bank this board can spare for analog, and none is used twice
     assert len({pad for pad, _g, _c in pads}) == m.N_AI
-    assert all(pad.startswith("GPIO_AD_B") for pad, _g, _c in pads)
+    assert [p for p, _g, _c in pads] == [f"GPIO_AD_B1_{i:02d}" for i in range(16)]
+    # 16 distinct channels: a channel number may exist on both instances, so what must be unique
+    # is (instance, channel)
     chans = [c for _p, _g, c in pads]
     assert len(set(chans)) == m.N_AI, chans
-    assert sum(c.startswith("ADC1_") for c in chans) == 4
-    assert sum(c.startswith("ADC2_") for c in chans) == 4
+    assert sum(c.startswith("ADC1_") for c in chans) == 11
+    assert sum(c.startswith("ADC2_") for c in chans) == 5
     # the channel assignment must agree with the family's pad table
-    assert dict(zip((p for p, _g, _c in pads), chans)) == {
-        "GPIO_AD_B1_08": "ADC1_IN13", "GPIO_AD_B1_09": "ADC1_IN14",
-        "GPIO_AD_B1_10": "ADC1_IN15", "GPIO_AD_B1_11": "ADC1_IN0",
-        "GPIO_AD_B1_12": "ADC2_IN1", "GPIO_AD_B1_13": "ADC2_IN2",
-        "GPIO_AD_B1_14": "ADC2_IN3", "GPIO_AD_B1_15": "ADC2_IN4"}
-    # and each one carries exactly its own channel's filtered shunt node, with nothing doubled up
+    assert chans == [f"ADC1_IN{5 + i}" for i in range(11)] + [f"ADC2_IN{i}" for i in range(5)]
+    # each pad carries exactly its own channel's filtered shunt node, with nothing doubled up
     nets = {core.PINMAP[pad][0] for pad, _g, _c in pads}
     assert nets == {f"AI{i}_S" for i in range(m.N_AI)}, nets
     assert len([1 for _p, (n, _a, _w) in core.PINMAP.items() if n in nets]) == m.N_AI
     # VDDA_ADC_3P3 is the reference as well as the supply, so it has to be the 3.3 V rail
     assert core.POWER_NET["VDDA_ADC_3P3"] == "VDD_3V3"
+    # and that is the ceiling: there are no other ADC pads left to take a 17th channel
+    free = {f"GPIO_AD_B0_{i}" for i in (12, 13, 14, 15)} - set(core.PINMAP)
+    assert free == {"GPIO_AD_B0_15"}, free
 
 
 def test_the_adc_source_resistance_meets_the_datasheet_limit(m, core):
@@ -580,7 +595,7 @@ def test_the_twelve_bit_resolution_is_stated_in_milliamps(m):
 
 
 def test_analog_output_sink_fits_the_dac_range(m):
-    assert m.N_AO == 4, "one MCP4728 quad DAC, all four channels used"
+    assert m.N_AO == 6, "one full six-contact port of current outputs"
     rs = AO_SENSE_R
     assert LOOP_A * rs <= VREF_DAC, "20 mA setpoint must be reachable from the DAC"
     for i in range(m.N_AO):
@@ -666,9 +681,20 @@ def test_the_output_loop_reaches_20ma_into_500_ohms_with_margin(m):
     assert round(p_fet, 3) == 0.576, "0.58 W in a SOT-23 -- recorded in docs/field-io.md"
 
 
-def test_dac_address_is_strapped(m):
-    dac = [p for p in m.parts if p.lcsc == "C478093"][0]
-    assert "DAC_LDAC" in dac.nets.values(), "LDAC must be GPIO-driven to program the I2C address"
+def test_every_dac_has_its_own_ldac(m, core):
+    """Every MCP4728 ships at 0x60 and the only way to re-address one is the general-call
+    address-write, which uses LDAC as the device-select qualifier. Two DACs therefore need two
+    GPIO-driven LDAC lines, or they can never be told apart."""
+    dacs = [p for p in m.parts if p.lcsc == "C478093"]
+    assert len(dacs) == -(-m.N_AO // 4), "four channels per MCP4728"
+    ldacs = {d.nets["4"] for d in dacs}                   # pin 4 = LDAC
+    assert len(ldacs) == len(dacs), ldacs
+    alt = {n: a for _p, (n, a, _w) in core.PINMAP.items()}
+    for n in ldacs:
+        assert n.startswith("DAC_LDAC") and alt[n].startswith("ALT5 GPIO"), (n, alt.get(n))
+    # every output's setpoint comes from exactly one DAC channel
+    setpoints = [n for d in dacs for k, n in d.nets.items() if n.startswith("AO")]
+    assert sorted(setpoints) == sorted(f"AO{i}_SET" for i in range(m.N_AO))
 
 
 # --------------------------------------------------------------- RS-422
@@ -708,8 +734,8 @@ def test_the_two_can_buses_are_native_flexcan(m, by_ref, core):
     # every CAN net on the MCU side is a FlexCAN ALT function on a real pad, one net per pad
     alt = {n: a for _p, (n, a, _w) in core.PINMAP.items()}
     for b in range(1, m.N_CAN + 1):
-        assert alt[f"CAN{b}_TX"] == f"ALT3 FLEXCAN{b}_TX", (b, alt.get(f"CAN{b}_TX"))
-        assert alt[f"CAN{b}_RX"] == f"ALT3 FLEXCAN{b}_RX", (b, alt.get(f"CAN{b}_RX"))
+        assert alt[f"CAN{b}_TX"].endswith(f"FLEXCAN{b}_TX"), (b, alt.get(f"CAN{b}_TX"))
+        assert alt[f"CAN{b}_RX"].endswith(f"FLEXCAN{b}_RX"), (b, alt.get(f"CAN{b}_RX"))
     # and the transceiver's D/R pins are on those nets, not on anything else
     for t in trx:
         assert t.nets["1"].endswith("_TX") and t.nets["4"].endswith("_RX"), t.nets
@@ -778,7 +804,9 @@ def test_one_twelve_port_block_replaces_the_four_single_jacks(m, by_ref):
     assert not [r for r in (f"J{i}" for i in (8, 9, 10)) if r in by_ref], "J8..J10 are gone"
     # 96 signal pads + 24 LED pads + 4 shield tabs
     assert len(j7.nets) == 96 + 24 + 4
-    assert sum(1 for v in j7.nets.values() if v == "NC") == 24 + 6 * 6, "LEDs + the six spare ports"
+    # 24 LED pins + every signal contact no channel landed on
+    spare = 12 * 6 - (m.N_DO + m.N_DI + m.N_AI + m.N_AO + 2 * 6)
+    assert sum(1 for v in j7.nets.values() if v == "NC") == 24 + spare, "LEDs + unused contacts"
 
 
 def test_every_port_has_the_same_24v_and_gnd_contacts(m, by_ref):
@@ -819,29 +847,46 @@ def test_the_two_bus_ports_put_each_bus_on_its_own_twisted_pair(m):
         assert frozenset((f"CAN{bus}_H", f"CAN{bus}_L")) in got, p
 
 
-def test_the_digital_ports_carry_whole_channel_groups(m):
-    assert set(_port(m, 3).values()) == {f"DO{i}" for i in range(m.N_DO)} | {"P24V_FIELD", "GND"}
-    assert set(_port(m, 4).values()) == {f"DI{i}_FLD" for i in range(m.N_DI)} | {"P24V_FIELD", "GND"}
+# The published allocation: port -> (function, first channel, how many). One port does one thing,
+# so the harness is labelled per port and a group is always a whole number of ports.
+PORT_GROUPS = [(3, "DO", 12), (5, "DI", 18), (8, "AI", 16), (11, "AO", 6)]
 
 
-def test_the_analog_ports_use_every_contact(m):
-    """Six 4-20 mA inputs on port 5; the remaining two inputs share port 6 with the four outputs,
-    which is what makes the MCP4728's four channels and all eight ADC channels fully used."""
-    got = set(_port(m, 5).values()) | set(_port(m, 6).values())
-    assert got == ({f"AI{i}" for i in range(m.N_AI)} | {f"AO{i}" for i in range(m.N_AO)}
-                   | {"P24V_FIELD", "GND"})
-    for p in (5, 6):
-        assert "NC" not in _port(m, p).values(), p
+def test_the_channel_ports_carry_whole_channel_groups(m):
+    """Each group starts on its own port and fills contacts 1..6 in order, so port n contact c is
+    always channel 6*(n - first) + c - 1. No port mixes two functions."""
+    counts = {"DO": m.N_DO, "DI": m.N_DI, "AI": m.N_AI, "AO": m.N_AO}
+    for first, fn, n in PORT_GROUPS:
+        assert counts[fn] == n, (fn, counts[fn], n)
+        for ch in range(n):
+            pins = _port(m, first + ch // 6)
+            want = f"DI{ch}_FLD" if fn == "DI" else f"{fn}{ch}"
+            assert pins[ch % 6 + 1] == want, (fn, ch, pins[ch % 6 + 1])
+    # and the groups are laid out back to back with the two bus ports first
+    assert [g[0] for g in PORT_GROUPS] == [3, 5, 8, 11]
 
 
-def test_the_spare_ports_are_spare_only_in_their_signal_contacts(m):
-    """Ports 7..12 are unpopulated for area, not for want of connector: they still carry the same
-    +24 V and GND, so a later build can fit channels without re-terminating the harness."""
-    spare = [p for p in range(1, m.RJ_PORTS + 1) if "NC" in _port(m, p).values()]
-    assert spare == [7, 8, 9, 10, 11, 12]
+def test_every_populated_port_is_full_except_where_the_silicon_runs_out(m):
+    """A half-used port is waste. Only one is: the 16 analog inputs are the 16 GPIO_AD_B1 pads,
+    which is every ADC pad this board can spare, so the third AI port carries four channels and
+    two dead contacts."""
+    half = {}
+    for p in range(1, m.RJ_PORTS + 1):
+        used = sum(1 for n in range(1, 7) if _port(m, p)[n] != "NC")
+        if 0 < used < 6:
+            half[p] = used
+    assert half == {10: 4}, half
+    assert m.N_AI % 6 == 4, "which is exactly the 16-channel ADC pad ceiling"
+
+
+def test_the_spare_port_is_spare_only_in_its_signal_contacts(m):
+    """Port 12 is unpopulated for area, not for want of connector: it still carries the same +24 V
+    and GND, so a 100 x 160 mm build can fit channels without re-terminating the harness."""
+    spare = [p for p in range(1, m.RJ_PORTS + 1)
+             if all(_port(m, p)[n] == "NC" for n in range(1, 7))]
+    assert spare == [12]
     for p in spare:
         pins = _port(m, p)
-        assert [pins[n] for n in range(1, 7)] == ["NC"] * 6, p
         assert pins[V_PIN] == "P24V_FIELD" and pins[G_PIN] == "GND", p
 
 
@@ -855,11 +900,12 @@ def test_the_shield_is_grounded_and_the_led_pins_are_not_connected(m, by_ref):
 def test_populated_channel_counts_match_the_published_allocation(m):
     """The brief allows fewer channels than contacts if 100 x 100 mm will not hold them; this pins
     what was actually built so docs/field-io.md cannot drift from it."""
-    assert (m.N_DO, m.N_DI, m.N_AI, m.N_AO, m.N_CAN) == (6, 6, 8, 4, 2)
-    populated = sum(1 for p in range(1, m.RJ_PORTS + 1) if "NC" not in _port(m, p).values())
-    assert populated == 6
+    assert (m.N_DO, m.N_DI, m.N_AI, m.N_AO, m.N_CAN) == (12, 18, 16, 6, 2)
+    populated = sum(1 for p in range(1, m.RJ_PORTS + 1)
+                    if any(_port(m, p)[n] != "NC" for n in range(1, 7)))
+    assert populated == 11, "11 of 12; the 12th does not fit (docs/field-io.md)"
     signal_contacts = sum(1 for (p, n), v in m.RJ_PINOUT.items() if n <= 6 and v != "NC")
-    assert signal_contacts == 36 == 6 * 6
+    assert signal_contacts == 64 == 2 * 6 + 12 + 18 + 16 + 6
 
 
 # --------------------------------------------------------------- bank levels
@@ -885,8 +931,12 @@ def test_field_and_backplane_buses_are_native_i2c(m, core):
 def test_field_io_pin_allocation_is_complete_and_unique(m, core):
     """Every field-I/O net has exactly one pad, and no pad carries two nets."""
     want = ({f"DO{i}_G" for i in range(m.N_DO)} | {f"DI{i}_N" for i in range(m.N_DI)}
-            | {"ANDON_R", "ANDON_Y", "ANDON_G", "ANDON_W"} | {"BID0", "BID1", "BID2"}
-            | {"SMBCLK", "SMBDAT", "SMBALERT_N", "FIO_SCL", "FIO_SDA", "DAC_LDAC"}
+            | {"BID0", "BID1", "BID2"}
+            | {f"AI{i}_S" for i in range(m.N_AI)}
+            | {f"DAC_LDAC{k}" for k in range(-(-m.N_AO // 4))}
+            | {"ANDON_R", "ANDON_Y", "ANDON_G", "ANDON_W"}
+            | {"SMBCLK", "SMBDAT", "SMBALERT_N", "FIO_SCL", "FIO_SDA"}
+            | {f"CAN{b}_TX" for b in (1, 2)} | {f"CAN{b}_RX" for b in (1, 2)}
             | {"RS422A_TXD", "RS422A_RXD", "RS422B_TXD", "RS422B_RXD"})
     got = {n for _pad, (n, _a, _w) in core.PINMAP.items()}
     assert want <= got, sorted(want - got)
