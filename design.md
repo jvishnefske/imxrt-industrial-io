@@ -1,10 +1,10 @@
 # design.md: imx8nano — i.MX 8M Nano industrial rack I/O controller
 
 Goal: a KiCad project, generated from Python, with a minimum unique BOM and every commodity part taken
-from the imx6 reference design's JLCPCB-basic set. Reference BOM ~115 lines → 46 (`bom/unique_parts.csv`).
+from the imx6 reference design's JLCPCB-basic set. Reference BOM ~115 lines → 51 (`bom/unique_parts.csv`).
 
 Tooling: `nix develop --extra-experimental-features 'nix-command flakes' -c just check`
-(pytest + BOM budget + ERC + PCB regeneration + DRC summary). Budget: `bom/budget.txt` (46, itemised).
+(pytest + BOM budget + ERC + PCB regeneration + DRC summary). Budget: `bom/budget.txt` (51, itemised).
 **The schematic and PCB are generated** — edit `design/imx8nano.py` and `tools/gen/*`, then `just sch` /
 `just pcb`. Never hand-edit `kicad/*.kicad_sch`.
 
@@ -13,16 +13,21 @@ Tooling: `nix develop --extra-experimental-features 'nix-command flakes' -c just
 Core (docs/requirements.md, docs/bom-rationalization.md): PCA9450B PMIC; 1 × LPDDR4 x32 (16-bit used);
 RTL8201F RMII PHY + HR911130A; microSD boot + USB SDP; no flash.
 
-Industrial I/O (docs/backplane.md, docs/field-io.md): powered from a **DIN 41612 C/2 32-way backplane at
-24 V** (TPS5430 → 5 V → PMIC VSYS), USB-C demoted to data/OTG; **4 × RJ45 field ports** — RS-422 A/B on
-UART1/UART3, 3 digital out (low-side 60 V FET + 100 V flyback) + 3 digital in, 2 × 4-20 mA in (I²C ADC)
-and 2 × 4-20 mA out (I²C DAC + op-amp + ground-referenced sink); **andon LED stack** (red/yellow/green/
-white, all JLC basic); 3-bit backplane slot ID; SMBus and the field analog bus bit-banged on 3.3 V GPIO
-because the SoC's single `NVCC_I2C` bank stays at 1.8 V for the PMIC.
+Industrial I/O (docs/backplane.md, docs/field-io.md): powered from a **DIN 41612 C/2 32-way backplane
+at 24 V** (TPS5430 → 5 V → PMIC VSYS), USB-C demoted to data/OTG; **one 12-port (2 × 6) RJ45 block**
+(Glgnet 45048-99M111, C2942265) owning the front edge, every port with the same **+24 V on contact 7
+and GND on contact 8** and six signal contacts on three twisted pairs — 2 × (RS-422 full duplex on
+UART1/UART3 **+ CAN FD** via MCP2518FD/SN65HVD230), 6 digital out (low-side 60 V FET + 100 V flyback),
+6 digital in (**74HC14** Schmitt, IEC 61131-2 Type 1 load), 8 × 4-20 mA in (2 × I²C ADC) and
+4 × 4-20 mA out (I²C DAC + op-amp + ground-referenced sink); ports 7–12 spare for board area.
+**Andon LED stack** (red/yellow/green/white, all JLC basic); 3-bit backplane slot ID; SMBus and the
+field analog bus bit-banged on 3.3 V GPIO because the SoC's single `NVCC_I2C` bank stays at 1.8 V for
+the PMIC.
 
 Layout (docs/stackup.md): 6-layer JLC06161H-3313, **100 × 100 mm** (JLCPCB's lowest 6-layer price
-tier), **double-sided load — only the SoC and
-the LPDDR4 on B.Cu**, their decoupling on F.Cu directly opposite the power balls.
+tier), **double-sided load — only the SoC and the LPDDR4 on B.Cu**, their decoupling on F.Cu
+directly opposite the power balls. The field block is 29 % of F.Cu on its own, so the two front M3
+holes moved inboard to y 61.5 and the placer runs a 0.25 mm grid at ~83 % occupancy.
 
 ## Tasks
 
@@ -34,11 +39,11 @@ the LPDDR4 on B.Cu**, their decoupling on F.Cu directly opposite the power balls
 | 4 | alternate pin functions (imx8mn-pinfunc.h) | open: the industrial pin map assumes the standard ALT muxes (NAND bank → GPIO3, GPIO1 → i2c-gpio); not cross-checked against the pinfunc header |
 | 5 | verify [E] items vs HDG (docs/hdg-verification.md) | HDG items done and applied; open: IMX8MNCEC/PCA9450 datasheet items, LCSC numbers of the 4 core ICs (SoC, PCA9450, LPDDR4, RTL8201F) |
 | 6 | schematic generation: design/imx8nano.py → kicad/imx8nano.kicad_sch | done (stubs/TODO in docs/schematic-todo.md) |
-| 7 | ERC clean + BOM within budget | done: 46 lines, 0 ERC errors. 510k replaced by 5 × 100k, so no passive carries an unverified LCSC; `tests/test_parts_from_imx6.py` gates every commodity line against `data/imx6_parts.csv` |
-| 8 | PCB: 6-layer, placement, netlist import | partly done: `just pcb` → 100 × 100 mm, 265 footprints, 474 nets, 4 grounded M3 holes, double-sided load, connectors on all four edges rotated to face outward, 0 courtyard overlaps, 2 mm BGA escape channels, unrouted; DRC 368 silk violations (0 clearance/courtyard/hole) + 499 unconnected. Open: routing, GND/power planes, DDR length matching, netclass tuning, JLC DFM check |
-| 9 | footprints | open: HR911130A (placeholder), microSD shield pad 11, DIN 41612 and field RJ45 aliased/unverified, PMIC + LPDDR4 stock-footprint aliases |
+| 7 | ERC clean + BOM within budget | done: 51 lines, 0 ERC errors. 510k replaced by 5 × 100k, so no passive carries an unverified LCSC; `tests/test_parts_from_imx6.py` gates every commodity line against `data/imx6_parts.csv` |
+| 8 | PCB: 6-layer, placement, netlist import | partly done: `just pcb` → 100 × 100 mm, 362 footprints, 591 nets, 4 grounded M3 holes (front pair moved inboard to y 61.5, behind the field block), double-sided load, 0 courtyard overlaps, 2 mm BGA escape channels, unrouted; DRC **0 errors**, 400 silk warnings, 499 unconnected. A `kopt route --preset best` trial takes it to 145 unrouted with 0 new DRC. Open: routing, GND/power planes, DDR length matching, netclass tuning, JLC DFM check |
+| 9 | footprints | **field RJ45 done** — C2942265 generated from drawing GLG-WL-209 (`tools/gen/footprint.py`), every dimension pinned by `tests/test_gen.py`, not yet offered to a physical part. Open: HR911130A (placeholder), microSD shield pad 11, DIN 41612 unverified, PMIC + LPDDR4 stock-footprint aliases |
 | 10 | backplane: DIN 41612 C/2 pinout, 24 V input, buck | done (docs/backplane.md); open items listed there |
-| 11 | field I/O: 4 × RJ45, RS-422, DI/DO, 4-20 mA | done (docs/field-io.md); open items listed there |
+| 11 | field I/O: 12-port block, RS-422 + CAN, DI/DO, 4-20 mA | done (docs/field-io.md); 6 of 12 ports populated — board area, not connector, is the limit |
 | 12 | andon stack + user LED | done; C34499 is an assumption for the requested `c3499` |
 | 13 | parts re-sourced to the imx6 basic set | done (docs/parts-from-imx6.md) |
 | 14 | open electrical items | see *Assumptions and unverified items* below |
@@ -56,9 +61,12 @@ recorded in the doc that owns it.
    RTL8201F-VB-CG. (docs/parts-from-imx6.md)
 3. **DIN 41612 footprint equivalence.** `DIN41612_C2_2x16_Male_Horizontal_THT` is KiCad's Harting-based
    C/2 footprint; the Amphenol 86094327313745ELF drawing has not been checked against it.
-4. **Field RJ45 footprint.** `RJ45_Connfly_DS1131-S80BP` is not in the stock library; `gen.board.ALIAS`
-   maps it to `RJ45_Amphenol_54602-x08_Horizontal`. Pad pattern unverified. `easyeda2kicad` is not
-   installed on this machine, so the real footprint was not generated.
+4. **The field RJ45 footprint is generated from a drawing, not measured.** Every dimension of
+   `RJ45_Glgnet_45048-99M111_2x6_Shielded_THT` is transcribed from Glgnet drawing GLG-WL-209 and
+   pinned by `tests/test_gen.py`, but **no physical part has been offered to it**. Print it 1:1 and
+   check before committing a panel — especially the asymmetric shield-tab depths (3.05/15.47 left,
+   3.05/11.38 right), which are the one feature a mirrored transcription would hide.
+   (docs/field-io.md)
 5. **HR911130A, microSD pad 11, PMIC and LPDDR4 footprints** — pre-existing gaps, unchanged
    (docs/stackup.md "Known gaps").
 6. **HL2310A Rds(on) at Vgs = 3.3 V is not published**; only the 4.5 V figure (125 mΩ max).
@@ -84,9 +92,20 @@ recorded in the doc that owns it.
     dominant loss in the converter, and ~0.3 W more than a 40 V part because the 100 V SS210 has
     Vf 0.85 V rather than 0.55 V. That is the price of not having a 40 V diode under a 53.3 V clamp.
     Needs real copper under the SMA.
-13. **Digital inputs are not IEC 61131-2 Type 1 compliant**: 209 µA at 24 V vs the ≥2 mA required. The MS1
-    reference has the same deviation. (docs/field-io.md)
-14. **No fuse fitted.** The F1 position between `P24V` and `P24V_FIELD` carries a 0 Ω link.
+13. **Digital inputs are Type 1 on current but not on worst-case thresholds.** The 74HC14 front end
+    draws 2.75 mA at 15 V (Type 1 wants ≥2 mA; the divider it replaces drew 209 µA) and its typical
+    switching points — ON 13.1 V, OFF 7.1 V — sit inside IEC's undefined 5–15 V band. But the
+    74HC14's worst-case threshold ratio at 3.3 V (3.85) is wider than the Type 1 window (3.0), so no
+    divider can meet both corners; this one guarantees OFF ≤ 4.37 V and ON ≥ 17.43 V. A compliant
+    worst case needs a comparator or a dedicated DI front end. (docs/field-io.md)
+14. **No fuse fitted.** The F1 position between `P24V` and `P24V_FIELD` carries a 0 Ω link, and it
+    now feeds twelve field contacts rather than four. A 4 A PTC or 5 A slow-blow is the right part
+    (docs/backplane.md "Field 24 V distribution").
+14b. **The CAN pair TVS does not cover the SN65HVD230's −4 V DC bus rating.** The PSM712 stands off
+    −7 V; no TVS covers −4 V (the usual CAN arrays are ±24 V). With no isolation on this card the
+    field GND must be common. (docs/field-io.md)
+14c. **CAN has not been clocked, enumerated or driven.** The MCP2518FD pinout, the shared-SPI wiring
+    and the 40 MHz crystal are from datasheets only; nothing has been built or probed.
 15. **No series protection on the 4-20 mA shunts**: 24 V applied to an `AIn` pin puts 4.8 W into a 120 Ω
     0402. Same exposure as the MS1 reference.
 16. **Analog accuracy is not budgeted end to end** and nothing is calibrated; 1 % resistors, a ±2 % DAC
@@ -102,15 +121,20 @@ recorded in the doc that owns it.
 21. **Double-sided assembly is required** (or hand placement of the two bottom BGAs). The bottom has no
     silkscreen except U1/U3, so bottom placement must come from the CPL file. (docs/stackup.md)
 22. **The board is 100 × 100 mm** for JLCPCB's cheapest 6-layer tier; the mechanical envelope of the
-    target rack has not been checked. That size is not a standard Eurocard — a 3U card is 100 × 160 mm,
-    so this board needs its own carrier or an adapter. It fits the connectors with 1.19 mm between
-    field-jack courtyards and 83.0 mm of usable front edge against 84.62 mm wanted, which is why the
-    Ethernet magjack sits on the right edge (docs/backplane.md "Board outline"). Going back to
-    100 × 160 mm would relieve the front edge and the 44% F.Cu courtyard fill.
-23. **Placement is first-fit only** and the board is unrouted. Mating-face orientation is set only for
-    the parts whose footprint courtyard is asymmetric enough to infer it (the DIN header, the four field
-    RJ45s, USB-C); the microSD and JST courtyards are symmetric, so those parts are placed but not aimed.
-24. **The SP3077EEN pin map is the 75179 full-duplex assignment** (1 VCC, 2 RO, 3 DI, 4 GND, 5 Y, 6 Z,
+    target rack has not been checked. That size is not a standard Eurocard — a 3U card is
+    100 × 160 mm, so this board needs its own carrier or an adapter. **With the 12-port block the
+    size is now the binding constraint**: the block alone is 29 % of F.Cu, connectors and mounting
+    holes are 52 % together, and only 6 of 12 ports could be populated. Going to 100 × 160 mm is the
+    single change that would populate the rest (docs/field-io.md "What fits in 100 × 100").
+23. **The two front M3 holes are no longer in the corners** — (4, 61.5) and (96, 61.5), behind the
+    field block — so the connector end of the card overhangs 38 mm unsupported. In a rack the front
+    panel carries it; on a bench it needs a prop. (docs/backplane.md "Board outline")
+24. **Placement is first-fit only** and the board is unrouted, now at ~83 % grid occupancy — the
+    placer needed 0.25 mm cells and a 0.15 mm courtyard margin to seat everything at all. Mating-face
+    orientation is set only for the parts whose footprint courtyard is asymmetric enough to infer it
+    (the DIN header, the field block, USB-C); the microSD and JST courtyards are symmetric, so those
+    parts are placed but not aimed.
+25. **The SP3077EEN pin map is the 75179 full-duplex assignment** (1 VCC, 2 RO, 3 DI, 4 GND, 5 Y, 6 Z,
     7 B, 8 A), not the half-duplex MAX485 order that most 8-pin RS-485 parts use (VCC on 8, GND on 5).
     Two independent sources agree, but LCSC's attribute table and MaxLinear's own product page
     contradict the datasheet pin table on this part's feature set, so confirm against the primary PDF

@@ -75,7 +75,7 @@ C13585 is used because it is the basic one.
 | value | footprint | LCSC | JLC class | why not an imx6 part |
 |---|---|---|---|---|
 | 86094327313745ELF | DIN41612_C2_2x16_Male_Horizontal_THT | C464658 | extended | imx6 has no backplane header |
-| DS1131-S80BP RJ45 | *(aliased, see stackup.md)* | C77853 | extended | imx6 has only magjacks |
+| 45048-99M111 RJ45 2x6 | *(generated, see field-io.md)* | C2942265 | extended | imx6 has only magjacks, and nothing anywhere is a 12-port block |
 | HL2310A | SOT-23 | C7420347 | **preferred** | imx6's 2N7002BKW is 310 mA; nothing there is ≥60 V *and* ≥1 A *and* logic-level. HL2310A is the only such part in JLC basic ∪ preferred |
 | SS210 | D_SMA | C14996 | **basic** | imx6 tops out at 40 V (SS54), below the 53.3 V TVS clamp. One 100 V line covers the 24 V input block, the buck catch diode and the solenoid flyback; the cost is Vf 0.85 V vs 0.55 V, ≈0.3 W more in the catch diode |
 | SMBJ33CA | D_SMB | C83325 | extended | JLC's basic library has exactly 3 TVS parts, none above 12 V standoff; imx6's PSM712 is a 12 V data-line array |
@@ -83,6 +83,11 @@ C13585 is used because it is the basic one.
 | ADS1115IDGSR | MSOP-10 | C37593 | extended | the i.MX 8M Nano has no ADC and imx6 has no ADC either (it uses an INA226 power monitor) |
 | MCP4728T-E/UN | MSOP-10 | C478093 | extended | no DAC on the imx6 board |
 | TLV9002IDR | SOIC-8 | C398360 | extended | no op-amp on the imx6 board |
+| 74HC14D,653 | SOIC-14 | C5605 | **basic** | imx6 has no logic at all; this is the digital-input Schmitt front end, six channels per package |
+| MCP2518FDT-E/SL | SOIC-14 | C626758 | extended | the i.MX 8M Nano has no CAN peripheral, and neither board has ever carried CAN |
+| SN65HVD230DR | SOIC-8 | C12084 | **preferred** | 3.3 V CAN transceiver; imx6 has no CAN PHY |
+| 40MHz crystal | Crystal_SMD_3225-4Pin | C368753 | extended | the MCP2518FD accepts 4, 20 or 40 MHz only, so neither the 24 MHz nor the 25 MHz crystal already on this board can clock it |
+| 4k7 1206 | R_1206_3216Metric | C17936 | **basic** | every imx6 resistor is 0402 (62.5 mW); an IEC 61131-2 Type 1 digital input burns ~150 mW at 30 V in its series resistor however it is divided up |
 | 220u/10V polymer | C_Elec_6.3x5.8 | C2939793 | extended | the TPS5430 is internally compensated and needs 20–60 mΩ of output ESR; no basic/preferred polymer or tantalum exists at JLC |
 | LED NCD0805R1 red | LED_0805 | C84256 | **basic** | imx6 has only 0603 red/white |
 | LED KT-0805Y yellow | LED_0805 | C2296 | **basic** | there is **no** basic yellow or green in 0603 anywhere at JLC |

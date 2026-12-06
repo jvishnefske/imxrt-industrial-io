@@ -43,7 +43,7 @@ Totals: **6 × +24 V, 16 × GND, 10 signals** (3 SMBus, 3 slot ID, PRESENT#, 3 r
 
 Rationale:
 
-* **+24 V on 6 contacts** = 9 A of contact rating against a ~3.3 A worst case (below), and the pins sit
+* **+24 V on 6 contacts** = 9 A of contact rating against a 3.52 A worst case (below), and the pins sit
   at both ends of the connector so insertion force and current are spread.
 * **16 GND returns**, i.e. more ground than power, with **one GND in row c facing every row-a signal**
   (c5…c14). Every signal therefore has an adjacent return for its whole length through the connector.
@@ -74,10 +74,10 @@ and a fully strapped slot reads `0b000` — 8 slot addresses.
 The board is powered **from the backplane 24 V**, not from USB-C.
 
 ```
-BP_24V ──┤D6 SS210├── P24V ──┬── D14 SMBJ33CA (TVS to GND)
+BP_24V ──┤D6 SS210├── P24V ──┬── D8 SMBJ33CA (TVS to GND)
    a1,a2,a16         (100 V    ├── TPS5430 (U6) ── L ── VBUS_5V ── PCA9450 VSYS / INB*
    c1,c2,c16         series    ├── 2 × 10u/50V + 100n/50V
-                     Schottky, └── 0R (F1 position) ── P24V_FIELD → RJ45 field 24 V
+                     Schottky, └── 0R (F1 position) ── P24V_FIELD → contact 7 of all 12 ports
                      reverse-
                      polarity)
 ```
@@ -105,17 +105,39 @@ BP_24V ──┤D6 SS210├── P24V ──┬── D14 SMBJ33CA (TVS to GND)
 
 | load | at | worst case | reflected to 24 V |
 |---|---|---|---|
-| SoC + LPDDR4 + PHY + PMIC losses | 5 V | 1.0 A (5 W) | 0.25 A (85 % buck η) |
-| 3 × discrete output, at the per-channel budget | 24 V field | 3 × 1.0 A | 3.0 A |
-| 2 × 4-20 mA loop | 24 V field | 2 × 20 mA | 0.04 A |
-| andon LEDs + indicators | 3.3 V | 30 mA | 0.01 A |
-| | | | **≈ 3.3 A** |
+| SoC + LPDDR4 + PHY + PMIC losses | 5 V | 1.0 A (5 W) | 0.245 A (85 % buck η) |
+| 6 × discrete output, at the per-channel budget | 24 V field | 6 × 0.5 A | 3.000 A |
+| 8 × 4-20 mA in + 4 × 4-20 mA out | 24 V field | 12 × 20 mA | 0.240 A |
+| 6 × digital input, IEC Type 1 load | 24 V field | 6 × 4.40 mA | 0.026 A |
+| andon LEDs + indicators | 3.3 V | 30 mA | 0.010 A |
+| | | | **3.52 A** |
 
-1.0 A per discrete output is the figure `docs/field-io.md` publishes — it is the SOT-23 thermal limit,
-below the HL2310A's 2.4 A silicon rating at 100 °C. 6 contacts × 1.5 A = **9 A**, so ~2.7× margin.
-Two contacts would carry it; the pin count is driven by return-path quality and insertion-wear
-headroom. `tests/test_industrial.py::test_backplane_24v_contacts_cover_the_current_budget` recomputes
-this total from `N_DO`/`N_AO` and fails if the contact count stops covering 2× it.
+6 contacts × 1.5 A = **9 A**, so 2.56× margin on a worst case where every output is on, every loop is
+at 20 mA and every input is energised.
+`tests/test_industrial.py::test_backplane_24v_contacts_cover_the_current_budget` recomputes the whole
+total from `N_DO` / `N_DI` / `N_AI` / `N_AO` and fails if the contact count stops covering 2× it.
+
+**0.5 A per discrete output is a backplane number, not a FET number.** The HL2310A would do 2.4 A at
+100 °C and the SOT-23 package ~1.0 A thermally; what caps a channel is its share of the 4.5 A the
+six contacts allow at the 2× rule. **One** channel may still be loaded to 1.0 A as long as the card
+total stays under budget — `test_the_do_channel_budget_is_what_the_contacts_allow` checks that the
+headroom is actually there.
+
+### Field 24 V distribution and the F1 position
+
+`P24V_FIELD` feeds **contact 7 of all twelve ports** (docs/field-io.md), fitted whether the port is
+populated or not.
+
+| limit | value | source |
+|---|---|---|
+| per 8P8C contact | **1.5 A** *(assumed — the drawing gives no rating)* | usual 8P8C figure |
+| per port, as built | ≤ 0.5 A (one discrete-output channel) | the DO budget above |
+| whole card, worst case | **3.52 A** | the table above |
+| F1 position | 0 Ω link, **no fuse fitted** | see *Open items* |
+
+A **4 A PTC or a 5 A slow-blow** in the F1 position between `P24V` and `P24V_FIELD` is the right
+part: above the 3.52 A worst case, below the 9 A the contacts can carry, and it protects every
+field conductor on the card from one place. The 0 Ω is what ships today.
 
 ## USB-C after the change
 
@@ -127,46 +149,47 @@ supplies VBUS for OTG-device use.
 
 ## Board outline
 
-**100 × 100 mm** (`board.BOARD_X`, `board.BOARD_Y`) — JLCPCB's lowest 6-layer price tier. All four
-edges carry connectors:
+**100 × 100 mm** (`board.BOARD_X`, `board.BOARD_Y`) — JLCPCB's lowest 6-layer price tier. The front
+edge belongs entirely to the field I/O block; the other three carry everything else:
 
+* **front edge** (y = 100): the **one** 12-port RJ45 block (Glgnet 45048-99M111, C2942265), centred.
+  Body 87.18 mm wide, courtyard **89.66 × 32.75 mm** (the shield-tab pads overhang the body), mating
+  face on the edge, 0.6 mm inside it as placed. That is **29 % of the board** and it leaves 5.17 mm
+  at each end — nothing else fits there;
 * **rear edge** (y = 0): the DIN 41612 header, centred — 43.2 mm of pads, 54.9 mm of courtyard,
   placed at x 22.55…77.44, mating face 1.2 mm inside the edge;
-* **front edge** (y = 100): the four field-I/O RJ45s on 17.5 mm centres (16.31 mm courtyard each,
-  so 1.19 mm between courtyards) at x 9.35…79.66, jacks 1.13 mm inside the edge;
-* **left edge** (x = 0): USB-C (rotated 270° so its opening faces −x) at y 40.7…51.3, microSD at
-  y 55.5…68.5, and the two JST debug connectors at y 17.7…24.3 and 26.7…33.3. Only USB-C's
-  orientation is set by the generator — the microSD and JST courtyards are symmetric, so their
-  mating direction is not inferable and they are placed, not aimed;
-* **right edge** (x = 100): the Ethernet magjack at y 27.25…48.75 and the andon LED stack at
-  x 94.3…97.7, y 61…75.
+* **left edge** (x = 0): the two JST debug connectors, USB-C (rotated 270° so its opening faces −x)
+  and the microSD, all between the rear M3 keep-out (y ≤ 8) and the relocated front one (y 57.5…65.5);
+* **right edge** (x = 100): the Ethernet magjack at y ≈ 27…49, and the andon LED stack moved to the
+  strip beside the field block at x ≈ 97, y 71…83.
+
+### The mounting holes had to move
+
+The four M3 holes are no longer one per corner. The front pair moved from **(4, 96) and (96, 96)** to
+**(4, 61.5) and (96, 61.5)** (`board.HOLE_FRONT_Y`); the rear pair is unchanged at (4, 4) and (96, 4).
+
+The arithmetic, checked by `tests/test_pcb.py::test_the_field_block_owns_the_whole_front_edge` and
+`test_four_grounded_corner_holes`:
+
+* the block's courtyard is 89.66 mm of a 100 mm edge, so 5.17 mm is left at each end;
+* an M3 keep-out is 8 mm across (`board.Grid.HOLE_KEEPOUT` = 4.0, around a 6 mm pad), so it does not
+  fit beside the block in *x* at any inset;
+* the courtyard reaches back to y 66.6, so 61.5 + 4.0 = 65.5 clears it by 1.1 mm — that is the
+  rearmost the holes could have stayed and the frontmost they can now be.
+
+The card is therefore supported over y 4…61.5 and the connector end overhangs 38 mm. In a rack the
+front panel carries that end; on a bench, support it. This is a real mechanical change and the
+alternative is a 100 × 160 mm outline.
 
 ### Why the magjack is not on the front edge
 
-It does not fit, by 1.62 mm. The M3 keep-outs at (4, 96) and (96, 96) each reach 4.5 mm, so the front
-edge offers **83.0 mm**; four field-jack courtyards (4 × 16.31 = 65.24 mm) plus the magjack's
-19.38 mm of courtyard-and-pads need **84.62 mm** with the courtyards touching, before any assembly
-clearance. Closing the jack pitch to zero gap does not recover it. The magjack therefore goes on the
-right edge and the andon stack moves down that edge to make room.
-`tests/test_pcb.py::test_front_edge_cannot_also_hold_the_magjack` pins the arithmetic, so if a slimmer
-8P8C ever lands in the BOM the test fails and asks for the decision to be revisited.
+It is no longer a question of millimetres: the field block takes the whole front edge, and the
+magjack would need 16.5 mm of it. It stays on the right edge.
 
 Interior: the two BGAs sit at (58, 52) and (33, 52) on B.Cu with an 11.5 mm channel between them, and
-`board.BGA_CHANNEL` keeps multi-pin parts 2 mm clear of both shadows for the fan-out (docs/stackup.md).
-F.Cu courtyard fill is 44% of the board; `test_no_courtyard_overlaps_on_either_side` checks every pair
-of same-side courtyards, not just the connectors.
-
-Both the DIN 41612 C/2 and the 8P8C footprints place their pads at one end of the body, so at
-rotation 0 the DIN header's mating face is at −y and the RJ45's at +y. That is why the backplane header
-goes on the rear edge and the jacks on the front edge with **no rotation** — rotating the jacks 180°
-would aim them into the board. `tests/test_pcb.py::test_edge_connectors_reach_their_board_edge` asserts
-each placed courtyard actually reaches its intended edge without overhanging, and
-`test_edge_connector_courtyards_do_not_collide` asserts the six edge connectors fit side by side.
-
-The HR911130A magjack is the exception: it is still a generated placeholder with a symmetric courtyard,
-so its mating direction cannot be inferred or asserted. It is anchored hard against the right edge
-(courtyard to x 96.5, pads to ~98.5) so the real footprint has the space, but **check its orientation by
-hand** when that footprint is dropped in.
+`board.BGA_CHANNEL` keeps multi-pin parts 2 mm clear of both shadows for the fan-out
+(docs/stackup.md). With the field block in place the F.Cu grid runs at ~83 % occupancy, which is why
+`Grid.R` dropped to 0.25 mm and `Grid.MARGIN` to 0.15 mm — see docs/stackup.md "Placement density".
 
 4 × M3 grounded mounting holes stay 4 mm in from each corner (`board.hole_centres()`).
 
@@ -181,8 +204,9 @@ hand** when that footprint is dropped in.
    factor does not allow it. The mitigation in place is the series input Schottky plus ~20 µF of bulk,
    which holds VIN down while the TVS absorbs the energy; **this has not been verified by analysis or
    test.** A 55 V-class buck (MP2459, 0.5 A) or a series input choke would close it properly.
-3. **No fuse fitted.** The F1 position carries a 0 Ω link. A rack with per-slot protection upstream
-   makes that acceptable; a card feeding field wiring directly should get a real fuse or PTC.
+3. **No fuse fitted.** The F1 position carries a 0 Ω link. That mattered less when four ports left
+   the card; it matters more now that twelve contacts export +24 V. Fit a 4 A PTC or a 5 A slow-blow
+   (see *Field 24 V distribution* above) unless the rack has per-slot protection upstream.
 4. **`NVCC_I2C` is kept at 1.8 V**, so the SMBus is bit-banged rather than on hardware I²C. Moving the
    whole bank to 3.3 V would free four GPIOs and give 400 kHz hardware I²C, but the PCA9450 SCL/SDA
    absolute-maximum rating has not been read from the datasheet and the bank is shared by all four
