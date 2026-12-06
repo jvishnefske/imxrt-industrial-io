@@ -15,6 +15,26 @@ ROOT = Path(__file__).resolve().parents[1]
 NEW_PARTS = {
     # --- i.MX 8M Nano core silicon: no counterpart in the i.MX6 design ---
     "unverified": "SoC / PMIC / LPDDR4 / PHY: LCSC not yet confirmed (design.md task 5)",
+    # --- connectors the i.MX6 board does not have (docs/backplane.md, docs/field-io.md) ---
+    "C464658": "Amphenol 86094327313745ELF DIN 41612 C/2 backplane header",
+    "C77853": "Connfly DS1131-S80BP 8P8C for field I/O",
+    # --- industrial discretes: the imx6 set has nothing above 40 V / 0.3 A ---
+    "C7420347": "HL2310A 60 V 3 A logic-level N-FET; the only JLC basic/preferred part that qualifies",
+    "C14996": "SS210 100 V Schottky flyback; the imx6 set tops out at 40 V (SS54)",
+    "C8678": "SS34 buck catch diode; the imx6 SS54 (C22452) has 10x the reverse leakage "
+             "(50 mA vs 5 mA hot), which matters on a diode held reverse-biased 78 % of every cycle",
+    "C83325": "SMBJ33CA 24 V-rail TVS; the JLC basic library has no TVS above 12 V standoff",
+    # --- field I/O silicon: no counterpart in the i.MX6 design ---
+    "C916162": "SP3077EEN RS-422 full duplex 3V3 (imx6 has only the half-duplex 5 V SP3485EN)",
+    "C37593": "ADS1115 16-bit I2C ADC for 4-20 mA in; the i.MX 8M Nano has no ADC",
+    "C478093": "MCP4728 quad I2C DAC for 4-20 mA out",
+    "C398360": "TLV9002 RRIO op-amp for the 4-20 mA loop driver",
+    "C2939793": "220 uF 30 mOhm polymer; the TPS5430 is internally compensated and needs ESR",
+    # --- andon stack: the only 0805 LEDs in the JLC basic library ---
+    "C84256": "NCD0805R1 red 0805 (andon)",
+    "C2296": "KT-0805Y yellow 0805 (andon)",
+    "C2297": "KT-0805G green 0805 (andon)",
+    "C34499": "KT-0805W white 0805 (andon / user LED)",
 }
 
 COMMODITY = ("C", "R", "L", "D", "FB")   # ref classes that must be basic parts
@@ -59,4 +79,12 @@ def test_no_unverified_commodity_lcsc():
     """'unverified' is only tolerated on the four core ICs, never on a passive or discrete."""
     for r in _bom():
         if r["ref_class"] in COMMODITY:
-            assert r["lcsc"] in {x["lcsc"] for x in _imx6()}, (r["value"], r["lcsc"])
+            assert r["lcsc"] != "unverified", (r["value"], r["lcsc"])
+
+
+def test_every_declared_exception_has_a_reason_and_is_used():
+    """NEW_PARTS must be a live list: every entry explains itself and is actually on the BOM."""
+    used = {r["lcsc"] for r in _bom()}
+    for lcsc, why in NEW_PARTS.items():
+        assert len(why) > 20, (lcsc, why)
+        assert lcsc in used, f"{lcsc} declared but not on the BOM"

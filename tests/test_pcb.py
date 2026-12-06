@@ -118,6 +118,12 @@ def test_decoupling_sits_opposite_the_bgas(tree):
     assert all(r.startswith(("C", "R")) for r in soc | ddr), sorted(soc | ddr)
 
 
+def test_edge_anchored_refs_are_all_placed(tree):
+    """board.REF_ANCHOR mirrors design/imx8nano.py refdes: catch drift between the two."""
+    placed = {_ref(f) for f in sexp.find(tree, "footprint")}
+    assert set(board.REF_ANCHOR) <= placed, sorted(set(board.REF_ANCHOR) - placed)
+
+
 # ---------------------------------------------------------------- flip / rotate units
 def test_flip_mod_mirrors_layers_and_y():
     mod = sexp.parse(

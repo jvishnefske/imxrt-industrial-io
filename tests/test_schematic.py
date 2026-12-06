@@ -1,4 +1,4 @@
-"""Schematic generator invariants: BOM-only parts, LCSC on every refdes, <=26 unique lines."""
+"""Schematic generator invariants: BOM-only parts, LCSC on every refdes, lines within budget."""
 import csv
 import importlib.util
 from pathlib import Path
@@ -23,4 +23,4 @@ def test_bom_closed_and_lcsc(tmp_path):
     for v, fp, l, ref in lines:
         assert l, ref
         assert (v, fp, l) in allowed, (ref, v, fp, l)
-    assert len(bom.unique_counts(lines)) <= 26
+    assert len(bom.unique_counts(lines)) <= bom.read_budget(ROOT / "bom" / "budget.txt")

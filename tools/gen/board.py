@@ -152,7 +152,11 @@ def footprint_dir():
 
 # BOM footprint ids that differ from the stock library names (nearest stock equivalent; verify before fab)
 ALIAS = {"Package_BGA:BGA-200_10.0x14.5mm_Layout12x22_P0.80x0.65mm": "Package_BGA:BGA-200_10x14.5mm_Layout12x22_P0.8x0.65mm",
-         "Package_DFN_QFN:HVQFN-56-1EP_7x7mm_P0.4mm_EP5.2x5.2mm": "Package_DFN_QFN:QFN-56-1EP_7x7mm_P0.4mm_EP5.6x5.6mm"}
+         "Package_DFN_QFN:HVQFN-56-1EP_7x7mm_P0.4mm_EP5.2x5.2mm": "Package_DFN_QFN:QFN-56-1EP_7x7mm_P0.4mm_EP5.6x5.6mm",
+         # Connfly DS1131-S80BP (LCSC C77853) is an unshielded, LED-less 8P8C: the nearest stock
+         # footprint with exactly 8 contacts + 2 board locks. Pad pattern NOT checked against the
+         # DS1131 drawing (docs/field-io.md, Open items).
+         "Connector_RJ:RJ45_Connfly_DS1131-S80BP": "Connector_RJ:RJ45_Amphenol_54602-x08_Horizontal"}
 
 
 def load_mod(fpid, libdirs):
@@ -315,6 +319,7 @@ class Grid:
 
     def __init__(self):
         self.occ = set()
+        self.reserved = set()
         n = int(max(BOARD_X, BOARD_Y) / self.R)
         self.n = n
         self.offs = sorted(((dx, dy) for dx in range(-n, n + 1) for dy in range(-n, n + 1)),
@@ -331,10 +336,17 @@ class Grid:
     def _mark(self, *b):
         self.occ.update(self._cells(*b))
 
-    def free(self, b):
-        return all(c not in self.occ for c in self._cells(*b))
+    def reserve(self, b):
+        """Mark a region usable only by parts placed with honour_reserved=False."""
+        self.reserved.update(self._cells(*b))
 
-    def place(self, target, bb, margin=0.25, edge=1.0):
+    def free(self, b, honour_reserved=False):
+        cells = list(self._cells(*b))
+        if any(c in self.occ for c in cells):
+            return False
+        return not (honour_reserved and any(c in self.reserved for c in cells))
+
+    def place(self, target, bb, margin=0.25, edge=1.0, honour_reserved=False):
         """First free centre for bbox `bb` nearest `target` (board coords)."""
         w, h = bb[2] - bb[0] + 2 * margin, bb[3] - bb[1] + 2 * margin
         tx, ty = round(target[0] / self.R), round(target[1] / self.R)
@@ -343,7 +355,7 @@ class Grid:
             b = (cx - w / 2, cy - h / 2, cx + w / 2, cy + h / 2)
             if b[0] < edge or b[1] < edge or b[2] > BOARD_X - edge or b[3] > BOARD_Y - edge:
                 continue
-            if self.free(b):
+            if self.free(b, honour_reserved):
                 self._mark(*b)
                 return cx, cy
         raise RuntimeError(f"board full placing bbox {bb}")
@@ -368,6 +380,11 @@ REF_ANCHOR = {
     "D2": ((116.0, 106.0), 0), "D3": ((116.0, 110.0), 0),       # andon stack: red / yellow /
     "D4": ((116.0, 114.0), 0), "D5": ((116.0, 118.0), 0),       # green / white, top side, front corner
 }
+
+
+# A part may sit in the F.Cu area opposite a bottom BGA only if it is a two-terminal part this small:
+# that area exists for the BGA's decoupling, not for the next IC the placer happens to pull inwards.
+DECAP_MAX_PADS, DECAP_MAX_AREA = 2, 10.0    # mm^2 of courtyard; admits 0402..0805 and SOD-323
 
 
 def pad_centroid(mod, pad_names):
@@ -408,8 +425,20 @@ def place_all(comps, mods, nets):
 
     for r, c in zip(sorted(r for r in comps if r.startswith("H")), hole_centres()):
         pos[r] = c
+    # Bottom BGAs first, then reserve their F.Cu shadow, so no front-side IC can take the area the
+    # decoupling needs; only then place the rest of the big parts.
     for r in sorted(big, key=lambda r: -area[r]):
-        pos[r] = grid(r).place(anchor[r], bbs[r], margin=0.5, edge=0.3 if r in REF_ANCHOR else 1.0)
+        if is_bottom(comps[r]["fp"]):
+            pos[r] = gb.place(anchor[r], bbs[r], margin=0.5)
+            b = bbs[r]
+            gf.reserve((pos[r][0] + b[0], pos[r][1] + b[1], pos[r][0] + b[2], pos[r][1] + b[3]))
+    for r in sorted(big, key=lambda r: -area[r]):
+        if r not in pos:
+            pos[r] = gf.place(anchor[r], bbs[r], margin=0.5,
+                              edge=0.3 if r in REF_ANCHOR else 1.0, honour_reserved=True)
+    npads = {}
+    for (r, _), pads in pads_on.items():
+        npads[r] = npads.get(r, set()) | pads
     nets_of = {}
     for n, nodes in nets.items():
         for r, _ in nodes:
@@ -424,6 +453,7 @@ def place_all(comps, mods, nets):
         if r in REF_ANCHOR:
             pos[r] = grid(r).place(REF_ANCHOR[r][0], bbs[r], edge=0.3)
             continue
+        decap = len(npads.get(r, ())) <= DECAP_MAX_PADS and area[r] <= DECAP_MAX_AREA
         score = {}
         for n, size in pins_of.get(r, []):
             for b in big:
@@ -434,13 +464,13 @@ def place_all(comps, mods, nets):
         tgt = centre
         if score:
             b, n = max(score, key=lambda k: (score[k], len(pads_on[k])))
-            c = pad_centroid(mods[b], pads_on[(b, n)]) if is_bottom(comps[b]["fp"]) else None
+            c = pad_centroid(mods[b], pads_on[(b, n)]) if (decap and is_bottom(comps[b]["fp"])) else None
             if c is None:
                 tgt = anchor[b]
             else:
                 ox, oy = origin_of(b)
                 tgt = (ox + c[0], oy + c[1])
-        pos[r] = grid(r).place(tgt, bbs[r])
+        pos[r] = grid(r).place(tgt, bbs[r], honour_reserved=not decap)
     # convert bbox centre -> footprint origin
     return {r: (pos[r][0], pos[r][1], 0) if r.startswith("H") else
             (*origin_of(r), rot[r]) for r in pos}

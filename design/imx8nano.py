@@ -33,7 +33,15 @@ def bom_key(prefix):
 K = dict(soc=bom_key("MIMX8MN1"), pmic=bom_key("PCA9450"), ddr=bom_key("LPDDR4"), phy=bom_key("RTL8201F"),
          esd=bom_key("USBLC6"), x24="24MHz", x25="25MHz", usbc=bom_key("USB-C"),
          rj45=bom_key("HR911130A"), sd=bom_key("microSD"), j4=bom_key("SM04B"), j7=bom_key("SM07B"),
-         ind=bom_key("2.2uH"), led=bom_key("LED"))
+         ind=bom_key("2.2uH"), led=bom_key("LED KT-0603R"),
+         # industrial I/O (docs/backplane.md, docs/field-io.md)
+         buck=bom_key("TPS5430"), din=bom_key("86094327313745ELF"), rjf=bom_key("DS1131-S80BP"),
+         ind15=bom_key("15uH"), fet=bom_key("HL2310A"), catch=bom_key("SS34"), fly=bom_key("SS210"),
+         tvs=bom_key("SMBJ33CA"), clamp=bom_key("1N5819WS"), cout=bom_key("220u/10V"),
+         rs422=bom_key("SP3077EEN"), pairtvs=bom_key("PSM712"), adc=bom_key("ADS1115"),
+         dac=bom_key("MCP4728"), opa=bom_key("TLV9002"),
+         ledr=bom_key("LED NCD0805R1"), ledy=bom_key("LED KT-0805Y"),
+         ledg=bom_key("LED KT-0805G"), ledw=bom_key("LED KT-0805W"))
 
 parts = []
 _pos = {"x": 0, "y": 0}
@@ -73,9 +81,10 @@ def row(net, caps, x0, y, step=7.62):
 
 # symbols ----------------------------------------------------------------
 symbols["L"] = two_pin("L", "L", "L")
-led = two_pin("LED", "D", "LED")
-led.units[1].pins[0].name, led.units[1].pins[1].name = "K", "A"
-symbols["LED"] = led
+for _s, _pfx in (("LED", "D"), ("D", "D")):          # pin 1 = cathode, pin 2 = anode (KiCad D_* pad 1 = K)
+    _d = two_pin(_s, _pfx, _s)
+    _d.units[1].pins[0].name, _d.units[1].pins[1].name = "K", "A"
+    symbols[_s] = _d
 
 
 def ic(name, prefix, spec, extra_nc=()):
@@ -123,9 +132,11 @@ POWER_NET = {
     "NVCC_CLK": "VDD_3V3", "NVCC_SD2": "NVCC_SD2",
     # NVCC_I2C at 1V8: PMIC I2C bus (TODO-verify PCA9450 I2C level)
     "NVCC_I2C": "VDD_1P8",
+    # NAND bank re-purposed as the 3.3 V field digital I/O bank (DI/DO, docs/field-io.md)
+    "NVCC_NAND": "VDD_3V3",
     # unused banks parked on 1V8 (TODO-verify against HDG unused-bank rules)
     "NVCC_ECSPI": "VDD_1P8", "NVCC_SAI2": "VDD_1P8", "NVCC_SAI3": "VDD_1P8", "NVCC_SAI5": "VDD_1P8",
-    "NVCC_SD1": "VDD_1P8", "NVCC_NAND": "VDD_1P8",
+    "NVCC_SD1": "VDD_1P8",
 }
 SIGNAL_NET = {  # SoC ball name -> net
     "24M_XTALI": "XTAL24_I", "24M_XTALO": "XTAL24_O", "RTC_XTALI": "XTAL32_I", "RTC_XTALO": "VDD_SNVS_0P8",
@@ -156,6 +167,27 @@ for i in range(2):
 # LPDDR4 CK/CKE/CS/CA on the SoC side (DRAM_ACxx, names from data/imx8mn_balls.csv); chip side below in LPDDR4 section
 SIGNAL_NET.update({"DRAM_AC00": "DDR_CKE0", "DRAM_AC02": "DDR_CS0", "DRAM_AC04": "DDR_CK_P", "DRAM_AC05": "DDR_CK_N",
                    **{f"DRAM_AC{8 + i:02d}": f"DDR_CA{i}" for i in range(6)}})
+# ---------------- industrial I/O pin map (docs/backplane.md, docs/field-io.md) ----------------
+N_DO, N_DI = 3, 3
+# 3-bit backplane slot ID: pulled up on this card, strapped to GND by the backplane (NVCC_GPIO1 = 3V3)
+BID_BALLS = {"GPIO1_IO00": "BID0", "GPIO1_IO01": "BID1", "GPIO1_IO03": "BID2"}
+# andon stack, active low: LED anode to 3V3 through its resistor, cathode to the GPIO
+ANDON_BALLS = {"GPIO1_IO06": "ANDON_R", "GPIO1_IO07": "ANDON_Y",
+               "GPIO1_IO08": "ANDON_G", "GPIO1_IO09": "ANDON_W"}
+# NAND bank (NVCC_NAND moved to 3V3 above) carries the field digital I/O
+DO_BALLS = {f"NAND_DATA{i:02d}": f"DO{i}_G" for i in range(N_DO)}
+DI_BALLS = {f"NAND_DATA{N_DO + i:02d}": f"DI{i}" for i in range(N_DI)}
+# All four hardware I2C pads share NVCC_I2C, which stays at 1.8 V for the PCA9450 (I2C1). The 3.3 V
+# field bus and the 3.3 V backplane SMBus are therefore bit-banged on NVCC_GPIO1 pads (Linux i2c-gpio),
+# which costs no level translators and no extra BOM lines -- see docs/field-io.md "I2C".
+SIGNAL_NET.update({**BID_BALLS, **ANDON_BALLS, **DO_BALLS, **DI_BALLS,
+                   "GPIO1_IO10": "SMBALERT_N", "GPIO1_IO11": "DAC_LDAC",
+                   "GPIO1_IO12": "FIO_SCL", "GPIO1_IO13": "FIO_SDA",
+                   "GPIO1_IO14": "SMBCLK", "GPIO1_IO15": "SMBDAT",
+                   # RS-422 port A on UART1, port B on UART3 (UART2 stays the console, UART4 unused)
+                   "UART1_TXD": "UART1_TXD", "UART1_RXD": "UART1_RXD",
+                   "UART3_TXD": "UART3_TXD", "UART3_RXD": "UART3_RXD"})
+
 for _n in ("CLK", "D0", "D1", "D2", "D3"):   # unused MIPI-CSI inputs tied to ground (HDG Table 39)
     SIGNAL_NET[f"MIPI_CSI_{_n}_P"] = "GND"
     SIGNAL_NET[f"MIPI_CSI_{_n}_N"] = "GND"
@@ -374,18 +406,21 @@ UX, UY = 400, 760
 place(K["usbc"], "J2", "USB_C_TYPE-C-31-M-12", us, {
     "GND_A1": "GND", "GND_A12": "GND", "GND_B1": "GND", "GND_B12": "GND",
     "SHIELD_1": "GND", "SHIELD_2": "GND", "SHIELD_3": "GND", "SHIELD_4": "GND",
-    "VBUS_A4": "VBUS_5V", "VBUS_A9": "VBUS_5V", "VBUS_B4": "VBUS_5V", "VBUS_B9": "VBUS_5V",
+    "VBUS_A4": "USB_VBUS", "VBUS_A9": "USB_VBUS", "VBUS_B4": "USB_VBUS", "VBUS_B9": "USB_VBUS",
     "CC1": "USB_CC1", "CC2": "USB_CC2", "DP_A6": "USB_DP", "DP_B6": "USB_DP", "DN_A7": "USB_DN", "DN_B7": "USB_DN",
 }, (UX, UY), TODO="pad numbering from third-party transcription of LCSC datasheet; verify")
 for _i in range(3):   # USB1_VBUS: 30k series to VBUS (HDG Table 8 #2) = 3x10k
-    res("10k", "VBUS_5V" if _i == 0 else f"VBUS_R{_i}", "USB1_VBUS_R" if _i == 2 else f"VBUS_R{_i + 1}", (UX + 200 + 12 * _i, UY))
+    res("10k", "USB_VBUS" if _i == 0 else f"VBUS_R{_i}", "USB1_VBUS_R" if _i == 2 else f"VBUS_R{_i + 1}", (UX + 200 + 12 * _i, UY))
 res("4k7", "USB_CC1", "GND", (UX + 60, UY))
 res("4k7", "USB_CC2", "GND", (UX + 72, UY))
-cap("VBUS_5V", "1u", (UX + 84, UY))
+cap("USB_VBUS", "1u", (UX + 84, UY))
+# The board is powered from the backplane 24 V (docs/backplane.md); USB-C is data/OTG only. Fit R0R
+# (DNP by default) to bench-power the board from USB-C instead, with the backplane unplugged.
+res("0R", "USB_VBUS", "VBUS_5V", (UX + 96, UY), Note="DNP: USB-C bench power instead of backplane 24 V")
 esd = ic("USBLC6-2SC6", "U", ["1|IO1_A:passive", "2|GND:power_in", "3|IO2_A:passive", "4|IO2_B:passive",
                               "5|VBUS:power_in", "6|IO1_B:passive"])
 place(K["esd"], "U5", "USBLC6-2SC6", esd, {"IO1_A": "USB_DP", "IO1_B": "USB_DP_SOC", "IO2_A": "USB_DN",
-      "IO2_B": "USB_DN_SOC", "GND": "GND", "VBUS": "VBUS_5V"}, (UX + 120, UY))
+      "IO2_B": "USB_DN_SOC", "GND": "GND", "VBUS": "USB_VBUS"}, (UX + 120, UY))
 # TXRTUNE 200R (HDG Table 8 #1): (2x120R) || 1k5 || 4k7 = 198.2R (-0.9 %)
 res("120R", "USB_TXRTUNE", "USB_TXR_M", (UX + 160, UY))
 res("120R", "USB_TXR_M", "GND", (UX + 172, UY))
@@ -425,8 +460,181 @@ res("10k", "BOOT_MODE1", "NVCC_SNVS_1P8", (BX + 24, BY))
 res("10k", "BOOT_MODE2", "GND", (BX + 36, BY))
 res("10k", "BOOT_MODE3", "GND", (BX + 48, BY))
 res("1k5", "VDD_3V3", "LED_A", (BX + 70, BY))
-add(K["led"], "D1", "LED", {"1": "GND", "2": "LED_A"}, (BX + 82, BY))
-# 0R option: PHY 25 MHz crystal-less / spare option jumper not used; one 0R shorts AGND/PGND star
+add(K["led"], "D1", "LED", {"1": "GND", "2": "LED_A"}, (BX + 82, BY))   # 3V3 power-on indicator
+
+# =============================================================== backplane: DIN 41612 C/2, 32-way
+# Amphenol 86094327313745ELF: style C/2, rows a + c loaded, 16 positions each, 2.54 mm, 1.5 A/contact.
+# Pin assignment is defined by this board (the MS1 reference has no DIN header); see docs/backplane.md.
+BP_ROWS = [f"{r}{i}" for r in ("a", "c") for i in range(1, 17)]
+BP_PINOUT = {
+    # six 24 V contacts (9 A at 1.5 A each; worst-case draw is ~1.4 A) at both ends of the connector
+    "a1": "BP_24V", "c1": "BP_24V", "a2": "BP_24V", "c2": "BP_24V", "a16": "BP_24V", "c16": "BP_24V",
+    # sixteen GND returns: four bulk, then one per signal in the facing row
+    "a3": "GND", "c3": "GND", "a4": "GND", "c4": "GND", "a15": "GND",
+    **{f"c{i}": "GND" for i in range(5, 16)},
+    # SMBus (3.3 V, level-shifted from the SoC NVCC_I2C 1.8 V bank)
+    "a5": "SMBCLK", "a6": "SMBDAT", "a7": "SMBALERT_N",
+    # 3-bit slot ID: pulled up here, strapped low by the backplane
+    "a8": "BID0", "a9": "BID1", "a10": "BID2",
+    "a11": "PRESENT_N",                     # shorted to GND on this card so the backplane sees it
+    "a12": "NC", "a13": "NC", "a14": "NC",  # reserved for the backplane spec, not used by this card
+}
+assert set(BP_PINOUT) == set(BP_ROWS), set(BP_ROWS) ^ set(BP_PINOUT)
+bpn = ic("DIN41612_C2_2x16", "J", [f"{p}|{p}:passive" for p in BP_ROWS])
+DX, DY = 60, 900
+place(K["din"], "J6", "DIN41612_C2_2x16", bpn, BP_PINOUT, (DX, DY),
+      TODO="stock footprint DIN41612_C2_2x16_Male_Horizontal_THT assumed equivalent to 86094327313745ELF")
+res("0R", "PRESENT_N", "GND", (DX + 60, DY))          # card-present strap (DNP to disable)
+res("4k7", "SMBCLK", "VDD_3V3", (DX + 72, DY))        # SMBus pull-ups; DNP if the backplane master
+res("4k7", "SMBDAT", "VDD_3V3", (DX + 84, DY))        # provides them
+res("10k", "SMBALERT_N", "VDD_3V3", (DX + 96, DY))
+for _i, _b in enumerate(("BID0", "BID1", "BID2")):    # slot ID pull-ups
+    res("10k", _b, "VDD_3V3", (DX + 108 + 12 * _i, DY))
+
+# =============================================================== 24 V input + 24 V -> 5 V buck
+# BP_24V -> series Schottky (reverse polarity / backfeed block) -> P24V (board 24 V) -> TPS5430 -> 5 V.
+PWX, PWY = 60, 980
+add(K["fly"], "D6", "D", {"1": "P24V", "2": "BP_24V"}, (PWX, PWY))   # 100 V: sees the field surge
+add(K["tvs"], "D14", "D", {"1": "P24V", "2": "GND"}, (PWX + 8, PWY))  # bidirectional: no polarity
+cap("P24V", "10u/50V", (PWX + 20, PWY))
+cap("P24V", "10u/50V", (PWX + 32, PWY))
+cap("P24V", "100n/50V", (PWX + 44, PWY))
+bkn = ic("TPS5430DDAR", "U", ["1|BOOT:passive", "2|NC1:no_connect", "3|NC2:no_connect",
+                              "4|VSENSE:input", "5|EN:input", "6|GND:power_in",
+                              "7|VIN:power_in", "8|PH:output", "9|GNDPAD:power_in"])
+place(K["buck"], "U6", "TPS5430DDAR", bkn,
+      {"BOOT": "BUCK_BOOT", "VSENSE": "BUCK_FB", "GND": "GND", "VIN": "P24V",
+       "PH": "BUCK_PH", "GNDPAD": "GND"}, (PWX + 70, PWY),
+      TODO="EN left floating = always on (internal pull-up current source); do not tie to the 24 V rail")
+cap("BUCK_BOOT", "10n", (PWX + 140, PWY), net2="BUCK_PH")
+_cnt["L"] += 1
+add(K["ind15"], f"L{_cnt['L']}", "L", {"1": "BUCK_PH", "2": "VBUS_5V"}, (PWX + 152, PWY))
+add(K["catch"], "D7", "D", {"1": "BUCK_PH", "2": "GND"}, (PWX + 164, PWY))   # catch diode
+# The TPS5430 is internally compensated: the output needs 20-60 mOhm of ESR, which ceramics do not
+# provide. 220 uF / 30 mOhm polymer (ESRmax = 1/(2*pi*Cout*fco) = 59 mOhm), plus a ceramic bypass.
+_cnt["C"] += 1
+add(K["cout"], f"C{_cnt['C']}", "C", {"1": "VBUS_5V", "2": "GND"}, (PWX + 176, PWY))
+cap("VBUS_5V", "100n", (PWX + 188, PWY))
+# VSENSE = 1.221 V: (10k + 4k7) / 4k7 -> 1.221 * (1 + 14.7/4.7) = 5.04 V
+res("10k", "VBUS_5V", "BUCK_FB_T", (PWX + 200, PWY))
+res("4k7", "BUCK_FB_T", "BUCK_FB", (PWX + 212, PWY))
+res("4k7", "BUCK_FB", "GND", (PWX + 224, PWY))
+# field 24 V for the discrete outputs and the 4-20 mA loops; F1 position (fit a fuse in place of the 0R)
+res("0R", "P24V", "P24V_FIELD", (PWX + 236, PWY), Note="F1 position: fit a fuse for field wiring")
+
+# =============================================================== andon stack (top side, front corner)
+# Active low: GPIO sinks the LED. 120R from 3V3 gives ~11 mA red / ~2.5 mA green-white (Vf ~3.0 V).
+ANX, ANY = 60, 1060
+for _i, (_ref, _k, _net) in enumerate((("D2", "ledr", "ANDON_R"), ("D3", "ledy", "ANDON_Y"),
+                                       ("D4", "ledg", "ANDON_G"), ("D5", "ledw", "ANDON_W"))):
+    res("120R", "VDD_3V3", f"{_net}_A", (ANX + 30 * _i, ANY))
+    add(K[_k], _ref, "LED", {"1": _net, "2": f"{_net}_A"}, (ANX + 30 * _i + 12, ANY))
+
+# =============================================================== field digital I/O (RJ45 J9)
+# Outputs: low-side DMN10H220L (100 V), 120R gate series + 100k pulldown (off at reset), flyback from
+# the drain to the field 24 V pin on the connector. Inputs: 100k / 14.7k divider + Schottky clamp.
+FIX, FIY = 60, 1120
+fetn = ic("HL2310A", "Q", ["1|G:input", "2|S:passive", "3|D:passive"])
+for _i in range(N_DO):
+    place(K["fet"], f"Q{_i + 1}", "HL2310A", fetn,
+          {"G": f"DO{_i}_GR", "S": "GND", "D": f"DO{_i}"}, (FIX + 60 * _i, FIY),
+          TODO="SOT-23 1=G 2=S 3=D; Rds(on) at Vgs=3.3 V not published (docs/field-io.md)")
+    res("120R", f"DO{_i}_G", f"DO{_i}_GR", (FIX + 60 * _i + 20, FIY + 20))
+    res("100k", f"DO{_i}_GR", "GND", (FIX + 60 * _i + 32, FIY + 20))
+    add(K["fly"], f"D{8 + _i}", "D", {"1": "P24V_FIELD", "2": f"DO{_i}"}, (FIX + 60 * _i + 44, FIY + 20))
+for _i in range(N_DI):
+    res("100k", f"DI{_i}_FLD", f"DI{_i}", (FIX + 60 * _i, FIY + 60))
+    res("10k", f"DI{_i}", f"DI{_i}_M", (FIX + 60 * _i + 12, FIY + 60))
+    res("4k7", f"DI{_i}_M", "GND", (FIX + 60 * _i + 24, FIY + 60))
+    add(K["clamp"], f"D{11 + _i}", "D", {"1": "VDD_3V3", "2": f"DI{_i}"}, (FIX + 60 * _i + 36, FIY + 60))
+
+# =============================================================== field I/O: RS-422 A and B
+# SP3077EEN-L/TR, SOIC-8, 3.3 V, full duplex, driver and receiver permanently enabled (the 8-pin
+# package has no DE//RE pins). True fail-safe on open, shorted and idle-terminated inputs, so no bias
+# network is needed -- only the 120 R termination across each receive pair.
+RSX, RSY = 60, 1220
+rsn = ic("SP3077EEN", "U", ["1|VCC:power_in", "2|RO:output", "3|DI:input", "4|GND:power_in",
+                            "5|Y:output", "6|Z:output", "7|B:input", "8|A:input"])
+ptv = ic("PSM712", "D", ["1|IO1:passive", "2|IO2:passive", "3|COM:power_in"])
+for _i, (_ref, _p, _uart) in enumerate((("U7", "A", "UART1"), ("U8", "B", "UART3"))):
+    place(K["rs422"], _ref, "SP3077EEN", rsn,
+          {"VCC": "VDD_3V3", "GND": "GND", "DI": f"{_uart}_TXD", "RO": f"{_uart}_RXD",
+           "Y": f"TX{_p}_P", "Z": f"TX{_p}_N", "A": f"RX{_p}_P", "B": f"RX{_p}_N"},
+          (RSX, RSY + 90 * _i))
+    cap("VDD_3V3", "100n", (RSX + 60, RSY + 90 * _i))
+    res("120R", f"RX{_p}_P", f"RX{_p}_N", (RSX + 72, RSY + 90 * _i))   # receive-pair termination
+    # PSM712: pin 3 = common, pins 1/2 = the two protected lines. One array per differential pair.
+    place(K["pairtvs"], f"D{15 + 2 * _i}", "PSM712", ptv,
+          {"IO1": f"TX{_p}_P", "IO2": f"TX{_p}_N", "COM": "GND"}, (RSX + 84, RSY + 90 * _i))
+    place(K["pairtvs"], f"D{16 + 2 * _i}", "PSM712", ptv,
+          {"IO1": f"RX{_p}_P", "IO2": f"RX{_p}_N", "COM": "GND"}, (RSX + 100, RSY + 90 * _i))
+
+# =============================================================== field I/O: 4-20 mA in and out
+# In:  field current -> AIn pin -> 120 R shunt -> GND; the ADS1115 taps the shunt through 4k7 + 100n
+#      (anti-alias; the ADC input is high impedance so the series R adds no error). PGA = +/-4.096 V,
+#      so 4-20 mA reads 0.48-2.40 V, 125 uV/LSB = 1.04 uA.
+# Out: the board sources the loop from P24V_FIELD and regulates it with a ground-referenced low-side
+#      sink: MCP4728 (0-2.048 V) -> TLV9002 -> HL2310A gate, 2 x 120 R = 60 R sense in the source.
+#      20 mA needs 1.20 V of setpoint, inside the DAC's internal 2.048 V reference at gain 1.
+N_AI, N_AO = 2, 2
+AX, AY = 60, 1400
+adcn = ic("ADS1115", "U", ["1|ADDR:input", "2|ALERT:open_collector", "3|GND:power_in",
+                           "4|AIN0:input", "5|AIN1:input", "6|AIN2:input", "7|AIN3:input",
+                           "8|VDD:power_in", "9|SDA:bidirectional", "10|SCL:input"])
+place(K["adc"], "U9", "ADS1115", adcn,
+      {"ADDR": "GND", "GND": "GND", "VDD": "VDD_3V3", "SDA": "FIO_SDA", "SCL": "FIO_SCL",
+       "AIN0": "AI0_S", "AIN1": "AI1_S", "AIN2": "GND", "AIN3": "GND"}, (AX, AY),
+      TODO="ADDR to GND = 0x48; ALERT/RDY unused; re-quote C37593 (LCSC pricing/authenticity warnings)")
+cap("VDD_3V3", "100n", (AX + 60, AY))
+dacn = ic("MCP4728", "U", ["1|VDD:power_in", "2|SCL:input", "3|SDA:bidirectional", "4|LDAC:input",
+                           "5|RDY:open_collector", "6|VOUTA:output", "7|VOUTB:output",
+                           "8|VOUTC:output", "9|VOUTD:output", "10|VSS:power_in"])
+place(K["dac"], "U10", "MCP4728", dacn,
+      {"VDD": "VDD_3V3", "VSS": "GND", "SCL": "FIO_SCL", "SDA": "FIO_SDA", "LDAC": "DAC_LDAC",
+       "VOUTA": "AO0_SET", "VOUTB": "AO1_SET"}, (AX + 120, AY),
+      TODO="I2C address 0x60 (EEPROM, reprogrammable); LDAC must be GPIO-driven for address writes")
+cap("VDD_3V3", "100n", (AX + 180, AY))
+cap("VDD_3V3", "1u", (AX + 192, AY))
+opn = ic("TLV9002", "U", ["1|OUTA:output", "2|INA_N:input", "3|INA_P:input", "4|VM:power_in",
+                          "5|INB_P:input", "6|INB_N:input", "7|OUTB:output", "8|VP:power_in"])
+place(K["opa"], "U11", "TLV9002", opn,
+      {"VP": "VBUS_5V", "VM": "GND", "INA_P": "AO0_SET", "INA_N": "AO0_SNS", "OUTA": "AO0_GATE",
+       "INB_P": "AO1_SET", "INB_N": "AO1_SNS", "OUTB": "AO1_GATE"}, (AX + 240, AY),
+      TODO="on 5 V, not the 24 V field rail: caps the FET gate at 5 V (Vgs max +/-20 V)")
+cap("VBUS_5V", "100n", (AX + 300, AY))
+res("4k7", "FIO_SCL", "VDD_3V3", (AX + 312, AY))     # bit-banged field I2C pull-ups
+res("4k7", "FIO_SDA", "VDD_3V3", (AX + 324, AY))
+for _i in range(N_AI):
+    res("120R", f"AI{_i}", "GND", (AX + 60 * _i, AY + 60))            # 4-20 mA shunt
+    res("4k7", f"AI{_i}", f"AI{_i}_S", (AX + 60 * _i + 12, AY + 60))
+    cap(f"AI{_i}_S", "100n", (AX + 60 * _i + 24, AY + 60))
+    add(K["clamp"], f"D{19 + 2 * _i}", "D", {"1": "VDD_3V3", "2": f"AI{_i}_S"}, (AX + 60 * _i + 36, AY + 60))
+    add(K["clamp"], f"D{20 + 2 * _i}", "D", {"1": f"AI{_i}_S", "2": "GND"}, (AX + 60 * _i + 48, AY + 60))
+for _i in range(N_AO):
+    place(K["fet"], f"Q{N_DO + 1 + _i}", "HL2310A", fetn,
+          {"G": f"AO{_i}_GR", "S": f"AO{_i}_SNS", "D": f"AO{_i}"}, (AX + 120 * _i, AY + 120))
+    res("120R", f"AO{_i}_GATE", f"AO{_i}_GR", (AX + 120 * _i + 24, AY + 120))
+    cap(f"AO{_i}_GATE", "100n", (AX + 120 * _i + 36, AY + 120), net2=f"AO{_i}_SNS")   # loop compensation
+    res("120R", f"AO{_i}_SNS", "GND", (AX + 120 * _i + 48, AY + 120))                 # 2 x 120R = 60R
+    res("120R", f"AO{_i}_SNS", "GND", (AX + 120 * _i + 60, AY + 120))
+
+# =============================================================== field RJ45s (docs/field-io.md)
+# 8 contacts + two board-lock posts (unnamed pads in the footprint). Every differential pair and every
+# current loop sits on one twisted pair of the cable (1-2, 3-6, 4-5, 7-8).
+rjf = ic("RJ45_8P8C", "J", [f"{i}|P{i}:passive" for i in range(1, 9)])
+RJ_PINOUT = {
+    "J7": {"P1": "TXA_P", "P2": "TXA_N", "P3": "RXA_P", "P4": "GND",
+           "P5": "GND", "P6": "RXA_N", "P7": "GND", "P8": "GND"},
+    "J8": {"P1": "TXB_P", "P2": "TXB_N", "P3": "RXB_P", "P4": "GND",
+           "P5": "GND", "P6": "RXB_N", "P7": "GND", "P8": "GND"},
+    "J9": {"P1": "DO0", "P2": "DO1", "P3": "DO2", "P4": "P24V_FIELD",
+           "P5": "GND", "P6": "DI0_FLD", "P7": "DI1_FLD", "P8": "DI2_FLD"},
+    "J10": {"P1": "AI0", "P2": "GND", "P3": "AI1", "P4": "P24V_FIELD",
+            "P5": "AO0", "P6": "GND", "P7": "P24V_FIELD", "P8": "AO1"},
+}
+for _i, _ref in enumerate(("J7", "J8", "J9", "J10")):
+    place(K["rjf"], _ref, "RJ45_8P8C", rjf, RJ_PINOUT[_ref], (FIX + 200 + 60 * _i, FIY + 120),
+          TODO="DS1131-S80BP footprint unverified: aliased in gen.board.ALIAS")
 
 # power flags (ERC drivers for nets without a power_out pin)
 symbols["PWR_FLAG"] = SymbolDef("PWR_FLAG", "#FLG", {1: Unit([Pin("1", "pwr", "power_out", 0, 0, 90, 0)],
@@ -439,7 +647,9 @@ for i in range(4):   # footprint positions at the board corners are set in gen/b
                       "MountingHole:MountingHole_3.2mm_M3_Pad_Via", "", nets={"1": "GND"},
                       pos=(800 + 25.4 * i, 800), in_bom=False))
 
-FLAGS = ["GND", "VDD_SOC", "VDD_ARM", "VDD_3V3", "VDD_1P8", "NVCC_DRAM", "VBUS_5V"]  # buck outputs are sensed (FB) not driven: flag them
+# buck outputs are sensed (FB) not driven, and the backplane/USB inputs have no power_out pin: flag them
+FLAGS = ["GND", "VDD_SOC", "VDD_ARM", "VDD_3V3", "VDD_1P8", "NVCC_DRAM", "VBUS_5V",
+         "BP_24V", "P24V", "USB_VBUS"]
 
 
 def write(outdir=ROOT / "kicad", name="imx8nano"):

@@ -1,2 +1,8 @@
-# Max unique (value, footprint, LCSC) BOM lines (actual: 25).
-25
+# Max unique (value, footprint, LCSC) BOM lines.
+# 25 for the base i.MX 8M Nano board, + 22 for the industrial I/O features:
+#   power/backplane   TPS5430 buck, 15uH L, SS34 catch diode, SMBJ33CA TVS, 220u polymer,
+#                     100n/50V, 10u/50V, 10n, DIN 41612 header
+#   field I/O         4x RJ45, 2x SP3077EEN RS-422, PSM712 pair protection, HL2310A N-FET,
+#                     SS210 flyback, 1N5819WS clamps, ADS1115, MCP4728, TLV9002
+#   andon             4 x 0805 LED (red/yellow/green/white)
+47
