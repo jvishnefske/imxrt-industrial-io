@@ -52,8 +52,13 @@ def test_four_grounded_corner_holes(tree):
         corners.add((round(float(at[1]) - ox, 3), round(float(at[2]) - oy, 3)))
         nets = {sexp.find1(p, "net")[2] for p in sexp.find(f, "pad") if sexp.find1(p, "net")}
         assert nets == {"GND"}
-    assert corners == {(4, 4), (4, 96), (96, 4), (96, 96)}
+    # The front pair is NOT in the front corners: the 12-port field block is 89.66 mm of courtyard
+    # across a 100 mm edge and 32.75 mm deep, so the only place an M3 keep-out fits is immediately
+    # behind it. docs/backplane.md "Board outline" carries the arithmetic.
+    assert corners == {(4, 4), (96, 4), (4, 61.5), (96, 61.5)}
     assert corners == set(board.hole_centres())
+    assert board.HOLE_FRONT_Y + board.Grid.HOLE_KEEPOUT < _front_jack_span()[1], \
+        "the front M3 keep-out must clear the field block's courtyard"
 
 
 def test_every_footprint_inside_board(tree):
@@ -245,17 +250,37 @@ def test_edge_connectors_reach_their_board_edge(tree):
         assert 0.0 <= min(ys) and max(ys) <= board.BOARD_Y, (ref, round(min(ys), 2), round(max(ys), 2))
         assert 0.0 <= min(xs) and max(xs) <= board.BOARD_X, (ref, round(min(xs), 2), round(max(xs), 2))
         checked += 1
-    assert checked == 6, f"expected the DIN header + 4 field RJ45s + USB-C, checked {checked}"
+    assert checked == 3, f"expected the DIN header + the 12-port field block + USB-C, checked {checked}"
 
 
-def test_front_edge_cannot_also_hold_the_magjack():
-    """Why the Ethernet magjack is on the right edge, not beside the four field jacks.
+def _front_jack_span():
+    """(x0, y0, x1, y1) of the 12-port block's courtyard in board coordinates, from the PCB."""
+    tree = sexp.parse(PCB.read_text())
+    ox, oy = board.ORIGIN
+    f = next(f for f in sexp.find(tree, "footprint") if _ref(f) == "J7")
+    at = sexp.find1(f, "at")
+    X, Y = float(at[1]) - ox, float(at[2]) - oy
+    pts = _courtyard(f, float(at[3]) if len(at) > 3 else 0.0)
+    return (X + min(x for x, _ in pts), Y + min(y for _, y in pts),
+            X + max(x for x, _ in pts), Y + max(y for _, y in pts))
 
-    If this arithmetic ever stops holding (a slimmer jack, a bigger board), move it back to the front
-    edge next to the field I/O rather than leaving it on the right."""
-    usable = board.BOARD_X - 2 * (board.HOLE_INSET + 4.5)     # M3 keep-outs eat both front corners
-    assert usable == pytest.approx(83.0)
-    assert 4 * 16.31 + 19.38 > usable, "magjack now fits on the front edge; revisit ANCHORS"
+
+def test_the_field_block_owns_the_whole_front_edge():
+    """One 12-port block replaced four single 8P8C jacks, and it leaves no front edge for anything.
+
+    87.18 mm of body (89.66 mm of courtyard, because the shield-tab pads overhang the body) on a
+    100 mm edge leaves 5.17 mm at each end -- less than the 9 mm an M3 keep-out needs, let alone the
+    Ethernet magjack. That is why the front M3 holes moved inboard and the magjack stays on the right
+    edge. If a narrower block ever lands in the BOM, this test fails and asks for the decision back.
+    """
+    from gen.footprint import RJ45_2X6 as S
+    assert S["body_w"] == 87.18 and S["body_d"] == 32.5
+    x0, y0, x1, y1 = _front_jack_span()
+    assert x1 - x0 == pytest.approx(89.66, abs=0.01), "courtyard = body + the shield-tab overhang"
+    assert y1 - y0 == pytest.approx(32.75, abs=0.01)
+    free_each_end = (board.BOARD_X - (x1 - x0)) / 2
+    assert free_each_end < 2 * board.Grid.HOLE_KEEPOUT, round(free_each_end, 2)
+    assert (x1 - x0) * (y1 - y0) / (board.BOARD_X * board.BOARD_Y) > 0.29, "the block is 29% of F.Cu"
 
 
 def test_no_courtyard_overlaps_on_either_side(tree):
@@ -286,7 +311,7 @@ def test_no_courtyard_overlaps_on_either_side(tree):
 
 
 def test_edge_connector_courtyards_do_not_collide(tree):
-    """All five front/rear connectors plus the Ethernet magjack must fit side by side."""
+    """The backplane header, the 12-port field block, USB-C and the Ethernet magjack must coexist."""
     ox, oy = board.ORIGIN
     spans = {}
     for f in sexp.find(tree, "footprint"):
@@ -301,7 +326,7 @@ def test_edge_connector_courtyards_do_not_collide(tree):
         if pts:
             spans[ref] = (X + min(x for x, _ in pts), Y + min(y for _, y in pts),
                           X + max(x for x, _ in pts), Y + max(y for _, y in pts))
-    assert {"J1", "J6", "J7", "J8", "J9", "J10"} <= set(spans), sorted(spans)
+    assert {"J1", "J2", "J6", "J7"} <= set(spans), sorted(spans)
     for a, ba in spans.items():
         for b, bb in spans.items():
             if a >= b:

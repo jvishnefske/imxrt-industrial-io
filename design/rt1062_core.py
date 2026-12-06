@@ -64,12 +64,13 @@ PINMAP = {
     # not have, so card detect is a polled GPIO (docs/rt1062-pinmap.md).
     "GPIO_AD_B0_14": ("SD_CD_B", "ALT5 GPIO1_IO14", "microSD card detect, polled GPIO"),
     # --- field I/O: same net names as the i.MX 8M Nano board, re-mapped to RT1062 pads ---
-    "GPIO_EMC_00": ("DO0_G", "ALT5 GPIO4_IO00", "field digital out 0 gate"),
-    "GPIO_EMC_01": ("DO1_G", "ALT5 GPIO4_IO01", "field digital out 1 gate"),
-    "GPIO_EMC_02": ("DO2_G", "ALT5 GPIO4_IO02", "field digital out 2 gate"),
-    "GPIO_EMC_03": ("DI0", "ALT5 GPIO4_IO03", "field digital in 0"),
-    "GPIO_EMC_04": ("DI1", "ALT5 GPIO4_IO04", "field digital in 1"),
-    "GPIO_EMC_05": ("DI2", "ALT5 GPIO4_IO05", "field digital in 2"),
+    # Each direction is one contiguous field in one GPIO bank, so firmware reads or writes six
+    # channels as a single 6-bit field: DO = GPIO4_IO[5:0], DI = GPIO4_IO[30:25].
+    **{f"GPIO_EMC_{i:02d}": (f"DO{i}_G", f"ALT5 GPIO4_IO{i:02d}", f"field digital out {i} gate")
+       for i in range(6)},
+    # _N: the 74HC14 Schmitt front end inverts, so a closed field contact reads 0 (docs/field-io.md)
+    **{f"GPIO_EMC_{25 + i}": (f"DI{i}_N", f"ALT5 GPIO4_IO{25 + i}", f"field digital in {i}")
+       for i in range(6)},
     "GPIO_EMC_06": ("ANDON_R", "ALT5 GPIO4_IO06", "andon red, active low"),
     "GPIO_EMC_07": ("ANDON_Y", "ALT5 GPIO4_IO07", "andon yellow"),
     "GPIO_EMC_08": ("ANDON_G", "ALT5 GPIO4_IO08", "andon green"),
@@ -90,6 +91,17 @@ PINMAP = {
     "GPIO_AD_B1_07": ("RS422A_RXD", "ALT2 LPUART3_RX", "RS-422 port A receiver output"),
     "GPIO_AD_B1_02": ("RS422B_TXD", "ALT2 LPUART2_TX", "RS-422 port B driver input"),
     "GPIO_AD_B1_03": ("RS422B_RXD", "ALT2 LPUART2_RX", "RS-422 port B receiver output"),
+    # Two MCP2518FD CAN-FD controllers share LPSPI4 on four otherwise-spare GPIO_B0 pads (B0_04..15
+    # are the BT_CFG straps, B0_00..03 are not). Each has its own hardware chip select -- PCS0 and
+    # PCS1 -- so neither select is a software GPIO, and two GPIO2 pads carry the interrupts.
+    # This whole block is replaced by native FlexCAN in the commit after the merge.
+    "GPIO_B0_03": ("CAN_SCLK", "ALT3 LPSPI4_SCK", "CAN FD controller SPI clock"),
+    "GPIO_B0_02": ("CAN_MOSI", "ALT3 LPSPI4_SDO", "CAN FD controller SPI data to the controllers"),
+    "GPIO_B0_01": ("CAN_MISO", "ALT3 LPSPI4_SDI", "CAN FD controller SPI data from the controllers"),
+    "GPIO_B0_00": ("CAN1_CS_N", "ALT3 LPSPI4_PCS0", "CAN1 chip select"),
+    "GPIO_B1_03": ("CAN2_CS_N", "ALT2 LPSPI4_PCS1", "CAN2 chip select"),
+    "GPIO_B1_12": ("CAN1_INT_N", "ALT5 GPIO2_IO28", "CAN1 interrupt"),
+    "GPIO_B1_13": ("CAN2_INT_N", "ALT5 GPIO2_IO29", "CAN2 interrupt"),
 }
 
 # Boot configuration straps BT_CFG[11:0] = GPIO_B0_04..15 (HDG Figure 4). All pulled low, i.e.

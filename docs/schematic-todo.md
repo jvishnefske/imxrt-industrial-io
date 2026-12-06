@@ -67,11 +67,25 @@ unverified items" and in the owning doc's "Open items".
   6-9 VOUT A-D, 10 VSS. Internal 2.048 V reference; LDAC must be GPIO-driven.
 - **TLV9002IDR** [TI, SOIC-8 dual]: 1 OUTA, 2 -INA, 3 +INA, 4 V-, 5 +INB, 6 -INB, 7 OUTB, 8 V+.
   **Now on 3.3 V**, not 5 V (there is no 5 V rail).
-- **HL2310A** [Zhuhai Hongjiacheng, SOT-23]: 1 G, 2 S, 3 D.
-- **PSM712-LF-T7** [ProTek 05094.R13, SOT-23]: pin 3 common, pins 1/2 the protected lines.
-- **DIN 41612 C/2**: stock footprint pads are named `a1..a16` / `c1..c16` and the symbol matches.
-- **DS1131-S80BP**: plain 8P8C, pins 1-8 plus two board locks (unnamed pads in the aliased
-  footprint). Pinouts in docs/field-io.md.
+- **HL2310A** [Zhuhai Hongjiacheng datasheet function diagram, SOT-23]: 1 G, 2 S, 3 D.
+- **PSM712-LF-T7** [ProTek 05094.R13, SOT-23]: pin 3 = common/GND, pins 1 and 2 = the protected lines.
+  Asymmetric: 12 V standoff with the line positive, 7 V with it negative. JLC mislabels it
+  "unidirectional"; it is a 4-diode asymmetrical array.
+- **DIN 41612 C/2** pads are named `a1..a16` / `c1..c16` in the stock footprint, and the symbol uses the
+  same names, so no PIN_ALIAS entry is needed. Pin assignment is defined by this board (docs/backplane.md).
+- **Glgnet 45048-99M111 (C2942265)**, the 12-port 2 x 6 field block, is the one footprint on this
+  board generated from a drawing rather than aliased: tools/gen/footprint.py reads GLG-WL-209 and
+  emits 96 signal + 24 LED + 4 shield pads. Project pad numbering (there is none from the vendor):
+  port p contact n -> (p-1)*8 + n, upper-row LEDs -> 97..120, shield tabs -> 121..124. Pinouts and
+  the per-port allocation in docs/field-io.md.
+- **74HC14D,653** [Nexperia 74HC14 rev 10 sec 6.1, SO-14]: 1 1A, 2 1Y, 3 2A, 4 2Y, 5 3A, 6 3Y,
+  7 GND, 8 4Y, 9 4A, 10 5Y, 11 5A, 12 6Y, 13 6A, 14 VCC. Inverting, so firmware inverts back.
+- **MCP2518FDT-E/SL** [Microchip DS20006027 Table 1-1, SOIC-14]: 1 TXCAN, 2 RXCAN, 3 CLKO/SOF,
+  4 INT, 5 OSC2, 6 OSC1, 7 VSS, 8 INT1/GPIO1, 9 INT0/GPIO0/XSTBY, 10 SCK, 11 SDI, 12 SDO, 13 nCS,
+  14 VDD. SDO is declared tri_state in the symbol because two controllers share one MISO line.
+- **SN65HVD230DR** [TI SLOS346O sec 7, SOIC-8]: 1 D, 2 GND, 3 VCC, 4 R, 5 Vref, 6 CANL, 7 CANH,
+  8 RS. RS to GND through 10k = slope-control mode; Vref left open (no split termination).
+>>>>>>> industrial-io
 
 ## Changes applied on this branch
 

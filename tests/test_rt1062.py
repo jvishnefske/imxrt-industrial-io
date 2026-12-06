@@ -273,7 +273,8 @@ def test_crystals_and_xtali_bias(m, mcu, rows):
     assert y1.value == "24MHz" and y2.value == "32.768kHz"
     assert set(y2.nets.values()) == {"XTAL32_I", "XTAL32_O"}, "no biasing resistor (HDG Table 4 #1)"
     loads = collections.Counter(p.nets["1"] for p in m.parts if p.value == "15p")
-    assert loads == {"XTAL24_I": 1, "XTAL24_O": 1, "XTAL32_I": 1, "XTAL32_O": 1}, loads
+    for n in ("XTAL24_I", "XTAL24_O", "XTAL32_I", "XTAL32_O"):
+        assert loads[n] == 1, (n, loads)
 
 
 # ------------------------------------------------------------------ firmware fit

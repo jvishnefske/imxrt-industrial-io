@@ -79,13 +79,26 @@ RT1052 the crate documents (HDG sec.1), so its pad/GPIO/ALT rules carry over unc
 | `BID0` | B6 | `GPIO_EMC_14` | ALT5 GPIO4_IO14 | backplane slot ID bit 0 |
 | `BID1` | B1 | `GPIO_EMC_15` | ALT5 GPIO4_IO15 | backplane slot ID bit 1 |
 | `BID2` | A5 | `GPIO_EMC_16` | ALT5 GPIO4_IO16 | backplane slot ID bit 2 |
+| `CAN1_CS_N` | D7 | `GPIO_B0_00` | ALT3 LPSPI4_PCS0 | CAN1 chip select |
+| `CAN1_INT_N` | D13 | `GPIO_B1_12` | ALT5 GPIO2_IO28 | CAN1 interrupt |
+| `CAN2_CS_N` | D11 | `GPIO_B1_03` | ALT2 LPSPI4_PCS1 | CAN2 chip select |
+| `CAN2_INT_N` | D14 | `GPIO_B1_13` | ALT5 GPIO2_IO29 | CAN2 interrupt |
+| `CAN_MISO` | E7 | `GPIO_B0_01` | ALT3 LPSPI4_SDI | CAN FD controller SPI data from the controllers |
+| `CAN_MOSI` | E8 | `GPIO_B0_02` | ALT3 LPSPI4_SDO | CAN FD controller SPI data to the controllers |
+| `CAN_SCLK` | D8 | `GPIO_B0_03` | ALT3 LPSPI4_SCK | CAN FD controller SPI clock |
 | `DAC_LDAC` | D3 | `GPIO_EMC_24` | ALT5 GPIO4_IO24 | MCP4728 LDAC |
-| `DI0` | G4 | `GPIO_EMC_03` | ALT5 GPIO4_IO03 | field digital in 0 |
-| `DI1` | F2 | `GPIO_EMC_04` | ALT5 GPIO4_IO04 | field digital in 1 |
-| `DI2` | G5 | `GPIO_EMC_05` | ALT5 GPIO4_IO05 | field digital in 2 |
+| `DI0_N` | D2 | `GPIO_EMC_25` | ALT5 GPIO4_IO25 | field digital in 0 |
+| `DI1_N` | B3 | `GPIO_EMC_26` | ALT5 GPIO4_IO26 | field digital in 1 |
+| `DI2_N` | A2 | `GPIO_EMC_27` | ALT5 GPIO4_IO27 | field digital in 2 |
+| `DI3_N` | D1 | `GPIO_EMC_28` | ALT5 GPIO4_IO28 | field digital in 3 |
+| `DI4_N` | E1 | `GPIO_EMC_29` | ALT5 GPIO4_IO29 | field digital in 4 |
+| `DI5_N` | C6 | `GPIO_EMC_30` | ALT5 GPIO4_IO30 | field digital in 5 |
 | `DO0_G` | E3 | `GPIO_EMC_00` | ALT5 GPIO4_IO00 | field digital out 0 gate |
 | `DO1_G` | F3 | `GPIO_EMC_01` | ALT5 GPIO4_IO01 | field digital out 1 gate |
 | `DO2_G` | F4 | `GPIO_EMC_02` | ALT5 GPIO4_IO02 | field digital out 2 gate |
+| `DO3_G` | G4 | `GPIO_EMC_03` | ALT5 GPIO4_IO03 | field digital out 3 gate |
+| `DO4_G` | F2 | `GPIO_EMC_04` | ALT5 GPIO4_IO04 | field digital out 4 gate |
+| `DO5_G` | G5 | `GPIO_EMC_05` | ALT5 GPIO4_IO05 | field digital out 5 gate |
 | `FIO_SCL` | J11 | `GPIO_AD_B1_00` | ALT3 LPI2C1_SCL | field analog bus (ADS1115 + MCP4728) |
 | `FIO_SDA` | K11 | `GPIO_AD_B1_01` | ALT3 LPI2C1_SDA | field analog bus |
 | `RS422A_RXD` | K10 | `GPIO_AD_B1_07` | ALT2 LPUART3_RX | RS-422 port A receiver output |
@@ -196,15 +209,14 @@ field digital I/O, so they fan out towards the field-I/O area of the board.
 
 ## Spare pads
 
-41 of the 124 IOMUXC pads are unused and unconnected:
+28 of the 124 IOMUXC pads are unused and unconnected:
 
 | bank | spare pads |
 |---|---|
-| EMC | `GPIO_EMC_19` (B4), `GPIO_EMC_20` (A3), `GPIO_EMC_25` (D2), `GPIO_EMC_26` (B3), `GPIO_EMC_27` (A2), `GPIO_EMC_28` (D1), `GPIO_EMC_29` (E1), `GPIO_EMC_30` (C6), `GPIO_EMC_31` (C5), `GPIO_EMC_32` (D5), `GPIO_EMC_33` (C4), `GPIO_EMC_34` (D4), `GPIO_EMC_35` (E5), `GPIO_EMC_38` (D6), `GPIO_EMC_39` (B7) |
+| EMC | `GPIO_EMC_19` (B4), `GPIO_EMC_20` (A3), `GPIO_EMC_31` (C5), `GPIO_EMC_32` (D5), `GPIO_EMC_33` (C4), `GPIO_EMC_34` (D4), `GPIO_EMC_35` (E5), `GPIO_EMC_38` (D6), `GPIO_EMC_39` (B7) |
 | AD_B0 | `GPIO_AD_B0_00` (M14), `GPIO_AD_B0_01` (H10), `GPIO_AD_B0_02` (M11), `GPIO_AD_B0_03` (G11), `GPIO_AD_B0_11` (G10), `GPIO_AD_B0_15` (L10) |
 | AD_B1 | `GPIO_AD_B1_04` (L12), `GPIO_AD_B1_05` (K12) |
-| B0 | `GPIO_B0_00` (D7), `GPIO_B0_01` (E7), `GPIO_B0_02` (E8), `GPIO_B0_03` (D8) |
-| B1 | `GPIO_B1_00` (A11), `GPIO_B1_01` (B11), `GPIO_B1_02` (C11), `GPIO_B1_03` (D11), `GPIO_B1_12` (D13), `GPIO_B1_13` (D14), `GPIO_B1_14` (C14), `GPIO_B1_15` (B14) |
+| B1 | `GPIO_B1_00` (A11), `GPIO_B1_01` (B11), `GPIO_B1_02` (C11), `GPIO_B1_14` (C14), `GPIO_B1_15` (B14) |
 | SD_B1 | `GPIO_SD_B1_00` (L5), `GPIO_SD_B1_01` (M5), `GPIO_SD_B1_02` (M3), `GPIO_SD_B1_03` (M4), `GPIO_SD_B1_04` (P2), `GPIO_SD_B1_05` (N3) |
 
 ## Known gaps

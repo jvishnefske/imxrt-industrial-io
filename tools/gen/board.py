@@ -24,7 +24,12 @@ PCB_VERSION = "20241229"
 # see docs/backplane.md "Board outline" for the per-edge budget that makes it fit.
 BOARD_X, BOARD_Y = 100.0, 100.0
 ORIGIN = (60.0, 40.0)         # board top-left on the KiCad page (A3, 420x297)
-HOLE_INSET = 4.0              # hole centres 4 mm from each edge
+HOLE_INSET = 4.0              # rear hole centres 4 mm from each edge
+# The front pair cannot stay in the front corners: the 12-port field block is 87.18 mm wide and
+# 32.5 mm deep, so it owns the whole front edge and the first 33 mm of board behind it. The two
+# front M3 holes therefore move inboard to just behind its courtyard (which starts at y 66.6);
+# 61.5 leaves the 4.5 mm keep-out clear of it by 0.6 mm. docs/backplane.md "Board outline".
+HOLE_FRONT_Y = 61.5
 HOLE_FP = "MountingHole:MountingHole_3.2mm_M3_Pad_Via"
 
 # Double-sided load: only this footprint goes on B.Cu (the RT1062 BGA), so its decoupling can sit on
@@ -159,10 +164,12 @@ def footprint_dir():
 
 
 # BOM footprint ids that differ from the stock library names (nearest stock equivalent; verify before fab)
-ALIAS = {# Connfly DS1131-S80BP (LCSC C77853) is an unshielded, LED-less 8P8C: the nearest stock
-         # footprint with exactly 8 contacts + 2 board locks. Pad pattern NOT checked against the
-         # DS1131 drawing (docs/field-io.md, Open items).
-         "Connector_RJ:RJ45_Connfly_DS1131-S80BP": "Connector_RJ:RJ45_Amphenol_54602-x08_Horizontal"}
+# Empty on this variant: every footprint it used to redirect belonged to a part that is gone. The
+# i.MX 8M Nano's BGA-200/HVQFN-56 went with the SoC and the PMIC; the four Connfly DS1131-S80BP
+# 8P8C jacks went with the 12-port rebuild. tools/gen/footprint.py generates the real 12-port
+# footprint from the vendor drawing into build/imx8nano.pretty (load_mod picks it up there), so it
+# is not aliased to a stock part either.
+ALIAS = {}
 
 
 def load_mod(fpid, libdirs):
@@ -320,7 +327,7 @@ def build_footprint(mod, ref, value, at, pinnet, netcode, rot=0):
 
 # ------------------------------------------------------------------ placement
 def hole_centres():
-    return [(x, y) for x in (HOLE_INSET, BOARD_X - HOLE_INSET) for y in (HOLE_INSET, BOARD_Y - HOLE_INSET)]
+    return [(x, y) for x in (HOLE_INSET, BOARD_X - HOLE_INSET) for y in (HOLE_INSET, HOLE_FRONT_Y)]
 
 
 class Grid:
@@ -331,6 +338,11 @@ class Grid:
     and only 15 of them fitted in the processor's 11 x 11 mm shadow. R = 0.25 books 2.5 x 1.5 mm
     and fits 23. The cost is the `offs` spiral, which is O((2 * BOARD / R)^2) to build."""
     R = 0.25
+    # Gap left between two placed courtyards. A KiCad courtyard already carries the assembly
+    # clearance, so this is pure extra; 0.15 mm (was 0.25) is what the 12-port field block leaves
+    # room for -- it alone is 29% of the board (docs/stackup.md "Placement density").
+    MARGIN = 0.15
+    HOLE_KEEPOUT = 4.0      # M3 pad is 6 mm across, so this is 1 mm of clear board round it
 
     def __init__(self):
         self.occ = set()
@@ -340,7 +352,8 @@ class Grid:
         self.offs = sorted(((dx, dy) for dx in range(-n, n + 1) for dy in range(-n, n + 1)),
                            key=lambda o: o[0] ** 2 + o[1] ** 2)
         for cx, cy in hole_centres():   # keep-out around the 6 mm hole pads
-            self._mark(cx - 4.5, cy - 4.5, cx + 4.5, cy + 4.5)
+            k = self.HOLE_KEEPOUT
+            self._mark(cx - k, cy - k, cx + k, cy + k)
 
     def _cells(self, x0, y0, x1, y1):
         R = self.R
@@ -366,7 +379,7 @@ class Grid:
                 return False
         return True
 
-    def place(self, target, bb, margin=0.25, edge=1.0, honour_reserved=False, inside=None):
+    def place(self, target, bb, margin=MARGIN, edge=1.0, honour_reserved=False, inside=None):
         """First free centre for bbox `bb` nearest `target` (board coords).
 
         `inside` confines the whole footprint bbox to a rectangle. It is how the BGA shadow gets
@@ -380,6 +393,8 @@ class Grid:
             b = (cx - w / 2, cy - h / 2, cx + w / 2, cy + h / 2)
             if b[0] < edge or b[1] < edge or b[2] > BOARD_X - edge or b[3] > BOARD_Y - edge:
                 continue
+            if (int(cx // self.R), int(cy // self.R)) in self.occ:
+                continue            # cheap reject: the centre cell alone kills most candidates
             if inside and not (inside[0] <= b[0] and b[2] <= inside[2]
                                and inside[1] <= b[1] and b[3] <= inside[3]):
                 continue
@@ -392,14 +407,17 @@ class Grid:
 
 
 ANCHORS = {  # footprint-name prefix -> target centre (board mm); everything else clusters around its main IC
-    "BGA-196": (52, 50),                            # RT1062, the only part on B.Cu
+    "BGA-196": (52, 42),                            # RT1062, the only part on B.Cu
     "QFN-32": (76, 34),                             # Ethernet PHY, between the MCU and the magjack
-    "SOIC-8_5.3x5.3": (52, 68),                     # QSPI boot flash, close to the MCU's SD_B1 balls
-    "RJ45_Hanrun": (89, 38),                        # Ethernet magjack: right edge, not the front -- the
-    "microSD": (8.5, 62),                           # four field jacks + it need 84.6 mm of a 83 mm front
-    "JST_SH_SM07": (6, 30), "JST_SH_SM04": (5, 21),  # edge (docs/backplane.md "Board outline")
-    "TI_SO-PowerPAD-8": (28, 22),                   # 24 V -> 3.3 V buck, next to the backplane header
-    "Crystal_SMD_3225": (40, 68), "Crystal_SMD_3215": (62, 60),   # 24 MHz and 32.768 kHz
+    "SOIC-8_5.3x5.3": (52, 60),                     # QSPI boot flash, close to the MCU's SD_B1 balls
+    # The 12-port field block owns the whole front edge and everything from y 66.6 forward, so the
+    # left and right edge parts have to fit between the rear M3 keep-out (y <= 8.5) and the
+    # relocated front one (y 57.5..65.5). Nothing is anchored into the block's courtyard.
+    "RJ45_Hanrun": (89, 38),                        # Ethernet magjack, right edge
+    "microSD": (8.5, 45),
+    "JST_SH_SM07": (6.5, 13), "JST_SH_SM04": (5.5, 21),
+    "TI_SO-PowerPAD-8": (28, 26),                   # 24 V -> 3.3 V buck, next to the backplane header
+    "Crystal_SMD_3225": (40, 60), "Crystal_SMD_3215": (62, 56),   # 24 MHz and 32.768 kHz
 }
 
 # Refdes-keyed hints for the edge connectors and the andon stack: (centre, rotation deg, board edge).
@@ -413,17 +431,15 @@ ANCHORS = {  # footprint-name prefix -> target centre (board mm); everything els
 # on the front edge with no rotation: rotating the jacks 180 degrees would aim them into the board.
 REF_ANCHOR = {
     "J6": ((BOARD_X / 2, 10.8), 0, "rear"),                     # DIN 41612 backplane header
-    "J7": ((17.5, 89.5), 0, "front"), "J8": ((35.0, 89.5), 0, "front"),      # field I/O RJ45s, spaced
-    "J9": ((52.5, 89.5), 0, "front"), "J10": ((70.0, 89.5), 0, "front"),     # 17.5 mm (16.4 mm courtyard)
-    "D2": ((96.0, 62.0), 0, None), "D3": ((96.0, 66.0), 0, None),            # andon stack: red / yellow
-    "D4": ((96.0, 70.0), 0, None), "D5": ((96.0, 74.0), 0, None),            # / green / white, F.Cu
-    # The leftmost field jack starts at x 17.5 because the M3 hole keep-out at (4, 96) reaches x 8.5 and
-    # the jack courtyard is 18.7 mm deep, i.e. it shares rows with that hole.
-    #
-    # USB-C: same asymmetry as the RJ45 (courtyard -5.27..+4.15 about the pads), so the opening is at
-    # +y, which rotation 270 maps to -x. It goes on the left edge: the front edge is full (four field
-    # jacks at 17.5 mm centres fill x 9.3..78.2 of the 8.5..91.5 the M3 keep-outs leave).
-    "J2": ((5.3, 46.0), 270, "left"),
+    # The one 12-port field block, centred on the front edge. Its courtyard is 89.66 x 32.75 mm
+    # (the shield-tab pads overhang the 87.18 mm body), i.e. 29% of the board, and the mating face
+    # is the board edge. Nothing else can share the front edge -- see docs/field-io.md.
+    "J7": ((BOARD_X / 2, 83.0), 0, "front"),
+    # andon stack: the 6 mm strip right of the field block, above the relocated M3 hole at y 61.5
+    "D2": ((97.3, 71.0), 0, None), "D3": ((97.3, 75.0), 0, None),            # red / yellow
+    "D4": ((97.3, 79.0), 0, None), "D5": ((97.3, 83.0), 0, None),            # green / white, F.Cu
+    # USB-C: same courtyard asymmetry as an RJ45 (opening at +y), so rotation 270 aims it at -x.
+    "J2": ((5.3, 30.0), 270, "left"),
 }
 EDGE_TOL = 2.0          # mm: how far a mating face may sit inside its board edge
 
@@ -481,14 +497,14 @@ def place_all(comps, mods, nets):
     # decoupling needs; only then place the rest of the big parts.
     for r in sorted(big, key=lambda r: -area[r]):
         if is_bottom(comps[r]["fp"]):
-            pos[r] = gb.place(anchor[r], bbs[r], margin=0.5)
+            pos[r] = gb.place(anchor[r], bbs[r], margin=0.25)
             b, c = bbs[r], BGA_CHANNEL
             gf.reserve((pos[r][0] + b[0] - c, pos[r][1] + b[1] - c,
                         pos[r][0] + b[2] + c, pos[r][1] + b[3] + c))
     for r in sorted(big, key=lambda r: -area[r]):
         if r not in pos:
-            pos[r] = gf.place(anchor[r], bbs[r], margin=0.5,
-                              edge=0.3 if r in REF_ANCHOR else 1.0, honour_reserved=True)
+            pos[r] = gf.place(anchor[r], bbs[r], margin=0.25,
+                              edge=0.3 if r in REF_ANCHOR else 0.5, honour_reserved=True)
     npads = {}
     for (r, _), pads in pads_on.items():
         npads[r] = npads.get(r, set()) | pads
@@ -532,12 +548,12 @@ def place_all(comps, mods, nets):
         # Being small is not enough to earn a place in a BGA shadow: the part must be decoupling *for
         # that BGA*, i.e. aimed at the centroid of its balls on a shared net. Otherwise a status LED or
         # a field-input clamp diode drifts in and takes a via site the fan-out needs.
-        # Decoupling aimed into a BGA shadow gets the tighter 0.125 mm placement margin: these are
-        # the most closely coupled parts on the board and the default 0.25 mm is what otherwise
+        # Decoupling aimed into a BGA shadow gets a placement margin tighter still than Grid.MARGIN:
+        # these are the most closely coupled parts on the board, and the default is what otherwise
         # pushes a third of them out of the 11 x 11 mm shadow (the courtyard-overlap test is the
         # real gate, and it is checked exactly).
-        pos[r] = grid(r).place(tgt, bbs[r], margin=0.125 if shadow else 0.25,
-                               honour_reserved=not shadow, inside=inside)
+        pos[r] = grid(r).place(tgt, bbs[r], margin=0.125 if shadow else Grid.MARGIN,
+                               edge=0.5, honour_reserved=not shadow, inside=inside)
     # convert bbox centre -> footprint origin
     return {r: (pos[r][0], pos[r][1], 0) if r.startswith("H") else
             (*origin_of(r), rot[r]) for r in pos}

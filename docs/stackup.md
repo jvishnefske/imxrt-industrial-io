@@ -119,8 +119,34 @@ number** (docs/pin-data.md gap 1); USB-C pads are mapped from schematic pin numb
 aliases are gone with those parts.
 
 Added on the industrial-io branch: the DIN 41612 header uses KiCad's Harting-based
-`DIN41612_C2_2x16_Male_Horizontal_THT`, **assumed** equivalent to the Amphenol 86094327313745ELF; the field
-RJ45 `RJ45_Connfly_DS1131-S80BP` does not exist in stock and is aliased to
-`RJ45_Amphenol_54602-x08_Horizontal` (same 8 contacts + 2 board locks, pad pattern unverified). Both are
-listed in `gen.board.ALIAS` and in docs/backplane.md / docs/field-io.md "Open items". Rotation support is
-new: edge connectors carry `(at x y rot)` plus the absolute orientation on every pad, as KiCad writes it.
+`DIN41612_C2_2x16_Male_Horizontal_THT`, **assumed** equivalent to the Amphenol 86094327313745ELF — it is
+the last aliased connector, listed in `gen.board.ALIAS` and in docs/backplane.md "Open items".
+Rotation support is new: edge connectors carry `(at x y rot)` plus the absolute orientation on every
+pad, as KiCad writes it.
+
+The 12-port field block is **generated, not aliased**: `tools/gen/footprint.emit_rj45_2x6()` builds
+`imx8nano:RJ45_Glgnet_45048-99M111_2x6_Shielded_THT` from the vendor drawing and `python3 -m gen mod`
+writes it beside the BGA in `build/imx8nano.pretty/`. It is 124 plated holes + 2 NPTH pegs; the
+dimensions and the JLC hole/pad minima are pinned by `tests/test_gen.py` (docs/field-io.md).
+
+## Placement density
+
+The 12-port block changed what the placer has to do. Its courtyard is 89.66 x 32.75 mm = **29 % of a
+100 x 100 mm board**, and with the DIN header, the magjack, the microSD, USB-C, the two JSTs and the
+four M3 keep-outs, **51 % of the board is spoken for before a single passive is placed**. The F.Cu
+placement grid finishes **84.8 % occupied**; raw courtyard fill is 69.2 %, against 44 % before.
+
+Three changes in `gen.board` were needed to seat everything at all, and all three are improvements
+in their own right:
+
+* **`Grid.R` 0.5 -> 0.25 mm.** Cell quantisation rounds every courtyard up to whole cells. On a
+  board that is a third 0402s (1.86 x 0.94 mm) that was costing ~15 % of the area outright.
+* **`Grid.MARGIN` 0.25 -> 0.15 mm.** A KiCad courtyard already carries its assembly clearance, so
+  this is pure extra gap; 0.15 mm is still a visible one.
+* **`bbox()` now reads `B.CrtYd` as well as `F.CrtYd`.** A footprint that has been through
+  `flip_mod()` carries `B.CrtYd`, so the two bottom BGAs' bbox had been collapsing to their pad
+  field — which silently shrank the escape-routing reserve around them by ~1.5 mm per side. Fixing
+  it made `test_bgas_keep_an_escape_routing_channel` meaningful again.
+
+The finer grid cost run time, so `Grid.free()` gained an early exit and `Grid.place()` a
+centre-cell reject: `gen pcb` is ~18 s, against ~2 min for the naive 0.25 mm version.

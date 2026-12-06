@@ -1,27 +1,25 @@
 # design.md: the industrial rack I/O controller — **i.MX RT1062 variant**
 
 Goal: a KiCad project, generated from Python, with a minimum unique BOM and every commodity part
-taken from the imx6 reference design's JLCPCB-basic set. Reference BOM ~115 lines → **47**
+taken from the imx6 reference design's JLCPCB-basic set. Reference BOM ~115 lines → **52**
 (`bom/unique_parts.csv`).
 
 Tooling: `nix develop --extra-experimental-features 'nix-command flakes' -c just check`
-(pytest + BOM budget + ERC + PCB regeneration + DRC summary). Budget: `bom/budget.txt` (47, itemised).
+(pytest + BOM budget + ERC + PCB regeneration + DRC summary). Budget: `bom/budget.txt` (52, itemised).
 **The schematic and PCB are generated** — edit `design/rt1062_core.py` (processor) or
 `design/imx8nano.py` (board), then `just sch` / `just pcb` / `just pinmap`. Never hand-edit
 `kicad/*.kicad_sch` or `kicad/*.kicad_pcb`.
 
 ## Naming
 
-This branch (`rt1062`) forks the i.MX 8M Nano board at tag `imx8mn-100x100-v1` and replaces the
-application processor with a microcontroller. **The repository, `design/imx8nano.py`,
-`kicad/imx8nano.*` and the `imx8nano:` footprint library keep their names.** Renaming them would
-collide with the field-I/O rework happening on `industrial-io` (which replaces J7–J10 with one
-12-port RJ45 and reworks the field circuits) — a rename plus a content change on the same files is
-the one merge git handles worst. Everything processor-specific is instead in a **new** file,
-`design/rt1062_core.py`, which `design/imx8nano.py` calls through a small helper namespace, so the
-two branches touch disjoint line ranges.
+This branch (`rt1062`) forked the i.MX 8M Nano board at tag `imx8mn-100x100-v1`, replaced the
+application processor with a microcontroller, and has now merged the 12-port field-I/O rebuild from
+`industrial-io`. **The repository, `design/imx8nano.py`, `kicad/imx8nano.*` and the `imx8nano:`
+footprint library keep their names**: keeping them is what let the fork and the field-I/O rework
+merge without a rename-plus-content conflict. Everything processor-specific lives in
+`design/rt1062_core.py`, which `design/imx8nano.py` calls through a small helper namespace.
 
-Rename the paths after that merge, if at all.
+Rename the paths when there is no other branch in flight.
 
 ## Decisions
 
@@ -56,14 +54,17 @@ FlexCAN3 (CAN-FD) on six EMC pads, and eight `GPIO_AD_B1_*` ADC pads. The `indus
 an external SPI CAN controller and an I²C ADC because the Nano had neither; these pads are kept
 unconnected and unclaimed so that work can use the silicon instead.
 
-**Industrial I/O** (docs/backplane.md, docs/field-io.md), unchanged in function: DIN 41612 C/2 32-way
-backplane at 24 V; **4 × RJ45 field ports** — RS-422 A/B on LPUART3/LPUART2, 3 digital out (low-side
-60 V FET + 100 V flyback) + 3 digital in, 2 × 4-20 mA in (I²C ADC) and 2 × 4-20 mA out (I²C DAC +
-op-amp + ground-referenced sink); **andon LED stack**; 3-bit backplane slot ID.
+**Industrial I/O** (docs/backplane.md, docs/field-io.md): DIN 41612 C/2 32-way backplane at 24 V;
+**one 12-port (2 × 6) RJ45 block** (Glgnet 45048-99M111, C2942265) owning the front edge, every port
+with the same **+24 V on contact 7 and GND on contact 8** and six signal contacts on three twisted
+pairs — 2 × (RS-422 full duplex on LPUART3/LPUART2 **+ CAN FD**), 6 digital out (low-side 60 V FET +
+100 V flyback), 6 digital in (**74HC14** Schmitt, IEC 61131-2 Type 1 load), 8 × 4-20 mA in and
+4 × 4-20 mA out; ports 7–12 spare for board area. **Andon LED stack**; 3-bit backplane slot ID.
 
 **Layout** (docs/stackup.md): 6-layer JLC06161H-3313, **100 × 100 mm** (JLCPCB's lowest 6-layer price
 tier), **double-sided load — only the processor on B.Cu**, its decoupling on F.Cu directly opposite
-the power balls (28 caps inside the 11 × 11 mm outline).
+the power balls. The field block is 29.4 % of F.Cu on its own, so the two front M3 holes moved
+inboard to y 61.5 and the placer runs a 0.25 mm grid with a 0.15 mm courtyard margin.
 
 ## Firmware
 
@@ -98,11 +99,11 @@ What needs work:
 | 4 | alternate pin functions | **done** — `data/rt1062_pinmux.csv`, 984 ALT options from NXP's own `fsl_iomuxc.h`; every ALT the design uses is checked against it by a test |
 | 5 | verify items against the HDG / datasheet (docs/hdg-verification.md) | done and applied; open: the **industrial** datasheet IMXRT1060IEC has not been read, and there is no external reset supervisor |
 | 6 | schematic generation: design/rt1062_core.py + design/imx8nano.py → kicad/imx8nano.kicad_sch | done (remaining placeholders in docs/schematic-todo.md) |
-| 7 | ERC clean + BOM within budget | done: 47 lines, 0 ERC errors, **no LCSC `unverified` anywhere** |
-| 8 | PCB: 6-layer, placement, netlist import | partly done: `just pcb` → 100 × 100 mm, 212 footprints, 244 nets, 4 grounded M3 holes, double-sided load, connectors on all four edges rotated to face outward, 0 courtyard overlaps, 2 mm BGA escape channel, unrouted; DRC 387 silkscreen warnings and **0 clearance/courtyard/hole errors**, 499 unconnected. Trial route with `kopt route --preset best`: **559 → 64 unrouted**, DRC new 0. Open: finishing the route, GND/power zones, RMII length matching, JLC DFM check |
-| 9 | footprints | open: HR911130A (placeholder), microSD shield pad 11, DIN 41612 and field RJ45 aliased/unverified, KSZ8081 exposed-pad size assumed, the RT1062 BGA land is a convention |
+| 7 | ERC clean + BOM within budget | done: 52 lines, 0 ERC errors, **no LCSC `unverified` anywhere** |
+| 8 | PCB: 6-layer, placement, netlist import | partly done: `just pcb` → 100 × 100 mm, double-sided load, 0 courtyard overlaps, 2 mm BGA escape channel, unrouted; DRC 0 clearance/courtyard/hole errors. Open: finishing the route, GND/power zones, RMII length matching, JLC DFM check |
+| 9 | footprints | **field RJ45 done** — C2942265 generated from drawing GLG-WL-209 (`tools/gen/footprint.py`), every dimension pinned by `tests/test_gen.py`, not yet offered to a physical part. Open: HR911130A (placeholder), microSD shield pad 11, DIN 41612 unverified, KSZ8081 exposed-pad size assumed, the RT1062 BGA land is a convention |
 | 10 | backplane: DIN 41612 C/2 pinout, 24 V input, buck | done (docs/backplane.md); re-targeted to 3.3 V on this branch |
-| 11 | field I/O: 4 × RJ45, RS-422, DI/DO, 4-20 mA | done (docs/field-io.md); re-mapped to RT1062 pads, I²C now native |
+| 11 | field I/O: 12-port block, RS-422 + CAN, DI/DO, 4-20 mA | done (docs/field-io.md); re-mapped to RT1062 pads, I²C now native — board area, not the connector, limits the port count |
 | 12 | andon stack + user LED | done; C34499 is an assumption for the requested `c3499` |
 | 13 | parts re-sourced to the imx6 basic set | done (docs/parts-from-imx6.md) |
 | 14 | open electrical items | see *Assumptions and unverified items* below |
@@ -163,9 +164,20 @@ in the doc that owns it.
 16. **The 4-20 mA loop driver now runs on 3.3 V.** It must reach ≈3.2 V to pass 20 mA through the
     60 Ω sense — inside an RRIO output's swing, with ~0.1 V of headroom instead of 1.7 V.
     **Measure full scale on the first board.** (docs/field-io.md open item 11)
-17. **Digital inputs are not IEC 61131-2 Type 1 compliant**: 209 µA at 24 V vs the ≥2 mA required.
-    The MS1 reference has the same deviation. (docs/field-io.md)
-18. **No fuse fitted.** The F1 position between `P24V` and `P24V_FIELD` carries a 0 Ω link.
+17. **Digital inputs are Type 1 on current but not on worst-case thresholds.** The 74HC14 front end
+    draws 2.75 mA at 15 V (Type 1 wants ≥ 2 mA; the divider it replaced drew 209 µA) and its typical
+    switching points — ON 13.1 V, OFF 7.1 V — sit inside IEC's undefined 5–15 V band. But the
+    74HC14's worst-case threshold ratio at 3.3 V (3.85) is wider than the Type 1 window (3.0), so no
+    divider can meet both corners; this one guarantees OFF ≤ 4.37 V and ON ≥ 17.43 V. A compliant
+    worst case needs a comparator or a dedicated DI front end. (docs/field-io.md)
+18. **No fuse fitted.** The F1 position between `P24V` and `P24V_FIELD` carries a 0 Ω link, and it
+    now feeds twelve field contacts rather than four. A 4 A PTC or 5 A slow-blow is the right part
+    (docs/backplane.md "Field 24 V distribution").
+18b. **The CAN pair TVS does not cover the SN65HVD230's −4 V DC bus rating.** The PSM712 stands off
+    −7 V; no TVS covers −4 V (the usual CAN arrays are ±24 V). With no isolation on this card the
+    field GND must be common. (docs/field-io.md)
+18c. **CAN has not been clocked, enumerated or driven.** The wiring is from datasheets only; nothing
+    has been built or probed.
 19. **No series protection on the 4-20 mA shunts**: 24 V applied to an `AIn` pin puts 4.8 W into a
     120 Ω 0402. Same exposure as the MS1 reference.
 20. **Analog accuracy is not budgeted end to end** and nothing is calibrated.
@@ -187,8 +199,12 @@ in the doc that owns it.
 29. **DIN 41612 footprint equivalence.** `DIN41612_C2_2x16_Male_Horizontal_THT` is KiCad's
     Harting-based C/2 footprint; the Amphenol 86094327313745ELF drawing has not been checked against
     it.
-30. **Field RJ45 footprint.** `RJ45_Connfly_DS1131-S80BP` is not in the stock library;
-    `gen.board.ALIAS` maps it to `RJ45_Amphenol_54602-x08_Horizontal`. Pad pattern unverified.
+30. **The field RJ45 footprint is generated from a drawing, not measured.** Every dimension of
+    `RJ45_Glgnet_45048-99M111_2x6_Shielded_THT` is transcribed from Glgnet drawing GLG-WL-209 and
+    pinned by `tests/test_gen.py`, but **no physical part has been offered to it**. Print it 1:1 and
+    check before committing a panel — especially the asymmetric shield-tab depths (3.05/15.47 left,
+    3.05/11.38 right), which are the one feature a mirrored transcription would hide.
+    (docs/field-io.md)
 31. **HR911130A, microSD pad 11** — pre-existing gaps, unchanged (docs/stackup.md "Known gaps").
 32. **USB-C pad numbering** is a third-party transcription of the LCSC datasheet.
 33. **USB-C CC Rd is 4k7, not the spec 5k1** (inside the ±20 % window).
@@ -201,9 +217,15 @@ in the doc that owns it.
     silkscreen except U1, so bottom placement must come from the CPL file. (docs/stackup.md)
 36. **The board is 100 × 100 mm** for JLCPCB's cheapest 6-layer tier; the mechanical envelope of the
     target rack has not been checked. That size is not a standard Eurocard — a 3U card is
-    100 × 160 mm — so this board needs its own carrier or an adapter.
+    100 × 160 mm — so this board needs its own carrier or an adapter. **With the 12-port block the
+    size is the binding constraint**: the block alone is 29.4 % of F.Cu, and that is what decides
+    how many ports are populated (docs/field-io.md "What fits in 100 × 100").
+36b. **The two front M3 holes are no longer in the corners** — (4, 61.5) and (96, 61.5), behind the
+    field block — so the connector end of the card overhangs 38 mm unsupported. In a rack the front
+    panel carries it; on a bench it needs a prop. (docs/backplane.md "Board outline")
 37. **Placement is first-fit only** and the board is unrouted. Mating-face orientation is set only
-    for the parts whose footprint courtyard is asymmetric enough to infer it; the microSD and JST
-    courtyards are symmetric, so those parts are placed but not aimed.
+    for the parts whose footprint courtyard is asymmetric enough to infer it (the DIN header, the
+    field block, USB-C); the microSD and JST courtyards are symmetric, so those parts are placed but
+    not aimed.
 38. **`U4` is intentionally unused** (it was the RTL8201F), so that `U5`..`U11` keep their numbers and
     the field-I/O merge stays clean.

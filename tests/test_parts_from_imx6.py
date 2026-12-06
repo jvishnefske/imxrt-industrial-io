@@ -25,7 +25,8 @@ NEW_PARTS = {
               "ESR < 0.2 Ohm (HDG sec.3); the imx6 set's 10 uH parts have no stock KiCad footprint",
     # --- connectors the i.MX6 board does not have (docs/backplane.md, docs/field-io.md) ---
     "C464658": "Amphenol 86094327313745ELF DIN 41612 C/2 backplane header",
-    "C77853": "Connfly DS1131-S80BP 8P8C for field I/O",
+    "C2942265": "Glgnet 45048-99M111, the 12-port (2 x 6) shielded 8P8C block the field I/O is "
+                "built around; no 8P8C of any kind exists in the i.MX6 set",
     # --- industrial discretes: the imx6 set has nothing above 40 V / 0.3 A ---
     "C7420347": "HL2310A 60 V 3 A logic-level N-FET; the only JLC basic/preferred part that qualifies",
     "C14996": "SS210 100 V Schottky for the 24 V input block, the buck catch diode and the solenoid "
@@ -36,6 +37,14 @@ NEW_PARTS = {
     "C37593": "ADS1115 16-bit I2C ADC for 4-20 mA in; kept from the i.MX 8M Nano board, droppable once the field-I/O rework moves to the RT1062's own ADC1",
     "C478093": "MCP4728 quad I2C DAC for 4-20 mA out",
     "C398360": "TLV9002 RRIO op-amp for the 4-20 mA loop driver",
+    "C5605": "74HC14D hex Schmitt inverter: the digital-input front end, six channels per package",
+    "C626758": "MCP2518FD SPI CAN FD controller; the i.MX 8M Nano has no CAN peripheral at all",
+    "C12084": "SN65HVD230 3.3 V CAN transceiver (JLC preferred); the imx6 set has no CAN PHY",
+    "C368753": "40 MHz crystal for the MCP2518FD; its legal clocks are 4, 20 and 40 MHz, so "
+               "neither the 24 MHz nor the 25 MHz crystal already on this board can serve",
+    "C17936": "4k7 1206 digital-input series resistor. The imx6 set is 0402 only (62.5 mW) and "
+              "this one burns 136 mW at 28.8 V, which is what buys the IEC 61131-2 Type 1 "
+              "input current of 2.75 mA at 15 V (docs/field-io.md)",
     "C2939793": "220 uF 30 mOhm polymer; the TPS5430 is internally compensated and needs ESR",
     # --- andon stack: the only 0805 LEDs in the JLC basic library ---
     "C84256": "NCD0805R1 red 0805 (andon)",

@@ -31,7 +31,7 @@ U,ADS1115IDGSR,Package_SO:MSOP-10_3x3mm_P0.5mm,C37593,1,N,-,"16-bit I2C ADC for 
 U,MCP4728T-E/UN,Package_SO:MSOP-10_3x3mm_P0.5mm,C478093,1,N,-,quad 12-bit I2C DAC + 2.048V internal ref for the 4-20mA outputs
 U,TLV9002IDR,Package_SO:SOIC-8_3.9x4.9mm_P1.27mm,C398360,1,N,-,dual RRIO op-amp on 3V3: 4-20mA current-sink loop driver
 J,86094327313745ELF DIN41612 C/2,Connector_DIN:DIN41612_C2_2x16_Male_Horizontal_THT,C464658,1,N,-,backplane: 24V + GND + SMBus + 3-bit slot ID (docs/backplane.md)
-J,DS1131-S80BP RJ45,Connector_RJ:RJ45_Connfly_DS1131-S80BP,C77853,4,N,-,"field I/O: RS-422 A/B, digital, analog (docs/field-io.md); footprint aliased, unverified"
+J,45048-99M111 RJ45 2x6,imx8nano:RJ45_Glgnet_45048-99M111_2x6_Shielded_THT,C2942265,1,N,-,"field I/O: one 12-port (2 x 6) shielded 8P8C block, 87.18 x 32.5 mm; footprint generated from drawing GLG-WL-209 (docs/field-io.md)"
 L,15uH SWPA6045S,Inductor_SMD:L_Sunlord_SWPA6045S,C83374,1,Y,imx6 15uH,buck inductor 24V->3V3 (docs/backplane.md)
 Q,HL2310A,Package_TO_SOT_SMD:SOT-23,C7420347,5,N,-,60V 3A logic-level N-FET: 3x low-side DO + 2x 4-20mA sink (JLC preferred)
 D,SS210,Diode_SMD:D_SMA,C14996,5,N,-,"100V/2A Schottky: 24V input block, buck catch diode, solenoid flyback (JLC basic)"
@@ -46,3 +46,8 @@ C,100n/50V,Capacitor_SMD:C_0402_1005Metric,C307331,1,Y,imx6 100n/50V,24V rail HF
 C,10u/50V,Capacitor_SMD:C_1206_3216Metric,C13585,2,Y,imx6 10u/50V x7,24V rail bulk (Samsung CL31A106KBHNNNE - JLC basic)
 C,10n,Capacitor_SMD:C_0402_1005Metric,C15195,1,Y,imx6 10n,TPS5430 BOOT-PH bootstrap (datasheet mandates 0.01uF)
 C,220u/10V polymer,Capacitor_SMD:C_Elec_6.3x5.8,C2939793,1,N,-,"TPS5430 output: internally compensated, needs 20-60 mOhm ESR"
+U,74HC14D 653,Package_SO:SOIC-14_3.9x8.7mm_P1.27mm,C5605,1,N,-,"hex Schmitt-trigger inverter (JLC basic): six 24 V digital inputs per package at 3.3 V"
+U,MCP2518FDT-E/SL,Package_SO:SOIC-14_3.9x8.7mm_P1.27mm,C626758,2,N,-,"SPI CAN FD controller; droppable once the field-I/O rework moves to the RT1062's own FlexCAN"
+U,SN65HVD230DR,Package_SO:SOIC-8_3.9x4.9mm_P1.27mm,C12084,2,N,-,"3.3 V CAN transceiver with slope control (JLC preferred); bus pins abs max -4..+16 V"
+Y,40MHz,Crystal:Crystal_SMD_3225-4Pin_3.2x2.5mm,C368753,2,N,-,"MCP2518FD SYSCLK; the datasheet allows 4/20/40 MHz and CAN FD wants 20 or 40"
+R,4k7 1206,Resistor_SMD:R_1206_3216Metric,C17936,6,N,-,"digital-input series resistor: 1206/250 mW because it burns 136 mW at 28.8 V (JLC basic)"

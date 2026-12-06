@@ -146,3 +146,95 @@ def test_erc_clean_on_generated(tmp_path, rows):
     assert n == 0, [(v['type'], v['description']) for s in rep['sheets'] for v in s['violations'] if v['type'] not in IGN][:5]
     out = kicli.export_bom(p, tmp_path / "bom.csv")
     assert "C25744" in out.read_text()
+
+
+# ---------------------------------------------------------------- 12-port field jack footprint
+# Every number here is read off Glgnet drawing GLG-WL-209 for 45048-99M111 (LCSC C2942265). No stock
+# KiCad footprint exists, so these assertions are the only thing standing between the design and a
+# transcription error in tools/gen/footprint.py.
+def test_rj45_2x6_body_and_pitch_match_the_drawing():
+    S = footprint.RJ45_2X6
+    assert (S["body_w"], S["body_d"], S["body_h"]) == (87.18, 32.5, 25.30)
+    assert S["shield_w"] == 86.98 and S["shield_w"] < S["body_w"]
+    assert S["port_pitch"] == 13.98
+    assert S["contact_pitch"] == 1.27 and S["row_step"] == 2.54
+    assert (S["dia_signal"], S["dia_led"], S["dia_tab"], S["dia_peg"]) == (1.02, 1.10, 1.70, 3.25)
+    assert S["peg_span"] == 81.30 and S["tab_span"] == 86.86
+    assert S["face_to_peg"] == 10.8
+    # every hole row sits inside the 32.5 mm body: front face at -10.8, back face at +21.7
+    for d in (S["d_upper"], S["d_lower"], S["d_led"], S["tab_depth_front"],
+              S["tab_depth_left"], S["tab_depth_right"]):
+        assert -S["face_to_peg"] < d < S["body_d"] - S["face_to_peg"], d
+
+
+def test_rj45_2x6_pad_grid():
+    S = footprint.RJ45_2X6
+    pads = footprint.rj45_2x6_pads()
+    kinds = {}
+    for n, x, y, drill, dia, kind in pads:
+        kinds.setdefault(kind, []).append((n, x, y, drill, dia))
+    assert len(kinds["signal"]) == 96 and len(kinds["led"]) == 24
+    assert len(kinds["tab"]) == 4 and len(kinds["peg"]) == 2
+    assert sorted(n for n, *_ in kinds["signal"]) == list(range(1, 97))
+    assert sorted(n for n, *_ in kinds["led"]) == list(range(97, 121))
+    assert sorted(n for n, *_ in kinds["tab"]) == [121, 122, 123, 124]
+    byn = {n: (x, y) for n, x, y, _, _, _ in pads if n}
+    # 12 ports of 8 contacts, 1.27 mm apart, mirrored between the upper and the lower jack of a column
+    for p in range(1, 13):
+        xs = [byn[(p - 1) * 8 + n][0] for n in range(1, 9)]
+        step = -1.27 if p <= 6 else 1.27          # upper ports count down in x, lower ports up
+        assert [round(b - a, 6) for a, b in zip(xs, xs[1:])] == [step] * 7, p
+        assert round(max(xs) - min(xs), 4) == 8.89
+    # column pitch, taken between the port centres of the upper row
+    centres = [sum(byn[(p - 1) * 8 + n][0] for n in range(1, 9)) / 8 for p in range(1, 7)]
+    assert [round(b - a, 4) for a, b in zip(centres, centres[1:])] == [13.98] * 5
+    # the lower jack of a column sits at exactly the same x as the upper one
+    for p in range(1, 7):
+        lower = sum(byn[(p + 5) * 8 + n][0] for n in range(1, 9)) / 8
+        assert round(lower - centres[p - 1], 6) == 0.0, p
+    # depths: the staggered half-rows of one jack are 2.54 mm apart
+    assert {round(-byn[n][1], 4) for n in range(1, 9, 2)} == {round(S["d_upper"], 4)}
+    assert {round(-byn[n][1], 4) for n in range(2, 9, 2)} == {round(S["d_upper"] - S["row_step"], 4)}
+    assert {round(-byn[48 + n][1], 4) for n in range(1, 9, 2)} == {round(S["d_lower"] - S["row_step"], 4)}
+    assert {round(-byn[48 + n][1], 4) for n in range(2, 9, 2)} == {round(S["d_lower"], 4)}
+    # LED pins 13..16 of a port: 2.54 inside each pair, 12.19 across, centred on the port
+    for p in range(1, 7):
+        lx = [byn[96 + (p - 1) * 4 + k][0] for k in range(1, 5)]
+        assert round(lx[3] - lx[0], 4) == S["led_span"]
+        assert round(lx[1] - lx[0], 4) == round(lx[3] - lx[2], 4) == S["led_pair"]
+        assert round((lx[0] + lx[3]) / 2 - centres[p - 1], 6) == 0.0
+    # the four shield tabs are at +/- 86.86/2 and deliberately asymmetric in depth (the block is keyed)
+    tabs = sorted((x, -y) for _, x, y, _, _ in kinds["tab"])
+    assert [round(t[0], 4) for t in tabs] == [-43.43, -43.43, 43.43, 43.43]
+    assert sorted(round(t[1], 4) for t in tabs) == [3.05, 3.05, 11.38, 15.47]
+
+
+def test_rj45_2x6_holes_and_pads_clear_jlc_minima():
+    pads = footprint.rj45_2x6_pads()
+    import itertools
+    import math
+    for a, b in itertools.combinations(pads, 2):
+        d = math.hypot(a[1] - b[1], a[2] - b[2])
+        assert d - a[3] / 2 - b[3] / 2 >= 0.25, (a[0], b[0], "hole-to-hole")
+        assert d - a[4] / 2 - b[4] / 2 >= 0.10, (a[0], b[0], "pad-to-pad")
+
+
+def test_rj45_2x6_kicad_mod_is_well_formed():
+    from gen import board
+    tree = sexp.parse(footprint.emit_rj45_2x6())
+    pads = sexp.find(tree, "pad")
+    assert len(pads) == 126
+    assert sum(1 for p in pads if p[2] == "np_thru_hole") == 2, "the two plastic pegs are NPTH"
+    assert all(sexp.find1(p, "drill") for p in pads), "every hole is drilled"
+    assert {p[1] for p in pads if p[2] == "thru_hole"} == {str(i) for i in range(1, 125)}
+    crt = [g for g in sexp.find(tree, "fp_rect") if sexp.find1(g, "layer")[1] == "F.CrtYd"]
+    assert len(crt) == 1
+    x0, y0 = float(sexp.find1(crt[0], "start")[1]), float(sexp.find1(crt[0], "start")[2])
+    x1, y1 = float(sexp.find1(crt[0], "end")[1]), float(sexp.find1(crt[0], "end")[2])
+    # the courtyard is flush with the mating face, because that face is the board edge
+    assert y1 == pytest.approx(footprint.RJ45_2X6["face_to_peg"])
+    # ... and wide enough for the shield-tab pads, which overhang the body
+    assert x1 - x0 == pytest.approx(89.66, abs=0.01)
+    assert y1 - y0 == pytest.approx(32.75, abs=0.01)
+    b = board.bbox(tree)
+    assert (b[0], b[1], b[2], b[3]) == pytest.approx((x0, y0, x1, y1), abs=0.001)
