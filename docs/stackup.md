@@ -2,7 +2,9 @@
 
 Generated into `kicad/imx8nano.kicad_pcb` by `tools/gen/board.py` (`just pcb`). Layer values follow JLCPCB's
 published impedance stackup (https://jlcpcb.com/impedance, JLC06161H-3313); re-check against JLC's current download
-before ordering. Board: 100 x 100 mm square, four M3 holes (3.2 mm, 6 mm GND pad with vias) 4 mm from each edge.
+before ordering. Board: **120 x 140 mm** (grown from 100 x 100 for the DIN 41612 backplane header on the rear
+edge and four field-I/O RJ45s on the front edge; see docs/backplane.md "Board outline"), four M3 holes
+(3.2 mm, 6 mm GND pad with vias) 4 mm from each corner.
 
 | # | Layer | Type | Thickness (mm) | Copper | er |
 |---|-------|------|----------------|--------|----|
@@ -21,6 +23,33 @@ before ordering. Board: 100 x 100 mm square, four M3 holes (3.2 mm, 6 mm GND pad
 Sum of copper + dielectric = 1.548 mm (JLC finished thickness ~1.55 mm; `general thickness` is the nominal 1.6).
 JLC lists inner copper as ~15.2 um after processing; 17.5 um (0.5 oz) is used as specified. Plane roles are a plan
 (no zones yet). Finish ENIG, mask 0.01 mm.
+
+## Double-sided load (assembly impact -- read before ordering)
+
+**Only two footprints are on B.Cu: U1 (the i.MX 8M Nano BGA-486) and U3 (the LPDDR4 BGA-200).** Everything
+else is on F.Cu. `tests/test_pcb.py::test_bottom_side_is_soc_and_lpddr4_only` fails if anything else lands
+on the back, and also fails if any top-side part leaks a B.Paste, B.Mask or B.Silkscreen item.
+
+The point of the arrangement is decoupling: `gen.board.place_all` keeps independent occupancy grids for the
+two sides, reserves the F.Cu area directly opposite each bottom BGA for two-terminal parts only, and aims
+each decoupling cap at the centroid of that BGA's balls on its rail. The result is 26 caps on F.Cu inside
+the SoC outline and 17 inside the LPDDR4 outline -- directly opposite the power balls, one via pair away,
+instead of ringing the package.
+
+**Assembly consequence: this is no longer a single-side SMT job.** JLCPCB's standard SMT service assembles
+one side; two fine-pitch BGAs on the opposite side mean either
+* paying for **double-sided assembly** (top SMT + bottom SMT, two reflow passes), or
+* having JLC populate F.Cu and **hand/rework-station placing the two BGAs** afterwards.
+
+Either way:
+* The bottom reflow must come first or the two BGAs must be glued/under-filled, since a 14 x 14 mm BGA will
+  not stay put through a second inverted reflow on paste alone.
+* There is no bottom silkscreen except U1/U3 (the check above enforces it), so bottom assembly has no
+  reference designators to work from -- use the CPL/placement file.
+* Keep both BGA shadows free of top-side **tall** parts; the generator only reserves the area for
+  two-terminal 0402..0805-class parts, but nothing stops a later manual edit.
+* Via-in-pad is **not** used; the BGA escape and the decoupling vias share the shadow area, so route the
+  decoupling vias before the escape fan-out.
 
 ## Design rules (board setup, `.kicad_pro`)
 JLCPCB 6-layer capability, conservative: min track/space 0.1 mm (JLC min 0.09), via 0.3/0.15 mm minimum
@@ -48,3 +77,10 @@ HR911130A has no stock footprint (placeholder THT outline); microSD shield pin 1
 nearest stock footprints (`QFN-56 EP5.6x5.6` for the HVQFN-56 EP5.2, `BGA-200_10x14.5mm_Layout12x22_P0.8x0.65mm`);
 USB-C pads are mapped from schematic pin numbers to A1/B12 names in `board.PIN_ALIAS`. Placement is a first-fit
 starting arrangement only.
+
+Added on the industrial-io branch: the DIN 41612 header uses KiCad's Harting-based
+`DIN41612_C2_2x16_Male_Horizontal_THT`, **assumed** equivalent to the Amphenol 86094327313745ELF; the field
+RJ45 `RJ45_Connfly_DS1131-S80BP` does not exist in stock and is aliased to
+`RJ45_Amphenol_54602-x08_Horizontal` (same 8 contacts + 2 board locks, pad pattern unverified). Both are
+listed in `gen.board.ALIAS` and in docs/backplane.md / docs/field-io.md "Open items". Rotation support is
+new: edge connectors carry `(at x y rot)` plus the absolute orientation on every pad, as KiCad writes it.

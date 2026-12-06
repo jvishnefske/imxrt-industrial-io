@@ -51,10 +51,59 @@ re-verified against `data/imx6_parts.csv` on this branch:
 
 ## New lines added for the industrial features
 
-Sourced from the imx6 set wherever it has the part; otherwise from the MS1 backplane reference or newly
-chosen, with the reason recorded. See `docs/backplane.md` and `docs/field-io.md` for the circuits.
+22 lines (budget 25 -> 47, itemised in `bom/budget.txt`). **Seven come straight out of the imx6 set**;
+the other 15 are declared in `tests/test_parts_from_imx6.py::NEW_PARTS` with the reason, which is the
+authoritative list. JLC class is as researched on 2026-12-05 and is volatile — re-check at order time.
 
-(Filled in as each feature lands; `tests/test_parts_from_imx6.py::NEW_PARTS` is the authoritative list.)
+### Taken from the imx6 reference design
+
+| value | footprint | LCSC | JLC class | imx6 origin | use here |
+|---|---|---|---|---|---|
+| TPS5430DDAR | TI_SO-PowerPAD-8_ThermalVias | C9864 | **basic** | 4 × TPS5430 power stage | 24 V → 5 V buck |
+| 15uH SWPA6045S | L_Sunlord_SWPA6045S | C83374 | extended | `15uH` | buck inductor |
+| PSM712-LF-T7 | SOT-23 | C32677 | **basic** | USB/data-line protection | RS-422 pair protection |
+| 1N5819WS | D_SOD-323 | C191023 | extended | `1N5819WS` ×2 | DI and AI clamps |
+| 100n/50V | C_0402 | C307331 | extended | `100n/50V` ×2 | 24 V HF decoupling |
+| 10u/50V | C_1206 | C13585 | **basic** | `10u/50V` ×7 | 24 V bulk |
+| 10n | C_0402 | C15195 | **basic** | `10n` ×7 | TPS5430 bootstrap |
+
+Note `10u/50V`: imx6 stocks this value twice — C13585 (1206, **basic**) and C440198 (0805, extended).
+C13585 is used because it is the basic one.
+
+### Not in the imx6 set, and why
+
+| value | footprint | LCSC | JLC class | why not an imx6 part |
+|---|---|---|---|---|
+| 86094327313745ELF | DIN41612_C2_2x16_Male_Horizontal_THT | C464658 | extended | imx6 has no backplane header |
+| DS1131-S80BP RJ45 | *(aliased, see stackup.md)* | C77853 | extended | imx6 has only magjacks |
+| HL2310A | SOT-23 | C7420347 | **preferred** | imx6's 2N7002BKW is 310 mA; nothing there is ≥60 V *and* ≥1 A *and* logic-level. HL2310A is the only such part in JLC basic ∪ preferred |
+| SS34 | D_SMA | C8678 | **basic** | imx6's SS54 (C22452) is also 40 V but leaks 50 mA hot vs 5 mA — bad in a catch diode held reverse-biased 78 % of every cycle |
+| SS210 | D_SMA | C14996 | **basic** | imx6 tops out at 40 V; the field flyback must clear the 53.3 V TVS clamp |
+| SMBJ33CA | D_SMB | C83325 | extended | JLC's basic library has exactly 3 TVS parts, none above 12 V standoff; imx6's PSM712 is a 12 V data-line array |
+| SP3077EEN-L/TR | SOIC-8 | C916162 | extended | imx6's SP3485EN is half duplex and 5 V; every full-duplex 3.3 V part at JLC is extended |
+| ADS1115IDGSR | MSOP-10 | C37593 | extended | the i.MX 8M Nano has no ADC and imx6 has no ADC either (it uses an INA226 power monitor) |
+| MCP4728T-E/UN | MSOP-10 | C478093 | extended | no DAC on the imx6 board |
+| TLV9002IDR | SOIC-8 | C398360 | extended | no op-amp on the imx6 board |
+| 220u/10V polymer | C_Elec_6.3x5.8 | C2939793 | extended | the TPS5430 is internally compensated and needs 20–60 mΩ of output ESR; no basic/preferred polymer or tantalum exists at JLC |
+| LED NCD0805R1 red | LED_0805 | C84256 | **basic** | imx6 has only 0603 red/white |
+| LED KT-0805Y yellow | LED_0805 | C2296 | **basic** | there is **no** basic yellow or green in 0603 anywhere at JLC |
+| LED KT-0805G green | LED_0805 | C2297 | **basic** | same |
+| LED KT-0805W white | LED_0805 | C34499 | **basic** | same; **LCSC number assumed** from the requested `c3499` |
+
+### Lines the new features deliberately did *not* add
+
+Realised from values already on the BOM instead, to keep the line count down:
+
+| needed | realised as | error |
+|---|---|---|
+| 510 kΩ crystal bias | 5 × 100k (C25741) in series | −2 % |
+| buck feedback 31 kΩ / 10 kΩ | 10k + 4k7 over 4k7 | +0.8 % on 5 V |
+| DI divider 68 k / 10 k (MS1) | 100k over (10k + 4k7) | 24 V → 3.08 V |
+| 4-20 mA shunt 100 Ω / 150 Ω | single 120R, ADC PGA at ±4.096 V | 20 mA → 2.40 V |
+| 4-20 mA sink sense 100 Ω | 2 × 120R in parallel = 60 Ω | 20 mA → 1.20 V, inside the DAC ref |
+| DO gate resistor 180 Ω (MS1) | 120R | faster slew, same function |
+| 1 kΩ ADC series resistor | 4k7 | ADC input is high-Z; slower anti-alias RC |
+| two I²C level translators | `i2c-gpio` on NVCC_GPIO1 | ~100 kHz instead of 400 kHz
 
 ## Open items
 

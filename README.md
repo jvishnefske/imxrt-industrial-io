@@ -1,7 +1,13 @@
 # imx8nano
 
-Reproducible KiCad 8/9 project tooling for the NXP **MIMX8MN1DVTJZAA** (i.MX 8M Nano, FCBGA, 14x14 mm,
-0.5 mm pitch). This repo currently holds tooling only; the board is not designed yet.
+Reproducible KiCad 8/9 project tooling and a generated schematic/PCB for the NXP **MIMX8MN1DVTJZAA**
+(i.MX 8M Nano, FCBGA, 14x14 mm, 0.5 mm pitch).
+
+On the `industrial-io` branch the board is a **rack I/O controller**: powered from a DIN 41612 C/2
+backplane at 24 V, with four RJ45 field ports (2 x RS-422, digital in/out, 4-20 mA in/out), an andon LED
+stack, and a double-sided load (SoC + LPDDR4 on B.Cu so their decoupling sits on F.Cu directly opposite the
+power balls). See **docs/backplane.md**, **docs/field-io.md**, **docs/parts-from-imx6.md** and the
+double-sided-load section of **docs/stackup.md**. The schematic and PCB are generated and unrouted.
 
 ## Environment
 ```
@@ -19,6 +25,8 @@ s-expressions directly (`tools/gen/sexp.py`) and do not need it. `easyeda2kicad`
   (BGA .kicad_mod), `schematic.py` (flat .kicad_sch from `Design`/`Part` Python objects, nets by labels),
   `kicli.py` (ERC / BOM / netlist via kicad-cli), `bom.py`, `pinparse.py`
 * `tools/bom_unique.py` fails if unique (value, footprint, LCSC) lines exceed `bom/budget.txt`
+* `tools/imx6_parts.py` re-extracts `data/imx6_parts.csv`, the imx6 reference design's JLC-basic part set
+  that `tests/test_parts_from_imx6.py` gates every commodity BOM line against
 * `tools/examples/demo.py` end-to-end sample into `build/demo/`
 * `tools/check.sh` pytest + BOM budget + ERC (the pre-push gate)
 
