@@ -1,4 +1,4 @@
-"""Emit kicad/imx8nano.kicad_pcb: 6-layer JLC stackup, 120x140 outline, schematic footprints with nets.
+"""Emit kicad/imx8nano.kicad_pcb: 6-layer JLC stackup, 100x100 outline, schematic footprints with nets.
 
 Flow: kicad-cli netlist (from the generated schematic) -> footprints from KiCad libs (+ build/imx8nano.pretty)
 -> nets assigned to pads -> first-fit starting placement (not routed, no zones).
@@ -19,9 +19,9 @@ from .sexp import Sym, q, num
 ROOT = Path(__file__).resolve().parents[2]
 PCB_VERSION = "20241229"
 
-# Outline: grown from 100x100 to fit the DIN 41612 backplane header on the rear (top) edge and the
-# four field-I/O RJ45s on the front (bottom) edge; see docs/backplane.md "Board outline".
-BOARD_X, BOARD_Y = 120.0, 140.0
+# Outline: 100x100 mm, JLCPCB's lowest 6-layer price tier (<=100x100). All four edges carry connectors;
+# see docs/backplane.md "Board outline" for the per-edge budget that makes it fit.
+BOARD_X, BOARD_Y = 100.0, 100.0
 ORIGIN = (60.0, 40.0)         # board top-left on the KiCad page (A3, 420x297)
 HOLE_INSET = 4.0              # hole centres 4 mm from each edge
 HOLE_FP = "MountingHole:MountingHole_3.2mm_M3_Pad_Via"
@@ -362,13 +362,13 @@ class Grid:
 
 
 ANCHORS = {  # footprint-name prefix -> target centre (board mm); everything else clusters around its main IC
-    "BGA-486": (62, 78), "BGA-200": (34, 78),       # SoC + LPDDR4, both on B.Cu
-    "HVQFN-56": (98, 42), "QFN-56": (98, 42),       # PMIC
-    "QFN-32": (98, 82),                             # Ethernet PHY
-    "RJ45_Hanrun": (94, 126),                       # Ethernet magjack, front edge, right of the four
-    "microSD": (12, 98),                            # field RJ45s; microSD on the left edge
-    "JST_SH_SM07": (8, 40), "JST_SH_SM04": (8, 52),
-    "TI_SO-PowerPAD-8": (24, 30),                   # 24 V -> 5 V buck, next to the backplane header
+    "BGA-486": (58, 52), "BGA-200": (33, 52),       # SoC + LPDDR4, both on B.Cu, 11.5 mm channel between
+    "HVQFN-56": (74, 62), "QFN-56": (74, 62),       # PMIC, right of the SoC
+    "QFN-32": (74, 36),                             # Ethernet PHY, between the SoC and the magjack
+    "RJ45_Hanrun": (89, 38),                        # Ethernet magjack: right edge, not the front -- the
+    "microSD": (8.5, 62),                           # four field jacks + it need 84.6 mm of a 83 mm front
+    "JST_SH_SM07": (6, 30), "JST_SH_SM04": (5, 21),  # edge (docs/backplane.md "Board outline")
+    "TI_SO-PowerPAD-8": (28, 22),                   # 24 V -> 5 V buck, next to the backplane header
 }
 
 # Refdes-keyed hints for the edge connectors and the andon stack: (centre, rotation deg, board edge).
@@ -382,14 +382,17 @@ ANCHORS = {  # footprint-name prefix -> target centre (board mm); everything els
 # on the front edge with no rotation: rotating the jacks 180 degrees would aim them into the board.
 REF_ANCHOR = {
     "J6": ((BOARD_X / 2, 10.8), 0, "rear"),                     # DIN 41612 backplane header
-    "J7": ((14.0, 129.5), 0, "front"), "J8": ((32.0, 129.5), 0, "front"),    # field I/O RJ45s, spaced
-    "J9": ((50.0, 129.5), 0, "front"), "J10": ((68.0, 129.5), 0, "front"),   # 18 mm (16.4 mm courtyard)
-    "D2": ((116.0, 106.0), 0, None), "D3": ((116.0, 110.0), 0, None),        # andon stack: red / yellow
-    "D4": ((116.0, 114.0), 0, None), "D5": ((116.0, 118.0), 0, None),        # / green / white, F.Cu
+    "J7": ((17.5, 89.5), 0, "front"), "J8": ((35.0, 89.5), 0, "front"),      # field I/O RJ45s, spaced
+    "J9": ((52.5, 89.5), 0, "front"), "J10": ((70.0, 89.5), 0, "front"),     # 17.5 mm (16.4 mm courtyard)
+    "D2": ((96.0, 62.0), 0, None), "D3": ((96.0, 66.0), 0, None),            # andon stack: red / yellow
+    "D4": ((96.0, 70.0), 0, None), "D5": ((96.0, 74.0), 0, None),            # / green / white, F.Cu
+    # The leftmost field jack starts at x 17.5 because the M3 hole keep-out at (4, 96) reaches x 8.5 and
+    # the jack courtyard is 18.7 mm deep, i.e. it shares rows with that hole.
+    #
     # USB-C: same asymmetry as the RJ45 (courtyard -5.27..+4.15 about the pads), so the opening is at
-    # +y, which rotation 270 maps to -x. It goes on the left edge: the front edge is full (4 field
-    # jacks + the magjack = x 9..102) and the remaining corner is inside the M3 hole keep-out.
-    "J2": ((5.3, 75.0), 270, "left"),
+    # +y, which rotation 270 maps to -x. It goes on the left edge: the front edge is full (four field
+    # jacks at 17.5 mm centres fill x 9.3..78.2 of the 8.5..91.5 the M3 keep-outs leave).
+    "J2": ((5.3, 46.0), 270, "left"),
 }
 EDGE_TOL = 2.0          # mm: how far a mating face may sit inside its board edge
 

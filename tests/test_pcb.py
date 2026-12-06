@@ -20,7 +20,8 @@ def test_six_copper_layers(tree):
 
 def test_outline(tree):
     # Pin the literals as well as the constants: otherwise changing BOARD_X and regenerating passes.
-    assert (board.BOARD_X, board.BOARD_Y) == (120.0, 140.0), "docs/stackup.md publishes 120 x 140 mm"
+    assert (board.BOARD_X, board.BOARD_Y) == (100.0, 100.0), "docs/stackup.md publishes 100 x 100 mm"
+    assert board.BOARD_X <= 100.0 and board.BOARD_Y <= 100.0, "JLCPCB 6-layer price tier is <= 100 x 100 mm"
     r = [g for g in sexp.find(tree, "gr_rect") if sexp.find1(g, "layer")[1] == "Edge.Cuts"]
     assert len(r) == 1
     s, e = sexp.find1(r[0], "start"), sexp.find1(r[0], "end")
@@ -51,7 +52,7 @@ def test_four_grounded_corner_holes(tree):
         corners.add((round(float(at[1]) - ox, 3), round(float(at[2]) - oy, 3)))
         nets = {sexp.find1(p, "net")[2] for p in sexp.find(f, "pad") if sexp.find1(p, "net")}
         assert nets == {"GND"}
-    assert corners == {(4, 4), (4, 136), (116, 4), (116, 136)}
+    assert corners == {(4, 4), (4, 96), (96, 4), (96, 96)}
     assert corners == set(board.hole_centres())
 
 
@@ -213,6 +214,43 @@ def test_edge_connectors_reach_their_board_edge(tree):
         assert 0.0 <= min(xs) and max(xs) <= board.BOARD_X, (ref, round(min(xs), 2), round(max(xs), 2))
         checked += 1
     assert checked == 6, f"expected the DIN header + 4 field RJ45s + USB-C, checked {checked}"
+
+
+def test_front_edge_cannot_also_hold_the_magjack():
+    """Why the Ethernet magjack is on the right edge, not beside the four field jacks.
+
+    If this arithmetic ever stops holding (a slimmer jack, a bigger board), move it back to the front
+    edge next to the field I/O rather than leaving it on the right."""
+    usable = board.BOARD_X - 2 * (board.HOLE_INSET + 4.5)     # M3 keep-outs eat both front corners
+    assert usable == pytest.approx(83.0)
+    assert 4 * 16.31 + 19.38 > usable, "magjack now fits on the front edge; revisit ANCHORS"
+
+
+def test_no_courtyard_overlaps_on_either_side(tree):
+    """No two parts on the same side may have overlapping courtyards -- the whole board, not just the
+    connectors. At 100 x 100 the F.Cu courtyard fill is ~54%, so this is the real placement gate."""
+    ox, oy = board.ORIGIN
+    spans = []
+    for f in sexp.find(tree, "footprint"):
+        at = sexp.find1(f, "at")
+        X, Y = float(at[1]) - ox, float(at[2]) - oy
+        rot = float(at[3]) if len(at) > 3 else 0.0
+        pts = _courtyard(f, rot)
+        if not pts:
+            continue
+        spans.append((_ref(f), _side(f),
+                      (X + min(x for x, _ in pts), Y + min(y for _, y in pts),
+                       X + max(x for x, _ in pts), Y + max(y for _, y in pts))))
+    assert len(spans) > 200, len(spans)
+    for i, (ra, sa, ba) in enumerate(spans):
+        assert -0.001 <= ba[0] and ba[2] <= board.BOARD_X + 0.001, (ra, ba)
+        assert -0.001 <= ba[1] and ba[3] <= board.BOARD_Y + 0.001, (ra, ba)
+        for rb, sb, bb in spans[i + 1:]:
+            if sa != sb:
+                continue
+            overlap = (min(ba[2], bb[2]) - max(ba[0], bb[0]) > 0.01
+                       and min(ba[3], bb[3]) - max(ba[1], bb[1]) > 0.01)
+            assert not overlap, (ra, ba, rb, bb)
 
 
 def test_edge_connector_courtyards_do_not_collide(tree):
