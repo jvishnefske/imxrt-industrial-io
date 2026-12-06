@@ -6023,7 +6023,7 @@
 	(footprint "C_0402_1005Metric"
 		(layer "F.Cu")
 		(uuid "edb34139-da98-5c83-8d1c-de5a72c8a779")
-		(at 116.75 73.25)
+		(at 103.25 105.5)
 		(descr "Capacitor SMD 0402 (1005 Metric), square (rectangular) end terminal, IPC-7351 nominal, (Body size source: IPC-SM-782 page 76, https://www.pcb-3d.com/wordpress/wp-content/uploads/ipc-sm-782a_amendment_1_and_2.pdf)"
 		)
 		(tags "capacitor")
@@ -6034,7 +6034,7 @@
 				(font (size 1 1) (thickness 0.15))
 			)
 		)
-		(property "Value" "100n"
+		(property "Value" "100n/50V"
 			(at 0 1.16 0)
 			(layer "F.Fab")
 			(effects
@@ -6089,7 +6089,7 @@
 			(size 0.56 0.62)
 			(layers "F.Cu" "F.Mask" "F.Paste")
 			(roundrect_rratio 0.25)
-			(net 199 "VDD_3V3")
+			(net 146 "P24V_FIELD")
 			(uuid "b3e31ba7-e242-594a-98e8-9d065ff546c3")
 		)
 		(pad "2" smd roundrect
@@ -6110,7 +6110,7 @@
 	(footprint "C_0402_1005Metric"
 		(layer "F.Cu")
 		(uuid "dddf9cde-3961-5b7c-921f-c7b435f2b396")
-		(at 109.25 71.75)
+		(at 118.25 105.5)
 		(descr "Capacitor SMD 0402 (1005 Metric), square (rectangular) end terminal, IPC-7351 nominal, (Body size source: IPC-SM-782 page 76, https://www.pcb-3d.com/wordpress/wp-content/uploads/ipc-sm-782a_amendment_1_and_2.pdf)"
 		)
 		(tags "capacitor")
@@ -6121,7 +6121,7 @@
 				(font (size 1 1) (thickness 0.15))
 			)
 		)
-		(property "Value" "100n"
+		(property "Value" "100n/50V"
 			(at 0 1.16 0)
 			(layer "F.Fab")
 			(effects
@@ -6176,7 +6176,7 @@
 			(size 0.56 0.62)
 			(layers "F.Cu" "F.Mask" "F.Paste")
 			(roundrect_rratio 0.25)
-			(net 199 "VDD_3V3")
+			(net 146 "P24V_FIELD")
 			(uuid "2e716a87-3d02-5392-b8b0-c60057310070")
 		)
 		(pad "2" smd roundrect
@@ -6458,7 +6458,7 @@
 	(footprint "C_0402_1005Metric"
 		(layer "F.Cu")
 		(uuid "2cc6a5a9-d62c-58f5-8d77-43fd15974466")
-		(at 121.75 76.25)
+		(at 116.75 73.25)
 		(descr "Capacitor SMD 0402 (1005 Metric), square (rectangular) end terminal, IPC-7351 nominal, (Body size source: IPC-SM-782 page 76, https://www.pcb-3d.com/wordpress/wp-content/uploads/ipc-sm-782a_amendment_1_and_2.pdf)"
 		)
 		(tags "capacitor")
@@ -6545,7 +6545,7 @@
 	(footprint "C_0402_1005Metric"
 		(layer "F.Cu")
 		(uuid "f4f79d53-3162-5434-9caa-a6e457053b96")
-		(at 119.25 73)
+		(at 121.75 76.25)
 		(descr "Capacitor SMD 0402 (1005 Metric), square (rectangular) end terminal, IPC-7351 nominal, (Body size source: IPC-SM-782 page 76, https://www.pcb-3d.com/wordpress/wp-content/uploads/ipc-sm-782a_amendment_1_and_2.pdf)"
 		)
 		(tags "capacitor")
@@ -6806,7 +6806,7 @@
 	(footprint "C_0402_1005Metric"
 		(layer "F.Cu")
 		(uuid "dd7f7555-383c-5674-b281-bb1a15ee1aa3")
-		(at 124.25 77.75)
+		(at 119.25 73)
 		(descr "Capacitor SMD 0402 (1005 Metric), square (rectangular) end terminal, IPC-7351 nominal, (Body size source: IPC-SM-782 page 76, https://www.pcb-3d.com/wordpress/wp-content/uploads/ipc-sm-782a_amendment_1_and_2.pdf)"
 		)
 		(tags "capacitor")
@@ -6893,7 +6893,7 @@
 	(footprint "C_0402_1005Metric"
 		(layer "F.Cu")
 		(uuid "4f095110-762b-5d53-b694-dd97c93bf1ee")
-		(at 116.75 71.75)
+		(at 124.25 77.75)
 		(descr "Capacitor SMD 0402 (1005 Metric), square (rectangular) end terminal, IPC-7351 nominal, (Body size source: IPC-SM-782 page 76, https://www.pcb-3d.com/wordpress/wp-content/uploads/ipc-sm-782a_amendment_1_and_2.pdf)"
 		)
 		(tags "capacitor")
@@ -7415,7 +7415,7 @@
 	(footprint "C_0402_1005Metric"
 		(layer "F.Cu")
 		(uuid "d6738c3f-7eb5-5f30-ae03-32e3f679cd66")
-		(at 111.75 70.75)
+		(at 109.25 71.75)
 		(descr "Capacitor SMD 0402 (1005 Metric), square (rectangular) end terminal, IPC-7351 nominal, (Body size source: IPC-SM-782 page 76, https://www.pcb-3d.com/wordpress/wp-content/uploads/ipc-sm-782a_amendment_1_and_2.pdf)"
 		)
 		(tags "capacitor")
@@ -7502,7 +7502,7 @@
 	(footprint "C_0402_1005Metric"
 		(layer "F.Cu")
 		(uuid "394ee410-bdd3-580e-8ad2-a195f396e85b")
-		(at 104.25 73.75)
+		(at 111.75 70.75)
 		(descr "Capacitor SMD 0402 (1005 Metric), square (rectangular) end terminal, IPC-7351 nominal, (Body size source: IPC-SM-782 page 76, https://www.pcb-3d.com/wordpress/wp-content/uploads/ipc-sm-782a_amendment_1_and_2.pdf)"
 		)
 		(tags "capacitor")
@@ -7676,7 +7676,7 @@
 	(footprint "LED_0603_1608Metric"
 		(layer "F.Cu")
 		(uuid "6b5a46d8-a6b9-5750-80f3-b71d3cb1dae8")
-		(at 102.75 104.5)
+		(at 94.75 83)
 		(descr "LED SMD 0603 (1608 Metric), square (rectangular) end terminal, IPC-7351 nominal, (Body size source: http://www.tortai-tech.com/upload/download/2011102023233369053.pdf)"
 		)
 		(tags "LED")
@@ -7792,7 +7792,7 @@
 	(footprint "SOT-23"
 		(layer "F.Cu")
 		(uuid "7728b1bf-4bc0-52d6-a211-2d09f87325b4")
-		(at 127.25 104.25)
+		(at 127.25 100.25)
 		(descr "SOT, 3 Pin (JEDEC TO-236 Var AB https://www.jedec.org/document_search?search_api_views_fulltext=TO-236)")
 		(tags "SOT TO_SOT_SMD")
 		(property "Reference" "D10"
@@ -8010,7 +8010,7 @@
 	(footprint "SOT-23"
 		(layer "F.Cu")
 		(uuid "ede164b7-a936-58a0-940d-e3e8343cb035")
-		(at 91.25 104.25)
+		(at 88.25 104.25)
 		(descr "SOT, 3 Pin (JEDEC TO-236 Var AB https://www.jedec.org/document_search?search_api_views_fulltext=TO-236)")
 		(tags "SOT TO_SOT_SMD")
 		(property "Reference" "D11"
@@ -8228,7 +8228,7 @@
 	(footprint "SOT-23"
 		(layer "F.Cu")
 		(uuid "79754d0b-b5d4-5260-ba82-2093c9891362")
-		(at 93.25 100.25)
+		(at 131.75 104.25)
 		(descr "SOT, 3 Pin (JEDEC TO-236 Var AB https://www.jedec.org/document_search?search_api_views_fulltext=TO-236)")
 		(tags "SOT TO_SOT_SMD")
 		(property "Reference" "D12"
@@ -8446,7 +8446,7 @@
 	(footprint "SOT-23"
 		(layer "F.Cu")
 		(uuid "a4fedb61-bd8b-5904-8467-9e61f1bdc454")
-		(at 127.25 100.25)
+		(at 88.25 100.25)
 		(descr "SOT, 3 Pin (JEDEC TO-236 Var AB https://www.jedec.org/document_search?search_api_views_fulltext=TO-236)")
 		(tags "SOT TO_SOT_SMD")
 		(property "Reference" "D13"
@@ -8664,7 +8664,7 @@
 	(footprint "SOT-23"
 		(layer "F.Cu")
 		(uuid "3e603f39-c7e6-5d99-8971-c288e07dc4d2")
-		(at 131.75 104.25)
+		(at 131.75 100.25)
 		(descr "SOT, 3 Pin (JEDEC TO-236 Var AB https://www.jedec.org/document_search?search_api_views_fulltext=TO-236)")
 		(tags "SOT TO_SOT_SMD")
 		(property "Reference" "D14"
@@ -8882,7 +8882,7 @@
 	(footprint "D_SMA"
 		(layer "F.Cu")
 		(uuid "b9b3518c-9d62-5cf0-99d1-0d9f34abadfa")
-		(at 85.25 104.25)
+		(at 90.25 96.25)
 		(descr "Diode SMA (DO-214AC)")
 		(tags "Diode SMA (DO-214AC)")
 		(property "Reference" "D15"
@@ -9076,7 +9076,7 @@
 	(footprint "D_SMA"
 		(layer "F.Cu")
 		(uuid "dc6934ba-9bf9-5141-88f1-0260a03f6e9f")
-		(at 87.25 100.25)
+		(at 82.25 104.25)
 		(descr "Diode SMA (DO-214AC)")
 		(tags "Diode SMA (DO-214AC)")
 		(property "Reference" "D16"
@@ -9270,7 +9270,7 @@
 	(footprint "D_SMA"
 		(layer "F.Cu")
 		(uuid "6b8dc7f4-a42d-5adb-b4b8-3ebfe5114069")
-		(at 133.25 100.25)
+		(at 137.75 104.25)
 		(descr "Diode SMA (DO-214AC)")
 		(tags "Diode SMA (DO-214AC)")
 		(property "Reference" "D17"
@@ -9464,7 +9464,7 @@
 	(footprint "D_SMA"
 		(layer "F.Cu")
 		(uuid "b47aa733-d948-5b3a-83c1-0b614bd5c1b0")
-		(at 90.25 96.25)
+		(at 133.25 96.25)
 		(descr "Diode SMA (DO-214AC)")
 		(tags "Diode SMA (DO-214AC)")
 		(property "Reference" "D18"
@@ -9658,7 +9658,7 @@
 	(footprint "D_SMA"
 		(layer "F.Cu")
 		(uuid "402224d1-279a-529c-9f4f-c5691d14fbe6")
-		(at 137.75 104.25)
+		(at 82.25 100.25)
 		(descr "Diode SMA (DO-214AC)")
 		(tags "Diode SMA (DO-214AC)")
 		(property "Reference" "D19"
@@ -9968,7 +9968,7 @@
 	(footprint "D_SMA"
 		(layer "F.Cu")
 		(uuid "4b0e7573-1bb2-5b3d-8ee2-873b29580ad4")
-		(at 133.25 96.25)
+		(at 137.75 100.25)
 		(descr "Diode SMA (DO-214AC)")
 		(tags "Diode SMA (DO-214AC)")
 		(property "Reference" "D20"
@@ -10162,7 +10162,7 @@
 	(footprint "D_SOD-323"
 		(layer "F.Cu")
 		(uuid "c9bb965b-e825-5ca5-a6a7-5a90afc068ad")
-		(at 121.25 103.75)
+		(at 100.25 104.75)
 		(descr "SOD-323")
 		(tags "SOD-323")
 		(property "Reference" "D21"
@@ -10356,7 +10356,7 @@
 	(footprint "D_SOD-323"
 		(layer "F.Cu")
 		(uuid "d02aee05-6812-5642-8e89-783d079f526e")
-		(at 92.25 87.25)
+		(at 121.25 103.75)
 		(descr "SOD-323")
 		(tags "SOD-323")
 		(property "Reference" "D22"
@@ -10550,7 +10550,7 @@
 	(footprint "D_SOD-323"
 		(layer "F.Cu")
 		(uuid "376a5d42-1141-5e8e-8931-8f1263576ce2")
-		(at 92.25 92.75)
+		(at 94.75 80.75)
 		(descr "SOD-323")
 		(tags "SOD-323")
 		(property "Reference" "D23"
@@ -10744,7 +10744,7 @@
 	(footprint "D_SOD-323"
 		(layer "F.Cu")
 		(uuid "a6fd964e-3e9e-526c-b0f7-6603a5836477")
-		(at 126.75 96.75)
+		(at 103.75 73.25)
 		(descr "SOD-323")
 		(tags "SOD-323")
 		(property "Reference" "D24"
@@ -10938,7 +10938,7 @@
 	(footprint "D_SOD-323"
 		(layer "F.Cu")
 		(uuid "bb2dd076-9a31-5667-86a7-e6c2bbf79e11")
-		(at 97.75 76.25)
+		(at 92.25 87.25)
 		(descr "SOD-323")
 		(tags "SOD-323")
 		(property "Reference" "D25"
@@ -11132,7 +11132,7 @@
 	(footprint "D_SOD-323"
 		(layer "F.Cu")
 		(uuid "626fe5d4-0200-55ab-a1ad-f71736a203eb")
-		(at 101.25 73.25)
+		(at 92.25 92.75)
 		(descr "SOD-323")
 		(tags "SOD-323")
 		(property "Reference" "D26"
@@ -11326,7 +11326,7 @@
 	(footprint "D_SOD-323"
 		(layer "F.Cu")
 		(uuid "7603f4ea-e42e-5a44-9ea5-7647c11cca69")
-		(at 106.25 71.25)
+		(at 117.25 71)
 		(descr "SOD-323")
 		(tags "SOD-323")
 		(property "Reference" "D27"
@@ -11520,7 +11520,7 @@
 	(footprint "D_SOD-323"
 		(layer "F.Cu")
 		(uuid "f7f79761-6cc2-5cad-8c30-b906b86930d8")
-		(at 114.75 69.75)
+		(at 106.25 70.75)
 		(descr "SOD-323")
 		(tags "SOD-323")
 		(property "Reference" "D28"
@@ -11714,7 +11714,7 @@
 	(footprint "D_SOD-323"
 		(layer "F.Cu")
 		(uuid "c97b5def-6fa4-59a4-a782-dda8e4cf12dc")
-		(at 111.25 68.75)
+		(at 112 68.75)
 		(descr "SOD-323")
 		(tags "SOD-323")
 		(property "Reference" "D29"
@@ -12024,7 +12024,7 @@
 	(footprint "D_SOD-323"
 		(layer "F.Cu")
 		(uuid "53f5600d-9f6b-5568-ab5b-0beba0a4f11b")
-		(at 119.75 71)
+		(at 122.25 72.75)
 		(descr "SOD-323")
 		(tags "SOD-323")
 		(property "Reference" "D30"
@@ -12218,7 +12218,7 @@
 	(footprint "D_SOD-323"
 		(layer "F.Cu")
 		(uuid "3a74ab9e-76a7-5d62-8d67-c72ef6daddd0")
-		(at 107.75 68.75)
+		(at 115.5 68.5)
 		(descr "SOD-323")
 		(tags "SOD-323")
 		(property "Reference" "D31"
@@ -12412,7 +12412,7 @@
 	(footprint "D_SOD-323"
 		(layer "F.Cu")
 		(uuid "37877f9a-af9c-5e12-8236-55c9fa61f39d")
-		(at 124.75 75.75)
+		(at 108.5 68.25)
 		(descr "SOD-323")
 		(tags "SOD-323")
 		(property "Reference" "D32"
@@ -12606,7 +12606,7 @@
 	(footprint "D_SOD-323"
 		(layer "F.Cu")
 		(uuid "c0eedbd0-8002-57ac-bbeb-c8d6c2f6a7e6")
-		(at 102.75 70.75)
+		(at 124.75 75.75)
 		(descr "SOD-323")
 		(tags "SOD-323")
 		(property "Reference" "D33"
@@ -12800,7 +12800,7 @@
 	(footprint "D_SOD-323"
 		(layer "F.Cu")
 		(uuid "d8da5803-7593-5d1f-8fcd-d2e1150f0546")
-		(at 123.25 72.75)
+		(at 102.75 70.75)
 		(descr "SOD-323")
 		(tags "SOD-323")
 		(property "Reference" "D34"
@@ -12994,7 +12994,7 @@
 	(footprint "D_SOD-323"
 		(layer "F.Cu")
 		(uuid "e23d2564-12ae-59b7-94d3-2d26a29a5693")
-		(at 118.25 68.5)
+		(at 100.25 73.25)
 		(descr "SOD-323")
 		(tags "SOD-323")
 		(property "Reference" "D35"
@@ -13188,7 +13188,7 @@
 	(footprint "D_SOD-323"
 		(layer "F.Cu")
 		(uuid "87e9b44b-67c6-51f1-8307-43acfee96924")
-		(at 114.75 67.25)
+		(at 120.75 70.25)
 		(descr "SOD-323")
 		(tags "SOD-323")
 		(property "Reference" "D36"
@@ -13382,7 +13382,7 @@
 	(footprint "D_SOD-323"
 		(layer "F.Cu")
 		(uuid "6a293f49-33c9-5dc1-91b2-a162b0ea1ccb")
-		(at 111.25 66.25)
+		(at 97.75 76.25)
 		(descr "SOD-323")
 		(tags "SOD-323")
 		(property "Reference" "D37"
@@ -13576,7 +13576,7 @@
 	(footprint "D_SOD-323"
 		(layer "F.Cu")
 		(uuid "87bf673c-247b-5a34-9d45-0bfef51f0859")
-		(at 104.25 68.25)
+		(at 105 68.25)
 		(descr "SOD-323")
 		(tags "SOD-323")
 		(property "Reference" "D38"
@@ -13770,7 +13770,7 @@
 	(footprint "D_SOD-323"
 		(layer "F.Cu")
 		(uuid "481b97c7-ec1a-5070-a061-7fc6b002bffe")
-		(at 123.25 70.25)
+		(at 112 66.25)
 		(descr "SOD-323")
 		(tags "SOD-323")
 		(property "Reference" "D39"
@@ -14080,7 +14080,7 @@
 	(footprint "D_SOD-323"
 		(layer "F.Cu")
 		(uuid "27f311f2-965a-5044-93cb-28c9bc49ce4b")
-		(at 107.75 66.25)
+		(at 119 67.75)
 		(descr "SOD-323")
 		(tags "SOD-323")
 		(property "Reference" "D40"
@@ -14274,7 +14274,7 @@
 	(footprint "D_SOD-323"
 		(layer "F.Cu")
 		(uuid "60dd41b6-9172-5f62-ac75-0ea708507ec6")
-		(at 97.75 73.75)
+		(at 125.75 73.25)
 		(descr "SOD-323")
 		(tags "SOD-323")
 		(property "Reference" "D41"
@@ -14468,7 +14468,7 @@
 	(footprint "D_SOD-323"
 		(layer "F.Cu")
 		(uuid "3390bb20-e172-58ed-91d2-f60a0d5146b9")
-		(at 128.25 77.25)
+		(at 115.5 66)
 		(descr "SOD-323")
 		(tags "SOD-323")
 		(property "Reference" "D42"
@@ -14972,7 +14972,7 @@
 	(footprint "D_SMA"
 		(layer "F.Cu")
 		(uuid "2a8e3ebc-c20f-5637-ae5a-e8a04c76d923")
-		(at 92.75 82)
+		(at 94.25 101)
 		(descr "Diode SMA (DO-214AC)")
 		(tags "Diode SMA (DO-214AC)")
 		(property "Reference" "D7"
@@ -15360,7 +15360,7 @@
 	(footprint "SOT-23"
 		(layer "F.Cu")
 		(uuid "e789de96-442b-56b1-bc39-9616615abe23")
-		(at 95.75 104.25)
+		(at 127.25 104.25)
 		(descr "SOT, 3 Pin (JEDEC TO-236 Var AB https://www.jedec.org/document_search?search_api_views_fulltext=TO-236)")
 		(tags "SOT TO_SOT_SMD")
 		(property "Reference" "D9"
@@ -19569,7 +19569,7 @@
 	(footprint "SOT-23"
 		(layer "F.Cu")
 		(uuid "ff76a0d9-7d22-5c3a-97c9-2634d5fcede3")
-		(at 79.25 104.25)
+		(at 84.25 96.25)
 		(descr "SOT, 3 Pin (JEDEC TO-236 Var AB https://www.jedec.org/document_search?search_api_views_fulltext=TO-236)")
 		(tags "SOT TO_SOT_SMD")
 		(property "Reference" "Q1"
@@ -19787,7 +19787,7 @@
 	(footprint "SOT-23"
 		(layer "F.Cu")
 		(uuid "0356a30d-8c07-5116-8f98-3c3e2573fc40")
-		(at 76.75 100.25)
+		(at 129.75 87.5)
 		(descr "SOT, 3 Pin (JEDEC TO-236 Var AB https://www.jedec.org/document_search?search_api_views_fulltext=TO-236)")
 		(tags "SOT TO_SOT_SMD")
 		(property "Reference" "Q10"
@@ -20005,7 +20005,7 @@
 	(footprint "SOT-23"
 		(layer "F.Cu")
 		(uuid "f879fdc0-e912-5f1e-9581-c24574c35781")
-		(at 81.25 100.25)
+		(at 88.25 92.25)
 		(descr "SOT, 3 Pin (JEDEC TO-236 Var AB https://www.jedec.org/document_search?search_api_views_fulltext=TO-236)")
 		(tags "SOT TO_SOT_SMD")
 		(property "Reference" "Q2"
@@ -20223,7 +20223,7 @@
 	(footprint "SOT-23"
 		(layer "F.Cu")
 		(uuid "d3004e74-df90-5e52-8b0f-b9aff2c5ae26")
-		(at 139.25 100.25)
+		(at 131.75 92.25)
 		(descr "SOT, 3 Pin (JEDEC TO-236 Var AB https://www.jedec.org/document_search?search_api_views_fulltext=TO-236)")
 		(tags "SOT TO_SOT_SMD")
 		(property "Reference" "Q3"
@@ -20441,7 +20441,7 @@
 	(footprint "SOT-23"
 		(layer "F.Cu")
 		(uuid "b5d48431-c17b-5ec5-a1a7-fb6c895db16d")
-		(at 84.25 96.25)
+		(at 76.25 104.25)
 		(descr "SOT, 3 Pin (JEDEC TO-236 Var AB https://www.jedec.org/document_search?search_api_views_fulltext=TO-236)")
 		(tags "SOT TO_SOT_SMD")
 		(property "Reference" "Q4"
@@ -20659,7 +20659,7 @@
 	(footprint "SOT-23"
 		(layer "F.Cu")
 		(uuid "fbe6e1ea-db4b-5ff6-9698-db16788f4ed4")
-		(at 88.25 92.25)
+		(at 143.75 104.25)
 		(descr "SOT, 3 Pin (JEDEC TO-236 Var AB https://www.jedec.org/document_search?search_api_views_fulltext=TO-236)")
 		(tags "SOT TO_SOT_SMD")
 		(property "Reference" "Q5"
@@ -20877,7 +20877,7 @@
 	(footprint "SOT-23"
 		(layer "F.Cu")
 		(uuid "c20ba50c-febd-584d-ae73-0f22eedfa9d2")
-		(at 131.75 92.25)
+		(at 139.25 96.25)
 		(descr "SOT, 3 Pin (JEDEC TO-236 Var AB https://www.jedec.org/document_search?search_api_views_fulltext=TO-236)")
 		(tags "SOT TO_SOT_SMD")
 		(property "Reference" "Q6"
@@ -21095,7 +21095,7 @@
 	(footprint "SOT-23"
 		(layer "F.Cu")
 		(uuid "061c0581-03ac-5391-a546-8cec7a844173")
-		(at 143.75 104.25)
+		(at 79.75 96.25)
 		(descr "SOT, 3 Pin (JEDEC TO-236 Var AB https://www.jedec.org/document_search?search_api_views_fulltext=TO-236)")
 		(tags "SOT TO_SOT_SMD")
 		(property "Reference" "Q7"
@@ -21313,7 +21313,7 @@
 	(footprint "SOT-23"
 		(layer "F.Cu")
 		(uuid "a7251b59-ccbd-5474-9e18-a77db0e95a01")
-		(at 139.25 96.25)
+		(at 83.75 92.25)
 		(descr "SOT, 3 Pin (JEDEC TO-236 Var AB https://www.jedec.org/document_search?search_api_views_fulltext=TO-236)")
 		(tags "SOT TO_SOT_SMD")
 		(property "Reference" "Q8"
@@ -21531,7 +21531,7 @@
 	(footprint "SOT-23"
 		(layer "F.Cu")
 		(uuid "cc02d809-e112-52e2-9bf3-13c26c32ac64")
-		(at 74.75 104.25)
+		(at 136.25 92.25)
 		(descr "SOT, 3 Pin (JEDEC TO-236 Var AB https://www.jedec.org/document_search?search_api_views_fulltext=TO-236)")
 		(tags "SOT TO_SOT_SMD")
 		(property "Reference" "Q9"
@@ -21836,7 +21836,7 @@
 	(footprint "R_0402_1005Metric"
 		(layer "F.Cu")
 		(uuid "1fcc1c7e-1119-5f83-a9f0-1d327408eedc")
-		(at 128.75 88.25)
+		(at 126.25 96.25)
 		(descr "Resistor SMD 0402 (1005 Metric), square (rectangular) end terminal, IPC-7351 nominal, (Body size source: IPC-SM-782 page 72, https://www.pcb-3d.com/wordpress/wp-content/uploads/ipc-sm-782a_amendment_1_and_2.pdf)"
 		)
 		(tags "resistor")
@@ -21923,7 +21923,7 @@
 	(footprint "R_0402_1005Metric"
 		(layer "F.Cu")
 		(uuid "b202ccde-5c1d-50e1-ba94-6b47ca5b64af")
-		(at 71.25 105.5)
+		(at 76.25 97)
 		(descr "Resistor SMD 0402 (1005 Metric), square (rectangular) end terminal, IPC-7351 nominal, (Body size source: IPC-SM-782 page 72, https://www.pcb-3d.com/wordpress/wp-content/uploads/ipc-sm-782a_amendment_1_and_2.pdf)"
 		)
 		(tags "resistor")
@@ -22010,7 +22010,7 @@
 	(footprint "R_0402_1005Metric"
 		(layer "F.Cu")
 		(uuid "ba952524-fcb3-51fc-8e43-6c94a60251ca")
-		(at 73.25 101.5)
+		(at 142.75 95.5)
 		(descr "Resistor SMD 0402 (1005 Metric), square (rectangular) end terminal, IPC-7351 nominal, (Body size source: IPC-SM-782 page 72, https://www.pcb-3d.com/wordpress/wp-content/uploads/ipc-sm-782a_amendment_1_and_2.pdf)"
 		)
 		(tags "resistor")
@@ -22097,7 +22097,7 @@
 	(footprint "R_0402_1005Metric"
 		(layer "F.Cu")
 		(uuid "2511951b-4886-5683-a652-fdde409a3826")
-		(at 79.75 93)
+		(at 72.25 102.5)
 		(descr "Resistor SMD 0402 (1005 Metric), square (rectangular) end terminal, IPC-7351 nominal, (Body size source: IPC-SM-782 page 72, https://www.pcb-3d.com/wordpress/wp-content/uploads/ipc-sm-782a_amendment_1_and_2.pdf)"
 		)
 		(tags "resistor")
@@ -22184,7 +22184,7 @@
 	(footprint "R_0402_1005Metric"
 		(layer "F.Cu")
 		(uuid "61312deb-ce1f-5860-accd-b295e74512b7")
-		(at 84.25 89)
+		(at 147.75 102.5)
 		(descr "Resistor SMD 0402 (1005 Metric), square (rectangular) end terminal, IPC-7351 nominal, (Body size source: IPC-SM-782 page 72, https://www.pcb-3d.com/wordpress/wp-content/uploads/ipc-sm-782a_amendment_1_and_2.pdf)"
 		)
 		(tags "resistor")
@@ -22271,7 +22271,7 @@
 	(footprint "R_0402_1005Metric"
 		(layer "F.Cu")
 		(uuid "99edb146-0aee-5284-8831-1770c7eea059")
-		(at 75.75 97.5)
+		(at 80.25 92)
 		(descr "Resistor SMD 0402 (1005 Metric), square (rectangular) end terminal, IPC-7351 nominal, (Body size source: IPC-SM-782 page 72, https://www.pcb-3d.com/wordpress/wp-content/uploads/ipc-sm-782a_amendment_1_and_2.pdf)"
 		)
 		(tags "resistor")
@@ -22358,7 +22358,7 @@
 	(footprint "R_0402_1005Metric"
 		(layer "F.Cu")
 		(uuid "c8521235-453e-54c4-b0fb-0337d9214fca")
-		(at 82.25 90.5)
+		(at 139.75 92)
 		(descr "Resistor SMD 0402 (1005 Metric), square (rectangular) end terminal, IPC-7351 nominal, (Body size source: IPC-SM-782 page 72, https://www.pcb-3d.com/wordpress/wp-content/uploads/ipc-sm-782a_amendment_1_and_2.pdf)"
 		)
 		(tags "resistor")
@@ -22445,7 +22445,7 @@
 	(footprint "R_0402_1005Metric"
 		(layer "F.Cu")
 		(uuid "12276d24-ef52-5581-a2a0-8f0925955a6e")
-		(at 142.75 95.5)
+		(at 82.75 89.5)
 		(descr "Resistor SMD 0402 (1005 Metric), square (rectangular) end terminal, IPC-7351 nominal, (Body size source: IPC-SM-782 page 72, https://www.pcb-3d.com/wordpress/wp-content/uploads/ipc-sm-782a_amendment_1_and_2.pdf)"
 		)
 		(tags "resistor")
@@ -22532,7 +22532,7 @@
 	(footprint "R_0402_1005Metric"
 		(layer "F.Cu")
 		(uuid "c73ca334-42c1-5359-a5af-c00e6b01390e")
-		(at 136.25 89)
+		(at 84.25 88)
 		(descr "Resistor SMD 0402 (1005 Metric), square (rectangular) end terminal, IPC-7351 nominal, (Body size source: IPC-SM-782 page 72, https://www.pcb-3d.com/wordpress/wp-content/uploads/ipc-sm-782a_amendment_1_and_2.pdf)"
 		)
 		(tags "resistor")
@@ -22619,7 +22619,7 @@
 	(footprint "R_0402_1005Metric"
 		(layer "F.Cu")
 		(uuid "4969f94e-d618-52dc-8d91-046cd4188ca5")
-		(at 147.75 102.5)
+		(at 76.25 95.5)
 		(descr "Resistor SMD 0402 (1005 Metric), square (rectangular) end terminal, IPC-7351 nominal, (Body size source: IPC-SM-782 page 72, https://www.pcb-3d.com/wordpress/wp-content/uploads/ipc-sm-782a_amendment_1_and_2.pdf)"
 		)
 		(tags "resistor")
@@ -22706,7 +22706,7 @@
 	(footprint "R_0402_1005Metric"
 		(layer "F.Cu")
 		(uuid "29ecf472-f63e-5b4a-8bb5-0ed71c4b99a6")
-		(at 71.25 104)
+		(at 72.25 101)
 		(descr "Resistor SMD 0402 (1005 Metric), square (rectangular) end terminal, IPC-7351 nominal, (Body size source: IPC-SM-782 page 72, https://www.pcb-3d.com/wordpress/wp-content/uploads/ipc-sm-782a_amendment_1_and_2.pdf)"
 		)
 		(tags "resistor")
@@ -22793,7 +22793,7 @@
 	(footprint "R_0402_1005Metric"
 		(layer "F.Cu")
 		(uuid "9c2f9244-7c17-5a12-b869-f4b8bb9052c4")
-		(at 95.25 79.25)
+		(at 95.25 78.75)
 		(descr "Resistor SMD 0402 (1005 Metric), square (rectangular) end terminal, IPC-7351 nominal, (Body size source: IPC-SM-782 page 72, https://www.pcb-3d.com/wordpress/wp-content/uploads/ipc-sm-782a_amendment_1_and_2.pdf)"
 		)
 		(tags "resistor")
@@ -22880,7 +22880,7 @@
 	(footprint "R_0402_1005Metric"
 		(layer "F.Cu")
 		(uuid "6280f411-4113-5322-b88e-b6f538f4bf2c")
-		(at 140.25 92)
+		(at 147.75 101)
 		(descr "Resistor SMD 0402 (1005 Metric), square (rectangular) end terminal, IPC-7351 nominal, (Body size source: IPC-SM-782 page 72, https://www.pcb-3d.com/wordpress/wp-content/uploads/ipc-sm-782a_amendment_1_and_2.pdf)"
 		)
 		(tags "resistor")
@@ -22967,7 +22967,7 @@
 	(footprint "R_0402_1005Metric"
 		(layer "F.Cu")
 		(uuid "c75acd21-c0f1-526d-ad8d-efddda1169a0")
-		(at 73.25 100)
+		(at 77.75 93.5)
 		(descr "Resistor SMD 0402 (1005 Metric), square (rectangular) end terminal, IPC-7351 nominal, (Body size source: IPC-SM-782 page 72, https://www.pcb-3d.com/wordpress/wp-content/uploads/ipc-sm-782a_amendment_1_and_2.pdf)"
 		)
 		(tags "resistor")
@@ -23054,7 +23054,7 @@
 	(footprint "R_0402_1005Metric"
 		(layer "F.Cu")
 		(uuid "d6c1ccb8-fca9-5249-9808-937778a55e06")
-		(at 138.75 90.5)
+		(at 142.25 93.5)
 		(descr "Resistor SMD 0402 (1005 Metric), square (rectangular) end terminal, IPC-7351 nominal, (Body size source: IPC-SM-782 page 72, https://www.pcb-3d.com/wordpress/wp-content/uploads/ipc-sm-782a_amendment_1_and_2.pdf)"
 		)
 		(tags "resistor")
@@ -23141,7 +23141,7 @@
 	(footprint "R_0402_1005Metric"
 		(layer "F.Cu")
 		(uuid "761bd73e-304a-5a0a-893d-d7eff573a9e2")
-		(at 79.75 91.5)
+		(at 73.75 98.5)
 		(descr "Resistor SMD 0402 (1005 Metric), square (rectangular) end terminal, IPC-7351 nominal, (Body size source: IPC-SM-782 page 72, https://www.pcb-3d.com/wordpress/wp-content/uploads/ipc-sm-782a_amendment_1_and_2.pdf)"
 		)
 		(tags "resistor")
@@ -23228,7 +23228,7 @@
 	(footprint "R_0402_1005Metric"
 		(layer "F.Cu")
 		(uuid "4bbd243e-8027-54eb-9867-95070ee46aa0")
-		(at 96.25 70.25)
+		(at 92.25 74.25)
 		(descr "Resistor SMD 0402 (1005 Metric), square (rectangular) end terminal, IPC-7351 nominal, (Body size source: IPC-SM-782 page 72, https://www.pcb-3d.com/wordpress/wp-content/uploads/ipc-sm-782a_amendment_1_and_2.pdf)"
 		)
 		(tags "resistor")
@@ -23239,7 +23239,7 @@
 				(font (size 1 1) (thickness 0.15))
 			)
 		)
-		(property "Value" "120R"
+		(property "Value" "10k"
 			(at 0 1.17 0)
 			(layer "F.Fab")
 			(effects
@@ -23315,7 +23315,7 @@
 	(footprint "R_0402_1005Metric"
 		(layer "F.Cu")
 		(uuid "061e7980-9280-5fc1-8205-c0420a1a2fa5")
-		(at 87.75 80.5)
+		(at 86.75 85)
 		(descr "Resistor SMD 0402 (1005 Metric), square (rectangular) end terminal, IPC-7351 nominal, (Body size source: IPC-SM-782 page 72, https://www.pcb-3d.com/wordpress/wp-content/uploads/ipc-sm-782a_amendment_1_and_2.pdf)"
 		)
 		(tags "resistor")
@@ -23326,7 +23326,7 @@
 				(font (size 1 1) (thickness 0.15))
 			)
 		)
-		(property "Value" "120R"
+		(property "Value" "10k"
 			(at 0 1.17 0)
 			(layer "F.Fab")
 			(effects
@@ -23381,7 +23381,7 @@
 			(size 0.54 0.64)
 			(layers "F.Cu" "F.Mask" "F.Paste")
 			(roundrect_rratio 0.25)
-			(net 29 "AO0_SNS")
+			(net 27 "AO0_GR")
 			(uuid "b3cf9d44-3358-569a-9b1d-a83391161f55")
 		)
 		(pad "2" smd roundrect
@@ -23402,7 +23402,7 @@
 	(footprint "R_0402_1005Metric"
 		(layer "F.Cu")
 		(uuid "324e1f41-ecfa-51f9-b227-71f4f0b46b7d")
-		(at 133.75 85)
+		(at 86.75 83.5)
 		(descr "Resistor SMD 0402 (1005 Metric), square (rectangular) end terminal, IPC-7351 nominal, (Body size source: IPC-SM-782 page 72, https://www.pcb-3d.com/wordpress/wp-content/uploads/ipc-sm-782a_amendment_1_and_2.pdf)"
 		)
 		(tags "resistor")
@@ -23489,7 +23489,7 @@
 	(footprint "R_0402_1005Metric"
 		(layer "F.Cu")
 		(uuid "b32fa593-db87-5cfa-92df-c644685b78b0")
-		(at 92.25 73.25)
+		(at 94.75 71.25)
 		(descr "Resistor SMD 0402 (1005 Metric), square (rectangular) end terminal, IPC-7351 nominal, (Body size source: IPC-SM-782 page 72, https://www.pcb-3d.com/wordpress/wp-content/uploads/ipc-sm-782a_amendment_1_and_2.pdf)"
 		)
 		(tags "resistor")
@@ -23555,7 +23555,7 @@
 			(size 0.54 0.64)
 			(layers "F.Cu" "F.Mask" "F.Paste")
 			(roundrect_rratio 0.25)
-			(net 31 "AO1_GATE")
+			(net 29 "AO0_SNS")
 			(uuid "99f7ccab-8323-5ba4-b6fd-d959bbeac7ba")
 		)
 		(pad "2" smd roundrect
@@ -23563,7 +23563,7 @@
 			(size 0.54 0.64)
 			(layers "F.Cu" "F.Mask" "F.Paste")
 			(roundrect_rratio 0.25)
-			(net 32 "AO1_GR")
+			(net 140 "GND")
 			(uuid "d8876e23-478f-511c-9748-c0fed6e3da65")
 		)
 		(embedded_fonts no)
@@ -23587,7 +23587,7 @@
 				(font (size 1 1) (thickness 0.15))
 			)
 		)
-		(property "Value" "120R"
+		(property "Value" "10k"
 			(at 0 1.17 0)
 			(layer "F.Fab")
 			(effects
@@ -23642,7 +23642,7 @@
 			(size 0.54 0.64)
 			(layers "F.Cu" "F.Mask" "F.Paste")
 			(roundrect_rratio 0.25)
-			(net 34 "AO1_SNS")
+			(net 31 "AO1_GATE")
 			(uuid "adf69d31-80d2-5c00-8313-1af48233bd2c")
 		)
 		(pad "2" smd roundrect
@@ -23650,7 +23650,7 @@
 			(size 0.54 0.64)
 			(layers "F.Cu" "F.Mask" "F.Paste")
 			(roundrect_rratio 0.25)
-			(net 140 "GND")
+			(net 32 "AO1_GR")
 			(uuid "d3a3c26c-4c5e-5d15-8488-8e413aaa0c6c")
 		)
 		(embedded_fonts no)
@@ -23663,7 +23663,7 @@
 	(footprint "R_0402_1005Metric"
 		(layer "F.Cu")
 		(uuid "ddddb2fd-2853-5c21-91c3-862a1dd46016")
-		(at 133.75 83.5)
+		(at 133.75 83.75)
 		(descr "Resistor SMD 0402 (1005 Metric), square (rectangular) end terminal, IPC-7351 nominal, (Body size source: IPC-SM-782 page 72, https://www.pcb-3d.com/wordpress/wp-content/uploads/ipc-sm-782a_amendment_1_and_2.pdf)"
 		)
 		(tags "resistor")
@@ -23674,7 +23674,7 @@
 				(font (size 1 1) (thickness 0.15))
 			)
 		)
-		(property "Value" "120R"
+		(property "Value" "10k"
 			(at 0 1.17 0)
 			(layer "F.Fab")
 			(effects
@@ -23729,7 +23729,7 @@
 			(size 0.54 0.64)
 			(layers "F.Cu" "F.Mask" "F.Paste")
 			(roundrect_rratio 0.25)
-			(net 34 "AO1_SNS")
+			(net 32 "AO1_GR")
 			(uuid "f7e9c7cf-4728-5470-a26d-e8000a5557e4")
 		)
 		(pad "2" smd roundrect
@@ -23750,7 +23750,7 @@
 	(footprint "R_0402_1005Metric"
 		(layer "F.Cu")
 		(uuid "5eccd928-e081-5504-a676-d16cee54ae36")
-		(at 131.25 86.25)
+		(at 97.25 74.25)
 		(descr "Resistor SMD 0402 (1005 Metric), square (rectangular) end terminal, IPC-7351 nominal, (Body size source: IPC-SM-782 page 72, https://www.pcb-3d.com/wordpress/wp-content/uploads/ipc-sm-782a_amendment_1_and_2.pdf)"
 		)
 		(tags "resistor")
@@ -23837,7 +23837,7 @@
 	(footprint "R_0402_1005Metric"
 		(layer "F.Cu")
 		(uuid "1784d3ba-78a7-55db-9bc2-67e2cb2c380f")
-		(at 85.25 86.5)
+		(at 86.75 82)
 		(descr "Resistor SMD 0402 (1005 Metric), square (rectangular) end terminal, IPC-7351 nominal, (Body size source: IPC-SM-782 page 72, https://www.pcb-3d.com/wordpress/wp-content/uploads/ipc-sm-782a_amendment_1_and_2.pdf)"
 		)
 		(tags "resistor")
@@ -23903,7 +23903,7 @@
 			(size 0.54 0.64)
 			(layers "F.Cu" "F.Mask" "F.Paste")
 			(roundrect_rratio 0.25)
-			(net 36 "AO2_GATE")
+			(net 34 "AO1_SNS")
 			(uuid "0c41fce9-2603-5d7e-989e-e49b4544734d")
 		)
 		(pad "2" smd roundrect
@@ -23911,7 +23911,7 @@
 			(size 0.54 0.64)
 			(layers "F.Cu" "F.Mask" "F.Paste")
 			(roundrect_rratio 0.25)
-			(net 37 "AO2_GR")
+			(net 140 "GND")
 			(uuid "a6172f4e-0421-58ea-ab17-1895cb806f37")
 		)
 		(embedded_fonts no)
@@ -23924,7 +23924,7 @@
 	(footprint "R_0402_1005Metric"
 		(layer "F.Cu")
 		(uuid "6dadd2ad-7d2f-5f80-be48-98230f5681cf")
-		(at 133.75 82)
+		(at 87.75 79.25)
 		(descr "Resistor SMD 0402 (1005 Metric), square (rectangular) end terminal, IPC-7351 nominal, (Body size source: IPC-SM-782 page 72, https://www.pcb-3d.com/wordpress/wp-content/uploads/ipc-sm-782a_amendment_1_and_2.pdf)"
 		)
 		(tags "resistor")
@@ -23990,7 +23990,7 @@
 			(size 0.54 0.64)
 			(layers "F.Cu" "F.Mask" "F.Paste")
 			(roundrect_rratio 0.25)
-			(net 39 "AO2_SNS")
+			(net 34 "AO1_SNS")
 			(uuid "f2939787-f315-5ef9-8ca2-395e53cb2ea3")
 		)
 		(pad "2" smd roundrect
@@ -24011,7 +24011,7 @@
 	(footprint "R_0402_1005Metric"
 		(layer "F.Cu")
 		(uuid "75b5d659-6e9b-55b4-a67f-ca7e1d14370c")
-		(at 85.25 85)
+		(at 92.25 72.75)
 		(descr "Resistor SMD 0402 (1005 Metric), square (rectangular) end terminal, IPC-7351 nominal, (Body size source: IPC-SM-782 page 72, https://www.pcb-3d.com/wordpress/wp-content/uploads/ipc-sm-782a_amendment_1_and_2.pdf)"
 		)
 		(tags "resistor")
@@ -24022,7 +24022,7 @@
 				(font (size 1 1) (thickness 0.15))
 			)
 		)
-		(property "Value" "120R"
+		(property "Value" "10k"
 			(at 0 1.17 0)
 			(layer "F.Fab")
 			(effects
@@ -24077,7 +24077,7 @@
 			(size 0.54 0.64)
 			(layers "F.Cu" "F.Mask" "F.Paste")
 			(roundrect_rratio 0.25)
-			(net 39 "AO2_SNS")
+			(net 36 "AO2_GATE")
 			(uuid "63610ac5-d887-508a-9881-f377470bb02e")
 		)
 		(pad "2" smd roundrect
@@ -24085,7 +24085,7 @@
 			(size 0.54 0.64)
 			(layers "F.Cu" "F.Mask" "F.Paste")
 			(roundrect_rratio 0.25)
-			(net 140 "GND")
+			(net 37 "AO2_GR")
 			(uuid "68008793-52cb-5b81-8e31-8363048a6618")
 		)
 		(embedded_fonts no)
@@ -24098,7 +24098,7 @@
 	(footprint "R_0402_1005Metric"
 		(layer "F.Cu")
 		(uuid "46951246-dad8-57f9-a478-b38bb3ea48fe")
-		(at 87.25 79)
+		(at 133.75 82.25)
 		(descr "Resistor SMD 0402 (1005 Metric), square (rectangular) end terminal, IPC-7351 nominal, (Body size source: IPC-SM-782 page 72, https://www.pcb-3d.com/wordpress/wp-content/uploads/ipc-sm-782a_amendment_1_and_2.pdf)"
 		)
 		(tags "resistor")
@@ -24109,7 +24109,7 @@
 				(font (size 1 1) (thickness 0.15))
 			)
 		)
-		(property "Value" "120R"
+		(property "Value" "10k"
 			(at 0 1.17 0)
 			(layer "F.Fab")
 			(effects
@@ -24164,7 +24164,7 @@
 			(size 0.54 0.64)
 			(layers "F.Cu" "F.Mask" "F.Paste")
 			(roundrect_rratio 0.25)
-			(net 41 "AO3_GATE")
+			(net 37 "AO2_GR")
 			(uuid "bd3a065c-8932-595b-a624-3b285329dd0d")
 		)
 		(pad "2" smd roundrect
@@ -24172,7 +24172,7 @@
 			(size 0.54 0.64)
 			(layers "F.Cu" "F.Mask" "F.Paste")
 			(roundrect_rratio 0.25)
-			(net 42 "AO3_GR")
+			(net 140 "GND")
 			(uuid "0a957eb1-f0ed-5feb-b6f1-20e842b6920b")
 		)
 		(embedded_fonts no)
@@ -24185,7 +24185,7 @@
 	(footprint "R_0402_1005Metric"
 		(layer "F.Cu")
 		(uuid "44a76850-487b-51b3-b6a7-05261eb03b94")
-		(at 96.25 68.75)
+		(at 85.25 86.5)
 		(descr "Resistor SMD 0402 (1005 Metric), square (rectangular) end terminal, IPC-7351 nominal, (Body size source: IPC-SM-782 page 72, https://www.pcb-3d.com/wordpress/wp-content/uploads/ipc-sm-782a_amendment_1_and_2.pdf)"
 		)
 		(tags "resistor")
@@ -24251,7 +24251,7 @@
 			(size 0.54 0.64)
 			(layers "F.Cu" "F.Mask" "F.Paste")
 			(roundrect_rratio 0.25)
-			(net 44 "AO3_SNS")
+			(net 39 "AO2_SNS")
 			(uuid "7bc2d883-8c28-5aa2-acc0-6cceb9de4be0")
 		)
 		(pad "2" smd roundrect
@@ -24338,7 +24338,7 @@
 			(size 0.54 0.64)
 			(layers "F.Cu" "F.Mask" "F.Paste")
 			(roundrect_rratio 0.25)
-			(net 44 "AO3_SNS")
+			(net 39 "AO2_SNS")
 			(uuid "f9947b74-eb03-5c8e-b806-ef5cc23eed09")
 		)
 		(pad "2" smd roundrect
@@ -24359,7 +24359,7 @@
 	(footprint "R_0402_1005Metric"
 		(layer "F.Cu")
 		(uuid "c33c8d3f-7255-5bd1-81f5-6b72fa2e577c")
-		(at 92.25 71.75)
+		(at 94.5 69.75)
 		(descr "Resistor SMD 0402 (1005 Metric), square (rectangular) end terminal, IPC-7351 nominal, (Body size source: IPC-SM-782 page 72, https://www.pcb-3d.com/wordpress/wp-content/uploads/ipc-sm-782a_amendment_1_and_2.pdf)"
 		)
 		(tags "resistor")
@@ -24425,7 +24425,7 @@
 			(size 0.54 0.64)
 			(layers "F.Cu" "F.Mask" "F.Paste")
 			(roundrect_rratio 0.25)
-			(net 71 "CAN1_RS")
+			(net 41 "AO3_GATE")
 			(uuid "3d52a682-807f-588e-a668-91b67e4c1f8f")
 		)
 		(pad "2" smd roundrect
@@ -24433,7 +24433,7 @@
 			(size 0.54 0.64)
 			(layers "F.Cu" "F.Mask" "F.Paste")
 			(roundrect_rratio 0.25)
-			(net 140 "GND")
+			(net 42 "AO3_GR")
 			(uuid "30d60f23-f9a7-56c3-b7e9-9260a6c84e75")
 		)
 		(embedded_fonts no)
@@ -24446,185 +24446,11 @@
 	(footprint "R_0402_1005Metric"
 		(layer "F.Cu")
 		(uuid "3283a466-3cc3-5597-b5fc-c80d6863c747")
-		(at 147.75 101)
+		(at 96.5 68.25)
 		(descr "Resistor SMD 0402 (1005 Metric), square (rectangular) end terminal, IPC-7351 nominal, (Body size source: IPC-SM-782 page 72, https://www.pcb-3d.com/wordpress/wp-content/uploads/ipc-sm-782a_amendment_1_and_2.pdf)"
 		)
 		(tags "resistor")
 		(property "Reference" "R127"
-			(at 0 -1.17 0)
-			(layer "F.SilkS")
-			(effects
-				(font (size 1 1) (thickness 0.15))
-			)
-		)
-		(property "Value" "120R"
-			(at 0 1.17 0)
-			(layer "F.Fab")
-			(effects
-				(font (size 1 1) (thickness 0.15))
-			)
-		)
-		(property "KiLib_Generator" "SMD_2terminal_chip_molded"
-			(at 0 0 0)
-			(layer "F.SilkS")
-			(hide yes)
-			(effects
-				(font (size 1 1) (thickness 0.15))
-			)
-		)
-		(attr smd)
-		(duplicate_pad_numbers_are_jumpers no)
-		(fp_line
-			(start -0.153641 -0.38)
-			(end 0.153641 -0.38)
-			(stroke (width 0.12) (type solid))
-			(layer "F.SilkS")
-		)
-		(fp_line
-			(start -0.153641 0.38)
-			(end 0.153641 0.38)
-			(stroke (width 0.12) (type solid))
-			(layer "F.SilkS")
-		)
-		(fp_rect
-			(start -0.93 -0.47)
-			(end 0.93 0.47)
-			(stroke (width 0.05) (type solid))
-			(fill no)
-			(layer "F.CrtYd")
-		)
-		(fp_rect
-			(start -0.525 -0.27)
-			(end 0.525 0.27)
-			(stroke (width 0.1) (type solid))
-			(fill no)
-			(layer "F.Fab")
-		)
-		(fp_text user "${REFERENCE}"
-			(at 0 0 0)
-			(layer "F.Fab")
-			(effects
-				(font (size 0.26 0.26) (thickness 0.04))
-			)
-		)
-		(pad "1" smd roundrect
-			(at -0.51 0)
-			(size 0.54 0.64)
-			(layers "F.Cu" "F.Mask" "F.Paste")
-			(roundrect_rratio 0.25)
-			(net 69 "CAN1_H")
-			(uuid "6fdfb0d4-d69e-5339-bfe3-6595b32ebc0c")
-		)
-		(pad "2" smd roundrect
-			(at 0.51 0)
-			(size 0.54 0.64)
-			(layers "F.Cu" "F.Mask" "F.Paste")
-			(roundrect_rratio 0.25)
-			(net 73 "CAN1_TERM")
-			(uuid "10b72df9-ea6b-5d2e-b2f4-e38d760d602c")
-		)
-		(embedded_fonts no)
-		(model "${KICAD10_3DMODEL_DIR}/Resistor_SMD.3dshapes/R_0402_1005Metric.stpZ"
-			(offset (xyz 0 0 0))
-			(scale (xyz 1 1 1))
-			(rotate (xyz 0 0 0))
-		)
-	)
-	(footprint "R_0402_1005Metric"
-		(layer "F.Cu")
-		(uuid "1e0d7e1f-c756-5cf6-8cd6-4b64c3804117")
-		(at 142.75 94)
-		(descr "Resistor SMD 0402 (1005 Metric), square (rectangular) end terminal, IPC-7351 nominal, (Body size source: IPC-SM-782 page 72, https://www.pcb-3d.com/wordpress/wp-content/uploads/ipc-sm-782a_amendment_1_and_2.pdf)"
-		)
-		(tags "resistor")
-		(property "Reference" "R128"
-			(at 0 -1.17 0)
-			(layer "F.SilkS")
-			(effects
-				(font (size 1 1) (thickness 0.15))
-			)
-		)
-		(property "Value" "0R"
-			(at 0 1.17 0)
-			(layer "F.Fab")
-			(effects
-				(font (size 1 1) (thickness 0.15))
-			)
-		)
-		(property "KiLib_Generator" "SMD_2terminal_chip_molded"
-			(at 0 0 0)
-			(layer "F.SilkS")
-			(hide yes)
-			(effects
-				(font (size 1 1) (thickness 0.15))
-			)
-		)
-		(attr smd)
-		(duplicate_pad_numbers_are_jumpers no)
-		(fp_line
-			(start -0.153641 -0.38)
-			(end 0.153641 -0.38)
-			(stroke (width 0.12) (type solid))
-			(layer "F.SilkS")
-		)
-		(fp_line
-			(start -0.153641 0.38)
-			(end 0.153641 0.38)
-			(stroke (width 0.12) (type solid))
-			(layer "F.SilkS")
-		)
-		(fp_rect
-			(start -0.93 -0.47)
-			(end 0.93 0.47)
-			(stroke (width 0.05) (type solid))
-			(fill no)
-			(layer "F.CrtYd")
-		)
-		(fp_rect
-			(start -0.525 -0.27)
-			(end 0.525 0.27)
-			(stroke (width 0.1) (type solid))
-			(fill no)
-			(layer "F.Fab")
-		)
-		(fp_text user "${REFERENCE}"
-			(at 0 0 0)
-			(layer "F.Fab")
-			(effects
-				(font (size 0.26 0.26) (thickness 0.04))
-			)
-		)
-		(pad "1" smd roundrect
-			(at -0.51 0)
-			(size 0.54 0.64)
-			(layers "F.Cu" "F.Mask" "F.Paste")
-			(roundrect_rratio 0.25)
-			(net 73 "CAN1_TERM")
-			(uuid "05744460-2b48-5267-8c39-837765fb0454")
-		)
-		(pad "2" smd roundrect
-			(at 0.51 0)
-			(size 0.54 0.64)
-			(layers "F.Cu" "F.Mask" "F.Paste")
-			(roundrect_rratio 0.25)
-			(net 70 "CAN1_L")
-			(uuid "139ba199-a1a3-5167-9f9b-5a827ebc176f")
-		)
-		(embedded_fonts no)
-		(model "${KICAD10_3DMODEL_DIR}/Resistor_SMD.3dshapes/R_0402_1005Metric.stpZ"
-			(offset (xyz 0 0 0))
-			(scale (xyz 1 1 1))
-			(rotate (xyz 0 0 0))
-		)
-	)
-	(footprint "R_0402_1005Metric"
-		(layer "F.Cu")
-		(uuid "7bed7823-a476-5581-aae8-b9e3fcb556ca")
-		(at 102.25 65.75)
-		(descr "Resistor SMD 0402 (1005 Metric), square (rectangular) end terminal, IPC-7351 nominal, (Body size source: IPC-SM-782 page 72, https://www.pcb-3d.com/wordpress/wp-content/uploads/ipc-sm-782a_amendment_1_and_2.pdf)"
-		)
-		(tags "resistor")
-		(property "Reference" "R129"
 			(at 0 -1.17 0)
 			(layer "F.SilkS")
 			(effects
@@ -24686,7 +24512,181 @@
 			(size 0.54 0.64)
 			(layers "F.Cu" "F.Mask" "F.Paste")
 			(roundrect_rratio 0.25)
-			(net 77 "CAN2_RS")
+			(net 42 "AO3_GR")
+			(uuid "6fdfb0d4-d69e-5339-bfe3-6595b32ebc0c")
+		)
+		(pad "2" smd roundrect
+			(at 0.51 0)
+			(size 0.54 0.64)
+			(layers "F.Cu" "F.Mask" "F.Paste")
+			(roundrect_rratio 0.25)
+			(net 140 "GND")
+			(uuid "10b72df9-ea6b-5d2e-b2f4-e38d760d602c")
+		)
+		(embedded_fonts no)
+		(model "${KICAD10_3DMODEL_DIR}/Resistor_SMD.3dshapes/R_0402_1005Metric.stpZ"
+			(offset (xyz 0 0 0))
+			(scale (xyz 1 1 1))
+			(rotate (xyz 0 0 0))
+		)
+	)
+	(footprint "R_0402_1005Metric"
+		(layer "F.Cu")
+		(uuid "1e0d7e1f-c756-5cf6-8cd6-4b64c3804117")
+		(at 101.5 65.75)
+		(descr "Resistor SMD 0402 (1005 Metric), square (rectangular) end terminal, IPC-7351 nominal, (Body size source: IPC-SM-782 page 72, https://www.pcb-3d.com/wordpress/wp-content/uploads/ipc-sm-782a_amendment_1_and_2.pdf)"
+		)
+		(tags "resistor")
+		(property "Reference" "R128"
+			(at 0 -1.17 0)
+			(layer "F.SilkS")
+			(effects
+				(font (size 1 1) (thickness 0.15))
+			)
+		)
+		(property "Value" "120R"
+			(at 0 1.17 0)
+			(layer "F.Fab")
+			(effects
+				(font (size 1 1) (thickness 0.15))
+			)
+		)
+		(property "KiLib_Generator" "SMD_2terminal_chip_molded"
+			(at 0 0 0)
+			(layer "F.SilkS")
+			(hide yes)
+			(effects
+				(font (size 1 1) (thickness 0.15))
+			)
+		)
+		(attr smd)
+		(duplicate_pad_numbers_are_jumpers no)
+		(fp_line
+			(start -0.153641 -0.38)
+			(end 0.153641 -0.38)
+			(stroke (width 0.12) (type solid))
+			(layer "F.SilkS")
+		)
+		(fp_line
+			(start -0.153641 0.38)
+			(end 0.153641 0.38)
+			(stroke (width 0.12) (type solid))
+			(layer "F.SilkS")
+		)
+		(fp_rect
+			(start -0.93 -0.47)
+			(end 0.93 0.47)
+			(stroke (width 0.05) (type solid))
+			(fill no)
+			(layer "F.CrtYd")
+		)
+		(fp_rect
+			(start -0.525 -0.27)
+			(end 0.525 0.27)
+			(stroke (width 0.1) (type solid))
+			(fill no)
+			(layer "F.Fab")
+		)
+		(fp_text user "${REFERENCE}"
+			(at 0 0 0)
+			(layer "F.Fab")
+			(effects
+				(font (size 0.26 0.26) (thickness 0.04))
+			)
+		)
+		(pad "1" smd roundrect
+			(at -0.51 0)
+			(size 0.54 0.64)
+			(layers "F.Cu" "F.Mask" "F.Paste")
+			(roundrect_rratio 0.25)
+			(net 44 "AO3_SNS")
+			(uuid "05744460-2b48-5267-8c39-837765fb0454")
+		)
+		(pad "2" smd roundrect
+			(at 0.51 0)
+			(size 0.54 0.64)
+			(layers "F.Cu" "F.Mask" "F.Paste")
+			(roundrect_rratio 0.25)
+			(net 140 "GND")
+			(uuid "139ba199-a1a3-5167-9f9b-5a827ebc176f")
+		)
+		(embedded_fonts no)
+		(model "${KICAD10_3DMODEL_DIR}/Resistor_SMD.3dshapes/R_0402_1005Metric.stpZ"
+			(offset (xyz 0 0 0))
+			(scale (xyz 1 1 1))
+			(rotate (xyz 0 0 0))
+		)
+	)
+	(footprint "R_0402_1005Metric"
+		(layer "F.Cu")
+		(uuid "7bed7823-a476-5581-aae8-b9e3fcb556ca")
+		(at 99 66.75)
+		(descr "Resistor SMD 0402 (1005 Metric), square (rectangular) end terminal, IPC-7351 nominal, (Body size source: IPC-SM-782 page 72, https://www.pcb-3d.com/wordpress/wp-content/uploads/ipc-sm-782a_amendment_1_and_2.pdf)"
+		)
+		(tags "resistor")
+		(property "Reference" "R129"
+			(at 0 -1.17 0)
+			(layer "F.SilkS")
+			(effects
+				(font (size 1 1) (thickness 0.15))
+			)
+		)
+		(property "Value" "120R"
+			(at 0 1.17 0)
+			(layer "F.Fab")
+			(effects
+				(font (size 1 1) (thickness 0.15))
+			)
+		)
+		(property "KiLib_Generator" "SMD_2terminal_chip_molded"
+			(at 0 0 0)
+			(layer "F.SilkS")
+			(hide yes)
+			(effects
+				(font (size 1 1) (thickness 0.15))
+			)
+		)
+		(attr smd)
+		(duplicate_pad_numbers_are_jumpers no)
+		(fp_line
+			(start -0.153641 -0.38)
+			(end 0.153641 -0.38)
+			(stroke (width 0.12) (type solid))
+			(layer "F.SilkS")
+		)
+		(fp_line
+			(start -0.153641 0.38)
+			(end 0.153641 0.38)
+			(stroke (width 0.12) (type solid))
+			(layer "F.SilkS")
+		)
+		(fp_rect
+			(start -0.93 -0.47)
+			(end 0.93 0.47)
+			(stroke (width 0.05) (type solid))
+			(fill no)
+			(layer "F.CrtYd")
+		)
+		(fp_rect
+			(start -0.525 -0.27)
+			(end 0.525 0.27)
+			(stroke (width 0.1) (type solid))
+			(fill no)
+			(layer "F.Fab")
+		)
+		(fp_text user "${REFERENCE}"
+			(at 0 0 0)
+			(layer "F.Fab")
+			(effects
+				(font (size 0.26 0.26) (thickness 0.04))
+			)
+		)
+		(pad "1" smd roundrect
+			(at -0.51 0)
+			(size 0.54 0.64)
+			(layers "F.Cu" "F.Mask" "F.Paste")
+			(roundrect_rratio 0.25)
+			(net 44 "AO3_SNS")
 			(uuid "04b75a98-35ec-5ea0-9fdf-dd87ba99cc15")
 		)
 		(pad "2" smd roundrect
@@ -24707,7 +24707,7 @@
 	(footprint "R_0402_1005Metric"
 		(layer "F.Cu")
 		(uuid "2aab0f44-47a1-58fc-b3af-da8dc960c6ff")
-		(at 131.25 87.75)
+		(at 130.25 77.25)
 		(descr "Resistor SMD 0402 (1005 Metric), square (rectangular) end terminal, IPC-7351 nominal, (Body size source: IPC-SM-782 page 72, https://www.pcb-3d.com/wordpress/wp-content/uploads/ipc-sm-782a_amendment_1_and_2.pdf)"
 		)
 		(tags "resistor")
@@ -24794,11 +24794,359 @@
 	(footprint "R_0402_1005Metric"
 		(layer "F.Cu")
 		(uuid "54ef6e9c-12f0-55c5-a551-5d629895e97b")
-		(at 136.25 87.5)
+		(at 92.25 71.25)
 		(descr "Resistor SMD 0402 (1005 Metric), square (rectangular) end terminal, IPC-7351 nominal, (Body size source: IPC-SM-782 page 72, https://www.pcb-3d.com/wordpress/wp-content/uploads/ipc-sm-782a_amendment_1_and_2.pdf)"
 		)
 		(tags "resistor")
 		(property "Reference" "R130"
+			(at 0 -1.17 0)
+			(layer "F.SilkS")
+			(effects
+				(font (size 1 1) (thickness 0.15))
+			)
+		)
+		(property "Value" "10k"
+			(at 0 1.17 0)
+			(layer "F.Fab")
+			(effects
+				(font (size 1 1) (thickness 0.15))
+			)
+		)
+		(property "KiLib_Generator" "SMD_2terminal_chip_molded"
+			(at 0 0 0)
+			(layer "F.SilkS")
+			(hide yes)
+			(effects
+				(font (size 1 1) (thickness 0.15))
+			)
+		)
+		(attr smd)
+		(duplicate_pad_numbers_are_jumpers no)
+		(fp_line
+			(start -0.153641 -0.38)
+			(end 0.153641 -0.38)
+			(stroke (width 0.12) (type solid))
+			(layer "F.SilkS")
+		)
+		(fp_line
+			(start -0.153641 0.38)
+			(end 0.153641 0.38)
+			(stroke (width 0.12) (type solid))
+			(layer "F.SilkS")
+		)
+		(fp_rect
+			(start -0.93 -0.47)
+			(end 0.93 0.47)
+			(stroke (width 0.05) (type solid))
+			(fill no)
+			(layer "F.CrtYd")
+		)
+		(fp_rect
+			(start -0.525 -0.27)
+			(end 0.525 0.27)
+			(stroke (width 0.1) (type solid))
+			(fill no)
+			(layer "F.Fab")
+		)
+		(fp_text user "${REFERENCE}"
+			(at 0 0 0)
+			(layer "F.Fab")
+			(effects
+				(font (size 0.26 0.26) (thickness 0.04))
+			)
+		)
+		(pad "1" smd roundrect
+			(at -0.51 0)
+			(size 0.54 0.64)
+			(layers "F.Cu" "F.Mask" "F.Paste")
+			(roundrect_rratio 0.25)
+			(net 71 "CAN1_RS")
+			(uuid "008695ba-a55b-5a3e-b51c-5364b5bdf0cc")
+		)
+		(pad "2" smd roundrect
+			(at 0.51 0)
+			(size 0.54 0.64)
+			(layers "F.Cu" "F.Mask" "F.Paste")
+			(roundrect_rratio 0.25)
+			(net 140 "GND")
+			(uuid "ff951488-30c6-5455-b480-c5c7959f348c")
+		)
+		(embedded_fonts no)
+		(model "${KICAD10_3DMODEL_DIR}/Resistor_SMD.3dshapes/R_0402_1005Metric.stpZ"
+			(offset (xyz 0 0 0))
+			(scale (xyz 1 1 1))
+			(rotate (xyz 0 0 0))
+		)
+	)
+	(footprint "R_0402_1005Metric"
+		(layer "F.Cu")
+		(uuid "12ffe609-fd00-54fa-baae-e5d8bff66754")
+		(at 80.25 90.5)
+		(descr "Resistor SMD 0402 (1005 Metric), square (rectangular) end terminal, IPC-7351 nominal, (Body size source: IPC-SM-782 page 72, https://www.pcb-3d.com/wordpress/wp-content/uploads/ipc-sm-782a_amendment_1_and_2.pdf)"
+		)
+		(tags "resistor")
+		(property "Reference" "R131"
+			(at 0 -1.17 0)
+			(layer "F.SilkS")
+			(effects
+				(font (size 1 1) (thickness 0.15))
+			)
+		)
+		(property "Value" "120R"
+			(at 0 1.17 0)
+			(layer "F.Fab")
+			(effects
+				(font (size 1 1) (thickness 0.15))
+			)
+		)
+		(property "KiLib_Generator" "SMD_2terminal_chip_molded"
+			(at 0 0 0)
+			(layer "F.SilkS")
+			(hide yes)
+			(effects
+				(font (size 1 1) (thickness 0.15))
+			)
+		)
+		(attr smd)
+		(duplicate_pad_numbers_are_jumpers no)
+		(fp_line
+			(start -0.153641 -0.38)
+			(end 0.153641 -0.38)
+			(stroke (width 0.12) (type solid))
+			(layer "F.SilkS")
+		)
+		(fp_line
+			(start -0.153641 0.38)
+			(end 0.153641 0.38)
+			(stroke (width 0.12) (type solid))
+			(layer "F.SilkS")
+		)
+		(fp_rect
+			(start -0.93 -0.47)
+			(end 0.93 0.47)
+			(stroke (width 0.05) (type solid))
+			(fill no)
+			(layer "F.CrtYd")
+		)
+		(fp_rect
+			(start -0.525 -0.27)
+			(end 0.525 0.27)
+			(stroke (width 0.1) (type solid))
+			(fill no)
+			(layer "F.Fab")
+		)
+		(fp_text user "${REFERENCE}"
+			(at 0 0 0)
+			(layer "F.Fab")
+			(effects
+				(font (size 0.26 0.26) (thickness 0.04))
+			)
+		)
+		(pad "1" smd roundrect
+			(at -0.51 0)
+			(size 0.54 0.64)
+			(layers "F.Cu" "F.Mask" "F.Paste")
+			(roundrect_rratio 0.25)
+			(net 69 "CAN1_H")
+			(uuid "46292cfd-9923-5395-b403-dd9b71594a22")
+		)
+		(pad "2" smd roundrect
+			(at 0.51 0)
+			(size 0.54 0.64)
+			(layers "F.Cu" "F.Mask" "F.Paste")
+			(roundrect_rratio 0.25)
+			(net 73 "CAN1_TERM")
+			(uuid "c866d451-e31c-52a1-b80d-a2283819435e")
+		)
+		(embedded_fonts no)
+		(model "${KICAD10_3DMODEL_DIR}/Resistor_SMD.3dshapes/R_0402_1005Metric.stpZ"
+			(offset (xyz 0 0 0))
+			(scale (xyz 1 1 1))
+			(rotate (xyz 0 0 0))
+		)
+	)
+	(footprint "R_0402_1005Metric"
+		(layer "F.Cu")
+		(uuid "b35b555e-e3b4-549d-98c0-9eccfcb6f205")
+		(at 139.75 90.5)
+		(descr "Resistor SMD 0402 (1005 Metric), square (rectangular) end terminal, IPC-7351 nominal, (Body size source: IPC-SM-782 page 72, https://www.pcb-3d.com/wordpress/wp-content/uploads/ipc-sm-782a_amendment_1_and_2.pdf)"
+		)
+		(tags "resistor")
+		(property "Reference" "R132"
+			(at 0 -1.17 0)
+			(layer "F.SilkS")
+			(effects
+				(font (size 1 1) (thickness 0.15))
+			)
+		)
+		(property "Value" "0R"
+			(at 0 1.17 0)
+			(layer "F.Fab")
+			(effects
+				(font (size 1 1) (thickness 0.15))
+			)
+		)
+		(property "KiLib_Generator" "SMD_2terminal_chip_molded"
+			(at 0 0 0)
+			(layer "F.SilkS")
+			(hide yes)
+			(effects
+				(font (size 1 1) (thickness 0.15))
+			)
+		)
+		(attr smd)
+		(duplicate_pad_numbers_are_jumpers no)
+		(fp_line
+			(start -0.153641 -0.38)
+			(end 0.153641 -0.38)
+			(stroke (width 0.12) (type solid))
+			(layer "F.SilkS")
+		)
+		(fp_line
+			(start -0.153641 0.38)
+			(end 0.153641 0.38)
+			(stroke (width 0.12) (type solid))
+			(layer "F.SilkS")
+		)
+		(fp_rect
+			(start -0.93 -0.47)
+			(end 0.93 0.47)
+			(stroke (width 0.05) (type solid))
+			(fill no)
+			(layer "F.CrtYd")
+		)
+		(fp_rect
+			(start -0.525 -0.27)
+			(end 0.525 0.27)
+			(stroke (width 0.1) (type solid))
+			(fill no)
+			(layer "F.Fab")
+		)
+		(fp_text user "${REFERENCE}"
+			(at 0 0 0)
+			(layer "F.Fab")
+			(effects
+				(font (size 0.26 0.26) (thickness 0.04))
+			)
+		)
+		(pad "1" smd roundrect
+			(at -0.51 0)
+			(size 0.54 0.64)
+			(layers "F.Cu" "F.Mask" "F.Paste")
+			(roundrect_rratio 0.25)
+			(net 73 "CAN1_TERM")
+			(uuid "dfcfcd17-0ea0-520c-829e-ef2efe932801")
+		)
+		(pad "2" smd roundrect
+			(at 0.51 0)
+			(size 0.54 0.64)
+			(layers "F.Cu" "F.Mask" "F.Paste")
+			(roundrect_rratio 0.25)
+			(net 70 "CAN1_L")
+			(uuid "ff95dabf-a820-5d94-8fd0-92ebe404da38")
+		)
+		(embedded_fonts no)
+		(model "${KICAD10_3DMODEL_DIR}/Resistor_SMD.3dshapes/R_0402_1005Metric.stpZ"
+			(offset (xyz 0 0 0))
+			(scale (xyz 1 1 1))
+			(rotate (xyz 0 0 0))
+		)
+	)
+	(footprint "R_0402_1005Metric"
+		(layer "F.Cu")
+		(uuid "1b13d42a-eb8e-55d1-9846-90f516a1024a")
+		(at 87.25 77.75)
+		(descr "Resistor SMD 0402 (1005 Metric), square (rectangular) end terminal, IPC-7351 nominal, (Body size source: IPC-SM-782 page 72, https://www.pcb-3d.com/wordpress/wp-content/uploads/ipc-sm-782a_amendment_1_and_2.pdf)"
+		)
+		(tags "resistor")
+		(property "Reference" "R133"
+			(at 0 -1.17 0)
+			(layer "F.SilkS")
+			(effects
+				(font (size 1 1) (thickness 0.15))
+			)
+		)
+		(property "Value" "10k"
+			(at 0 1.17 0)
+			(layer "F.Fab")
+			(effects
+				(font (size 1 1) (thickness 0.15))
+			)
+		)
+		(property "KiLib_Generator" "SMD_2terminal_chip_molded"
+			(at 0 0 0)
+			(layer "F.SilkS")
+			(hide yes)
+			(effects
+				(font (size 1 1) (thickness 0.15))
+			)
+		)
+		(attr smd)
+		(duplicate_pad_numbers_are_jumpers no)
+		(fp_line
+			(start -0.153641 -0.38)
+			(end 0.153641 -0.38)
+			(stroke (width 0.12) (type solid))
+			(layer "F.SilkS")
+		)
+		(fp_line
+			(start -0.153641 0.38)
+			(end 0.153641 0.38)
+			(stroke (width 0.12) (type solid))
+			(layer "F.SilkS")
+		)
+		(fp_rect
+			(start -0.93 -0.47)
+			(end 0.93 0.47)
+			(stroke (width 0.05) (type solid))
+			(fill no)
+			(layer "F.CrtYd")
+		)
+		(fp_rect
+			(start -0.525 -0.27)
+			(end 0.525 0.27)
+			(stroke (width 0.1) (type solid))
+			(fill no)
+			(layer "F.Fab")
+		)
+		(fp_text user "${REFERENCE}"
+			(at 0 0 0)
+			(layer "F.Fab")
+			(effects
+				(font (size 0.26 0.26) (thickness 0.04))
+			)
+		)
+		(pad "1" smd roundrect
+			(at -0.51 0)
+			(size 0.54 0.64)
+			(layers "F.Cu" "F.Mask" "F.Paste")
+			(roundrect_rratio 0.25)
+			(net 77 "CAN2_RS")
+			(uuid "a9706bea-e100-512c-8a76-90e0cfe46a5b")
+		)
+		(pad "2" smd roundrect
+			(at 0.51 0)
+			(size 0.54 0.64)
+			(layers "F.Cu" "F.Mask" "F.Paste")
+			(roundrect_rratio 0.25)
+			(net 140 "GND")
+			(uuid "19f7afa8-10cf-5fba-8c8a-65327db197b8")
+		)
+		(embedded_fonts no)
+		(model "${KICAD10_3DMODEL_DIR}/Resistor_SMD.3dshapes/R_0402_1005Metric.stpZ"
+			(offset (xyz 0 0 0))
+			(scale (xyz 1 1 1))
+			(rotate (xyz 0 0 0))
+		)
+	)
+	(footprint "R_0402_1005Metric"
+		(layer "F.Cu")
+		(uuid "ff3b43eb-55e7-5e45-a035-b439090c0681")
+		(at 147.75 99.5)
+		(descr "Resistor SMD 0402 (1005 Metric), square (rectangular) end terminal, IPC-7351 nominal, (Body size source: IPC-SM-782 page 72, https://www.pcb-3d.com/wordpress/wp-content/uploads/ipc-sm-782a_amendment_1_and_2.pdf)"
+		)
+		(tags "resistor")
+		(property "Reference" "R134"
 			(at 0 -1.17 0)
 			(layer "F.SilkS")
 			(effects
@@ -24861,7 +25209,7 @@
 			(layers "F.Cu" "F.Mask" "F.Paste")
 			(roundrect_rratio 0.25)
 			(net 75 "CAN2_H")
-			(uuid "008695ba-a55b-5a3e-b51c-5364b5bdf0cc")
+			(uuid "7d7222f9-db80-5c8b-86d4-80aeca0d76e3")
 		)
 		(pad "2" smd roundrect
 			(at 0.51 0)
@@ -24869,7 +25217,7 @@
 			(layers "F.Cu" "F.Mask" "F.Paste")
 			(roundrect_rratio 0.25)
 			(net 79 "CAN2_TERM")
-			(uuid "ff951488-30c6-5455-b480-c5c7959f348c")
+			(uuid "770cb64f-07ab-5698-93b0-859700a9de89")
 		)
 		(embedded_fonts no)
 		(model "${KICAD10_3DMODEL_DIR}/Resistor_SMD.3dshapes/R_0402_1005Metric.stpZ"
@@ -24880,12 +25228,12 @@
 	)
 	(footprint "R_0402_1005Metric"
 		(layer "F.Cu")
-		(uuid "12ffe609-fd00-54fa-baae-e5d8bff66754")
-		(at 73.25 98.5)
+		(uuid "d71adf7c-aee5-57ca-a2a0-90318a98e962")
+		(at 73.75 97)
 		(descr "Resistor SMD 0402 (1005 Metric), square (rectangular) end terminal, IPC-7351 nominal, (Body size source: IPC-SM-782 page 72, https://www.pcb-3d.com/wordpress/wp-content/uploads/ipc-sm-782a_amendment_1_and_2.pdf)"
 		)
 		(tags "resistor")
-		(property "Reference" "R131"
+		(property "Reference" "R135"
 			(at 0 -1.17 0)
 			(layer "F.SilkS")
 			(effects
@@ -24948,7 +25296,7 @@
 			(layers "F.Cu" "F.Mask" "F.Paste")
 			(roundrect_rratio 0.25)
 			(net 79 "CAN2_TERM")
-			(uuid "46292cfd-9923-5395-b403-dd9b71594a22")
+			(uuid "a7a210fe-9c96-5619-9aaf-c454c2fb9cc7")
 		)
 		(pad "2" smd roundrect
 			(at 0.51 0)
@@ -24956,7 +25304,7 @@
 			(layers "F.Cu" "F.Mask" "F.Paste")
 			(roundrect_rratio 0.25)
 			(net 76 "CAN2_L")
-			(uuid "c866d451-e31c-52a1-b80d-a2283819435e")
+			(uuid "9e3fbd73-dafe-50e2-b6f7-fec11d403769")
 		)
 		(embedded_fonts no)
 		(model "${KICAD10_3DMODEL_DIR}/Resistor_SMD.3dshapes/R_0402_1005Metric.stpZ"
@@ -24968,7 +25316,7 @@
 	(footprint "R_0402_1005Metric"
 		(layer "F.Cu")
 		(uuid "6be03165-b35f-502e-a275-05be4877a67f")
-		(at 127.75 75.25)
+		(at 128.75 74.75)
 		(descr "Resistor SMD 0402 (1005 Metric), square (rectangular) end terminal, IPC-7351 nominal, (Body size source: IPC-SM-782 page 72, https://www.pcb-3d.com/wordpress/wp-content/uploads/ipc-sm-782a_amendment_1_and_2.pdf)"
 		)
 		(tags "resistor")
@@ -25055,7 +25403,7 @@
 	(footprint "R_0402_1005Metric"
 		(layer "F.Cu")
 		(uuid "0a2d0135-95a9-55b7-a6bc-e5aa7036d803")
-		(at 126.25 72.25)
+		(at 122 68.25)
 		(descr "Resistor SMD 0402 (1005 Metric), square (rectangular) end terminal, IPC-7351 nominal, (Body size source: IPC-SM-782 page 72, https://www.pcb-3d.com/wordpress/wp-content/uploads/ipc-sm-782a_amendment_1_and_2.pdf)"
 		)
 		(tags "resistor")
@@ -25142,7 +25490,7 @@
 	(footprint "R_0402_1005Metric"
 		(layer "F.Cu")
 		(uuid "48922d42-107f-5a44-b015-9b9f35d6da94")
-		(at 121.25 68.25)
+		(at 102 68.75)
 		(descr "Resistor SMD 0402 (1005 Metric), square (rectangular) end terminal, IPC-7351 nominal, (Body size source: IPC-SM-782 page 72, https://www.pcb-3d.com/wordpress/wp-content/uploads/ipc-sm-782a_amendment_1_and_2.pdf)"
 		)
 		(tags "resistor")
@@ -25229,7 +25577,7 @@
 	(footprint "R_0402_1005Metric"
 		(layer "F.Cu")
 		(uuid "267820d9-f71f-5ce0-a1b3-75211b21ba48")
-		(at 131.25 89.25)
+		(at 131.75 78.75)
 		(descr "Resistor SMD 0402 (1005 Metric), square (rectangular) end terminal, IPC-7351 nominal, (Body size source: IPC-SM-782 page 72, https://www.pcb-3d.com/wordpress/wp-content/uploads/ipc-sm-782a_amendment_1_and_2.pdf)"
 		)
 		(tags "resistor")
@@ -25316,7 +25664,7 @@
 	(footprint "R_0402_1005Metric"
 		(layer "F.Cu")
 		(uuid "89a6b816-a7f8-5aef-93f5-eeb2ac05c812")
-		(at 131.25 78.75)
+		(at 128.75 73.25)
 		(descr "Resistor SMD 0402 (1005 Metric), square (rectangular) end terminal, IPC-7351 nominal, (Body size source: IPC-SM-782 page 72, https://www.pcb-3d.com/wordpress/wp-content/uploads/ipc-sm-782a_amendment_1_and_2.pdf)"
 		)
 		(tags "resistor")
@@ -25403,7 +25751,7 @@
 	(footprint "R_0402_1005Metric"
 		(layer "F.Cu")
 		(uuid "25167476-e69f-58c5-b221-9c4ea8ce3e53")
-		(at 128.75 73.75)
+		(at 127.25 71.25)
 		(descr "Resistor SMD 0402 (1005 Metric), square (rectangular) end terminal, IPC-7351 nominal, (Body size source: IPC-SM-782 page 72, https://www.pcb-3d.com/wordpress/wp-content/uploads/ipc-sm-782a_amendment_1_and_2.pdf)"
 		)
 		(tags "resistor")
@@ -25490,7 +25838,7 @@
 	(footprint "R_0603_1608Metric"
 		(layer "F.Cu")
 		(uuid "c9b35cff-cec3-5612-af98-3cfb5179b999")
-		(at 118.25 66.25)
+		(at 124.25 70.5)
 		(descr "Resistor SMD 0603 (1608 Metric), square (rectangular) end terminal, IPC-7351 nominal, (Body size source: IPC-SM-782 page 72, https://www.pcb-3d.com/wordpress/wp-content/uploads/ipc-sm-782a_amendment_1_and_2.pdf)"
 		)
 		(tags "resistor")
@@ -25577,7 +25925,7 @@
 	(footprint "R_0402_1005Metric"
 		(layer "F.Cu")
 		(uuid "9bdb32be-3e18-5340-8fa8-70d5de9312c4")
-		(at 126.25 70.75)
+		(at 124.5 68.75)
 		(descr "Resistor SMD 0402 (1005 Metric), square (rectangular) end terminal, IPC-7351 nominal, (Body size source: IPC-SM-782 page 72, https://www.pcb-3d.com/wordpress/wp-content/uploads/ipc-sm-782a_amendment_1_and_2.pdf)"
 		)
 		(tags "resistor")
@@ -25664,7 +26012,7 @@
 	(footprint "R_0402_1005Metric"
 		(layer "F.Cu")
 		(uuid "85992a94-87a7-51f2-bbae-089072e7b518")
-		(at 123.75 68.25)
+		(at 118.5 65.75)
 		(descr "Resistor SMD 0402 (1005 Metric), square (rectangular) end terminal, IPC-7351 nominal, (Body size source: IPC-SM-782 page 72, https://www.pcb-3d.com/wordpress/wp-content/uploads/ipc-sm-782a_amendment_1_and_2.pdf)"
 		)
 		(tags "resistor")
@@ -25751,7 +26099,7 @@
 	(footprint "R_0402_1005Metric"
 		(layer "F.Cu")
 		(uuid "c587b3cb-9c86-57c1-a659-76b837343f15")
-		(at 130.25 75.25)
+		(at 122 66.75)
 		(descr "Resistor SMD 0402 (1005 Metric), square (rectangular) end terminal, IPC-7351 nominal, (Body size source: IPC-SM-782 page 72, https://www.pcb-3d.com/wordpress/wp-content/uploads/ipc-sm-782a_amendment_1_and_2.pdf)"
 		)
 		(tags "resistor")
@@ -26012,7 +26360,7 @@
 	(footprint "R_0402_1005Metric"
 		(layer "F.Cu")
 		(uuid "fc7a602c-00ec-5ca9-82f8-9bfd82c30eb1")
-		(at 104.75 66.25)
+		(at 97.25 72.75)
 		(descr "Resistor SMD 0402 (1005 Metric), square (rectangular) end terminal, IPC-7351 nominal, (Body size source: IPC-SM-782 page 72, https://www.pcb-3d.com/wordpress/wp-content/uploads/ipc-sm-782a_amendment_1_and_2.pdf)"
 		)
 		(tags "resistor")
@@ -26273,7 +26621,7 @@
 	(footprint "R_0402_1005Metric"
 		(layer "F.Cu")
 		(uuid "c2de496a-ffb2-5205-8b76-abf10be7dc24")
-		(at 96.75 99.75)
+		(at 92.75 85.25)
 		(descr "Resistor SMD 0402 (1005 Metric), square (rectangular) end terminal, IPC-7351 nominal, (Body size source: IPC-SM-782 page 72, https://www.pcb-3d.com/wordpress/wp-content/uploads/ipc-sm-782a_amendment_1_and_2.pdf)"
 		)
 		(tags "resistor")
@@ -26360,7 +26708,7 @@
 	(footprint "R_0402_1005Metric"
 		(layer "F.Cu")
 		(uuid "188ec577-332a-51ef-ae93-2cd15be89251")
-		(at 118.25 104.75)
+		(at 96.75 103.75)
 		(descr "Resistor SMD 0402 (1005 Metric), square (rectangular) end terminal, IPC-7351 nominal, (Body size source: IPC-SM-782 page 72, https://www.pcb-3d.com/wordpress/wp-content/uploads/ipc-sm-782a_amendment_1_and_2.pdf)"
 		)
 		(tags "resistor")
@@ -26534,7 +26882,7 @@
 	(footprint "R_0402_1005Metric"
 		(layer "F.Cu")
 		(uuid "27d18272-172c-5c83-aa2a-da96b7c2000e")
-		(at 130.75 72.25)
+		(at 130.75 71.75)
 		(descr "Resistor SMD 0402 (1005 Metric), square (rectangular) end terminal, IPC-7351 nominal, (Body size source: IPC-SM-782 page 72, https://www.pcb-3d.com/wordpress/wp-content/uploads/ipc-sm-782a_amendment_1_and_2.pdf)"
 		)
 		(tags "resistor")
@@ -26795,7 +27143,7 @@
 	(footprint "R_0402_1005Metric"
 		(layer "F.Cu")
 		(uuid "59f12360-e188-5397-8c64-ff42dcc8d701")
-		(at 94.75 77.75)
+		(at 94.75 77.25)
 		(descr "Resistor SMD 0402 (1005 Metric), square (rectangular) end terminal, IPC-7351 nominal, (Body size source: IPC-SM-782 page 72, https://www.pcb-3d.com/wordpress/wp-content/uploads/ipc-sm-782a_amendment_1_and_2.pdf)"
 		)
 		(tags "resistor")
@@ -26882,7 +27230,7 @@
 	(footprint "R_0402_1005Metric"
 		(layer "F.Cu")
 		(uuid "6e47b90b-fa99-529c-9b6b-bc4d9c16904e")
-		(at 121.25 66.75)
+		(at 127.25 69.75)
 		(descr "Resistor SMD 0402 (1005 Metric), square (rectangular) end terminal, IPC-7351 nominal, (Body size source: IPC-SM-782 page 72, https://www.pcb-3d.com/wordpress/wp-content/uploads/ipc-sm-782a_amendment_1_and_2.pdf)"
 		)
 		(tags "resistor")
@@ -26969,7 +27317,7 @@
 	(footprint "R_0402_1005Metric"
 		(layer "F.Cu")
 		(uuid "04a53646-3067-5708-a021-4f94b83cd0f3")
-		(at 126.25 69.25)
+		(at 133.25 85.25)
 		(descr "Resistor SMD 0402 (1005 Metric), square (rectangular) end terminal, IPC-7351 nominal, (Body size source: IPC-SM-782 page 72, https://www.pcb-3d.com/wordpress/wp-content/uploads/ipc-sm-782a_amendment_1_and_2.pdf)"
 		)
 		(tags "resistor")
@@ -28013,7 +28361,7 @@
 	(footprint "R_0402_1005Metric"
 		(layer "F.Cu")
 		(uuid "c72ff370-003e-5ae0-b8ca-c02f098a1d88")
-		(at 115 65.25)
+		(at 106.5 66.25)
 		(descr "Resistor SMD 0402 (1005 Metric), square (rectangular) end terminal, IPC-7351 nominal, (Body size source: IPC-SM-782 page 72, https://www.pcb-3d.com/wordpress/wp-content/uploads/ipc-sm-782a_amendment_1_and_2.pdf)"
 		)
 		(tags "resistor")
@@ -28796,7 +29144,7 @@
 	(footprint "R_0402_1005Metric"
 		(layer "F.Cu")
 		(uuid "712d8e4f-76a7-5397-b40b-a6b52d062853")
-		(at 98.75 69.75)
+		(at 104 66.25)
 		(descr "Resistor SMD 0402 (1005 Metric), square (rectangular) end terminal, IPC-7351 nominal, (Body size source: IPC-SM-782 page 72, https://www.pcb-3d.com/wordpress/wp-content/uploads/ipc-sm-782a_amendment_1_and_2.pdf)"
 		)
 		(tags "resistor")
@@ -29057,7 +29405,7 @@
 	(footprint "R_0402_1005Metric"
 		(layer "F.Cu")
 		(uuid "b655b4d3-0b94-5165-9baa-123d1ff4f996")
-		(at 96.75 101.25)
+		(at 91.75 83.75)
 		(descr "Resistor SMD 0402 (1005 Metric), square (rectangular) end terminal, IPC-7351 nominal, (Body size source: IPC-SM-782 page 72, https://www.pcb-3d.com/wordpress/wp-content/uploads/ipc-sm-782a_amendment_1_and_2.pdf)"
 		)
 		(tags "resistor")
@@ -29144,7 +29492,7 @@
 	(footprint "R_0402_1005Metric"
 		(layer "F.Cu")
 		(uuid "add97619-d09c-5b3e-a168-b724826d848c")
-		(at 99.75 104.25)
+		(at 90.25 89.5)
 		(descr "Resistor SMD 0402 (1005 Metric), square (rectangular) end terminal, IPC-7351 nominal, (Body size source: IPC-SM-782 page 72, https://www.pcb-3d.com/wordpress/wp-content/uploads/ipc-sm-782a_amendment_1_and_2.pdf)"
 		)
 		(tags "resistor")
@@ -29231,7 +29579,7 @@
 	(footprint "R_0402_1005Metric"
 		(layer "F.Cu")
 		(uuid "ebeec1b5-f259-59f9-a4fd-d7784a957f4b")
-		(at 80.75 97.5)
+		(at 97.25 105.5)
 		(descr "Resistor SMD 0402 (1005 Metric), square (rectangular) end terminal, IPC-7351 nominal, (Body size source: IPC-SM-782 page 72, https://www.pcb-3d.com/wordpress/wp-content/uploads/ipc-sm-782a_amendment_1_and_2.pdf)"
 		)
 		(tags "resistor")
@@ -29318,7 +29666,7 @@
 	(footprint "R_0402_1005Metric"
 		(layer "F.Cu")
 		(uuid "0d93bad0-3d64-5996-b1dd-7bce8181581e")
-		(at 101.25 68.75)
+		(at 109 66.25)
 		(descr "Resistor SMD 0402 (1005 Metric), square (rectangular) end terminal, IPC-7351 nominal, (Body size source: IPC-SM-782 page 72, https://www.pcb-3d.com/wordpress/wp-content/uploads/ipc-sm-782a_amendment_1_and_2.pdf)"
 		)
 		(tags "resistor")
@@ -29405,7 +29753,7 @@
 	(footprint "R_0402_1005Metric"
 		(layer "F.Cu")
 		(uuid "fd7c93f2-eeb1-5d81-8703-32349c97477c")
-		(at 97.25 71.75)
+		(at 99.5 69.75)
 		(descr "Resistor SMD 0402 (1005 Metric), square (rectangular) end terminal, IPC-7351 nominal, (Body size source: IPC-SM-782 page 72, https://www.pcb-3d.com/wordpress/wp-content/uploads/ipc-sm-782a_amendment_1_and_2.pdf)"
 		)
 		(tags "resistor")
@@ -29492,7 +29840,7 @@
 	(footprint "R_0402_1005Metric"
 		(layer "F.Cu")
 		(uuid "f65711a8-9499-5195-9b9d-7542ace76ddd")
-		(at 101.25 67.25)
+		(at 101.5 67.25)
 		(descr "Resistor SMD 0402 (1005 Metric), square (rectangular) end terminal, IPC-7351 nominal, (Body size source: IPC-SM-782 page 72, https://www.pcb-3d.com/wordpress/wp-content/uploads/ipc-sm-782a_amendment_1_and_2.pdf)"
 		)
 		(tags "resistor")
@@ -29579,7 +29927,7 @@
 	(footprint "R_0402_1005Metric"
 		(layer "F.Cu")
 		(uuid "ea5434c1-2ba3-5170-a9e8-20531cf070f3")
-		(at 117.5 64.5)
+		(at 97.25 71.25)
 		(descr "Resistor SMD 0402 (1005 Metric), square (rectangular) end terminal, IPC-7351 nominal, (Body size source: IPC-SM-782 page 72, https://www.pcb-3d.com/wordpress/wp-content/uploads/ipc-sm-782a_amendment_1_and_2.pdf)"
 		)
 		(tags "resistor")
@@ -29666,7 +30014,7 @@
 	(footprint "R_0402_1005Metric"
 		(layer "F.Cu")
 		(uuid "13f7ab66-99ec-542d-a65f-07956adfaa43")
-		(at 104.75 64.75)
+		(at 105 64.75)
 		(descr "Resistor SMD 0402 (1005 Metric), square (rectangular) end terminal, IPC-7351 nominal, (Body size source: IPC-SM-782 page 72, https://www.pcb-3d.com/wordpress/wp-content/uploads/ipc-sm-782a_amendment_1_and_2.pdf)"
 		)
 		(tags "resistor")
@@ -29753,7 +30101,7 @@
 	(footprint "R_0402_1005Metric"
 		(layer "F.Cu")
 		(uuid "44189081-94ec-5258-b7a7-225aa928d6e9")
-		(at 94.75 76.25)
+		(at 94.75 75.75)
 		(descr "Resistor SMD 0402 (1005 Metric), square (rectangular) end terminal, IPC-7351 nominal, (Body size source: IPC-SM-782 page 72, https://www.pcb-3d.com/wordpress/wp-content/uploads/ipc-sm-782a_amendment_1_and_2.pdf)"
 		)
 		(tags "resistor")
@@ -29840,7 +30188,7 @@
 	(footprint "R_0402_1005Metric"
 		(layer "F.Cu")
 		(uuid "4bd201f7-cf5b-510e-ae03-21f59d63153d")
-		(at 92.75 85.25)
+		(at 91.75 82.25)
 		(descr "Resistor SMD 0402 (1005 Metric), square (rectangular) end terminal, IPC-7351 nominal, (Body size source: IPC-SM-782 page 72, https://www.pcb-3d.com/wordpress/wp-content/uploads/ipc-sm-782a_amendment_1_and_2.pdf)"
 		)
 		(tags "resistor")
@@ -29927,7 +30275,7 @@
 	(footprint "R_0402_1005Metric"
 		(layer "F.Cu")
 		(uuid "c3dab009-4928-5416-8714-3f7a8b30ea1d")
-		(at 94.75 74.75)
+		(at 94.75 74.25)
 		(descr "Resistor SMD 0402 (1005 Metric), square (rectangular) end terminal, IPC-7351 nominal, (Body size source: IPC-SM-782 page 72, https://www.pcb-3d.com/wordpress/wp-content/uploads/ipc-sm-782a_amendment_1_and_2.pdf)"
 		)
 		(tags "resistor")
@@ -30014,7 +30362,7 @@
 	(footprint "R_0402_1005Metric"
 		(layer "F.Cu")
 		(uuid "93b50abb-8a4e-54df-b82b-f784b2d3e868")
-		(at 90.25 89.5)
+		(at 90.25 85.25)
 		(descr "Resistor SMD 0402 (1005 Metric), square (rectangular) end terminal, IPC-7351 nominal, (Body size source: IPC-SM-782 page 72, https://www.pcb-3d.com/wordpress/wp-content/uploads/ipc-sm-782a_amendment_1_and_2.pdf)"
 		)
 		(tags "resistor")
@@ -30101,7 +30449,7 @@
 	(footprint "R_0402_1005Metric"
 		(layer "F.Cu")
 		(uuid "19e5f10a-979c-5735-82ae-aaa246f2df78")
-		(at 92.75 79.25)
+		(at 92.75 78.75)
 		(descr "Resistor SMD 0402 (1005 Metric), square (rectangular) end terminal, IPC-7351 nominal, (Body size source: IPC-SM-782 page 72, https://www.pcb-3d.com/wordpress/wp-content/uploads/ipc-sm-782a_amendment_1_and_2.pdf)"
 		)
 		(tags "resistor")
@@ -30188,7 +30536,7 @@
 	(footprint "R_0402_1005Metric"
 		(layer "F.Cu")
 		(uuid "ca00f77a-870e-54dd-8e71-4f50bac7b8a9")
-		(at 90.25 85.25)
+		(at 91.75 80.75)
 		(descr "Resistor SMD 0402 (1005 Metric), square (rectangular) end terminal, IPC-7351 nominal, (Body size source: IPC-SM-782 page 72, https://www.pcb-3d.com/wordpress/wp-content/uploads/ipc-sm-782a_amendment_1_and_2.pdf)"
 		)
 		(tags "resistor")
@@ -30275,7 +30623,7 @@
 	(footprint "R_0402_1005Metric"
 		(layer "F.Cu")
 		(uuid "883a105b-ff21-5b92-a516-c1dd989d1d07")
-		(at 128.75 85.25)
+		(at 126.75 77.75)
 		(descr "Resistor SMD 0402 (1005 Metric), square (rectangular) end terminal, IPC-7351 nominal, (Body size source: IPC-SM-782 page 72, https://www.pcb-3d.com/wordpress/wp-content/uploads/ipc-sm-782a_amendment_1_and_2.pdf)"
 		)
 		(tags "resistor")
@@ -30362,7 +30710,7 @@
 	(footprint "R_0402_1005Metric"
 		(layer "F.Cu")
 		(uuid "e8378460-e51c-53e8-9e7e-5746b52cb739")
-		(at 94.75 73.25)
+		(at 99 68.25)
 		(descr "Resistor SMD 0402 (1005 Metric), square (rectangular) end terminal, IPC-7351 nominal, (Body size source: IPC-SM-782 page 72, https://www.pcb-3d.com/wordpress/wp-content/uploads/ipc-sm-782a_amendment_1_and_2.pdf)"
 		)
 		(tags "resistor")
@@ -30536,7 +30884,7 @@
 	(footprint "R_0402_1005Metric"
 		(layer "F.Cu")
 		(uuid "79dbeca1-fab8-52b2-a49f-dbf306833ea9")
-		(at 92.25 77.75)
+		(at 94.75 72.75)
 		(descr "Resistor SMD 0402 (1005 Metric), square (rectangular) end terminal, IPC-7351 nominal, (Body size source: IPC-SM-782 page 72, https://www.pcb-3d.com/wordpress/wp-content/uploads/ipc-sm-782a_amendment_1_and_2.pdf)"
 		)
 		(tags "resistor")
@@ -30623,7 +30971,7 @@
 	(footprint "R_0402_1005Metric"
 		(layer "F.Cu")
 		(uuid "3917c762-d6ac-5908-89f5-d1fcaa54f43e")
-		(at 87.75 89.5)
+		(at 94.25 103.75)
 		(descr "Resistor SMD 0402 (1005 Metric), square (rectangular) end terminal, IPC-7351 nominal, (Body size source: IPC-SM-782 page 72, https://www.pcb-3d.com/wordpress/wp-content/uploads/ipc-sm-782a_amendment_1_and_2.pdf)"
 		)
 		(tags "resistor")
@@ -30710,7 +31058,7 @@
 	(footprint "R_0402_1005Metric"
 		(layer "F.Cu")
 		(uuid "a504c376-bcc2-5091-81b3-1d9920fa7229")
-		(at 98.75 68.25)
+		(at 97 69.75)
 		(descr "Resistor SMD 0402 (1005 Metric), square (rectangular) end terminal, IPC-7351 nominal, (Body size source: IPC-SM-782 page 72, https://www.pcb-3d.com/wordpress/wp-content/uploads/ipc-sm-782a_amendment_1_and_2.pdf)"
 		)
 		(tags "resistor")
@@ -30797,7 +31145,7 @@
 	(footprint "R_0402_1005Metric"
 		(layer "F.Cu")
 		(uuid "6179b516-4ee3-5931-a4e4-493e2793c372")
-		(at 92.25 76.25)
+		(at 94.75 105.25)
 		(descr "Resistor SMD 0402 (1005 Metric), square (rectangular) end terminal, IPC-7351 nominal, (Body size source: IPC-SM-782 page 72, https://www.pcb-3d.com/wordpress/wp-content/uploads/ipc-sm-782a_amendment_1_and_2.pdf)"
 		)
 		(tags "resistor")
@@ -30884,7 +31232,7 @@
 	(footprint "R_1206_3216Metric"
 		(layer "F.Cu")
 		(uuid "c7bee5c8-4592-54ce-8093-7b53a2f5dfbe")
-		(at 83.5 92.75)
+		(at 76 100.75)
 		(descr "Resistor SMD 1206 (3216 Metric), square (rectangular) end terminal, IPC-7351 nominal, (Body size source: IPC-SM-782 page 72, https://www.pcb-3d.com/wordpress/wp-content/uploads/ipc-sm-782a_amendment_1_and_2.pdf)"
 		)
 		(tags "resistor")
@@ -30971,7 +31319,7 @@
 	(footprint "R_0402_1005Metric"
 		(layer "F.Cu")
 		(uuid "97fba3bd-7bd4-58c4-8780-b5344e43cfbf")
-		(at 90.25 79.25)
+		(at 89.25 83.75)
 		(descr "Resistor SMD 0402 (1005 Metric), square (rectangular) end terminal, IPC-7351 nominal, (Body size source: IPC-SM-782 page 72, https://www.pcb-3d.com/wordpress/wp-content/uploads/ipc-sm-782a_amendment_1_and_2.pdf)"
 		)
 		(tags "resistor")
@@ -31058,7 +31406,7 @@
 	(footprint "R_0402_1005Metric"
 		(layer "F.Cu")
 		(uuid "23fc3a40-4139-5257-a43e-a8c101c21bd9")
-		(at 87.75 86.5)
+		(at 92.25 77.25)
 		(descr "Resistor SMD 0402 (1005 Metric), square (rectangular) end terminal, IPC-7351 nominal, (Body size source: IPC-SM-782 page 72, https://www.pcb-3d.com/wordpress/wp-content/uploads/ipc-sm-782a_amendment_1_and_2.pdf)"
 		)
 		(tags "resistor")
@@ -31145,7 +31493,7 @@
 	(footprint "R_1206_3216Metric"
 		(layer "F.Cu")
 		(uuid "7b6800c3-a292-5cf4-ab72-9f224d554f07")
-		(at 136.5 92.75)
+		(at 144 100.75)
 		(descr "Resistor SMD 1206 (3216 Metric), square (rectangular) end terminal, IPC-7351 nominal, (Body size source: IPC-SM-782 page 72, https://www.pcb-3d.com/wordpress/wp-content/uploads/ipc-sm-782a_amendment_1_and_2.pdf)"
 		)
 		(tags "resistor")
@@ -31232,7 +31580,7 @@
 	(footprint "R_0402_1005Metric"
 		(layer "F.Cu")
 		(uuid "a9e15341-48ad-5ac3-a25b-df28dd6ac571")
-		(at 126.25 73.75)
+		(at 127.75 76.25)
 		(descr "Resistor SMD 0402 (1005 Metric), square (rectangular) end terminal, IPC-7351 nominal, (Body size source: IPC-SM-782 page 72, https://www.pcb-3d.com/wordpress/wp-content/uploads/ipc-sm-782a_amendment_1_and_2.pdf)"
 		)
 		(tags "resistor")
@@ -31319,7 +31667,7 @@
 	(footprint "R_0402_1005Metric"
 		(layer "F.Cu")
 		(uuid "f285b914-474a-5b42-b085-9f5962a45302")
-		(at 87.75 85)
+		(at 89.25 82.25)
 		(descr "Resistor SMD 0402 (1005 Metric), square (rectangular) end terminal, IPC-7351 nominal, (Body size source: IPC-SM-782 page 72, https://www.pcb-3d.com/wordpress/wp-content/uploads/ipc-sm-782a_amendment_1_and_2.pdf)"
 		)
 		(tags "resistor")
@@ -31406,7 +31754,7 @@
 	(footprint "R_0402_1005Metric"
 		(layer "F.Cu")
 		(uuid "e7e3d444-eeb2-531e-8145-e6663c3422a5")
-		(at 87.75 83.5)
+		(at 87.75 89.5)
 		(descr "Resistor SMD 0402 (1005 Metric), square (rectangular) end terminal, IPC-7351 nominal, (Body size source: IPC-SM-782 page 72, https://www.pcb-3d.com/wordpress/wp-content/uploads/ipc-sm-782a_amendment_1_and_2.pdf)"
 		)
 		(tags "resistor")
@@ -31493,7 +31841,7 @@
 	(footprint "R_1206_3216Metric"
 		(layer "F.Cu")
 		(uuid "e8c67fc2-41ff-58fd-8054-26ec6c176e64")
-		(at 144 100.75)
+		(at 134.5 88.75)
 		(descr "Resistor SMD 1206 (3216 Metric), square (rectangular) end terminal, IPC-7351 nominal, (Body size source: IPC-SM-782 page 72, https://www.pcb-3d.com/wordpress/wp-content/uploads/ipc-sm-782a_amendment_1_and_2.pdf)"
 		)
 		(tags "resistor")
@@ -31580,7 +31928,7 @@
 	(footprint "R_0402_1005Metric"
 		(layer "F.Cu")
 		(uuid "de9fcdd8-8aff-5eef-8fe4-3ae3eecb36af")
-		(at 86.75 88)
+		(at 90.25 79.25)
 		(descr "Resistor SMD 0402 (1005 Metric), square (rectangular) end terminal, IPC-7351 nominal, (Body size source: IPC-SM-782 page 72, https://www.pcb-3d.com/wordpress/wp-content/uploads/ipc-sm-782a_amendment_1_and_2.pdf)"
 		)
 		(tags "resistor")
@@ -31667,7 +32015,7 @@
 	(footprint "R_0402_1005Metric"
 		(layer "F.Cu")
 		(uuid "0983645f-3258-55cf-ba4c-c9c4f9803ea9")
-		(at 92.25 74.75)
+		(at 87.75 86.5)
 		(descr "Resistor SMD 0402 (1005 Metric), square (rectangular) end terminal, IPC-7351 nominal, (Body size source: IPC-SM-782 page 72, https://www.pcb-3d.com/wordpress/wp-content/uploads/ipc-sm-782a_amendment_1_and_2.pdf)"
 		)
 		(tags "resistor")
@@ -31754,7 +32102,7 @@
 	(footprint "R_1206_3216Metric"
 		(layer "F.Cu")
 		(uuid "1c2072c7-cdf8-5ac1-a64e-2703516f42e6")
-		(at 78.5 95.25)
+		(at 144 97.75)
 		(descr "Resistor SMD 1206 (3216 Metric), square (rectangular) end terminal, IPC-7351 nominal, (Body size source: IPC-SM-782 page 72, https://www.pcb-3d.com/wordpress/wp-content/uploads/ipc-sm-782a_amendment_1_and_2.pdf)"
 		)
 		(tags "resistor")
@@ -31841,7 +32189,7 @@
 	(footprint "R_0402_1005Metric"
 		(layer "F.Cu")
 		(uuid "8c1168d0-9e66-5b31-98d8-3cc009f23095")
-		(at 87.75 82)
+		(at 89.25 80.75)
 		(descr "Resistor SMD 0402 (1005 Metric), square (rectangular) end terminal, IPC-7351 nominal, (Body size source: IPC-SM-782 page 72, https://www.pcb-3d.com/wordpress/wp-content/uploads/ipc-sm-782a_amendment_1_and_2.pdf)"
 		)
 		(tags "resistor")
@@ -31928,7 +32276,7 @@
 	(footprint "R_0402_1005Metric"
 		(layer "F.Cu")
 		(uuid "fea48d96-5368-58ac-9600-01253d84028c")
-		(at 89.75 77.75)
+		(at 92.25 75.75)
 		(descr "Resistor SMD 0402 (1005 Metric), square (rectangular) end terminal, IPC-7351 nominal, (Body size source: IPC-SM-782 page 72, https://www.pcb-3d.com/wordpress/wp-content/uploads/ipc-sm-782a_amendment_1_and_2.pdf)"
 		)
 		(tags "resistor")
@@ -32015,7 +32363,7 @@
 	(footprint "R_1206_3216Metric"
 		(layer "F.Cu")
 		(uuid "abc4597f-f3c2-597e-aa5b-bfdf8116e69d")
-		(at 144 97.75)
+		(at 71.5 104.75)
 		(descr "Resistor SMD 1206 (3216 Metric), square (rectangular) end terminal, IPC-7351 nominal, (Body size source: IPC-SM-782 page 72, https://www.pcb-3d.com/wordpress/wp-content/uploads/ipc-sm-782a_amendment_1_and_2.pdf)"
 		)
 		(tags "resistor")
@@ -32102,7 +32450,7 @@
 	(footprint "R_0402_1005Metric"
 		(layer "F.Cu")
 		(uuid "2339d12d-4b63-52b5-a36a-aa38f40b1365")
-		(at 133.75 89.5)
+		(at 91.75 103.75)
 		(descr "Resistor SMD 0402 (1005 Metric), square (rectangular) end terminal, IPC-7351 nominal, (Body size source: IPC-SM-782 page 72, https://www.pcb-3d.com/wordpress/wp-content/uploads/ipc-sm-782a_amendment_1_and_2.pdf)"
 		)
 		(tags "resistor")
@@ -32189,7 +32537,7 @@
 	(footprint "R_0402_1005Metric"
 		(layer "F.Cu")
 		(uuid "7f0025de-aa78-5130-ad34-4ef4928f13ca")
-		(at 128.75 86.75)
+		(at 129.25 78.75)
 		(descr "Resistor SMD 0402 (1005 Metric), square (rectangular) end terminal, IPC-7351 nominal, (Body size source: IPC-SM-782 page 72, https://www.pcb-3d.com/wordpress/wp-content/uploads/ipc-sm-782a_amendment_1_and_2.pdf)"
 		)
 		(tags "resistor")
@@ -32276,7 +32624,7 @@
 	(footprint "R_0402_1005Metric"
 		(layer "F.Cu")
 		(uuid "c68e4dd3-9fbf-5acd-b6d7-cf509b42213b")
-		(at 94.75 71.75)
+		(at 86.75 88)
 		(descr "Resistor SMD 0402 (1005 Metric), square (rectangular) end terminal, IPC-7351 nominal, (Body size source: IPC-SM-782 page 72, https://www.pcb-3d.com/wordpress/wp-content/uploads/ipc-sm-782a_amendment_1_and_2.pdf)"
 		)
 		(tags "resistor")
@@ -32450,7 +32798,7 @@
 	(footprint "R_0402_1005Metric"
 		(layer "F.Cu")
 		(uuid "78c849df-2990-5924-b00b-4f95858048fd")
-		(at 133.75 88)
+		(at 92.25 105.25)
 		(descr "Resistor SMD 0402 (1005 Metric), square (rectangular) end terminal, IPC-7351 nominal, (Body size source: IPC-SM-782 page 72, https://www.pcb-3d.com/wordpress/wp-content/uploads/ipc-sm-782a_amendment_1_and_2.pdf)"
 		)
 		(tags "resistor")
@@ -32537,7 +32885,7 @@
 	(footprint "R_0402_1005Metric"
 		(layer "F.Cu")
 		(uuid "07c51d79-cc25-54a2-a660-a2eba489e540")
-		(at 133.75 86.5)
+		(at 89.75 77.75)
 		(descr "Resistor SMD 0402 (1005 Metric), square (rectangular) end terminal, IPC-7351 nominal, (Body size source: IPC-SM-782 page 72, https://www.pcb-3d.com/wordpress/wp-content/uploads/ipc-sm-782a_amendment_1_and_2.pdf)"
 		)
 		(tags "resistor")
@@ -32624,7 +32972,7 @@
 	(footprint "R_0402_1005Metric"
 		(layer "F.Cu")
 		(uuid "93215422-9177-5531-965f-6fd1d6e4e610")
-		(at 78.25 97.5)
+		(at 85.25 89.5)
 		(descr "Resistor SMD 0402 (1005 Metric), square (rectangular) end terminal, IPC-7351 nominal, (Body size source: IPC-SM-782 page 72, https://www.pcb-3d.com/wordpress/wp-content/uploads/ipc-sm-782a_amendment_1_and_2.pdf)"
 		)
 		(tags "resistor")
@@ -32711,7 +33059,7 @@
 	(footprint "R_0402_1005Metric"
 		(layer "F.Cu")
 		(uuid "9f0501ca-f52f-533f-ac99-834df2213354")
-		(at 84.75 90.5)
+		(at 76.25 98.5)
 		(descr "Resistor SMD 0402 (1005 Metric), square (rectangular) end terminal, IPC-7351 nominal, (Body size source: IPC-SM-782 page 72, https://www.pcb-3d.com/wordpress/wp-content/uploads/ipc-sm-782a_amendment_1_and_2.pdf)"
 		)
 		(tags "resistor")
@@ -32798,7 +33146,7 @@
 	(footprint "R_0402_1005Metric"
 		(layer "F.Cu")
 		(uuid "bd3ca995-89b2-5d23-894e-f9607ee1883a")
-		(at 123.75 66.75)
+		(at 121 65.25)
 		(descr "Resistor SMD 0402 (1005 Metric), square (rectangular) end terminal, IPC-7351 nominal, (Body size source: IPC-SM-782 page 72, https://www.pcb-3d.com/wordpress/wp-content/uploads/ipc-sm-782a_amendment_1_and_2.pdf)"
 		)
 		(tags "resistor")
@@ -32885,7 +33233,7 @@
 	(footprint "R_0402_1005Metric"
 		(layer "F.Cu")
 		(uuid "1860ff45-c05f-53bb-8b5c-6b3716455719")
-		(at 121.25 65.25)
+		(at 124.5 67.25)
 		(descr "Resistor SMD 0402 (1005 Metric), square (rectangular) end terminal, IPC-7351 nominal, (Body size source: IPC-SM-782 page 72, https://www.pcb-3d.com/wordpress/wp-content/uploads/ipc-sm-782a_amendment_1_and_2.pdf)"
 		)
 		(tags "resistor")
@@ -32972,7 +33320,7 @@
 	(footprint "R_0402_1005Metric"
 		(layer "F.Cu")
 		(uuid "b8a7c2fa-9319-5f6a-9e38-82a0b1280390")
-		(at 136.25 90.5)
+		(at 80.25 93.5)
 		(descr "Resistor SMD 0402 (1005 Metric), square (rectangular) end terminal, IPC-7351 nominal, (Body size source: IPC-SM-782 page 72, https://www.pcb-3d.com/wordpress/wp-content/uploads/ipc-sm-782a_amendment_1_and_2.pdf)"
 		)
 		(tags "resistor")
@@ -33059,7 +33407,7 @@
 	(footprint "R_0402_1005Metric"
 		(layer "F.Cu")
 		(uuid "c2dfbfb9-b22e-5405-baa5-7240e04884ca")
-		(at 140.25 93.5)
+		(at 139.75 93.5)
 		(descr "Resistor SMD 0402 (1005 Metric), square (rectangular) end terminal, IPC-7351 nominal, (Body size source: IPC-SM-782 page 72, https://www.pcb-3d.com/wordpress/wp-content/uploads/ipc-sm-782a_amendment_1_and_2.pdf)"
 		)
 		(tags "resistor")
@@ -35012,7 +35360,7 @@
 				(font (size 1 1) (thickness 0.15))
 			)
 		)
-		(property "Value" "TLV9002IDR"
+		(property "Value" "TLV9302IDR"
 			(at 0 3.4 0)
 			(layer "F.Fab")
 			(effects
@@ -35217,7 +35565,7 @@
 			(size 1.95 0.6)
 			(layers "F.Cu" "F.Mask" "F.Paste")
 			(roundrect_rratio 0.25)
-			(net 199 "VDD_3V3")
+			(net 146 "P24V_FIELD")
 			(uuid "4f6c92c7-8ac0-5961-9a05-831548034917")
 		)
 		(embedded_fonts no)
@@ -35240,7 +35588,7 @@
 				(font (size 1 1) (thickness 0.15))
 			)
 		)
-		(property "Value" "TLV9002IDR"
+		(property "Value" "TLV9302IDR"
 			(at 0 3.4 0)
 			(layer "F.Fab")
 			(effects
@@ -35445,7 +35793,7 @@
 			(size 1.95 0.6)
 			(layers "F.Cu" "F.Mask" "F.Paste")
 			(roundrect_rratio 0.25)
-			(net 199 "VDD_3V3")
+			(net 146 "P24V_FIELD")
 			(uuid "9c272552-2205-5d57-b1e4-39fbba6245f9")
 		)
 		(embedded_fonts no)
@@ -37908,7 +38256,7 @@
 	(footprint "MSOP-10_3x3mm_P0.5mm"
 		(layer "F.Cu")
 		(uuid "4903dc42-cb73-5bd2-aa9a-097c3d1a4d96")
-		(at 83.25 82.25)
+		(at 82.25 83.75)
 		(descr "MSOP, 10 Pin (JEDEC MO-187 variation BA, 0.85mm body thickness, https://www.jedec.org/system/files/docs/mo-187F.pdf)")
 		(tags "MSOP SO TSSOP-10_3x3mm_P0.5mm")
 		(property "Reference" "U9"
@@ -38152,7 +38500,7 @@
 	(footprint "Crystal_SMD_3225-4Pin_3.2x2.5mm"
 		(layer "F.Cu")
 		(uuid "b1cf5350-d5c3-562a-89ee-5a773819a972")
-		(at 129.75 69.5)
+		(at 124.5 64)
 		(descr "SMD3225/4, Crystal, 3.2x2.5mm package, SMD, http://www.txccrystal.com/images/pdf/7m-accuracy.pdf")
 		(property "Reference" "Y1"
 			(at 0 -2.45 0)
@@ -38252,7 +38600,7 @@
 	(footprint "Crystal_SMD_3215-2Pin_3.2x1.5mm"
 		(layer "F.Cu")
 		(uuid "b484f53b-e4af-5cab-9fd6-a575ba838287")
-		(at 121 63)
+		(at 128 67.5)
 		(descr "SMD Crystal FC-135 https://support.epson.biz/td/api/doc_check.php?dl=brief_FC-135R_en.pdf")
 		(tags "SMD SMT Crystal")
 		(property "Reference" "Y2"

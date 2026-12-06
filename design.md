@@ -59,9 +59,11 @@ stays reserved. Eight `GPIO_AD_B1_*` ADC1 pads are still reserved for the 4-20 m
 **Industrial I/O** (docs/backplane.md, docs/field-io.md): DIN 41612 C/2 32-way backplane at 24 V;
 **one 12-port (2 × 6) RJ45 block** (Glgnet 45048-99M111, C2942265) owning the front edge, every port
 with the same **+24 V on contact 7 and GND on contact 8** and six signal contacts on three twisted
-pairs — 2 × (RS-422 full duplex on LPUART3/LPUART2 **+ CAN FD**), 6 digital out (low-side 60 V FET +
-100 V flyback), 6 digital in (**74HC14** Schmitt, IEC 61131-2 Type 1 load), 8 × 4-20 mA in and
-4 × 4-20 mA out; ports 7–12 spare for board area. **Andon LED stack**; 3-bit backplane slot ID.
+pairs — 2 × (RS-422 full duplex on LPUART3/LPUART2 **+ CAN** on FlexCAN1/2), 6 digital out (low-side
+60 V FET + 100 V flyback), 6 digital in (**74HC14** Schmitt, IEC 61131-2 Type 1 load),
+8 × 4-20 mA in (**on-chip ADC1 + ADC2**, no external ADC) and 4 × 4-20 mA out (MCP4728 DAC →
+**TLV9302 on the 24 V field rail** → ground-referenced sink); ports 7–12 spare for board area.
+**Andon LED stack**; 3-bit backplane slot ID.
 
 **Layout** (docs/stackup.md): 6-layer JLC06161H-3313, **100 × 100 mm** (JLCPCB's lowest 6-layer price
 tier), **double-sided load — only the processor on B.Cu**, its decoupling on F.Cu directly opposite
@@ -169,9 +171,13 @@ in the doc that owns it.
 14. **PHY MDIO and INTRP pull-ups are 1k5, not the datasheet's 1.0 k** (+50 %). MDC runs at ≤ 2.5 MHz.
 15. **No series damping resistor on `FLASH_SCLK`.** Common at 100+ MHz FlexSPI clocks; the trace is
     short and there is no 22R BOM line. Add it if the first board rings.
-16. **The 4-20 mA loop driver now runs on 3.3 V.** It must reach ≈3.2 V to pass 20 mA through the
-    60 Ω sense — inside an RRIO output's swing, with ~0.1 V of headroom instead of 1.7 V.
-    **Measure full scale on the first board.** (docs/field-io.md open item 11)
+16. **The 4-20 mA loop driver runs from the 24 V field rail**, because neither 5 V (gone with the
+    PMIC) nor 3.3 V can make the FET gate drive. TLV9302 (40 V) with a 2 × 10k gate divider, which
+    caps Vgs at 15.0 V against the ±20 V limit. Loop compliance 875 Ω at the 19.2 V worst-case
+    rail, 1.75× the 500 Ω requirement. Vos cost: 0.29 % of span, up from 0.16 %.
+    **Not measured on hardware.** (docs/field-io.md "The compliance problem, and the fix")
+16b. **The sink FET dissipates up to 0.576 W into a shorted loop** in a SOT-23, four channels at
+    once. Unchanged from the previous revision, not analysed. (docs/field-io.md open item 16)
 17. **Digital inputs are Type 1 on current but not on worst-case thresholds.** The 74HC14 front end
     draws 2.75 mA at 15 V (Type 1 wants ≥ 2 mA; the divider it replaced drew 209 µA) and its typical
     switching points — ON 13.1 V, OFF 7.1 V — sit inside IEC's undefined 5–15 V band. But the

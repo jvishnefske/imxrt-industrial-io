@@ -52,7 +52,7 @@ K = dict(mcu=bom_key("MIMXRT1062"), phy=bom_key("KSZ8081"), flash=bom_key("W25Q1
          ind15=bom_key("15uH"), fet=bom_key("HL2310A"), fly=bom_key("SS210"),
          tvs=bom_key("SMBJ33CA"), clamp=bom_key("1N5819WS"), cout=bom_key("220u/10V"),
          rs422=bom_key("SP3077EEN"), pairtvs=bom_key("PSM712"),
-         dac=bom_key("MCP4728"), opa=bom_key("TLV9002"),
+         dac=bom_key("MCP4728"), opa=bom_key("TLV9302"),
          ledr=bom_key("LED NCD0805R1"), ledy=bom_key("LED KT-0805Y"),
          ledg=bom_key("LED KT-0805G"), ledw=bom_key("LED KT-0805W"),
          # 12-port field block (docs/field-io.md): Schmitt digital in, native-FlexCAN transceiver
@@ -311,8 +311,19 @@ for _i, (_ref, _p, _uart) in enumerate((("U7", "A", "RS422A"), ("U8", "B", "RS42
 #      rather than a board constraint. 120 R x 4u7 puts the anti-alias corner at 282 Hz, where
 #      4k7 x 100n had it at 339 Hz (docs/field-io.md).
 # Out: the board sources the loop from P24V_FIELD and regulates it with a ground-referenced low-side
-#      sink: MCP4728 (0-2.048 V) -> TLV9002 -> HL2310A gate, 2 x 120 R = 60 R sense in the source.
-#      20 mA needs 1.20 V of setpoint, inside the DAC's internal 2.048 V reference at gain 1.
+#      sink: MCP4728 (0-2.048 V) -> TLV9302 -> 2 x 10k divider -> HL2310A gate, 2 x 120 R = 60 R
+#      sense in the source. 20 mA needs 1.20 V of setpoint, inside the DAC's internal 2.048 V
+#      reference at gain 1.
+#      The op-amp runs from the 24 V FIELD rail, not from 3.3 V. The loop has always had plenty of
+#      compliance at the drain -- 20 mA into 500 R leaves 8.0 V of Vds even at the IEC 61131-2
+#      minimum 19.2 V rail -- but the *gate* does not fit under 3.3 V: the source sits at 1.20 V at
+#      full scale and the HL2310A's Vgs(th) is up to 2.0 V, so the op-amp output has to reach
+#      >= 3.2 V against an RRIO swing that stops 0.1 V short of the rail. That was the shortfall the
+#      merge inherited. A 40 V part on the field rail has 11 V of margin instead of none.
+#      Cost of moving the supply: the open-loop output would slam the gate to the rail, so the gate
+#      is driven through a 2 x 10k divider to GND -- Vgs = Vout/2 - Vsns, which caps Vgs at 15.0 V
+#      on a 30 V rail against the HL2310A's +/-20 V limit. The divider returns to GND and not to
+#      the sense node, so its current never passes through the 60 R and adds no measurement error.
 # There is no native DAC on this part, which is why the MCP4728 stays where the ADC went away.
 N_AI, N_AO = 8, 4
 AX, AY = 60, 1400
@@ -325,19 +336,21 @@ place(K["dac"], "U9", "MCP4728", dacn,
       TODO="I2C address 0x60 (EEPROM, reprogrammable); LDAC must be GPIO-driven for address writes")
 cap("VDD_3V3", "100n", (AX + 180, AY))
 cap("VDD_3V3", "1u", (AX + 192, AY))
-opn = ic("TLV9002", "U", ["1|OUTA:output", "2|INA_N:input", "3|INA_P:input", "4|VM:power_in",
+# Same SOIC-8 pinout as the TLV9002 it replaces (TI SBOS941D Table 5-2), so the symbol is unchanged.
+opn = ic("TLV9302", "U", ["1|OUTA:output", "2|INA_N:input", "3|INA_P:input", "4|VM:power_in",
                           "5|INB_P:input", "6|INB_N:input", "7|OUTB:output", "8|VP:power_in"])
 for _k, _ref in enumerate(("U10", "U11")[:(N_AO + 1) // 2]):
     _a, _b = 2 * _k, 2 * _k + 1
-    place(K["opa"], _ref, "TLV9002", opn,
-          {"VP": "VDD_3V3", "VM": "GND",
+    place(K["opa"], _ref, "TLV9302", opn,
+          {"VP": "P24V_FIELD", "VM": "GND",
            "INA_P": f"AO{_a}_SET", "INA_N": f"AO{_a}_SNS", "OUTA": f"AO{_a}_GATE",
            "INB_P": f"AO{_b}_SET", "INB_N": f"AO{_b}_SNS", "OUTB": f"AO{_b}_GATE"},
           (AX + 240 + 120 * _k, AY),
-          TODO="on 3.3 V now that the i.MX 8M Nano's 5 V rail is gone: the RRIO output has to "
-               "reach Vgs + 1.20 V to pass 20 mA through the 60 R sense, which does not fit under "
-               "3.3 V worst case -- re-worked in the next commit (docs/field-io.md)")
-    cap("VDD_3V3", "100n", (AX + 300 + 120 * _k, AY))
+          TODO="4.5-40 V, abs max 42 V. Both inputs sit within 1.2 V of GND, which is inside the "
+               "(V-) - 0.2 V end of the common-mode range; the (V+) - 2 V end is never approached. "
+               "Vos +/-2.75 V/1000 over temperature is 0.29 % of span through the 60 R sense -- "
+               "worse than the TLV9002's 0.16 %, and calibratable at the DAC (docs/field-io.md)")
+    cap("P24V_FIELD", "100n/50V", (AX + 300 + 120 * _k, AY))
 res("4k7", "FIO_SCL", "VDD_3V3", (AX + 312, AY))     # LPI2C1 pull-ups (the DAC is alone on it)
 
 res("4k7", "FIO_SDA", "VDD_3V3", (AX + 324, AY))
@@ -354,10 +367,14 @@ for _i in range(N_AI):
 for _i in range(N_AO):
     place(K["fet"], f"Q{N_DO + 1 + _i}", "HL2310A", fetn,
           {"G": f"AO{_i}_GR", "S": f"AO{_i}_SNS", "D": f"AO{_i}"}, (AX + 120 * _i, AY + 120))
-    res("120R", f"AO{_i}_GATE", f"AO{_i}_GR", (AX + 120 * _i + 24, AY + 120))
-    cap(f"AO{_i}_GATE", "100n", (AX + 120 * _i + 36, AY + 120), net2=f"AO{_i}_SNS")   # loop compensation
-    res("120R", f"AO{_i}_SNS", "GND", (AX + 120 * _i + 48, AY + 120))                 # 2 x 120R = 60R
-    res("120R", f"AO{_i}_SNS", "GND", (AX + 120 * _i + 60, AY + 120))
+    # 2 x 10k from the op-amp output to GND, gate on the midpoint: halves the gate drive so an
+    # open loop cannot take Vgs past the HL2310A's +/-20 V. To GND, not to the source, so the
+    # divider current bypasses the 60 R sense and costs no accuracy.
+    res("10k", f"AO{_i}_GATE", f"AO{_i}_GR", (AX + 120 * _i + 24, AY + 120))
+    res("10k", f"AO{_i}_GR", "GND", (AX + 120 * _i + 36, AY + 120))
+    cap(f"AO{_i}_GATE", "100n", (AX + 120 * _i + 48, AY + 120), net2=f"AO{_i}_SNS")   # loop compensation
+    res("120R", f"AO{_i}_SNS", "GND", (AX + 120 * _i + 60, AY + 120))                 # 2 x 120R = 60R
+    res("120R", f"AO{_i}_SNS", "GND", (AX + 120 * _i + 72, AY + 120))
 
 # =============================================================== field I/O: CAN x 2
 # Native FlexCAN. The RT1062 has three FlexCAN instances, so each bus is a transceiver and nothing
@@ -444,7 +461,7 @@ for i in range(4):   # footprint positions at the board corners are set in gen/b
 
 # The buck output is sensed (FB) not driven, the on-chip DCDC output arrives through an inductor, and
 # the backplane/USB inputs have no power_out pin: flag them.
-FLAGS = ["GND", "VDD_3V3", "VDD_SOC", "BP_24V", "P24V", "USB_VBUS"]
+FLAGS = ["GND", "VDD_3V3", "VDD_SOC", "BP_24V", "P24V", "P24V_FIELD", "USB_VBUS"]
 
 
 def write(outdir=ROOT / "kicad", name="imx8nano"):

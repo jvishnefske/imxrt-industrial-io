@@ -109,7 +109,7 @@ C13585 is used because it is the basic one.
 | SMBJ33CA | D_SMB | C83325 | extended | JLC's basic library has exactly 3 TVS parts, none above 12 V standoff; imx6's PSM712 is a 12 V data-line array |
 | SP3077EEN-L/TR | SOIC-8 | C916162 | extended | imx6's SP3485EN is half duplex and 5 V; every full-duplex 3.3 V part at JLC is extended |
 | MCP4728T-E/UN | MSOP-10 | C478093 | extended | no DAC on the imx6 board |
-| TLV9002IDR | SOIC-8 | C398360 | extended | no op-amp on the imx6 board |
+| TLV9302IDR | SOIC-8 | C882648 | extended | no op-amp on the imx6 board. 40 V, because the 4-20 mA loop driver has to run from the 24 V field rail: the 3.3 V TLV9002 cannot reach the FET gate drive (docs/field-io.md) |
 | 74HC14D,653 | SOIC-14 | C5605 | **basic** | imx6 has no logic at all; this is the digital-input Schmitt front end, six channels per package |
 | SN65HVD230DR | SOIC-8 | C12084 | **preferred** | 3.3 V CAN transceiver; imx6 has no CAN PHY. On this part it is the *whole* CAN circuit: FlexCAN1/FlexCAN2 drive it directly, so the i.MX 8M Nano build's MCP2518FD (C626758) and 40 MHz crystal (C368753) are both gone |
 | 4k7 1206 | R_1206_3216Metric | C17936 | **basic** | every imx6 resistor is 0402 (62.5 mW); an IEC 61131-2 Type 1 digital input burns ~150 mW at 30 V in its series resistor however it is divided up |

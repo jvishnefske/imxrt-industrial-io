@@ -35,7 +35,9 @@ NEW_PARTS = {
     # --- field I/O silicon: no counterpart in the i.MX6 design ---
     "C916162": "SP3077EEN RS-422 full duplex 3V3 (imx6 has only the half-duplex 5 V SP3485EN)",
     "C478093": "MCP4728 quad I2C DAC for 4-20 mA out",
-    "C398360": "TLV9002 RRIO op-amp for the 4-20 mA loop driver",
+    "C882648": "TLV9302 dual 40 V rail-to-rail-output op-amp: the 4-20 mA loop driver, which has "
+               "to run from the 24 V field rail because 3.3 V cannot make the FET gate drive "
+               "(docs/field-io.md). The imx6 set has no op-amp at all",
     "C5605": "74HC14D hex Schmitt inverter: the digital-input front end, six channels per package",
     "C12084": "SN65HVD230 3.3 V CAN transceiver (JLC preferred); the imx6 set has no CAN PHY, and "
               "on this part it is the whole CAN circuit -- FlexCAN1/2 drive it directly",

@@ -37,7 +37,10 @@ HC14_VTN_MIN = 0.3 + (3.3 - 2.0) / 2.5 * (0.9 - 0.3)      # 0.612 V
 HC14_VTP_TYP = 1.18 + (3.3 - 2.0) / 2.5 * (2.38 - 1.18)
 HC14_VTN_TYP = 0.52 + (3.3 - 2.0) / 2.5 * (1.4 - 0.52)
 R_TOL = 0.01            # every resistor on this board is 1 %
-TLV9002_VOH_DROP = 0.1  # RRIO output swing to the positive rail, light load (TI SBOS809 sec 6.5)
+V24_MIN = 19.2          # IEC 61131-2 lower bound for a nominal 24 V rail
+AO_LOOP_R = 500.0       # the loop resistance the 4-20 mA outputs must drive to full scale
+AO_SENSE_R = 120.0 / 2  # two 120R in parallel
+AO_GATE_DIV = 0.5       # 2 x 10k from the op-amp output to GND, gate on the midpoint
 DI_R_TOP, DI_R_BOT = 4700.0, 750.0      # 4k7 1206 over two 1k5 0402 in parallel
 SCHOTTKY_VF = 0.30     # 1N5819WS at the ~1 mA the digital-input clamp ever sees
 
@@ -51,6 +54,12 @@ PART_RATING = {
     "C7420347": dict(mpn="HL2310A", vds=60.0, id_25=3.0, id_100=2.4,        # SOT-23 logic-level N-FET
                      vgs_max=20.0, vgs_th_max=2.0),
     "C9864": dict(mpn="TPS5430DDAR", vin_max=36.0, vin_abs=40.0, vref=1.221, ton_min_ns=200.0),
+    # TI SBOS941D: 40 V dual, rail-to-rail OUTPUT (the input common mode stops 2 V short of V+,
+    # which this circuit never approaches -- both inputs sit within 1.2 V of GND).
+    "C882648": dict(mpn="TLV9302IDR", vs_min=4.5, vs_max=40.0, vs_abs=42.0,
+                    vos_max=0.00275,              # over -40..125 C
+                    voh_drop=0.075,               # swing from the rail, RL = 10k (we load 20k)
+                    vcm_min_rel=-0.2, vcm_max_rel=-2.0, isc=0.060),
     "C32677": dict(mpn="PSM712-LF-T7", vwm_pos=12.0, vwm_neg=7.0),          # RS-422 / CAN pair array
     "C12084": dict(mpn="SN65HVD230", vcc_min=3.0, vcc_max=3.6,              # 3.3 V CAN transceiver
                    vbus_abs_min=-4.0, vbus_abs_max=16.0),
@@ -364,13 +373,21 @@ def test_output_fet_rating_covers_a_clamped_solenoid(m, by_ref):
 
 
 def test_nothing_can_overdrive_the_fet_gates(m, by_ref):
-    """The analog-output op-amp drives a gate directly, so its rail must stay inside Vgs(max). This is
-    the reason the loop driver is on a logic rail and not on the 24 V field rail."""
+    """Two different gate drives, two different reasons they are safe.
+
+    The discrete outputs are driven by a 3.3 V GPIO, which cannot reach Vgs(max) at all. The
+    analog-output loop driver had to move to the 24 V field rail to make its gate drive -- see
+    test_the_loop_driver_is_on_the_field_rail_not_on_3v3 -- and the 24 V rail *would* exceed
+    Vgs(max), so it goes through a divider instead."""
     vgs_max = _rating(by_ref["Q1"])["vgs_max"]
-    opa = [p for p in m.parts if p.lcsc == "C398360"][0]
-    assert "VDD_3V3" in opa.nets.values()
     assert V3V3_MAX < vgs_max, (V3V3_MAX, vgs_max)
-    assert V24_MAX > vgs_max, "sanity: the 24 V rail really would have exceeded it"
+    for i in range(m.N_DO):
+        assert resistors_between(m, f"DO{i}_G", f"DO{i}_GR") == [120.0], i
+    assert V24_MAX > vgs_max, "which is why the loop driver's gate is divided, not direct"
+    opa = [p for p in m.parts if p.lcsc == "C882648"]
+    assert opa and all("P24V_FIELD" in o.nets.values() for o in opa)
+    for i in range(m.N_AO):
+        assert (V24_MAX - PART_RATING["C882648"]["voh_drop"]) * AO_GATE_DIV < vgs_max, i
 
 
 # --------------------------------------------------------------- discrete inputs
@@ -564,28 +581,89 @@ def test_the_twelve_bit_resolution_is_stated_in_milliamps(m):
 
 def test_analog_output_sink_fits_the_dac_range(m):
     assert m.N_AO == 4, "one MCP4728 quad DAC, all four channels used"
-    rs = 120.0 / 2        # two 120R in parallel
-    assert 0.020 * rs <= VREF_DAC, "20 mA setpoint must be reachable from the DAC"
+    rs = AO_SENSE_R
+    assert LOOP_A * rs <= VREF_DAC, "20 mA setpoint must be reachable from the DAC"
     for i in range(m.N_AO):
         q = [p for p in m.parts if p.nets == {"1": f"AO{i}_GR", "2": f"AO{i}_SNS", "3": f"AO{i}"}]
         assert len(q) == 1 and q[0].lcsc == "C7420347", f"AO{i} sink FET"
         assert _two_pin_nets(m, "120R").count({f"AO{i}_SNS", "GND"}) == 2, "2 x 120R = 60R sense"
 
 
-def test_opamp_runs_off_3v3_and_still_reaches_the_20ma_setpoint(m):
-    """With the 5 V rail gone the TLV9002 runs on 3.3 V. It has to pull the HL2310A gate to the
-    sense voltage plus Vgs(th) to pass 20 mA through the 60 R sense, and that has to be inside its
-    rail-to-rail output swing (docs/field-io.md)."""
-    opa = [p for p in m.parts if p.lcsc == "C398360"]
+def test_the_loop_driver_is_on_the_field_rail_not_on_3v3(m):
+    """3.3 V could not make the gate drive. The source sits at 1.20 V at 20 mA and the HL2310A
+    needs up to 2.0 V of Vgs, so the op-amp output has to reach >= 3.20 V against an RRIO swing
+    that stops short of the rail -- zero or negative headroom. A 40 V part on P24V_FIELD fixes it
+    (docs/field-io.md "Outputs")."""
+    opa = [p for p in m.parts if p.lcsc == "C882648"]
     assert len(opa) == (m.N_AO + 1) // 2, "one dual op-amp per two current outputs"
-    for o in opa:
-        assert "VDD_3V3" in o.nets.values(), "not the 24 V rail: Vgs max is +/-20 V"
-        assert "P24V_FIELD" not in o.nets.values()
-    # KNOWN SHORTFALL, fixed in the next commit: with the i.MX 8M Nano's 5 V rail gone, the gate
-    # drive no longer fits under 3.3 V worst case. Asserted as a shortfall so the number is in a
-    # test rather than only in a comment (docs/field-io.md "4-20 mA outputs").
-    needed = LOOP_A * (120.0 / 2) + PART_RATING["C7420347"]["vgs_th_max"]
-    assert needed >= V3V3 - TLV9002_VOH_DROP, (round(needed, 3), "no gate-drive headroom left")
+    assert not [p for p in m.parts if p.lcsc == "C398360"], "the 5.5 V TLV9002 is gone"
+    o = PART_RATING["C882648"]
+    for part in opa:
+        assert "P24V_FIELD" in part.nets.values(), "V+ on the field rail"
+        assert "GND" in part.nets.values()
+        assert "VDD_3V3" not in part.nets.values()
+        assert part.nets["4"] == "GND" and part.nets["8"] == "P24V_FIELD", "pin 4 V-, pin 8 V+"
+    # the rail is inside the part's operating range at both IEC 61131-2 corners
+    assert o["vs_min"] <= V24_MIN and V24_MAX <= o["vs_max"], (V24_MIN, V24_MAX)
+    # why 3.3 V could not do it, kept as arithmetic
+    v_sense_fs = LOOP_A * AO_SENSE_R
+    need_at_gate = v_sense_fs + PART_RATING["C7420347"]["vgs_th_max"]
+    assert round(need_at_gate, 2) == 3.20
+    assert need_at_gate > V3V3 - 0.1, "no 3.3 V RRIO part has this much headroom"
+    # and what the field rail gives instead, at the worst-case low rail
+    need_at_output = need_at_gate / AO_GATE_DIV
+    assert round(need_at_output, 2) == 6.40
+    available = V24_MIN - o["voh_drop"]
+    assert available - need_at_output > 10.0, (round(available - need_at_output, 2), "V of margin")
+
+
+def test_the_gate_divider_keeps_vgs_inside_the_fet_rating(m):
+    """A 24 V supply would slam the gate to the rail whenever the loop is open -- a routine 4-20 mA
+    fault -- and the HL2310A's Vgs limit is +/-20 V. Two 10k from the output to GND halve it. The
+    divider returns to GND, not to the sense node, so its current never passes through the 60 R."""
+    for i in range(m.N_AO):
+        top = resistors_between(m, f"AO{i}_GATE", f"AO{i}_GR")
+        bot = resistors_between(m, f"AO{i}_GR", "GND")
+        assert top == [10000.0] and bot == [10000.0], (i, top, bot)
+        assert not resistors_between(m, f"AO{i}_GR", f"AO{i}_SNS"), \
+            "the divider must not return through the sense resistor"
+        assert abs(bot[0] / (top[0] + bot[0]) - AO_GATE_DIV) < 1e-9
+        # the FET gate is on the midpoint, its source on the sense node
+        q = [p for p in m.parts if p.nets == {"1": f"AO{i}_GR", "2": f"AO{i}_SNS", "3": f"AO{i}"}]
+        assert len(q) == 1 and q[0].lcsc == "C7420347", i
+    o, fet = PART_RATING["C882648"], PART_RATING["C7420347"]
+    # worst case: loop open, so the source is at 0 V and the output saturates at the top rail
+    vgs_worst = (V24_MAX - o["voh_drop"]) * AO_GATE_DIV
+    assert round(vgs_worst, 2) == 14.96
+    assert vgs_worst < fet["vgs_max"], (vgs_worst, fet["vgs_max"])
+    assert fet["vgs_max"] - vgs_worst > 5.0, "at least 5 V of margin on Vgs"
+    # the divider current at full scale, which must not reach the sense resistor
+    i_div = (LOOP_A * AO_SENSE_R + fet["vgs_th_max"]) / AO_GATE_DIV / 20000.0
+    assert i_div < 400e-6, round(i_div * 1e6, 1)
+
+
+def test_the_output_loop_reaches_20ma_into_500_ohms_with_margin(m):
+    """The compliance question the merge left open. It was never the drain: at 20 mA into 500 R the
+    FET still has volts of Vds even at the IEC 61131-2 minimum rail. Stated as the maximum loop
+    resistance the sink can drive to full scale."""
+    v_sense_fs = LOOP_A * AO_SENSE_R                      # 1.20 V across the 60 R sense
+    v_load = LOOP_A * AO_LOOP_R                           # 10.0 V across a 500 R loop
+    fet = PART_RATING["C7420347"]
+    # keep the FET in saturation: Vds > Vgs - Vgs(th) is the pinch-off condition; be pessimistic
+    vds_min = 0.5
+    for rail, want_min_margin in ((V24_MIN, 7.0), (24.0, 12.0)):
+        vds = rail - v_load - v_sense_fs
+        assert vds > vds_min, (rail, vds)
+        assert vds >= want_min_margin, (rail, round(vds, 2))
+        assert vds < fet["vds"], "and inside the FET's 60 V rating"
+    # maximum loop the sink drives to full scale, at both rail corners
+    r_max_min_rail = (V24_MIN - v_sense_fs - vds_min) / LOOP_A
+    r_max_nominal = (24.0 - v_sense_fs - vds_min) / LOOP_A
+    assert round(r_max_min_rail) == 875 and round(r_max_nominal) == 1115
+    assert r_max_min_rail / AO_LOOP_R > 1.7, "1.75x the 500 R requirement at the worst-case rail"
+    # worst-case FET dissipation: a shorted loop at the top of the rail range
+    p_fet = (V24_MAX - v_sense_fs) * LOOP_A
+    assert round(p_fet, 3) == 0.576, "0.58 W in a SOT-23 -- recorded in docs/field-io.md"
 
 
 def test_dac_address_is_strapped(m):

@@ -357,7 +357,7 @@ bounce, not a bandwidth limit for a 24 V input.
 | | channels | silicon |
 |---|---|---|
 | in | **8** (AI0–AI5 on port 5, AI6–AI7 on port 6) | **on-chip**: 4 on ADC1, 4 on ADC2 |
-| out | **4** (AO0–AO3 on port 6) | 1 × MCP4728 quad DAC, 2 × TLV9002 dual op-amp, 4 × HL2310A |
+| out | **4** (AO0–AO3 on port 6) | 1 × MCP4728 quad DAC, 2 × TLV9302 dual op-amp **on the 24 V field rail**, 4 × HL2310A |
 
 Every device is fully used: eight ADC channels for eight inputs, four DAC channels and four op-amp
 channels for four outputs. Nothing is half-populated. There is no external ADC — the MCP4728 DAC
@@ -469,14 +469,17 @@ sensing is ground-referenced and no high-side level shift is needed:
 
 ```
 +24V_FIELD (contact 7) ── field receiver ── AOn ── Qn drain
-                                                       │
-   U10 MCP4728 VOUTx ──► U11/U14 TLV9002 +IN   Qn gate ◄── OUTx ──120R
-                              −IN ◄── Qn source ──┬── 2 x 120R ── GND
-                                                  │   (= 60 R sense)
-                                    100n OUTx→−IN (loop compensation)
+        │                                              │
+        └── V+ of U10/U11 ──┐                          │
+                            │                  Qn gate ◄── AOn_GR ──┬── 10k ── GND
+   U9 MCP4728 VOUTx ──► TLV9302 +IN                                 │
+                             −IN ◄── Qn source ──┬── 2 x 120R ── GND│
+                            OUTx ────────────────┼───── 10k ────────┘
+                                                 │  (= 60 R sense)
+                                   100n OUTx→−IN (loop compensation)
 ```
 
-* **U10 MCP4728T-E/UN** (LCSC **C478093**, MSOP-10), quad 12-bit I²C DAC with a **2.048 V internal
+* **U9 MCP4728T-E/UN** (LCSC **C478093**, MSOP-10), quad 12-bit I²C DAC with a **2.048 V internal
   reference**, so full scale does not move with the 3.3 V rail. Address **0x60** (EEPROM,
   user-reprogrammable). `LDAC` is driven by `GPIO_EMC_24` (GPIO4_IO24) — not optional: LDAC is the
   device-select qualifier for the I²C address-write command. Power-up default is code 0 = 0 V = 0 mA,
@@ -484,21 +487,65 @@ sensing is ground-referenced and no high-side level shift is needed:
   **One DAC, so one address — no programming dance at commissioning.** A second MCP4728 would arrive
   at the same 0x60 and have to be re-addressed one device at a time through separate LDAC lines; that
   is the reason the card has four current outputs and not eight.
-* **U11 / U14 TLV9002IDR** (LCSC **C398360**, SOIC-8), dual RRIO, 1.8–5.5 V, Vos 1.5 mV. **Supplied
-  from 3.3 V, not 24 V**: with this low-side sink a 24 V supply would slam the FET gate to 24 V
-  whenever the loop is open — a routine 4-20 mA fault — and exceed the HL2310A's ±20 V Vgs.
 
-  *Changed on the `rt1062` branch, and not yet closed.* This was the 5 V rail, which no longer
-  exists (docs/backplane.md "Power"). At 20 mA the source sits at 1.20 V and the HL2310A needs up to
-  2.0 V of Vgs(th), so the op-amp output has to reach **3.20 V** — which does **not** fit under a
-  3.3 V rail with any margin once the RRIO output's own drop is counted. This is a **known shortfall
-  of the merge**, pinned as such by
-  `tests/test_industrial.py::test_opamp_runs_off_3v3_and_still_reaches_the_20ma_setpoint`, and is
-  re-worked in the next commit.
+#### The compliance problem, and the fix
+
+This is the one circuit the processor swap made *worse*, and it took two tries to get right.
+
+The i.MX 8M Nano build supplied the op-amp from the **5 V** rail that the TPS5430 made for the PMIC.
+The RT1062 build has no 5 V rail, so the merge landed the op-amp on **3.3 V** — and that does not
+work:
+
+| | needs | has |
+|---|---|---|
+| **drain** (loop compliance) | 10.0 V across a 500 Ω loop + 1.20 V of sense | 19.2 V minimum rail → **8.0 V of Vds spare** ✔ |
+| **gate** (drive) | 1.20 V (source) + up to 2.0 V (`Vgs(th)` max) = **3.20 V** | a 3.3 V RRIO output, ≈3.20 V → **0 V of margin** ✘ |
+
+So the loop compliance was never the problem — the *gate* was. A 3.3 V rail leaves nothing, and
+"nothing" is not a design.
+
+**The fix: supply the loop driver from the 24 V field rail and divide the gate drive.**
+
+* **U10 / U11 TLV9302IDR** (LCSC **C882648**, SOIC-8, JLC *Extended*) replaces the TLV9002IDR
+  (C398360). **4.5–40 V**, abs max 42 V, dual, rail-to-rail *output*, Vos ±0.5 mV typ / **±2.75 mV
+  max** over −40…125 °C (TI SBOS941D). **Same SOIC-8 pinout as the TLV9002** — `1 OUTA, 2 −INA,
+  3 +INA, 4 V−, 5 +INB, 6 −INB, 7 OUTB, 8 V+` — so the symbol, footprint and BOM line count are all
+  unchanged; it is a one-for-one swap. Both inputs sit within 1.20 V of GND, which is inside the
+  `(V−) − 0.2 V` end of its common-mode range; the `(V+) − 2 V` end is never approached. 100 nF/50 V
+  bypass on the field rail.
+* **The gate goes through 2 × 10 kΩ to GND**, not a 120 Ω series resistor. A 24 V-supplied op-amp
+  would otherwise slam the gate to the rail whenever the loop is open — a routine 4-20 mA fault —
+  and the HL2310A's `Vgs` limit is **±20 V**. Halving it:
+
+  | | value |
+  |---|---|
+  | op-amp output needed at 20 mA | 2 × 3.20 V = **6.40 V** |
+  | available at the 19.2 V minimum rail | 19.2 − 0.075 = **19.13 V** → 12.7 V of margin |
+  | worst-case `Vgs`, loop open at the 30 V maximum rail | (30 − 0.075) / 2 = **14.96 V** → 5.0 V inside the ±20 V limit |
+  | divider current at full scale | 320 µA, **to GND** |
+
+  The divider returns to **GND, not to the source**, which is the whole point: its current never
+  passes through the 60 Ω sense resistor, so it contributes **no measurement error**. Returning it
+  to the sense node would have added ~1.6 % to the reading.
+* **Maximum loop the sink drives to full scale**: 875 Ω at the IEC 61131-2 minimum 19.2 V rail,
+  1115 Ω at 24 V nominal — **1.75× the 500 Ω requirement at the worst corner**.
 * **Sense = 2 × 120 Ω in parallel = 60 Ω**, so 20 mA needs **1.20 V** of setpoint — inside the DAC's
-  2.048 V reference at gain ×1. Resolution 500 µV / 60 Ω = 8.3 µA = 0.052 % of span.
-* **Q7–Q10** are the same HL2310A as the discrete outputs (same BOM line), with a 120 Ω gate resistor
-  and a 100 nF compensation cap from the op-amp output to its inverting input.
+  2.048 V reference at gain ×1. DAC resolution 500 µV / 60 Ω = 8.3 µA = 0.052 % of span.
+* **Q7–Q10** are the same HL2310A as the discrete outputs (same BOM line), with the 100 nF
+  compensation cap from the op-amp output to its inverting input, unchanged.
+
+Every number above is held by `tests/test_industrial.py` —
+`test_the_loop_driver_is_on_the_field_rail_not_on_3v3`,
+`test_the_gate_divider_keeps_vgs_inside_the_fet_rating` and
+`test_the_output_loop_reaches_20ma_into_500_ohms_with_margin`.
+
+**What the fix costs.** Vos went from ±1.5 mV to ±2.75 mV worst case, which through the 60 Ω sense
+is **0.29 % of span** instead of 0.16 % — the largest single error term in the output chain, and
+calibratable at the DAC. The op-amp is JLC *Extended* where the TLV9002 was too, so no class change,
+and the BOM line count is identical. And the FET now dissipates up to **0.576 W** in a SOT-23 with a
+shorted loop at the top of the rail range (28.8 V × 20 mA) — unchanged from the previous revision,
+because the topology did not change, but worth recording now that the loop has been looked at.
+See *Open items*.
 
 ## I²C — hardware LPI2C on both buses
 
@@ -611,9 +658,11 @@ C34499 `whiteLEDSMD`). The BOM carries the real MPNs.
 9. **No series protection on the 4-20 mA shunts.** 24 V applied directly to an `AIn` contact puts
    200 mA through the 120 Ω shunt (4.8 W). Add a PTC, a higher-wattage shunt or a series limit if the
    installation can do that.
-10. **Analog accuracy is not budgeted end to end.** Two 1 % resistors in parallel for the sense, 1 %
-    shunts, the DAC's ±2 % reference and the op-amp's 1.5 mV Vos have not been combined into a total
-    error figure, and nothing is calibrated.
+10. **Analog accuracy is not budgeted end to end.** Two 1 % resistors in parallel for the sense,
+    1 % shunts, the DAC's ±2 % reference, the TLV9302's ±2.75 mV Vos (0.29 % of output span) and the
+    input side's dependence on the 3.3 V rail as its reference have not been combined into a total
+    error figure, and **nothing is calibrated**. Both directions now need per-board calibration
+    rather than just the output.
 11. **RS-422 is point-to-point only** (no driver enable). Multi-drop 4-wire needs SN65HVD34DR
     (C2878579, SOIC-14, DE + /RE) instead; note its pin 13 = VCC where SP3491/MAX3491 have NC.
 12. **The ADC channel map is not from an NXP table.** `design/rt1062_core.ADC_PADS` follows NuttX's
@@ -628,8 +677,10 @@ C34499 `whiteLEDSMD`). The BOM carries the real MPNs.
 15. **`c3499` → C34499 is an assumption.** The requested number does not exist at LCSC; C34499 is
     KT-0805W, the white member of the same KENTO 0805 family as the confirmed yellow and green.
     *Confirm before ordering.*
-16. **The 4-20 mA output driver does not reach 20 mA on 3.3 V** (see *Outputs*). Known shortfall of
-    this merge; re-worked in the next commit.
+16. **The 4-20 mA sink FET dissipates up to 0.576 W into a shorted loop** (28.8 V × 20 mA) in a
+    SOT-23, which is above what a SOT-23 handles without real copper under it. Unchanged from the
+    previous revision — the topology did not change — but it is a thermal item for layout, and
+    four channels can do it at once. *Not analysed or measured.* (see *Outputs*)
 17. **The 4-20 mA inputs are 12-bit on the 3.3 V rail, not 16-bit on a reference.** Resolution
     0.157 % of span worst case (was 0.0065 %), and the gain error of every channel is the buck's
     output error because VREFH = VDDA. **Nothing is calibrated** — see #10. A board that needs an
