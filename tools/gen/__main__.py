@@ -1,7 +1,7 @@
 """CLI: python -m gen {sym,mod,demo,erc,bom} ..."""
 import argparse
 from pathlib import Path
-from . import balls as B, symbol, footprint, schematic, kicli, bom, board
+from . import balls as B, symbol, footprint, schematic, kicli, bom, board  # noqa: F401
 
 ROOT = Path(__file__).resolve().parents[2]
 
@@ -10,13 +10,14 @@ def main(argv=None):
     ap = argparse.ArgumentParser(prog="gen")
     sub = ap.add_subparsers(dest="cmd", required=True)
     a = sub.add_parser("sym", help="emit SoC .kicad_sym")
-    a.add_argument("-o", default=str(ROOT / "build/imx8mn.kicad_sym"))
+    a.add_argument("-o", default=str(ROOT / "build/mimxrt1062.kicad_sym"))
     a.add_argument("--csv", default=str(B.DEFAULT_CSV))
     a = sub.add_parser("mod", help="emit BGA .kicad_mod")
-    a.add_argument("-o", default=str(ROOT / "build/imx8nano.pretty/BGA-486_14x14mm_P0.5mm.kicad_mod"))
+    a.add_argument("-o", default=str(ROOT / f"build/imx8nano.pretty/{footprint.NAME}.kicad_mod"))
     a.add_argument("--csv", default=str(B.DEFAULT_CSV))
-    a.add_argument("--pad", type=float, default=0.25)
-    a.add_argument("--no-smd-mask", action="store_true", help="copper == pad (no mask-defined extra copper)")
+    a.add_argument("--pad", type=float, default=footprint.PAD_DIA)
+    a.add_argument("--smd-mask", action="store_true",
+                   help="solder-mask-defined pads (extra copper under the mask); default is NSMD")
     a = sub.add_parser("erc"); a.add_argument("sch"); a.add_argument("-o", default=None)
     a.add_argument("--ignore", default="", help="comma-separated violation types to ignore")
     a = sub.add_parser("bom"); a.add_argument("sch"); a.add_argument("-o", default=None)
@@ -32,7 +33,7 @@ def main(argv=None):
         rows = B.load_balls(args.csv)
         Path(args.o).parent.mkdir(parents=True, exist_ok=True)
         Path(args.o).write_text(footprint.emit_bga([r["ball"] for r in rows], pad_dia=args.pad,
-                                                   solder_mask_defined=not args.no_smd_mask))
+                                                   solder_mask_defined=args.smd_mask))
         # the 12-port field jack has no stock footprint either: generate it beside the BGA so that
         # gen.board.load_mod() finds it under build/imx8nano.pretty (docs/field-io.md)
         rj = Path(args.o).parent / f'{footprint.RJ45_2X6["name"]}.kicad_mod'
