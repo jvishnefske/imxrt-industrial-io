@@ -71,7 +71,7 @@ are 1.62 mm and not the 1.70 the other through-holes could take.
 
 The block is centred on the **front edge** at rotation 0 (the footprint's mating face is at local
 +y, so no rotation is needed), mating face on the board edge. Its courtyard is **89.66 × 32.75 mm** —
-wider than the 87.18 mm body because the shield-tab pads overhang it — which is **29 % of a
+wider than the 87.18 mm body because the shield-tab pads overhang it — which is **29.4 % of a
 100 × 100 mm board**.
 
 Consequences, all enforced by `tests/test_pcb.py`:
@@ -151,25 +151,29 @@ go to. The 4 grounded M3 holes tie the same net to the rack.
 
 ## What fits in 100 × 100
 
-The brief allowed fewer channels than contacts if the board would not hold them. It will not. The
-measured numbers, F.Cu courtyard inflated by the placer's 0.15 mm margin, as a fraction of the
-10 000 mm² board:
+The brief allowed fewer channels than contacts if the board would not hold them. It will not.
+Measured off the generated board, F.Cu courtyard inflated by the placer's 0.15 mm margin, as a
+fraction of the 10 000 mm² outline:
 
-| item | mm² | % |
-|---|---|---|
-| the 12-port block | 2 998 | 30.0 |
-| DIN 41612 backplane header | 1 113 | 11.1 |
-| Ethernet magjack | 437 | 4.4 |
-| microSD + USB-C + 2 × JST | 433 | 4.3 |
-| 4 × M3 keep-out | 256 | 2.6 |
-| **connectors and holes** | **5 237** | **52.4** |
-| everything else (≈340 parts) | ~3 100 | ~31 |
+| item | parts | mm² | % of board |
+|---|---|---|---|
+| the 12-port block | 1 | 2 973 | **29.7** |
+| DIN 41612 backplane header | 1 | 1 098 | 11.0 |
+| Ethernet magjack | 1 | 355 | 3.6 |
+| microSD + USB-C + 2 × JST | 4 | 425 | 4.2 |
+| 4 × M3 keep-out (8 mm square) | 4 | 256 | 2.6 |
+| **connectors and mounting** | | **5 107** | **51.1** |
+| everything else | 349 | 2 641 | 26.4 |
+| **total** | | **7 748** | **77.5** |
 
-The block alone costs 30 % of the board and the connectors together over half of it, which leaves
-about 4 700 mm² for every IC, passive and discrete on the card. Twelve fully populated ports —
-12 DO + 12 DI + 12 AI + 12 AO + 2 bus ports — measured **85 %** total demand and the placer could not
-find a seat for the last forty parts. The allocation above measures ~**83 %** of the grid including
-quantisation, which does place, and is what the repository builds.
+The block alone costs **29.7 %** of the board and the connectors with their keep-outs **51.1 %**,
+which leaves under 4 900 mm² for every IC, passive and discrete on the card. Including the
+quantisation of the 0.25 mm placement grid, the F.Cu grid finishes **84.8 % occupied** (B.Cu, which
+holds only the two BGAs, is at 7.1 %). Raw courtyard fill is 69.2 %, against 44 % before this change.
+
+Twelve fully populated ports — 12 DO + 12 DI + 12 AI + 12 AO plus the two bus ports — measured
+**85 %** demand before quantisation and the placer could not seat the last forty parts
+(`RuntimeError: board full`). The allocation above does place, and is what the repository builds.
 
 What a full 12-port card would need, in order of cheapness: a 100 × 160 mm Eurocard (the obvious
 answer — the front edge relief alone pays for the two extra ports), or permission to put passives on

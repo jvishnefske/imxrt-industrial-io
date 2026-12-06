@@ -26,8 +26,8 @@ the PMIC.
 
 Layout (docs/stackup.md): 6-layer JLC06161H-3313, **100 × 100 mm** (JLCPCB's lowest 6-layer price
 tier), **double-sided load — only the SoC and the LPDDR4 on B.Cu**, their decoupling on F.Cu
-directly opposite the power balls. The field block is 29 % of F.Cu on its own, so the two front M3
-holes moved inboard to y 61.5 and the placer runs a 0.25 mm grid at ~83 % occupancy.
+directly opposite the power balls. The field block is 29.4 % of F.Cu on its own, so the two front M3
+holes moved inboard to y 61.5 and the placer runs a 0.25 mm grid that finishes 84.8 % occupied.
 
 ## Tasks
 
@@ -123,13 +123,13 @@ recorded in the doc that owns it.
 22. **The board is 100 × 100 mm** for JLCPCB's cheapest 6-layer tier; the mechanical envelope of the
     target rack has not been checked. That size is not a standard Eurocard — a 3U card is
     100 × 160 mm, so this board needs its own carrier or an adapter. **With the 12-port block the
-    size is now the binding constraint**: the block alone is 29 % of F.Cu, connectors and mounting
-    holes are 52 % together, and only 6 of 12 ports could be populated. Going to 100 × 160 mm is the
+    size is now the binding constraint**: the block alone is 29.4 % of F.Cu, connectors and mounting
+    holes are 51 % together, and only 6 of 12 ports could be populated. Going to 100 × 160 mm is the
     single change that would populate the rest (docs/field-io.md "What fits in 100 × 100").
 23. **The two front M3 holes are no longer in the corners** — (4, 61.5) and (96, 61.5), behind the
     field block — so the connector end of the card overhangs 38 mm unsupported. In a rack the front
     panel carries it; on a bench it needs a prop. (docs/backplane.md "Board outline")
-24. **Placement is first-fit only** and the board is unrouted, now at ~83 % grid occupancy — the
+24. **Placement is first-fit only** and the board is unrouted, now at 84.8 % grid occupancy — the
     placer needed 0.25 mm cells and a 0.15 mm courtyard margin to seat everything at all. Mating-face
     orientation is set only for the parts whose footprint courtyard is asymmetric enough to infer it
     (the DIN header, the field block, USB-C); the microSD and JST courtyards are symmetric, so those

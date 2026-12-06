@@ -101,8 +101,8 @@ dimensions and the JLC hole/pad minima are pinned by `tests/test_gen.py` (docs/f
 
 The 12-port block changed what the placer has to do. Its courtyard is 89.66 x 32.75 mm = **29 % of a
 100 x 100 mm board**, and with the DIN header, the magjack, the microSD, USB-C, the two JSTs and the
-four M3 keep-outs, **52 % of the board is spoken for before a single passive is placed**. The F.Cu
-grid now runs at roughly **83 % occupancy**, against 55 % before.
+four M3 keep-outs, **51 % of the board is spoken for before a single passive is placed**. The F.Cu
+placement grid finishes **84.8 % occupied**; raw courtyard fill is 69.2 %, against 44 % before.
 
 Three changes in `gen.board` were needed to seat everything at all, and all three are improvements
 in their own right:
