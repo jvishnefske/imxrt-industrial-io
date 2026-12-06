@@ -16,7 +16,7 @@ NEW_PARTS = {
     # --- i.MX 8M Nano core silicon: no counterpart in the i.MX6 design ---
     "unverified": "SoC / PMIC / LPDDR4 / PHY: LCSC not yet confirmed (design.md task 5)",
     # --- connectors the i.MX6 board does not have (docs/backplane.md, docs/field-io.md) ---
-    "C464658": "Amphenol 86094327313745ELF DIN 41612 C/2 backplane header",
+    "C464622": "Amphenol 86094327313755ELF DIN 41612 C/2 backplane header",
     "C2942265": "Glgnet 45048-99M111, the 12-port (2 x 6) shielded 8P8C block the field I/O is "
                 "built around; no 8P8C of any kind exists in the i.MX6 set",
     # --- industrial discretes: the imx6 set has nothing above 40 V / 0.3 A ---

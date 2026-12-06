@@ -132,7 +132,7 @@ def field_24v_budget(m):
 
 
 def test_backplane_24v_contacts_cover_the_current_budget(m):
-    """1.5 A per contact (Amphenol 86094327313745ELF), against the budget in docs/backplane.md."""
+    """1.5 A per contact (Amphenol 86094327313755ELF), against the budget in docs/backplane.md."""
     budget_a = field_24v_budget(m)
     assert 3.4 < budget_a < 3.7, round(budget_a, 3)
     n = sum(1 for v in m.BP_PINOUT.values() if v == "BP_24V")
@@ -165,7 +165,7 @@ def test_backplane_signal_set(m):
 
 def test_backplane_connector_is_wired_to_that_pinout(m, by_ref):
     j6 = by_ref["J6"]
-    assert j6.lcsc == "C464658"
+    assert j6.lcsc == "C464622"
     assert j6.nets == m.BP_PINOUT, "J6 must carry BP_PINOUT verbatim"
 
 

@@ -11,7 +11,9 @@ Breakdown: ICs 5, crystals 3, connectors 5, inductor 1, ferrite 1, LED 1, caps 5
 - **Kept connectors (5):** USB-C, RJ45, microSD, JST-SH 4-pin (UART), JST-SH 7-pin (JTAG), all reused.
   **Now 3** on the industrial-io branch: the RJ45 magjack (C54408) and the JST-SH 7-pin JTAG header
   (C160406) were removed and replaced by unpopulated DNP test pads, which are copper rather than BOM
-  lines. The 12-port field block (C2942265) and the DIN 41612 header (C464658) were added. See
+  lines. The 12-port field block (C2942265) and the DIN 41612 header (C464622, the ...755ELF the owner's
+  production card carries; it replaced the ...745ELF C464658 at no change to the line count) were
+  added. See
   `bom/budget.txt` for the itemised 25 -> 51 -> 49 history.
 
 ## LCSC verification

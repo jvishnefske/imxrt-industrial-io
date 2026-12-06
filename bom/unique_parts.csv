@@ -27,7 +27,7 @@ U,SP3077EEN-L/TR,Package_SO:SOIC-8_3.9x4.9mm_P1.27mm,C916162,2,N,-,"RS-422 full-
 U,ADS1115IDGSR,Package_SO:MSOP-10_3x3mm_P0.5mm,C37593,1,N,-,16-bit I2C ADC for the 4-20mA inputs (i.MX8MN has no ADC)
 U,MCP4728T-E/UN,Package_SO:MSOP-10_3x3mm_P0.5mm,C478093,1,N,-,quad 12-bit I2C DAC + 2.048V internal ref for the 4-20mA outputs
 U,TLV9002IDR,Package_SO:SOIC-8_3.9x4.9mm_P1.27mm,C398360,1,N,-,dual RRIO op-amp on 5V: 4-20mA current-sink loop driver
-J,86094327313745ELF DIN41612 C/2,Connector_DIN:DIN41612_C2_2x16_Male_Horizontal_THT,C464658,1,N,-,backplane: 24V + GND + SMBus + 3-bit slot ID (docs/backplane.md)
+J,86094327313755ELF DIN41612 C/2,Connector_DIN:DIN41612_C2_2x16_Male_Horizontal_THT,C464622,1,N,-,backplane: 24V + GND + SMBus + 3-bit slot ID (docs/backplane.md)
 J,45048-99M111 RJ45 2x6,imx8nano:RJ45_Glgnet_45048-99M111_2x6_Shielded_THT,C2942265,1,N,-,"field I/O: one 12-port (2 x 6) shielded 8P8C block, 87.18 x 32.5 mm; footprint generated from drawing GLG-WL-209 (docs/field-io.md)"
 L,15uH SWPA6045S,Inductor_SMD:L_Sunlord_SWPA6045S,C83374,1,Y,imx6 15uH,buck inductor 24V->5V 1.5A (TI wants 22uH; see docs/backplane.md)
 Q,HL2310A,Package_TO_SOT_SMD:SOT-23,C7420347,5,N,-,60V 3A logic-level N-FET: 3x low-side DO + 2x 4-20mA sink (JLC preferred)

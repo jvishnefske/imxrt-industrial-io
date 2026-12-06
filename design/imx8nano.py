@@ -35,7 +35,7 @@ K = dict(soc=bom_key("MIMX8MN1"), pmic=bom_key("PCA9450"), ddr=bom_key("LPDDR4")
          sd=bom_key("microSD"), j4=bom_key("SM04B"),
          ind=bom_key("2.2uH"), led=bom_key("LED KT-0603R"),
          # industrial I/O (docs/backplane.md, docs/field-io.md)
-         buck=bom_key("TPS5430"), din=bom_key("86094327313745ELF"), rjf=bom_key("45048-99M111"),
+         buck=bom_key("TPS5430"), din=bom_key("86094327313755ELF"), rjf=bom_key("45048-99M111"),
          ind15=bom_key("15uH"), fet=bom_key("HL2310A"), fly=bom_key("SS210"),
          tvs=bom_key("SMBJ33CA"), clamp=bom_key("1N5819WS"), cout=bom_key("220u/10V"),
          rs422=bom_key("SP3077EEN"), pairtvs=bom_key("PSM712"), adc=bom_key("ADS1115"),
@@ -544,7 +544,14 @@ res("1k5", "VDD_3V3", "LED_A", (BX + 70, BY))
 add(K["led"], "D1", "LED", {"1": "GND", "2": "LED_A"}, (BX + 82, BY))   # 3V3 power-on indicator
 
 # =============================================================== backplane: DIN 41612 C/2, 32-way
-# Amphenol 86094327313745ELF: style C/2, rows a + c loaded, 16 positions each, 2.54 mm, 1.5 A/contact.
+# Amphenol 86094327313755ELF: style C/2, rows a + c loaded, 16 positions each, 2.54 mm, 1.5 A/contact.
+# This is the variant on the owner's production card (MS1.5 ADL 5500, marked "AFCI 8609 432 73 13 755
+# ELF"). It differs from the ...745ELF this board used to carry in one field of the 8609 ordering key
+# -- PERFORMANCE CLASS, 5 = DIN 41612 class 2 against 4 = class 3 -- and in nothing else: same body,
+# same 3 mm angled spill, same footprint. docs/backplane.md "Connector variant" has the comparison.
+#
+# The header is a CARD-EDGE part: its housing overhangs the rear board edge by 7.44 mm and only the
+# flanges and the tail field land on the laminate (tools/gen/footprint.py DIN41612_C2_8609).
 # Pin assignment is defined by this board (the MS1 reference has no DIN header); see docs/backplane.md.
 BP_ROWS = [f"{r}{i}" for r in ("a", "c") for i in range(1, 17)]
 BP_PINOUT = {
@@ -563,8 +570,10 @@ BP_PINOUT = {
 assert set(BP_PINOUT) == set(BP_ROWS), set(BP_ROWS) ^ set(BP_PINOUT)
 bpn = ic("DIN41612_C2_2x16", "J", [f"{p}|{p}:passive" for p in BP_ROWS])
 DX, DY = 60, 900
-place(K["din"], "J6", "DIN41612_C2_2x16", bpn, BP_PINOUT, (DX, DY),
-      TODO="stock footprint DIN41612_C2_2x16_Male_Horizontal_THT assumed equivalent to 86094327313745ELF")
+# The stock footprint's equivalence to the Amphenol part is no longer an assumption: every pad, both
+# flange holes and the body outline are checked against FCI drawing C-8609-2003 rev G in
+# tests/test_pcb.py::test_stock_din41612_footprint_matches_the_amphenol_drawing, so the TODO is gone.
+place(K["din"], "J6", "DIN41612_C2_2x16", bpn, BP_PINOUT, (DX, DY))
 res("0R", "PRESENT_N", "GND", (DX + 60, DY))          # card-present strap (DNP to disable)
 res("4k7", "SMBCLK", "VDD_3V3", (DX + 72, DY))        # SMBus pull-ups; DNP if the backplane master
 res("4k7", "SMBDAT", "VDD_3V3", (DX + 84, DY))        # provides them
