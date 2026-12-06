@@ -16,15 +16,14 @@ so the two boards share stock and so every commodity line is a known-good JLC ba
 
 ## Carried over unchanged (already imx6-sourced before this branch)
 
-These lines were taken from the imx6 BOM when the imx8nano BOM was first rationalised, and were
-re-verified against `data/imx6_parts.csv` on this branch:
+These lines were taken from the imx6 BOM when the board's BOM was first rationalised, and were
+re-verified against `data/imx6_parts.csv` on the `rt1062` branch:
 
 | value | footprint | LCSC | imx6 value / refs |
 |---|---|---|---|
 | 15p | C_0402 | C1548 | `15p` (crystal loads) |
 | 100n | C_0402 | C1525 | `100n` ×40 + `100nF` ×4 |
 | 1u | C_0402 | C52923 | `1u` ×6 |
-| 10u | C_0603 | C19702 | `10u` ×10 + `10uF` |
 | 22u/25V | C_0805 | C45783 | `22u/25V` ×7 + `22uF/25V` ×2 |
 | 0R | R_0402 | C17168 | `0R` ×69 |
 | 120R | R_0402 | C25079 | `120R` ×5 |
@@ -32,26 +31,55 @@ re-verified against `data/imx6_parts.csv` on this branch:
 | 4k7 | R_0402 | C25900 | `4k7` ×4 + `4.7k` ×6 |
 | 10k | R_0402 | C25744 | `10k` ×33 |
 | 100k | R_0402 | C25741 | `100k` ×13 |
-| 2.2uH SWPA4020S | L_Sunlord_SWPA4020S | C83423 | `2.2uH` |
 | LED KT-0603R | LED_0603 | C2286 | `KT-0603R` |
 | USBLC6-2SC6 | SOT-23-6 | C2827654 | `USBLC6-2SC6` ×2 |
 | 24MHz | Crystal_SMD_3225-4Pin | C179634 | `24MHz` (imx6 uses a local `rex:CRYSTAL` footprint) |
-| 25MHz | Crystal_SMD_3225-4Pin | C9006 | `25MHz 12pF` |
 | USB-C TYPE-C-31-M-12 | USB_C_Receptacle_HRO | C165948 | `TYPE-C-31-M-12` ×2 |
 | HR911130A RJ45 | RJ45_Hanrun_HR911130A | C54408 | `HR911130A` ×2 (imx6 uses `rex:HR911130A`) |
 | microSD 104031-0811 | microSD_HC_Molex | C585350 | `104031-0811` |
 | SM04B-SRSS-TB | JST_SH_SM04B | C160404 | `Qwiic SM04B-SRSS-TB` |
 | SM07B-SRSS-TB | JST_SH_SM07B | C160406 | `SM07B-SRSS-TB` |
 
-## Changed on this branch
+Dropped from that list on the `rt1062` branch: `10u` C_0603 (C19702, nothing uses it any more),
+`2.2uH` SWPA4020S (C83423, the PMIC's buck inductor), and the `25MHz` crystal (C9006, the RTL8201F's
+— the KSZ8081 runs on the MAC's 50 MHz `ENET_REF_CLK`). Added from the imx6 set: `220n` (C16772),
+`4u7` (C23733) and `2M` (C22976); see below.
+
+## Changed on the `rt1062` branch
 
 | was | now | why |
 |---|---|---|
-| `510k` R_0402, LCSC **unverified** | **5 × 100k (C25741) in series = 500k** | The imx6 set has no 510k and no combination of its values hits it in one part. The HDG Table 10 #1 resistor across `24M_XTALI`/`24M_XTALO` biases the crystal inverter; −2 % is irrelevant. Removes the last unverified passive and drops one BOM line (26 → 25 before the new features). |
+| `510k` R_0402, LCSC **unverified**, built as 5 × 100k in series | **gone** | the 510 k across `24M_XTALI`/`24M_XTALO` was an i.MX 8M Nano requirement. The RT1062 wants a **2.2 M bias from XTALI to GND** instead (HDG Table 4 #2), which is one part |
+| `100n` substituted for the HDG's 0.22 µF | **`220n` (C16772)**, 15 placements | HDG Table 2 names 0.22 µF *in 0402* on `VDD_SOC_IN`, `DCDC_IN` and every `*_CAP` rail. Substituting 100n halves the capacitance; the i.MX 8M Nano board did, this one does not |
+| `10u` 0603 substituted for the HDG's 4.7 µF | **`4u7` (C23733)**, 12 placements | same table, same footnote: *"For the 4.7-µF capacitors, use the 0402 package"*. On a double-sided load these sit on F.Cu directly opposite the BGA's power balls, where a 0603 is measurably worse |
+
+## New lines for the processor core (`rt1062` branch)
+
+### Taken from the imx6 reference design
+
+| value | footprint | LCSC | JLC class | imx6 origin | use here |
+|---|---|---|---|---|---|
+| 220n | C_0402 | C16772 | **basic** | `220n` | HDG Table 2 0.22 µF on VDD_SOC_IN / DCDC_IN / `*_CAP` |
+| 4u7 | C_0402 | C23733 | **basic** | `4u7` | HDG Table 2 4.7 µF, one per rail next to its balls |
+| 2M | R_0603 | C22976 | **basic** | `2M` | XTALI bias to GND (HDG Table 4 #2 asks for 2.2 M; −9 %) |
+
+### Not in the imx6 set, and why
+
+| value | footprint | LCSC | JLC class | why not an imx6 part |
+|---|---|---|---|---|
+| MIMXRT1062CVL5B | *(generated BGA-196)* | C2990557 | extended | the processor of this variant; imx6 has an i.MX6Q in FCBGA-624 |
+| KSZ8081RNBCA-TR | QFN-32-1EP 5x5 | C89763 | extended | imx6 uses an RTL8211E gigabit PHY. The KSZ8081 is the PHY `~/src/middleware/firmware-imxrt` already drives on the MIMXRT1050-EVKB, so the board needs no new PHY driver |
+| W25Q128JVSIQ | SOIC-8 5.3x5.3 | C97521 | **basic** | the RT1062 has no internal flash and boots from FlexSPI; imx6 boots from SD and carries only a 2 Mbit SST25 for U-Boot |
+| 32.768kHz Q13FC1350000400 | Crystal_SMD_3215-2Pin | C32346 | **basic** | imx6 has no 32 kHz crystal (its PMIC generates the RTC clock) |
+| 10uH SWPA4030S | L_Sunlord_SWPA4030S | C38117 | **basic** | the on-chip DCDC needs 4.7–10 µH, Isat > 1 A, ESR < 0.2 Ω (HDG sec. 3). The imx6 set's two 10 µH parts (C5189958, C136244) use local `rex:` footprints with no KiCad stock equivalent; the SWPA4030S land *is* in stock |
+
+Note on the inductor footprint: `L_Sunlord_SWPA4030S` and `L_Sunlord_SWPA4020S` are the same
+4.0 × 4.0 mm land; only the height differs (3.0 vs 2.0 mm). The SWPA4030S footprint is used because
+it is the part that is fitted.
 
 ## New lines added for the industrial features
 
-21 lines (budget 25 → 46, itemised in `bom/budget.txt`). **Seven come straight out of the imx6 set**;
+21 lines (itemised in `bom/budget.txt`). **Seven come straight out of the imx6 set**;
 the other 14 are declared in `tests/test_parts_from_imx6.py::NEW_PARTS` with the reason, which is the
 authoritative list. JLC class is as researched on 2026-12-05 and is volatile — re-check at order time.
 
@@ -59,7 +87,7 @@ authoritative list. JLC class is as researched on 2026-12-05 and is volatile —
 
 | value | footprint | LCSC | JLC class | imx6 origin | use here |
 |---|---|---|---|---|---|
-| TPS5430DDAR | TI_SO-PowerPAD-8_ThermalVias | C9864 | **basic** | 4 × TPS5430 power stage | 24 V → 5 V buck |
+| TPS5430DDAR | TI_SO-PowerPAD-8_ThermalVias | C9864 | **basic** | 4 × TPS5430 power stage | 24 V → 3.3 V buck |
 | 15uH SWPA6045S | L_Sunlord_SWPA6045S | C83374 | extended | `15uH` | buck inductor |
 | PSM712-LF-T7 | SOT-23 | C32677 | **basic** | USB/data-line protection | RS-422 pair protection |
 | 1N5819WS | D_SOD-323 | C191023 | extended | `1N5819WS` ×2 | DI and AI clamps |
@@ -100,20 +128,25 @@ Realised from values already on the BOM instead, to keep the line count down:
 
 | needed | realised as | error |
 |---|---|---|
-| 510 kΩ crystal bias | 5 × 100k (C25741) in series | −2 % |
-| buck feedback 31 kΩ / 10 kΩ | 10k + 4k7 over 4k7 | +0.8 % on 5 V |
+| KSZ8081 REXT 6.49 kΩ 1 % | 4k7 + 1k5 + 2 × 120R = 6.44 k | −0.8 % |
+| PHY MDIO / INTRP pull-up 1.0 kΩ | 1k5 | +50 %, MDC ≤ 2.5 MHz so the RC has margin |
+| XTALI bias 2.2 MΩ | 2 M (C22976) | −9 %, start-up time only |
+| buck feedback for 3.3 V | 2 × 10k over (120R + 1k5 + 10k) | +0.68 % |
+| magjack LED series resistor | 120R (the same line as the andon stack) | ~11 mA |
 | DI divider 68 k / 10 k (MS1) | 100k over (10k + 4k7) | 24 V → 3.08 V |
 | 4-20 mA shunt 100 Ω / 150 Ω | single 120R, ADC PGA at ±4.096 V | 20 mA → 2.40 V |
 | 4-20 mA sink sense 100 Ω | 2 × 120R in parallel = 60 Ω | 20 mA → 1.20 V, inside the DAC ref |
 | DO gate resistor 180 Ω (MS1) | 120R | faster slew, same function |
 | 1 kΩ ADC series resistor | 4k7 | ADC input is high-Z; slower anti-alias RC |
-| two I²C level translators | `i2c-gpio` on NVCC_GPIO1 | ~100 kHz instead of 400 kHz
+| two I²C level translators | **not needed**: one 3.3 V I/O domain, both buses on hardware LPI2C | — |
 
 ## Open items
 
-* `MIMX8MN1DVTJZAA`, `PCA9450BHNY`, `LPDDR4 x32`, `RTL8201F-VB-CG` still carry LCSC `unverified`
-  (design.md task 5). They have no imx6 counterpart — the i.MX6 design uses DDR3, an RTL8363NB switch
-  and a discrete power stage — so they are declared exceptions rather than mapped.
+* **No line carries LCSC `unverified` any more.** The i.MX 8M Nano variant had four
+  (`MIMX8MN1DVTJZAA`, `PCA9450BHNY`, the LPDDR4 x32, `RTL8201F-VB-CG`); all four parts are gone and
+  their replacements were looked up (docs/bom-rationalization.md "LCSC verification").
+* The RT1062's own footprint is **generated** from `data/rt1062_balls.csv`, not taken from a library,
+  and its 0.30 mm NSMD land is a convention rather than a datasheet number (docs/pin-data.md gap 1).
 * The imx6 design uses local footprints (`rex:CRYSTAL`, `rex:HR911130A`, `rex:inductor`) for several of
   these LCSC parts; this repo uses the nearest KiCad stock footprint instead. Footprint equivalence is
   **unverified** for `Crystal_SMD_3225-4Pin` (24 MHz) and `RJ45_Hanrun_HR911130A` (not in stock at all —
