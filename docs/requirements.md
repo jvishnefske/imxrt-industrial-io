@@ -1,90 +1,160 @@
-# i.MX 8M Nano board requirements (research draft)
+# i.MX RT1062 board requirements
 
-Status legend: **[V]** verified from a fetched/searched source, **[E]** engineer estimate / recall, must be checked against IMX8MNCEC / IMX8MNHDG before layout.
-Note: the HDG, datasheet and EVK schematics are login-gated or PDF-only; they could not be fetched here, so most numbers are [E]. First task of schematic work: confirm every [E] line against the PDFs.
+Status legend: **[V]** verified from a primary document committed or cited in this repo,
+**[E]** engineer estimate, must be confirmed before fabrication.
 
-## 1. SoC
-- **MIMX8MN1DVTJZAA**: i.MX 8M Nano **Solo**, 1x Cortex-A53 up to 1.5 GHz + Cortex-M7, FCBGA486 14x14 mm 0.5 mm pitch, orderable/active [V: DigiKey, Future listings; NXP part page].
-- Temp grade: "D...J" suffix = commercial (Tj 0..95 C), the "C...I" siblings are industrial (-40..105 C) [E]. "DV" feature letters (GPU/security/crypto fuses) [E] - confirm in IMX8MNCEC "Ordering information" table. Nano has GC7000UL 3D + GC320 2D GPU, no VPU [E].
-- PCN 202210006F01: NXP will NOT move the 14x14 part to the replacement package; original package stays [V].
-- Solo => low core current (VDD_ARM ~1 A class) which lets us use fewer/lower current bucks than Quad.
+This is the `rt1062` branch: the same industrial rack I/O controller as the i.MX 8M Nano board
+(tag `imx8mn-100x100-v1`), with the application processor replaced by a microcontroller. The
+backplane, field I/O and andon sections are unchanged in function; see docs/backplane.md and
+docs/field-io.md. The processor-side decisions are below.
 
-## 2. Power rails (all [E] unless noted; "approx. max A" is design budget for Solo)
-| Rail | V | A (approx) | Source | Notes |
+## 1. Processor
+
+**NXP MIMXRT1062CVL5B** (LCSC **C2990557**) [V: LCSC product record, 2026-12-05]
+
+| | |
+|---|---|
+| core | single Cortex-M7 at 528 MHz [V: LCSC attributes; DS Table 10 lists the 528 MHz VDD_SOC_IN point] |
+| package | 196-ball MAPBGA, 10 x 10 mm, 0.65 mm pitch, full 14 x 14 grid [V: DS sec. 6.1] |
+| memory | 1 MB on-chip RAM (OCRAM + TCM), **no internal flash** [V: LCSC description] |
+| grade | `C..5B` = industrial, Tj -40..+105 C [V: LCSC; the ordering table lives in IMXRT1060IEC, not read] |
+| supply | 3.0-3.6 V, with the core rail from the on-chip DCDC [V: DS Table 10] |
+| I/O | 124 IOMUXC pads + WAKEUP, all in 3.3 V-capable banks [V: DS Tables 82/83] |
+| price | USD 10.74 at 1 off, USD 6.71 on the flash-sale tier; stock 817 [V: LCSC, 2026-12-05] |
+
+**Why a microcontroller at all.** The board's job is deterministic field I/O on a 24 V backplane:
+RS-422, digital in/out, 4-20 mA, SMBus, Ethernet. Nothing on it needs a Linux-class SoC. Replacing
+the i.MX 8M Nano removes the PMIC, the LPDDR4 and every rail below 3.3 V, which is 53 fewer placed
+parts (265 -> 212 footprints) and the whole DDR length-matching problem. It also lands on the
+hardware the owner's firmware already targets: `~/src/middleware/firmware-imxrt` is an i.MX RT
+image with `embassy-nxp`'s `mimxrt1062` feature.
+
+**What is given up**: Linux, the GPU, MIPI-CSI, 32-bit DRAM, and the A53's throughput. None was
+used by this board's function.
+
+## 2. Power rails
+
+One switching stage and the processor's own DCDC. There is **no 5 V rail** on this variant.
+
+| rail | V | A | source | notes |
 |---|---|---|---|---|
-| VDD_SOC (incl. GPU, DRAM controller/PU) | 0.85 nom / 0.95 OD [V: NXP power note] | 2.6 (SOC+GPU+DRAM, HDG Tables 34/36) | PCA9450 BUCK1 | EVK maps BD71850 BUCK1 to VDD_SOC_DRAM_PU [V] |
-| VDD_ARM | 0.85 default, SW 0.95/1.0 | 2.2 (HDG) | BUCK2 | Solo, can run 0.85 V at reduced speed |
-| NVCC_DRAM + LPDDR4 VDD2/VDDQ | 1.1 | 1 | BUCK6 | LPDDR4: [V: TI Nano ref design lists NVCC_DRAM 1.1 V] |
-| LPDDR4 VDD1 | 1.8 | 0.1 | 1.8 V rail | |
-| VDD_1P8 / VDD_PHY_1P8 / VDD_ANA_1P8 / PLL | 1.8 | 0.5 | BUCK5; analog 1P8 from LDO3 (VDDA_1V8) | |
-| NVCC_SNVS_1P8 | 1.8 | <10 mA | LDO1 (always-on) | |
-| VDD_SNVS_0P8 | 0.8 | <10 mA | LDO2 (always-on) | |
-| VDD_PHY_0P8 / VDD_ANA_0P8 (USB, MIPI) | 0.8 | 0.1 | BUCK1 with VDD_SOC (HDG, hdg-fixes) | |
-| VDD_MIPI_1P2 (unused MIPI) | 1.2 | tie | leave unconnected (HDG Table 38), LDO4 unused | |
-| VDD_USB_3P3 / NVCC_3V3 IO (UART, I2C, ENET, GPIO) | 3.3 | 1-1.5 | BUCK4 | also PHY, SD card, LED |
-| NVCC_SD2 | 3.3 (1.8 for UHS) | 0.2 | LDO5 w/ SD_VSEL; simplest: fixed 3.3 | |
-| Board input | 5 V | 2.5 | USB-C VBUS (default 5 V/1.5-3 A, no PD) | PMIC VSYS 2.7-5.5 V |
+| `BP_24V` / `P24V` | 19.2-30 | 3.2 budget | DIN 41612 backplane, 6 contacts | input Schottky + SMBJ33CA TVS (docs/backplane.md) |
+| `VDD_3V3` | 3.3226 nominal | 0.7 [E] | TPS5430 buck from P24V | DCDC_IN, VDD_HIGH_IN, VDD_SNVS_IN, VDDA_ADC_3P3, NVCC_EMC/GPIO/SD0/SD1, PHY, flash, field I/O |
+| `VDD_SOC` | 1.15 at 528 MHz [V: DS Table 10] | 0.11 [V: DS Table 12, "DCDC_IN max power for chip at 95 C"] | on-chip DCDC + 10 uH | DCDC_LP -> L -> VDD_SOC_IN, DCDC_SENSE feeds back |
+| `VDD_HIGH_CAP` 2.5, `VDD_SNVS_CAP` 1.1, `VDD_USB_CAP` 3.0, `NVCC_PLL` 1.1 | — | — | on-chip LDOs | **capacitors only, never driven** [V: DS sec. 4.2.2] |
 
-## 3. Power-up sequencing [E, from i.MX8M family HDG]
-1. NVCC_SNVS_1P8 and VDD_SNVS_0P8 (always-on, PMIC LDO1/LDO2)
-2. VDD_SOC, VDD_ARM (0.85/0.9), VDD_*_0P8
-3. VDD_1P8 domain, NVCC_DRAM 1.1 V (LPDDR4 VDD1 1.8 before VDD2 1.1), VDD_USB_3P3
-4. NVCC_3V3 IO / NVCC_SD2
-5. POR_B released after all rails good (PMIC RESET_B / PGOOD).
-PCA9450 OTP defaults implement this ordering with no discrete sequencers.
+3.3 V budget [E]: MCU 0.15 (DCDC_IN 0.11 + VDD_HIGH_IN), PHY 0.07, QSPI flash 0.02, microSD 0.10
+peak, 4 andon LEDs + power LED 0.055, 2 magjack LEDs 0.022, 2 x RS-422 0.03, ADC/DAC/op-amp 0.01,
+pull-ups and straps 0.02, field-input dividers 0.01 => about 0.49 A typical, 0.7 A design point.
+The TPS5430 is a 3 A part.
 
-## 4. PMIC decision: **PCA9450B** (NXP companion PMIC for 8M Nano) [V: NXP says PCA9450B is the Nano companion; PCA9450C is for 8M Plus]
-- 6 bucks (3A class BUCK1/2/4; 6 independent), 5 LDOs, I2C DVS, built-in sequencing, RESET_B/WDOG_B/PWRON.
-- Compare discrete reference-BOM parts: TPS5430 min Vout 1.221 V, TPS62175 min ~0.9 V and only 0.5 A, TPS54202 0.596 V ref/2 A. None gives 0.85 V DVS + sequencing without 5+ ICs, 5+ inductor/FB networks, a sequencer (TPS3808) and OD-mode support. PCA9450 = 1 IC + 1 inductor value + shared caps; cuts net line items and layout risk.
-- Fallback: ROHM BD71850MWV (used on NXP Nano DDR4 EVK; BUCK1 0.85/0.95 V SOC, BUCK8 NVCC_DRAM) [V: ROHM platform design guide].
-- Inductors: assume one value (2.2 uH, reuse SWPA4020S C83423) for all bucks - **confirm PCA9450 datasheet recommended L (may be 0.47-1 uH for BUCK1-3)** [E].
-- LCSC availability of PCA9450BHNY (HVQFN56) unverified; check stock, else BD71850MWV.
-- Drop: TPS5430x4, TPS62175, TPS54202, TPS3808, SN74AHC1G09, XC6206, AP2171, CH224A (no PD needed at 5 V), SS54/1N5819.
+**Single-stage 24 V -> 3.3 V.** Duty cycle 13.75 %, i.e. a 275 ns on-time at 500 kHz against the
+TPS5430's roughly 200 ns minimum — the tightest spec on the converter, pinned by
+`tests/test_industrial.py::test_buck_minimum_on_time_has_margin`. Inductor ripple with the 15 uH
+SWPA6045S is 0.38 A p-p (down from 0.53 A on the 5 V rail), Ipeak about 0.89 A against 2.7 A
+saturation. The catch diode now dissipates about 0.37 W instead of 0.9 W, because the output
+current is lower. The 220 uF / 30 mOhm polymer output cap still provides the 20-60 mOhm of ESR the
+internally-compensated TPS5430 needs.
 
-## 5. LPDDR4
-- Nano supports LPDDR4/DDR4/DDR3L, 32-bit bus. **One x32 LPDDR4 chip** (2 channel x16 die, 200-ball FBGA) e.g. Micron MT53D512M32D2DS-053 WT:D (16 Gb, used on NXP Nano LPDDR4 EVK [E]) or MT53E256M32D2DS-053 (8 Gb) or ISSI IS43LQ32256A. Up to 3200 MT/s (Nano typ. 3000/1600 MHz).
-- Supplies: VDD1 1.8 V, VDD2 and VDDQ 1.1 V -> yes both rails needed. No external VREF (internal). ZQ 240 ohm 1% at SoC DRAM_ZN and 240 ohm at chip ZQ (build as 2x120R series = no new value).
-- Layout: byte-lane/CA length matching, 50 ohm SE / 100 ohm diff - 6+ layer stackup required; see design.md.
-- LCSC stock for LPDDR4 is poor/unverified (likely needs JLC consigned or alternate sourcing).
+**Consequence**: USB-C can no longer bench-power the board. On the i.MX 8M Nano variant a DNP 0 R
+linked USB VBUS to the 5 V rail; 5 V cannot feed a buck whose minimum Vin is 5.5 V, so that option
+is gone and `USB_VBUS` only feeds the on-chip `LDO_USB`. The board needs the backplane 24 V (or a
+bench supply on the DIN header) to run.
 
-## 6. Boot, reset, clocks
-- Boot: **microSD only** (USDHC2). Drops SST25VF016B. eMMC omitted (extra BGA). Recovery: Serial Downloader via USB OTG.
-- BOOT_MODE[1:0] via 10k pull-up/down with solder-jumper pads (no extra part). BOOT_MODE=0001 serial download, 0010 internal boot using fuses/BOOT_CFG [E].
-- Reset: PMIC RESET_B -> POR_B; PWRON pull-up 10k; WDOG_B to PMIC. Optional tactile reset omitted (use PWRON pad).
-- Clocks: 24 MHz crystal (EXTAL/XTAL, 2x15p, pick CL ~9-10 pF part) ; 32.768 kHz RTC crystal (RTC_XTALI/O, 2x15p, CL ~9 pF; reuse C32346 3215) .
-- Ethernet 25 MHz crystal (see 8).
+## 3. Power sequencing [V: DS sec. 4.2.1, HDG Table 3]
+
+With one rail there is almost nothing to sequence:
+
+1. `VDD_3V3` rises. `VDD_SNVS_IN` is shorted to `VDD_HIGH_IN`, which satisfies *"VDD_SNVS_IN supply
+   must be turned on before any other power supply or be connected (shorted) with VDD_HIGH_IN"*.
+2. `DCDC_PSWITCH` follows 1.0 ms later through 10k + 100n, enabling the internal DCDC
+   (*"external delay circuit is required to delay the DCDC_PSWITCH signal at least 1 ms after
+   DCDC_IN is stable"*).
+3. The internal DCDC brings up `VDD_SOC` through the 10 uH inductor.
+4. `POR_B` is held low by the internal POR module until the rails are good (no external
+   supervisor — see docs/hdg-verification.md open item 2).
+
+Power-down is the reverse; `VDD_SNVS_IN` falls with `VDD_HIGH_IN` because they are the same net.
+
+## 4. Memory
+
+**No external memory except the boot flash.** 1 MB of on-chip RAM is the working memory. A SEMC
+SDRAM was considered and rejected: the firmware's footprint fits OCRAM/TCM, and SDRAM would cost
+roughly 30 EMC pads, a second DRAM rail's decoupling, length matching, and a BOM line —
+all of which is what this fork set out to remove. The 42 EMC pads are therefore free, and the field
+I/O lives on them (docs/rt1062-pinmap.md).
+
+`tests/test_rt1062.py::test_no_sdram_and_no_second_dram_rail` fails if an SDRAM part or a `SEMC_*`
+pad assignment appears.
+
+## 5. Boot
+
+**FlexSPI QSPI NOR: Winbond W25Q128JVSIQ** (LCSC **C97521**, JLC basic, SOIC-8 208 mil, 128 Mbit,
+2.7-3.6 V, 133 MHz) on FlexSPI port A, pads `GPIO_SD_B1_06`..`11` ALT1 [V: HDG Table 11].
+
+**Why QSPI NOR and not HyperFlash.** The MIMXRT1050-EVKB (what `firmware-imxrt` runs on today)
+uses HyperFlash; the MIMXRT1060-EVKC and essentially every custom RT1062 board use QSPI NOR.
+QSPI is cheaper, a JLC basic part, needs 6 pads instead of 12, and runs on 3.3 V instead of
+needing the 1.8 V FlexSPI mode. **Firmware impact**: `firmware-imxrt/src/hyperflash.rs` is
+HyperFlash-specific — the A/B bootloader's flash driver, the Flash Configuration Block it writes
+(cf. `fixtures/rt1050-evkb-factory-fcb.bin`) and the LUT need a QSPI equivalent. The ROM reads the
+FCB from the device and reconfigures the FlexSPI from it [V: HDG Table 11 note], so the straps do
+not have to change for a different flash: the FCB does. `crate::layout`'s flash map also has to
+move from the HyperFlash geometry to 16 MB of 4 kB-sector NOR.
+
+Recovery: ROM serial downloader with `BOOT_MODE = 0b01`, over USB OTG1 (HID) or LPUART1
+[V: HDG Table 8]. Both are on connectors.
+
+microSD on USDHC1 stays as removable media, not as a boot device (`BOOT_CFG` selects FlexSPI).
+
+## 6. Clocks
+
+* 24 MHz crystal on XTALI/XTALO (C179634), 2 x 15p, **2 M bias to GND on XTALI** [V: HDG Table 4 #2].
+  The SDK requires 24 MHz [V: HDG Table 4, DS Table 3].
+* 32.768 kHz crystal on RTC_XTALI/XTALO (C32346, Epson Q13FC1350000400, 70 kOhm ESR < the 100 kOhm
+  maximum), 2 x 15p, no bias resistor [V: HDG Table 4 #1].
+* Ethernet needs **no crystal**: the MAC drives 50 MHz out of `ENET_REF_CLK` into the PHY's XI.
 
 ## 7. Debug and USB
-- UART2 console 3.3 V on 4-pin JST-SH (SM04B-SRSS-TB, reuse Qwiic part): GND,3V3,TX,RX. No SP3232/RS485.
-- JTAG on 7-pin JST-SH (SM07B-SRSS-TB reuse): VREF,TMS,TCK,TDI,TDO,nRST,GND. JTAG pad voltage domain [E].
-- USB1 OTG on USB-C (TYPE-C-31-M-12, reuse). CC1/CC2 Rd: 4k7 to GND (within 5.1k +/-20%; marginal [E] - preferred 5k1 would be a new line). USBLC6-2SC6 ESD on D+/D-. VBUS sense on USB1_VBUS (verify 5 V tolerance, else divider).
 
-## 8. Ethernet decision
-- Reference RTL8363NB-VB-CG is a 2-port switch (QFN76, many rails): over-specified. **Drop it.** Nano has one FEC (RGMII/RMII).
-- Choose **Realtek RTL8201F-VB-CG** (QFN32, single 3.3 V, RMII 10/100) + reuse HR911130A magjack (10/100) + reuse 25 MHz crystal C9006 [E]. Alternative with zero crystal: SoC supplies 50 MHz RMII ref clock; saves a crystal line but needs verification.
-- LCSC number for RTL8201F: unverified.
-- Gigabit option (RTL8211F + GbE magjack) rejected: more rails, bigger BOM.
+* **SWD** on a 7-pin JST-SH (SM07B-SRSS-TB): 3V3, SWDIO, SWCLK, POR_B, ONOFF, WAKEUP, GND.
+  RT1050/RT1060 silicon defaults to SWD [V: HDG sec. 5]. No SWO — see docs/rt1062-pinmap.md gap 2.
+* **LPUART1 console** on a 4-pin JST-SH (SM04B-SRSS-TB): GND, 3V3, TXD, RXD. The same port the ROM
+  serial downloader polls, with the 10k pull-ups HDG Table 8 #1 asks for.
+* **USB OTG1 device** on USB-C (TYPE-C-31-M-12) through a USBLC6-2SC6. `USB_OTG1_VBUS` feeds the
+  on-chip `LDO_USB` directly with 1 uF [V: HDG Table 2] — not a sense divider, which is what the
+  i.MX 8M Nano needed. CC1/CC2 Rd = 4k7 (the spec value is 5k1; kept from the previous BOM).
 
-## 9. Decoupling budget [E - verify against IMX8MNHDG tables; NXP EVK-class guidance]
-| Rail | 100n 0402 | 1u 0402 | 10u 0603 | 22u 0805 |
-|---|---|---|---|---|
-| VDD_SOC | 12 | 4 | 2 | 1 |
-| VDD_ARM | 8 | 3 | 2 | 1 |
-| NVCC_DRAM | 10 | 4 | 1 | 1 |
-| 1P8 domains (VDD_1P8, PHY, PLL, SNVS) | 8 | 3 | 1 | - |
-| 0P8 domains | 4 | 2 | 1 | - |
-| NVCC_3V3/SD/USB3P3 | 6 | 2 | 1 | - |
-| LPDDR4 chip (VDD1/VDD2/VDDQ) | 8 | 3 | 1 | - |
-| PMIC in/out (VSYS, 6 buck outs, LDOs) | 4 | 2 | 3 | 8 |
-| Misc (PHY, USB, SD, xtals) | 6 | 2 | 2 | 1 |
+## 8. Ethernet
+
+**Microchip KSZ8081RNBCA-TR** (LCSC **C89763**, QFN-32 5x5), RMII, 10/100, in **50 MHz
+reference-clock mode**, with the HR911130A magjack carried over.
+
+Chosen over the i.MX 8M Nano board's RTL8201F because it is the PHY
+`~/src/middleware/firmware-imxrt` already drives: `src/enet.rs` has the KSZ8081 identity check,
+reset poll, 50 MHz RMII mode write (register 1Fh bit 7) and link decode, all run on hardware on
+the EVKB. Straps put it at **MDIO address 2**, which that code expects. Secondary benefits: no PHY
+crystal (one fewer BOM line than the RTL8201F) and a single 3.3 V supply.
+
+## 9. Decoupling
+
+Exactly HDG Table 2; see the table in docs/hdg-verification.md and the per-rail list in
+docs/rt1062-pinmap.md. `tests/test_rt1062.py::test_decoupling_meets_the_hdg_minimum` counts what
+the design places against the guide's minimum quantities, so this is not a budget estimate any more
+— it is a checked constraint.
 
 ## Sources
-- NXP part: https://www.nxp.com/part/MIMX8MN1DVTJZAA
-- DigiKey listing: https://www.digikey.com/en/products/detail/nxp-usa-inc/MIMX8MN1DVTJZAA/10669040
-- Package PCN: https://www.nxp.com/pcn/202210006F01
-- PCA9450 datasheet: https://www.nxp.com/docs/en/data-sheet/PCA9450.pdf ; fact sheet https://www.nxp.com/docs/en/fact-sheet/PCA9450FS.pdf ; PMIC page https://www.nxp.com/products/power-management/pmics-and-sbcs/pmics/power-management-ic-pmic-for-i-mx-8m-mini-nano-plus:PCA9450
-- ROHM BD71850MWV design guide: https://fscdn.rohm.com/en/products/databook/applinote/ic/power/switching_regulator_system/bd71850mwv-platform_design_guide-e.pdf
-- Nano EVK HW guide: https://manuals.plus/m/c671092009fb899d6f9d757c5c7d71a455f407dcebc6836a8904971e3d9648b7
-- TI Nano reference design: https://ti.com/lit/tiduev8
-- NXP AN (PMIC/power): https://www.nxp.com/docs/en/application-note/AN12840.pdf
-- To fetch (login/PDF): IMX8MNCEC datasheet, IMX8MNHDG hardware developer guide (nxp.com).
+
+* NXP IMXRT1060CEC Rev.1 07/2020 (`cdn.sparkfun.com/assets/d/a/f/c/9/IMXRT1060CEC.pdf`,
+  sha256 `0e68ee68…`) — ballout, rails, special signals, operating ranges
+* NXP MIMXRT105060HDUG Rev.3 07/2019
+  (`community.nxp.com/pwmxy87654/attachments/pwmxy87654/imxrt/3999/1/MIMXRT105060HDUG.pdf`,
+  sha256 `94373d27…`) — decoupling, clocks, debug, boot, reset, ROM pinmux, layout
+* NXP MCUXpresso SDK `devices/MIMXRT1062/drivers/fsl_iomuxc.h` — every pad's ALT functions
+* Microchip KSZ8081MNX/KSZ8081RNB Rev.1.4 19-Aug-2015
+  (`ww1.microchip.com/downloads/en/devicedoc/ksz8081mnx-rnb.pdf`) — PHY pins and straps
+* LCSC product records for C2990557, C89763, C97521, C32346, C38117
+* `~/src/middleware/firmware-imxrt` and `~/src/middleware/board-pins` — the firmware this board
+  must run, read-only
+* **Not read**: IMXRT1060IEC (the industrial datasheet), IMXRT1060RM (the reference manual's IOMUXC
+  and ADC chapters), the MIMXRT1060-EVK schematic, the NXP package drawing for the land pattern

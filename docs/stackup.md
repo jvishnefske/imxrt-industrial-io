@@ -26,65 +26,97 @@ JLC lists inner copper as ~15.2 um after processing; 17.5 um (0.5 oz) is used as
 
 ## Double-sided load (assembly impact -- read before ordering)
 
-**Only two footprints are on B.Cu: U1 (the i.MX 8M Nano BGA-486) and U3 (the LPDDR4 BGA-200).** Everything
-else is on F.Cu. `tests/test_pcb.py::test_bottom_side_is_soc_and_lpddr4_only` fails if anything else lands
-on the back, and also fails if any top-side part leaks a B.Paste, B.Mask or B.Silkscreen item.
+**Only one footprint is on B.Cu: U1, the RT1062 BGA-196 (10 x 10 mm, 0.65 mm pitch).** Everything else
+is on F.Cu. `tests/test_pcb.py::test_bottom_side_is_the_processor_only` fails if anything else lands on
+the back, and also fails if any top-side part leaks a B.Paste, B.Mask or B.Silkscreen item. The
+i.MX 8M Nano variant also had U3 (the LPDDR4 BGA-200) down there; this variant has no DRAM, so the
+processor is the whole bottom-side load. `kicad/kopt.toml` says the same thing to the router
+(`[gate] bottom_allow = ['U1']`).
 
-The point of the arrangement is decoupling: `gen.board.place_all` keeps independent occupancy grids for the
-two sides, reserves the F.Cu area directly opposite each bottom BGA for two-terminal parts only, and aims
-each decoupling cap at the centroid of that BGA's balls on its rail. The result is 33 caps on F.Cu inside
-the SoC outline and 17 caps plus one two-pin resistor inside the LPDDR4 outline -- directly opposite the
-power balls, one via pair away, instead of ringing the package.
+The point of the arrangement is decoupling: `gen.board.place_all` keeps independent occupancy grids for
+the two sides, reserves the F.Cu area directly opposite the bottom BGA for two-terminal parts only, and
+aims each decoupling cap at the centroid of that BGA's balls on its rail -- which is exactly what
+HDG Table 2 asks for ("place at least one 4.7 uF capacitor and three 0.22 uF capacitors next to balls
+F6, F7, F8"). The result is **28 caps on F.Cu inside the 11 x 11 mm processor outline**, directly
+opposite the power balls, one via pair away, instead of ringing the package.
 
-Two conditions gate that area. A part must be two-terminal and 0402..0805 size (`DECAP_MAX_PADS` /
-`DECAP_MAX_AREA`), *and* it must be decoupling for that BGA, i.e. the placer aimed it at the centroid of
-that BGA's balls on a shared net -- being small is not enough, or a status LED drifts in and takes a via
-site. Beyond the shadow, `BGA_CHANNEL` (2 mm) reserves an escape-routing ring that no multi-pin part may
-enter; at 100 x 100 the placer would otherwise pack a SOIC-8 flush against the package outline.
-`tests/test_pcb.py::test_bga_shadow_reserve_is_honoured_by_every_front_part` and
+Two generator fixes on this branch made that number what it is:
+
+* `gen.board.bbox` now accepts **`B.CrtYd`** as well as `F.CrtYd`. `flip_mod` renames the courtyard
+  layer when it mirrors a footprint, so the bottom BGA's courtyard had been invisible to `bbox`, which
+  fell back to the pad span -- 4.375 mm instead of 5.5 mm. The reserved escape channel around the
+  package was therefore 1.1 mm narrower than intended on the i.MX 8M Nano board too.
+* `gen.board.Grid.R` is **0.25 mm**, not 0.5 mm. `_cells` rounds a footprint's bbox outwards to whole
+  cells, so at 0.5 mm a 1.82 x 0.92 mm 0402 courtyard booked 3.0 x 2.0 mm of board and only 15 caps
+  fitted in the shadow; at 0.25 mm it books 2.5 x 1.5 mm and 28 fit. The cost is the placement run:
+  `just pcb` takes about 14 s instead of about 2 s.
+* `Grid.place` takes an `inside` rectangle, used to confine shadow-bound decoupling to the BGA
+  outline before it is allowed to spill into the ring. Without it the spiral from a ball centroid near
+  the package edge threw half the caps outside the shadow.
+
+Three conditions gate that area. A part must be two-terminal and 0402..0805 size (`DECAP_MAX_PADS` /
+`DECAP_MAX_AREA`), it must be a **C or R refdes** (a 3.2 x 1.5 mm crystal passes the size test but has
+no business under the processor), *and* it must be decoupling for that BGA, i.e. the placer aimed it at
+the centroid of that BGA's balls on a shared net -- being small is not enough, or a status LED drifts in
+and takes a via site. Beyond the shadow, `BGA_CHANNEL` (2 mm) reserves an escape-routing ring that no
+multi-pin part may enter; at 100 x 100 the placer would otherwise pack a SOIC-8 flush against the
+package outline. `tests/test_pcb.py::test_bga_shadow_reserve_is_honoured_by_every_front_part` and
 `::test_bgas_keep_an_escape_routing_channel` enforce both in mm.
 
 **Assembly consequence: this is no longer a single-side SMT job.** JLCPCB's standard SMT service assembles
-one side; two fine-pitch BGAs on the opposite side mean either
+one side; a fine-pitch BGA on the opposite side means either
 * paying for **double-sided assembly** (top SMT + bottom SMT, two reflow passes), or
-* having JLC populate F.Cu and **hand/rework-station placing the two BGAs** afterwards.
+* having JLC populate F.Cu and **hand/rework-station placing the one BGA** afterwards.
 
 Either way:
-* The bottom reflow must come first or the two BGAs must be glued/under-filled, since a 14 x 14 mm BGA will
-  not stay put through a second inverted reflow on paste alone.
-* There is no bottom silkscreen except U1/U3 (the check above enforces it), so bottom assembly has no
+* The bottom reflow must come first or the BGA must be glued/under-filled, since a 10 x 10 mm BGA will
+  not stay put through a second inverted reflow on paste alone. (It is a smaller and lighter part than
+  the i.MX 8M Nano's 14 x 14 mm FCBGA-486, so this is less marginal than it was -- but still a risk.)
+* There is no bottom silkscreen except U1 (the check above enforces it), so bottom assembly has no
   reference designators to work from -- use the CPL/placement file.
-* Keep both BGA shadows free of top-side **tall** parts; the generator only reserves the area for
+* Keep the BGA shadow free of top-side **tall** parts; the generator only reserves the area for
   two-terminal 0402..0805-class parts, but nothing stops a later manual edit.
 * Via-in-pad is **not** used; the BGA escape and the decoupling vias share the shadow area, so route the
-  decoupling vias before the escape fan-out.
+  decoupling vias before the escape fan-out. At 0.65 mm pitch there is room for a 0.3/0.15 mm via
+  between balls, which there was not at the Nano's 0.5 mm pitch -- the single biggest layout
+  simplification of this fork.
 
 ## Design rules (board setup, `.kicad_pro`)
 JLCPCB 6-layer capability, conservative: min track/space 0.1 mm (JLC min 0.09), via 0.3/0.15 mm minimum
 (default class 0.3/0.15; Power 0.6/0.3), annular ring 0.075 mm, copper-to-edge 0.2 mm, hole-to-hole 0.25 mm,
-hole clearance 0.2 mm. Net classes: Default (0.1/0.1), Power (`VDD_*`, `NVCC_*`, `VBUS_5V`; 0.3 mm), DDR (`DDR_*`;
-0.15 mm, pair gap 0.1 mm). Net names in the PCB drop the sheet-root `/` that KiCad adds to local labels.
+hole clearance 0.2 mm. Net classes: **Default** (0.1/0.1), **Power** (`VDD_*`, `NVCC_*`, `P24V*`,
+`BP_24V`, `DCDC_LP`; 0.3 mm track, 0.6/0.3 via), **Eth** (`ETH_T*`, `ETH_R*`; 0.16 mm, pair gap
+0.27 mm, 100 ohm), **USB** (`USB_DP`, `USB_DN`; 0.18 mm, pair gap 0.19 mm, 90 ohm). The DDR class is
+gone with the DRAM. Net names in the PCB drop the sheet-root `/` that KiCad adds to local labels.
 
 ## Impedance (approximate)
 Outer-layer microstrip over 3313 (h = 0.0994 mm, er 4.1, t = 35 um), Hammerstad single-ended plus
 Z_diff = 2 Z0 (1 - 0.48 exp(-0.96 s/h)); `board.diff_z()`:
 
-| w / s (mm) | Z0 | Zdiff |
-|------------|----|-------|
-| 0.15 / 0.10 | 53 | 87 (chosen for DDR pairs, 85 ohm target; solder mask lowers this a few ohm) |
-| 0.12 / 0.10 | 59 | 97 |
-| 0.17 / 0.10 | 50 | ~92 |
+| w / s (mm) | Z0 | Zdiff | used for |
+|------------|----|-------|----------|
+| 0.16 / 0.27 | 55 | **99.9** | Ethernet MDI pairs (`ETH_TXP/N`, `ETH_RXP/N`), 100 ohm target |
+| 0.18 / 0.19 | 52 | **90.0** | USB 2.0 (`USB_DP`, `USB_DN`), 90 ohm target |
+| 0.15 / 0.10 | 53 | 87 | *(the i.MX 8M Nano board's DDR pair geometry, for reference)* |
 
-Use 0.15/0.10 mm for DDR CK/DQS pairs on F.Cu/B.Cu referenced to In1/In4. Inner signal layers (In2/In3) sit 0.55 mm
-from one plane and 0.109 mm from the other, so they are asymmetric striplines: do not use inner layers for
-controlled impedance without JLC's field solver. Confirm all values with JLC's impedance calculator (they will adjust
-trace width). Fine-pitch BGA escape (0.5 mm pitch, 0.25 mm pads) forces narrower tracks near the SoC.
+`tests/test_pcb.py::test_differential_pair_geometry_hits_its_target` checks both netclass widths land
+within 5 % of their target, so the numbers in `.kicad_pro` cannot drift from what they are for. There
+are only two differential pairs on this board now: the magjack's two MDI pairs and USB. The RMII bus is
+single-ended at 50 MHz, so it wants length control (keep the eight `RMII_*` lines and `ENET_REF_CLK`
+within a few hundred ps of each other) rather than impedance control.
+
+Inner signal layers (In2/In3) sit 0.55 mm from one plane and 0.109 mm from the other, so they are
+asymmetric striplines: do not use inner layers for controlled impedance without JLC's field solver.
+Confirm all values with JLC's impedance calculator (they will adjust trace width). At 0.65 mm pitch and
+0.30 mm pads the BGA escape is comfortable on 0.1 mm tracks with a via between balls.
 
 ## Known gaps
-HR911130A has no stock footprint (placeholder THT outline); microSD shield pin 11 has no pad; PMIC and LPDDR4 use the
-nearest stock footprints (`QFN-56 EP5.6x5.6` for the HVQFN-56 EP5.2, `BGA-200_10x14.5mm_Layout12x22_P0.8x0.65mm`);
-USB-C pads are mapped from schematic pin numbers to A1/B12 names in `board.PIN_ALIAS`. Placement is a first-fit
-starting arrangement only.
+HR911130A has no stock footprint (placeholder THT outline); microSD shield pin 11 has no pad; the
+KSZ8081RNBCA uses `QFN-32-1EP_5x5mm_P0.5mm_EP3.1x3.1mm` with the exposed-pad size **assumed**; the
+RT1062's own footprint is generated with a **0.30 mm NSMD land that is a convention, not a datasheet
+number** (docs/pin-data.md gap 1); USB-C pads are mapped from schematic pin numbers to A1/B12 names in
+`board.PIN_ALIAS`. Placement is a first-fit starting arrangement only. The PMIC and LPDDR4 footprint
+aliases are gone with those parts.
 
 Added on the industrial-io branch: the DIN 41612 header uses KiCad's Harting-based
 `DIN41612_C2_2x16_Male_Horizontal_THT`, **assumed** equivalent to the Amphenol 86094327313745ELF — it is

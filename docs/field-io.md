@@ -360,7 +360,15 @@ channels for four outputs. Nothing is half-populated.
 
 ### Inputs — shunt into an I²C ADC
 
-The i.MX 8M Nano has **no ADC**, so the field current flows into `AIn`, through a **120 Ω** shunt to
+> **`rt1062` branch note.** The RT1062 has **two 12-bit ADCs of its own**, so the external ADC below
+> is no longer forced by the silicon. Eight `GPIO_AD_B1_*` pads (ADC1_IN13, IN14, IN15, IN0..IN4) are
+> **reserved and unconnected** for exactly that move; see `design/rt1062_core.RESERVED` and
+> docs/rt1062-pinmap.md "What is reserved and why".
+> Trade: the ADS1115 is 16-bit with a ±4.096 V PGA and its own reference; the RT1062's ADC is 12-bit
+> referenced to `VDDA_ADC_3P3`, so dropping the external part costs resolution and absolute accuracy
+> and wants a 3.3 V-scaled shunt.
+
+The i.MX 8M Nano had **no ADC**, so the field current flows into `AIn`, through a **120 Ω** shunt to
 GND, and **U9 / U13 ADS1115IDGSR** (LCSC **C37593**, VSSOP-10, 16-bit, 4 single-ended channels,
 internal reference and oscillator) measure it. 4-20 mA → **0.48–2.40 V**, inside the ±4.096 V PGA
 range and inside the 3.3 V supply; 125 µV/LSB = **1.04 µA**, 0.0065 % of span. `ADDR` is strapped to
@@ -384,48 +392,92 @@ sensing is ground-referenced and no high-side level shift is needed:
 ```
 
 * **U10 MCP4728T-E/UN** (LCSC **C478093**, MSOP-10), quad 12-bit I²C DAC with a **2.048 V internal
-  reference**, so full scale does not move with the 3.3 V rail. Address **0x60**. `LDAC` is driven by
-  `GPIO1_IO11` — not optional: LDAC is the device-select qualifier for the I²C address-write command.
-  Power-up default is code 0 = 0 V = 0 mA, a below-range fault indication rather than a live setpoint.
+  reference**, so full scale does not move with the 3.3 V rail. Address **0x60** (EEPROM,
+  user-reprogrammable). `LDAC` is driven by `GPIO_EMC_24` (GPIO4_IO24) — not optional: LDAC is the
+  device-select qualifier for the I²C address-write command. Power-up default is code 0 = 0 V = 0 mA,
+  a below-range fault indication rather than a live setpoint.
   **One DAC, so one address — no programming dance at commissioning.** A second MCP4728 would arrive
   at the same 0x60 and have to be re-addressed one device at a time through separate LDAC lines; that
   is the reason the card has four current outputs and not eight.
 * **U11 / U14 TLV9002IDR** (LCSC **C398360**, SOIC-8), dual RRIO, 1.8–5.5 V, Vos 1.5 mV. **Supplied
-  from the 5 V rail, not 24 V**: with this low-side sink a 24 V supply would slam the FET gate to
-  24 V whenever the loop is open — a routine 4-20 mA fault — and exceed the HL2310A's ±20 V Vgs. On
-  5 V the gate can never leave spec, and Vos 1.5 mV over a 60 Ω sense is 25 µA = **0.16 % of span**.
+  from 3.3 V, not 24 V**: with this low-side sink a 24 V supply would slam the FET gate to 24 V
+  whenever the loop is open — a routine 4-20 mA fault — and exceed the HL2310A's ±20 V Vgs.
+
+  *Changed on the `rt1062` branch, and not yet closed.* This was the 5 V rail, which no longer
+  exists (docs/backplane.md "Power"). At 20 mA the source sits at 1.20 V and the HL2310A needs up to
+  2.0 V of Vgs(th), so the op-amp output has to reach **3.20 V** — which does **not** fit under a
+  3.3 V rail with any margin once the RRIO output's own drop is counted. This is a **known shortfall
+  of the merge**, pinned as such by
+  `tests/test_industrial.py::test_opamp_runs_off_3v3_and_still_reaches_the_20ma_setpoint`, and is
+  re-worked in the next commit.
 * **Sense = 2 × 120 Ω in parallel = 60 Ω**, so 20 mA needs **1.20 V** of setpoint — inside the DAC's
   2.048 V reference at gain ×1. Resolution 500 µV / 60 Ω = 8.3 µA = 0.052 % of span.
 * **Q7–Q10** are the same HL2310A as the discrete outputs (same BOM line), with a 120 Ω gate resistor
   and a 100 nF compensation cap from the op-amp output to its inverting input.
 
-## I²C
+## I²C — hardware LPI2C on both buses
 
-All four of the SoC's hardware I²C instances share the single **`NVCC_I2C`** supply, which this
-design keeps at **1.8 V** for the PCA9450 PMIC on I2C1. The 3.3 V field bus (2 × ADC + DAC) and the
-3.3 V backplane SMBus are therefore **bit-banged on `NVCC_GPIO1` pads** (Linux `i2c-gpio`):
+| bus | pads | ALT | pull-ups |
+|---|---|---|---|
+| field analog (ADS1115 + MCP4728) | `GPIO_AD_B1_00` SCL, `GPIO_AD_B1_01` SDA | ALT3 LPI2C1, SION | 4k7 to 3V3 |
+| backplane SMBus | `GPIO_EMC_12` SMBCLK, `GPIO_EMC_11` SMBDAT | ALT2 LPI2C4 | 4k7 to 3V3 |
+| *(spare)* | `GPIO_EMC_22` SCL, `GPIO_EMC_21` SDA | ALT2 LPI2C3 | reserved, unconnected |
 
-| bus | pads | pull-ups |
-|---|---|---|
-| field analog (2 × ADS1115 + MCP4728) | `GPIO1_IO12` SCL, `GPIO1_IO13` SDA | 4k7 to 3V3 |
-| backplane SMBus | `GPIO1_IO14` SMBCLK, `GPIO1_IO15` SMBDAT | 4k7 to 3V3 |
+**Changed on the `rt1062` branch.** On the i.MX 8M Nano variant all four of the SoC's hardware I²C
+instances shared one `NVCC_I2C` supply that had to stay at 1.8 V for the PCA9450 PMIC, so both 3.3 V
+buses were bit-banged on GPIO with Linux `i2c-gpio` — about 100 kHz, no DMA, and an open question
+about the PMIC's SCL/SDA absolute maximum. The RT1062 has four LPI2Cs and **one 3.3 V I/O domain**
+(`NVCC_GPIO` 3.0–3.6 V, `NVCC_EMC`/`SD0`/`SD1` in their 3.3 V mode), so both buses are real
+peripherals: 400 kHz, DMA, clock stretching and SMBus timeout, still with zero level translators and
+zero BOM lines. `tests/test_industrial.py::test_field_and_backplane_buses_are_native_i2c` checks the
+pads carry the LPI2C functions rather than plain GPIO.
 
-Zero level translators and zero BOM lines, at ~100 kHz with no DMA — ample for twelve analog
-channels at control-loop rates.
+A third bus (LPI2C3) is left reserved on two adjacent EMC pads in case the field-I/O rework wants to
+split the analog devices off the backplane bus.
 
-## Pin budget
+## CAN
 
-| bank | supply | use |
-|---|---|---|
-| `NVCC_GPIO1` | 3V3 | all 16 pads: 3 × slot ID, 4 × andon, SMBALERT#, DAC_LDAC, 2 × field I²C, 2 × SMBus, WDOG_B, SD_VSEL, PHY_RST_B |
-| `NVCC_NAND` | 3V3 | **GPIO3.IO[0..5] = DO0..DO5** (NAND_ALE, CE0–CE3_B, CLE), **GPIO3.IO[6..11] = DI0_N..DI5_N** (NAND_DATA00..05). 7 pads spare |
-| `NVCC_ECSPI` | 3V3 *(was a 1V8 park)* | CAN SPI: SCLK, MOSI, MISO, 2 × CS, 2 × IRQ. 1 pad spare |
-| `NVCC_UART` | 3V3 | UART1 / UART3 to the RS-422 drivers, UART2 console |
-| `NVCC_SD1`, `NVCC_SAI2/3/5` | 1V8 | unused, parked |
+The i.MX 8M Nano had **no CAN controller**, which is why the field-I/O rework on the `industrial-io`
+branch adds an external SPI CAN-FD controller and a transceiver. The RT1062 has **three FlexCANs,
+with CAN3 supporting CAN-FD**, so only the transceiver is actually needed. Six EMC pads are reserved
+and unconnected for this, in the same corner of the package as the field digital I/O:
 
-Each direction of the digital I/O is one contiguous field in one GPIO bank, so firmware can read or
-write six channels as a single 6-bit field. Doubling to 12 + 12 means bringing `NVCC_SD1`
-(GPIO2.IO[0..11], exactly 12 pads) up to 3.3 V as well — the pads exist; the board area does not.
+| function | pad | ball | ALT |
+|---|---|---|---|
+| FLEXCAN1_TX / RX | `GPIO_EMC_17` / `GPIO_EMC_18` | A4 / B2 | ALT3 |
+| FLEXCAN2_TX / RX | `GPIO_EMC_09` / `GPIO_EMC_10` | C2 / G1 | ALT3 |
+| FLEXCAN3_TX / RX (CAN-FD) | `GPIO_EMC_36` / `GPIO_EMC_37` | C3 / E4 | ALT9 |
+
+No CAN circuit is on this branch — adding one is the field-I/O branch's work, and this branch only
+guarantees the pads are there and unclaimed.
+
+## Pad allocation
+
+The full table is generated into **docs/rt1062-pinmap.md**; this is the field-I/O slice of it. Every
+one of these pads is in the **EMC bank** (42 pads, `NVCC_EMC` at 3.3 V) except the two I²C and four
+RS-422 pads, which are in `AD_B1`:
+
+| net | pad | ball | GPIO / ALT | | net | pad | ball | GPIO / ALT |
+|---|---|---|---|---|---|---|---|---|
+| DO0_G | `GPIO_EMC_00` | E3 | GPIO4_IO00 | | ANDON_R | `GPIO_EMC_06` | H5 | GPIO4_IO06 |
+| DO1_G | `GPIO_EMC_01` | F3 | GPIO4_IO01 | | ANDON_Y | `GPIO_EMC_07` | H4 | GPIO4_IO07 |
+| DO2_G | `GPIO_EMC_02` | F4 | GPIO4_IO02 | | ANDON_G | `GPIO_EMC_08` | H3 | GPIO4_IO08 |
+| DI0 | `GPIO_EMC_03` | G4 | GPIO4_IO03 | | ANDON_W | `GPIO_EMC_13` | A6 | GPIO4_IO13 |
+| DI1 | `GPIO_EMC_04` | F2 | GPIO4_IO04 | | BID0 | `GPIO_EMC_14` | B6 | GPIO4_IO14 |
+| DI2 | `GPIO_EMC_05` | G5 | GPIO4_IO05 | | BID1 | `GPIO_EMC_15` | B1 | GPIO4_IO15 |
+| SMBCLK | `GPIO_EMC_12` | H1 | LPI2C4_SCL | | BID2 | `GPIO_EMC_16` | A5 | GPIO4_IO16 |
+| SMBDAT | `GPIO_EMC_11` | G3 | LPI2C4_SDA | | SMBALERT# | `GPIO_EMC_23` | G2 | GPIO4_IO23 |
+| FIO_SCL | `GPIO_AD_B1_00` | J11 | LPI2C1_SCL | | DAC_LDAC | `GPIO_EMC_24` | D3 | GPIO4_IO24 |
+| FIO_SDA | `GPIO_AD_B1_01` | K11 | LPI2C1_SDA | | RS422A_TXD/RXD | `GPIO_AD_B1_06/07` | J12/K10 | LPUART3 |
+| | | | | | RS422B_TXD/RXD | `GPIO_AD_B1_02/03` | L11/M12 | LPUART2 |
+
+**15 EMC pads stay free** on top of the six reserved for FlexCAN and the two for LPI2C3, so more
+digital channels cost no other bank. The i.MX 8M Nano variant had to spread the same signals over all
+16 `GPIO1` pads plus the NAND bank (re-levelled from 1.8 V to 3.3 V) and bit-bang both I²C buses;
+here one 42-pad 3.3 V bank holds the whole field side with room left over.
+
+`tests/test_industrial.py::test_field_io_pin_allocation_is_complete_and_unique` asserts every net
+above has exactly one pad and no pad carries two nets.
 
 ## Andon stack
 
@@ -439,9 +491,14 @@ each GPIO-sunk (active low) through **120 Ω from 3V3**:
 | D4 | C2297 | **KT-0805G** (KENTO) | green, 525 nm | 2.6–3.1 V | ~4 mA |
 | D5 | C34499 | **KT-0805W** (KENTO) | white | 2.6–3.2 V | ~3 mA |
 
-All four are **JLC Basic**; together with C2290 and C2286 they are the *only* LEDs in the Basic
-library, and there is no Basic green or yellow in 0603 — which is why the stack is 0805. D1
-(KT-0603R, C2286) is the 3V3 power-on indicator and **D5 (white) doubles as the user/heartbeat LED**.
+All four are **JLC Basic**; together with C2290 (KT-0603W) and C2286 (KT-0603R) they are the *only*
+LEDs in the Basic library, and there is **no Basic green or yellow in 0603** — which is why the stack
+is 0805. D1 (KT-0603R, C2286) is retained as the 3V3 power-on indicator, and **D5 (white) doubles as
+the user/heartbeat LED**.
+
+Green and white run at 3–4 mA because their Vf is close to 3.3 V. At 350–430 mcd these are clearly
+visible indicators; if more brightness is wanted, use the 24 V discrete outputs to run a real stack
+light (there is no 5 V rail on this variant to boost them from).
 
 **Note the LCSC-to-MPN traps** — the EasyEDA symbol titles differ from the real part numbers
 (C84256 is titled `FC-2012HRK-620D`, C2296 `17-21SUYC/TR8`, C2297 `0805G (Green)`,
@@ -450,8 +507,7 @@ C34499 `whiteLEDSMD`). The BOM carries the real MPNs.
 ## Open items / assumptions
 
 1. **Only six of twelve ports are populated.** Ports 7–12 carry +24 V and GND but no signals. The
-   reason is measured board area, not the connector (see *What fits in 100 × 100*). The obvious fix
-   is 100 × 160 mm.
+   reason is measured board area, not the connector (see *What fits in 100 × 100*).
 2. **The footprint is generated from a drawing, not from a vendor library.** Every dimension in
    `tools/gen/footprint.RJ45_2X6` is transcribed from GLG-WL-209 and pinned by `tests/test_gen.py`,
    but **nothing has been checked against a physical part**. Print it 1:1 and offer the connector to
@@ -460,12 +516,11 @@ C34499 `whiteLEDSMD`). The BOM carries the real MPNs.
 3. **LCSC stock on C2942265 is thin** (~84 at the time of writing) and it is an Extended part. One
    per board, so a build of any size needs it ordered ahead.
 4. **8P8C contact rating assumed 1.5 A.** The drawing gives the contact material (C5210, 0.35 × 0.44)
-   but no current rating; 1.5 A is the usual 8P8C figure. The +24 V contact carries only its own
-   port's load, so nothing on this card approaches it — but confirm before relying on it.
+   but no current rating; 1.5 A is the usual 8P8C figure.
 5. **The 4-20 mA loops share the +24 V conductor**, a direct consequence of the common supply pin
    (see *Pinout*). Use screened cable or one port per loop for long runs.
-6. **The CAN pair TVS does not cover the transceiver's −4 V DC bus rating** (see *Ports 1/2 — CAN
-   FD*). No TVS does; with no isolation on this card, the field GND must be common.
+6. **The CAN pair TVS does not cover the transceiver's −4 V DC bus rating.** No TVS does; with no
+   isolation on this card, the field GND must be common.
 7. **Digital inputs are Type 1 on current but not on worst-case thresholds** (see *Port 4*). The
    typical switching points are inside IEC's undefined band; the guaranteed corners miss by ~13 %.
 8. **HL2310A Rds(on) at Vgs = 3.3 V is not published.** Only the 4.5 V figure (125 mΩ max) is. With
@@ -478,9 +533,9 @@ C34499 `whiteLEDSMD`). The BOM carries the real MPNs.
     shunts, the DAC's ±2 % reference and the op-amp's 1.5 mV Vos have not been combined into a total
     error figure, and nothing is calibrated.
 11. **RS-422 is point-to-point only** (no driver enable). Multi-drop 4-wire needs SN65HVD34DR
-    (C2878579, SOIC-14, DE + /RE) instead.
+    (C2878579, SOIC-14, DE + /RE) instead; note its pin 13 = VCC where SP3491/MAX3491 have NC.
 12. **ADS1115 sourcing warning.** C37593 has documented LCSC pricing and authenticity problems
-    (reported Oct 2025); re-quote against a live cart, and note the card now needs two of them.
+    (reported Oct 2025); re-quote against a live cart, and note the card needs two of them.
 13. **PSM712 is mislabelled "unidirectional" in JLC's database.** It is a 3-pin asymmetrical array;
     trust the ProTek datasheet.
 14. **No galvanic isolation anywhere.** Field GND is board GND is backplane GND. Acceptable inside
@@ -488,3 +543,8 @@ C34499 `whiteLEDSMD`). The BOM carries the real MPNs.
 15. **`c3499` → C34499 is an assumption.** The requested number does not exist at LCSC; C34499 is
     KT-0805W, the white member of the same KENTO 0805 family as the confirmed yellow and green.
     *Confirm before ordering.*
+16. **The 4-20 mA output driver does not reach 20 mA on 3.3 V** (see *Outputs*). Known shortfall of
+    this merge; re-worked in the next commit.
+17. **The external ADS1115 pair and the external CAN controllers are redundant on this part.** The
+    RT1062 has two 12-bit ADCs and three FlexCANs; the pads are reserved and unconnected
+    (docs/rt1062-pinmap.md). Replaced in the two commits after this merge.

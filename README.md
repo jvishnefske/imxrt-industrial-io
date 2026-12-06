@@ -1,44 +1,65 @@
-# imx8nano
+# imx8nano — now the **i.MX RT1062** variant
 
-Reproducible KiCad 8/9 project tooling and a generated schematic/PCB for the NXP **MIMX8MN1DVTJZAA**
-(i.MX 8M Nano, FCBGA, 14x14 mm, 0.5 mm pitch).
+Reproducible KiCad 8/9 project tooling and a generated schematic/PCB for an industrial rack I/O
+controller built on the NXP **MIMXRT1062CVL5B** (i.MX RT1062, Cortex-M7 528 MHz, MAPBGA-196,
+10 x 10 mm, 0.65 mm pitch, LCSC **C2990557**).
 
-On the `industrial-io` branch the board is a **rack I/O controller**: powered from a DIN 41612 C/2
-backplane at 24 V, with four RJ45 field ports (2 x RS-422, digital in/out, 4-20 mA in/out), an andon LED
-stack, and a double-sided load (SoC + LPDDR4 on B.Cu so their decoupling sits on F.Cu directly opposite the
-power balls). See **docs/backplane.md**, **docs/field-io.md**, **docs/parts-from-imx6.md** and the
-double-sided-load section of **docs/stackup.md**. The schematic and PCB are generated and unrouted.
+The repository, the design script and the KiCad files are still called `imx8nano`: the board started
+as an i.MX 8M Nano (tag `imx8mn-100x100-v1`) and this branch forks it onto a microcontroller. The
+names are kept so that the field-I/O rework on the `industrial-io` branch merges without a rename
+conflict — see **design.md** "Naming".
+
+The board is a **rack I/O controller**: powered from a DIN 41612 C/2 backplane at 24 V, with four
+RJ45 field ports (2 x RS-422, digital in/out, 4-20 mA in/out), an andon LED stack, Ethernet, microSD,
+USB-C and a double-sided load (the processor alone on B.Cu, so its decoupling sits on F.Cu directly
+opposite the power balls). See **docs/requirements.md**, **docs/rt1062-pinmap.md**,
+**docs/hdg-verification.md**, **docs/backplane.md**, **docs/field-io.md** and **docs/stackup.md**.
+The schematic and PCB are generated and unrouted.
 
 ## Environment
 ```
 nix develop --extra-experimental-features 'nix-command flakes'   # harmless "unknown setting" warnings may print
+nix develop --extra-experimental-features 'nix-command flakes' -c just check
 ```
 Provides `kicad-cli` (nixpkgs KiCad, currently 10.0.x; reads/writes 8/9-era formats, generated files
 use KiCad 9 format versions), python3 with `pytest` and `sexpdata`, and poppler (`pdftotext`).
 Notes: nixpkgs KiCad exposes no `pcbnew` Python module in this shell, so the generators write
 s-expressions directly (`tools/gen/sexp.py`) and do not need it. `easyeda2kicad` is not in nixpkgs:
-`pipx install easyeda2kicad` (a copy exists in `~/.local/bin` on this machine) for LCSC parts.
+`pipx install easyeda2kicad` for LCSC footprints.
 
 ## Layout
-* `data/imx8mn_balls.csv` ball map (420 balls) parsed from the NXP datasheet; see `docs/pin-data.md` (gaps!)
+* `data/rt1062_balls.csv` 196-ball map, parsed from NXP IMXRT1060CEC Tables 82/83 and cross-checked
+  ball-by-ball against the EasyEDA/LCSC symbol for C2990557 — see `docs/pin-data.md`
+* `data/rt1062_pinmux.csv` 984 ALT functions for 125 pads, from NXP's MCUXpresso SDK `fsl_iomuxc.h`
+* `design/rt1062_core.py` the processor core: MCU, rails, clocks, boot straps, SWD, FlexSPI flash,
+  microSD, USB device, Ethernet PHY — and `PINMAP`, the pin map everything else is checked against
+* `design/imx8nano.py` the board: BOM table, part helpers, then the backplane, 24 V input, andon and
+  field-I/O sections
 * `tools/gen/` generators: `symbol.py` (multi-unit .kicad_sym by function group), `footprint.py`
-  (BGA .kicad_mod), `schematic.py` (flat .kicad_sch from `Design`/`Part` Python objects, nets by labels),
-  `kicli.py` (ERC / BOM / netlist via kicad-cli), `bom.py`, `pinparse.py`
+  (BGA .kicad_mod), `schematic.py` (flat .kicad_sch from `Design`/`Part` Python objects, nets by
+  labels), `board.py` (6-layer .kicad_pcb with stackup, outline, netclasses and a first-fit
+  placement), `kicli.py` (ERC / BOM / netlist via kicad-cli), `bom.py`, `pinparse.py`
+* `tools/rt1062_pinmux.py` re-extracts `data/rt1062_pinmux.csv` from the SDK header
+* `tools/pinmap_doc.py` regenerates `docs/rt1062-pinmap.md` (`just pinmap`; `tests/test_docs.py`
+  fails if it is stale)
 * `tools/bom_unique.py` fails if unique (value, footprint, LCSC) lines exceed `bom/budget.txt`
-* `tools/imx6_parts.py` re-extracts `data/imx6_parts.csv`, the imx6 reference design's JLC-basic part set
-  that `tests/test_parts_from_imx6.py` gates every commodity BOM line against
+* `tools/imx6_parts.py` re-extracts `data/imx6_parts.csv`, the imx6 reference design's JLC-basic part
+  set that `tests/test_parts_from_imx6.py` gates every commodity BOM line against
 * `tools/examples/demo.py` end-to-end sample into `build/demo/`
-* `tools/check.sh` pytest + BOM budget + ERC (the pre-push gate)
+* `tools/check.sh` pytest + BOM budget + ERC + PCB + DRC summary (the pre-push gate)
+* `kicad/kopt.toml` router config for `kopt` (bottom-side allow list, netclass rules, through vias)
 
 ## Usage
 ```
 export PYTHONPATH=$PWD/tools
-python -m gen sym   -o build/imx8mn.kicad_sym
-python -m gen mod   -o build/imx8nano.pretty/BGA-486_14x14mm_P0.5mm.kicad_mod [--pad 0.25] [--no-smd-mask]
+python -m gen sym   -o build/mimxrt1062.kicad_sym
+python -m gen mod   -o build/imx8nano.pretty/BGA-196_10x10mm_P0.65mm.kicad_mod [--pad 0.30] [--smd-mask]
 python -m gen erc   some.kicad_sch --ignore pin_not_connected
 python -m gen bom   some.kicad_sch
 python tools/bom_unique.py some.kicad_sch   # or a kicad-cli BOM csv
 tools/check.sh
 ```
-Footprint note: default is solder-mask-defined: 0.25 mm mask opening on 0.30 mm copper
-(`solder_mask_margin -0.025`); `--no-smd-mask` gives plain 0.25 mm pads. Datasheet ball is 0.3 mm.
+Footprint note: the default is **NSMD** — 0.30 mm copper, no extra mask margin. `--smd-mask` gives a
+solder-mask-defined pad (0.35 mm copper under a 0.30 mm opening). The ball diameter is in the
+datasheet's package *drawing*, which `pdftotext` cannot read, so 0.30 mm is the usual convention for a
+0.65 mm-pitch MAPBGA rather than a datasheet number — `docs/pin-data.md` gap 1.
