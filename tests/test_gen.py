@@ -238,3 +238,26 @@ def test_rj45_2x6_kicad_mod_is_well_formed():
     assert y1 - y0 == pytest.approx(32.75, abs=0.01)
     b = board.bbox(tree)
     assert (b[0], b[1], b[2], b[3]) == pytest.approx((x0, y0, x1, y1), abs=0.001)
+
+
+def test_rj45_2x6_draws_nothing_in_front_of_the_mating_face():
+    """The mating face IS the board edge (board.EDGE_FLUSH), so nothing printed may sit in front of
+    it: DRC reports 'silkscreen clipped by board edge' and the fab routs through the line.
+
+    The body outline on F.Fab and the courtyard are allowed to *reach* the face exactly -- that is
+    what they are for, and neither is a printed feature. Silkscreen and the text fields must stay
+    strictly behind it."""
+    tree = sexp.parse(footprint.emit_rj45_2x6())
+    face = footprint.RJ45_2X6["face_to_peg"]
+    for key in ("fp_line", "fp_rect", "fp_poly", "fp_circle", "fp_arc", "fp_text"):
+        for g in sexp.find(tree, key):
+            layer = sexp.find1(g, "layer")[1]
+            ys = [float(c[2]) for k in ("start", "end", "center", "mid", "at") for c in sexp.find(g, k)]
+            ys += [float(xy[2]) for xy in sexp.walk(g, "xy")]
+            limit = face if layer in ("F.CrtYd", "F.Fab") else face - 0.01
+            assert max(ys) <= limit, (key, layer, max(ys), limit)
+    silk = [g for k in ("fp_line", "fp_rect", "fp_circle") for g in sexp.find(tree, k)
+            if sexp.find1(g, "layer")[1] == "F.SilkS"]
+    assert silk, "there is silkscreen to be wrong about"
+    for prop in sexp.find(tree, "property"):
+        assert float(sexp.find1(prop, "at")[2]) <= face - 0.01, prop[1]

@@ -45,7 +45,7 @@ def bom_key(prefix):
 
 K = dict(mcu=bom_key("MIMXRT1062"), phy=bom_key("KSZ8081"), flash=bom_key("W25Q128"),
          esd=bom_key("USBLC6"), x24="24MHz", x32="32.768kHz", usbc=bom_key("USB-C"),
-         rj45=bom_key("HR911130A"), sd=bom_key("microSD"), j4=bom_key("SM04B"), j7=bom_key("SM07B"),
+         sd=bom_key("microSD"), j4=bom_key("SM04B"),
          lsoc=bom_key("10uH"), led=bom_key("LED KT-0603R"),
          # industrial I/O (docs/backplane.md, docs/field-io.md)
          buck=bom_key("TPS5430"), din=bom_key("86094327313745ELF"), rjf=bom_key("45048-99M111"),
@@ -174,12 +174,32 @@ def place(key, ref, sym, nm, nets, pos, **fields):
     return add(key, ref, sym, d, pos, **fields)
 
 
+# ---------------------------------------------------------------- DNP test pads (no BOM line)
+# A net brought out to bare copper with nothing fitted on it. Two uses on this card: the Ethernet
+# MDI pairs, which no longer end in a magjack, and the SWD/reset signals, which no longer end in a
+# connector. Both are off the BOM and off the CPL three times over: the symbol is `in_bom no` +
+# `dnp yes` (tools/gen/bom.py skips either), and the stock TestPoint footprint itself carries
+# (attr exclude_from_pos_files exclude_from_bom), so KiCad's position file drops it too.
+TP_FP = "TestPoint:TestPoint_Pad_1.5x1.5mm"
+symbols["TestPad"] = SymbolDef("TestPad", "TP", {1: Unit([Pin("1", "~", "passive", 0, -3.81, 90)],
+                               (-1.016, 2.54, 1.016, -2.54))}, value="TestPad", in_bom=False)
+
+
+def testpad(ref, net, pos, note):
+    """Unpopulated 1.5 mm F.Cu pad on `net`. Refdes is explicit: tools/gen/board.py anchors these
+    by refdes, because a probe pad the placer scatters over the board is not a probe pad."""
+    parts.append(Part(ref, "TestPad", "TestPad", TP_FP, nets={"1": net}, pos=pos,
+                      in_bom=False, dnp=True, fields={"Note": note}))
+    return parts[-1]
+
+
 # =============================================================== processor core
 mcu_rows = B.load_balls()
 mcu_sym = symbol.build_symbol(mcu_rows)
 symbols[mcu_sym.name] = mcu_sym
 ctx = types.SimpleNamespace(add=add, cap=cap, res=res, row=row, ic=ic, place=place,
-                            inductor=inductor, K=K, parts=parts, symbols=symbols,
+                            inductor=inductor, testpad=testpad, TP_FP=TP_FP,
+                            K=K, parts=parts, symbols=symbols,
                             mcu_rows=mcu_rows, mcu_sym=mcu_sym)
 PINMAP = rt1062_core.build(ctx)
 

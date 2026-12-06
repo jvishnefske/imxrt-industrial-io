@@ -183,7 +183,10 @@ def load_mod(fpid, libdirs):
     return None
 
 
-STUB_SIZE = {"RJ45_Hanrun_HR911130A": (16.0, 21.5)}   # body w x h mm, from Hanrun datasheet outline (approx.)
+# Body w x h mm for footprints that need a placeholder. Empty since J1 (the HR911130A magjack, the
+# only part on this board with no stock footprint) was removed: every footprint now comes either
+# from the stock library or from tools/gen/footprint.py. stub_footprint stays as the fallback.
+STUB_SIZE = {}
 
 
 def stub_footprint(fpid, pins):
@@ -379,6 +382,17 @@ class Grid:
                 return False
         return True
 
+    def place_at(self, centre, bb, margin=MARGIN):
+        """Mark `bb` at exactly `centre` and return it. No search: for a part whose position is
+        computed (a flush card-edge connector), where the nearest free cell is the wrong answer --
+        if the spot is taken the placement is wrong and must be fixed, not nudged."""
+        w, h = bb[2] - bb[0] + 2 * margin, bb[3] - bb[1] + 2 * margin
+        b = (centre[0] - w / 2, centre[1] - h / 2, centre[0] + w / 2, centre[1] + h / 2)
+        if not self.free(b):
+            raise RuntimeError(f"exact placement at {centre} for bbox {bb} is already occupied")
+        self._mark(*b)
+        return centre
+
     def place(self, target, bb, margin=MARGIN, edge=1.0, honour_reserved=False, inside=None):
         """First free centre for bbox `bb` nearest `target` (board coords).
 
@@ -408,14 +422,15 @@ class Grid:
 
 ANCHORS = {  # footprint-name prefix -> target centre (board mm); everything else clusters around its main IC
     "BGA-196": (52, 42),                            # RT1062, the only part on B.Cu
-    "QFN-32": (76, 34),                             # Ethernet PHY, between the MCU and the magjack
+    "QFN-32": (76, 34),                             # Ethernet PHY, inboard of its DNP MDI pads
     "SOIC-8_5.3x5.3": (52, 60),                     # QSPI boot flash, close to the MCU's SD_B1 balls
     # The 12-port field block owns the whole front edge and everything from y 66.6 forward, so the
     # left and right edge parts have to fit between the rear M3 keep-out (y <= 8.5) and the
     # relocated front one (y 57.5..65.5). Nothing is anchored into the block's courtyard.
-    "RJ45_Hanrun": (89, 38),                        # Ethernet magjack, right edge
+    # The right edge is no longer a magjack: J1 is gone and that 16 x 21.5 mm is where the two DNP
+    # pad clusters sit (TP_CLUSTERS below), with the rest re-flowed into what is left.
     "microSD": (8.5, 45),
-    "JST_SH_SM07": (6.5, 13), "JST_SH_SM04": (5.5, 21),
+    "JST_SH_SM04": (5.5, 21),
     "TI_SO-PowerPAD-8": (28, 26),                   # 24 V -> 3.3 V buck, next to the backplane header
     "Crystal_SMD_3225": (40, 60), "Crystal_SMD_3215": (62, 56),   # 24 MHz and 32.768 kHz
 }
@@ -429,6 +444,28 @@ ANCHORS = {  # footprint-name prefix -> target centre (board mm); everything els
 # the mating face is at -y for the DIN header (courtyard -13.23..+6.36) and at +y for the RJ45
 # (courtyard -4.27..+14.47). That is why the backplane header goes on the rear edge and the field jacks
 # on the front edge with no rotation: rotating the jacks 180 degrees would aim them into the board.
+# TP pad clusters. Anchored by refdes because a 1.5 mm probe pad the first-fit placer scatters over
+# the board is not reachable with a probe, and because both clusters belong next to something
+# specific. 3.0 mm pitch leaves 0.5 mm between 2.5 mm courtyards and lands on the 0.25 mm grid.
+# Both sit on the right-edge strip the HR911130A magjack used to occupy, between the rear M3
+# keep-out (y <= 8) and the relocated front one (y 57.5..65.5).
+#   TP1..TP8   PHY MDI breakout + centre taps + the two LED outputs, 4 x 2, outboard of the QFN-32
+#   TP9..TP15  SWD + nRESET + ONOFF/WAKEUP + VREF/3V3 + GND, 4 x 2, in the header's own pin order
+# Mirrors ETH_PADS / DEBUG_PADS in design/rt1062_core.py; tests/test_pcb.py asserts both clusters
+# are placed, are on F.Cu and keep their pitch.
+TP_PITCH = 3.0
+TP_CLUSTERS = {"eth": (1, 8, 4, (85.0, 27.0)), "debug": (9, 7, 4, (85.0, 38.0))}
+
+
+def tp_anchors():
+    """{refdes: (centre, rotation, edge)} for the DNP pad clusters."""
+    out = {}
+    for first, n, cols, (x0, y0) in TP_CLUSTERS.values():
+        for i in range(n):
+            out[f"TP{first + i}"] = ((x0 + TP_PITCH * (i % cols), y0 + TP_PITCH * (i // cols)), 0, None)
+    return out
+
+
 REF_ANCHOR = {
     "J6": ((BOARD_X / 2, 10.8), 0, "rear"),                     # DIN 41612 backplane header
     # The one 12-port field block, centred on the front edge. Its courtyard is 89.66 x 32.75 mm
@@ -440,8 +477,29 @@ REF_ANCHOR = {
     "D4": ((97.3, 79.0), 0, None), "D5": ((97.3, 83.0), 0, None),            # green / white, F.Cu
     # USB-C: same courtyard asymmetry as an RJ45 (opening at +y), so rotation 270 aims it at -x.
     "J2": ((5.3, 30.0), 270, "left"),
+    **tp_anchors(),
 }
 EDGE_TOL = 2.0          # mm: how far a mating face may sit inside its board edge
+
+# Mating faces that must be FLUSH with the board edge, not merely within EDGE_TOL. Both of these
+# are right-angle card-edge connectors whose body edge is the board edge: a DIN 41612 card plugged
+# into a backplane bottoms its header shroud on the edge of the card, and the 12-port block's front
+# face is specified flush (tools/gen/footprint.py: the courtyard ends at the mating face). A gap
+# there is not a tolerance, it is a mis-built card -- the plug fouls the laminate instead of seating.
+# Placement for these two is computed and asserted, never searched. tests/test_pcb.py pins 0 +/- 0.1.
+EDGE_FLUSH = ("J6", "J7")
+EDGE_FLUSH_TOL = 0.1
+
+
+def flush_centre(bb, edge, target):
+    """Bbox centre that puts bbox `bb`'s mating face exactly on the named board edge.
+
+    Only the axis the edge constrains is replaced; the other comes from `target`, so a flush part is
+    still positioned along its edge by its anchor."""
+    w, h = bb[2] - bb[0], bb[3] - bb[1]
+    x, y = target
+    return {"rear": (x, h / 2), "front": (x, BOARD_Y - h / 2),
+            "left": (w / 2, y), "right": (BOARD_X - w / 2, y)}[edge]
 
 
 # A part may sit in the F.Cu area opposite a bottom BGA only if it is a two-terminal part this small:
@@ -502,9 +560,18 @@ def place_all(comps, mods, nets):
             gf.reserve((pos[r][0] + b[0] - c, pos[r][1] + b[1] - c,
                         pos[r][0] + b[2] + c, pos[r][1] + b[3] + c))
     for r in sorted(big, key=lambda r: -area[r]):
-        if r not in pos:
+        if r in pos:
+            continue
+        if r in EDGE_FLUSH:
+            pos[r] = gf.place_at(flush_centre(bbs[r], REF_ANCHOR[r][2], anchor[r]), bbs[r], margin=0.25)
+        else:
             pos[r] = gf.place(anchor[r], bbs[r], margin=0.25,
                               edge=0.3 if r in REF_ANCHOR else 0.5, honour_reserved=True)
+    # Everything else that is anchored by refdes (the andon stack, the DNP pad clusters) is placed
+    # before the first-fit crowd. Otherwise the passives flow into the freed right-edge area first
+    # and push the anchored parts to wherever is left, which for a probe pad defeats the point.
+    for r in sorted(set(REF_ANCHOR) & set(comps) - set(pos)):
+        pos[r] = grid(r).place(REF_ANCHOR[r][0], bbs[r], edge=0.3, honour_reserved=True)
     npads = {}
     for (r, _), pads in pads_on.items():
         npads[r] = npads.get(r, set()) | pads
@@ -518,9 +585,6 @@ def place_all(comps, mods, nets):
 
     for r in sorted(comps, key=lambda r: (re.sub(r"\d+", "", r), int(re.sub(r"\D", "", r) or 0))):
         if r in pos:
-            continue
-        if r in REF_ANCHOR:
-            pos[r] = grid(r).place(REF_ANCHOR[r][0], bbs[r], edge=0.3, honour_reserved=True)
             continue
         # Only a two-terminal passive may be aimed into a BGA shadow: a crystal is small enough to
         # pass the pad and area tests but has no business sitting under the processor.

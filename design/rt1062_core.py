@@ -237,6 +237,7 @@ DECOUPLE = [
 def build(ctx):
     """Add the processor core to the design. `ctx` is the board script's helper namespace."""
     add, cap, res, ic, place, K = ctx.add, ctx.cap, ctx.res, ctx.ic, ctx.place, ctx.K
+    testpad = ctx.testpad
     rows = ctx.mcu_rows
 
     # =============================================================== MCU
@@ -339,7 +340,15 @@ def build(ctx):
     cap("VDD_3V3", "1u", (FX + 72, FY))
     res("10k", "FLASH_CS_B", "VDD_3V3", (FX + 84, FY))   # keep /CS high while the MCU is in reset
 
-    # =============================================================== Ethernet PHY + magjack
+    # =============================================================== Ethernet PHY (no jack)
+    # The HR911130A magjack (J1) is NOT on this card: the four MDI contacts, the two centre taps and
+    # the PHY's two LED outputs end on unpopulated DNP pads a few millimetres away (ETH_PADS below).
+    # Everything on the processor side stays, so Ethernet can come back on a later revision without
+    # touching the MAC: the KSZ8081, its REXT bias, its CONFIG/PHYAD straps, its reset and MDIO
+    # pull-ups and the whole RMII + MDIO bus are untouched. Until a jack is chosen this card has an
+    # Ethernet PHY and no Ethernet port -- no link, no magnetics, no Bob-Smith network fitted
+    # (docs/requirements.md, design.md).
+    #
     # KSZ8081RNBCA, RMII, 50 MHz mode: XI is fed from the MAC's ENET_REF_CLK, XO and REF_CLK are
     # no-connects, and the firmware sets register 1Fh bit 7 (PHY control 2) for 50 MHz RMII --
     # exactly what ~/src/middleware/firmware-imxrt/src/enet.rs does on the EVKB, verified on
@@ -389,22 +398,29 @@ def build(ctx):
     res("1k5", "ENET_MDIO", "VDD_3V3", (QX + 96, QY + 28))
     res("1k5", "PHY_INT_B", "VDD_3V3", (QX + 108, QY + 28))
     res("10k", "PHY_RST_B", "VDD_3V3", (QX + 120, QY + 28))
-    # magjack LEDs: LED0/LED1 sink, anode to 3V3 through 120R (~11 mA, as the andon stack)
-    res("120R", "VDD_3V3", "ETH_LED_G_A", (QX + 60, QY + 42))
-    res("120R", "VDD_3V3", "ETH_LED_Y_A", (QX + 72, QY + 42))
-    # HR911130A (Hanrun datasheet schematic): P1 chip-side CT, P2/P3 MDI0 +/-, P4/P7 MDI1 +/-,
-    # P5/P6 MDI2, P8/P9 MDI3, P10 line-side CT cap, 11/12 green LED A/K, 14/13 yellow LED A/K.
-    rj = ic("RJ45_HR911130A", "J", [
-        "2|MDI0_P:passive", "3|MDI0_N:passive", "4|MDI1_P:passive", "7|MDI1_N:passive",
-        "5|MDI2_P:passive", "6|MDI2_N:passive", "8|MDI3_P:passive", "9|MDI3_N:passive",
-        "1|CT_CHIP:passive", "10|CT_LINE:passive", "11|LED_G_A:passive", "12|LED_G_K:passive",
-        "14|LED_Y_A:passive", "13|LED_Y_K:passive", "SH|SHIELD:passive"])
-    place(K["rj45"], "J1", "RJ45_HR911130A", rj,
-          {"MDI0_P": "ETH_TXP", "MDI0_N": "ETH_TXN", "MDI1_P": "ETH_RXP", "MDI1_N": "ETH_RXN",
-           "CT_CHIP": "VDD_3V3", "CT_LINE": "GND", "SHIELD": "GND",
-           "LED_G_A": "ETH_LED_G_A", "LED_G_K": "ETH_LED_G",
-           "LED_Y_A": "ETH_LED_Y_A", "LED_Y_K": "ETH_LED_Y"}, (QX + 160, QY),
-          TODO="shield pad numbering unverified; MDI2/3 unused (10/100)")
+    # The pads that replace the magjack. Eight nets, which is every net an HR911130A needed: the two
+    # MDI pairs on its contacts 2/3 and 4/7, the chip-side centre tap (its contact 1, the 3V3 the
+    # transformer is biased from), the line-side tap and shield (contacts 10 and SH, the chassis
+    # return), and the PHY's two LED outputs.
+    #
+    # The two 120R LED anode resistors went with the jack rather than staying as resistors feeding
+    # nothing: LED0/LED1 are open-drain sinks and the indicator LEDs lived inside the magjack
+    # housing. The nets come out on pads so a later jack -- or two discretes -- picks them up with a
+    # series resistor of its own; 120R is a shared BOM line (REXT trim, andon stack), so dropping
+    # two of them changes no line count.
+    #
+    # Nothing is terminated here. There is no Bob-Smith network and no magnetics on this card: the
+    # MDI pairs are PHY-side only, which is the whole point of leaving the decision open.
+    ETH_PADS = [("TP1", "ETH_TXP", "MDI0+ : TX pair, pin 1/2 of a future 8P8C"),
+                ("TP2", "ETH_TXN", "MDI0- : TX pair, pin 1/2 of a future 8P8C"),
+                ("TP3", "ETH_RXP", "MDI1+ : RX pair, pin 3/6 of a future 8P8C"),
+                ("TP4", "ETH_RXN", "MDI1- : RX pair, pin 3/6 of a future 8P8C"),
+                ("TP5", "VDD_3V3", "magjack chip-side centre tap (HR911130A pin 1)"),
+                ("TP6", "GND", "magjack line-side centre tap / shield (HR911130A pins 10, SH)"),
+                ("TP7", "ETH_LED_G", "KSZ8081 LED0 sink: link/act green, needs its own series R"),
+                ("TP8", "ETH_LED_Y", "KSZ8081 LED1 sink: speed yellow, needs its own series R")]
+    for i, (ref, net, why) in enumerate(ETH_PADS):
+        testpad(ref, net, (QX + 160 + 14 * (i % 4), QY + 20 * (i // 4)), f"DNP Ethernet breakout, {why}")
 
     # =============================================================== USB OTG1 device + ESD
     # The board is powered from the backplane (docs/backplane.md); USB-C is data/OTG only, and with
@@ -450,15 +466,35 @@ def build(ctx):
         res("10k", n, "VDD_3V3", (SX + 50 + 12 * i, SY))
     res("10k", "SD_CD_B", "VDD_3V3", (SX + 110, SY))
 
-    # =============================================================== console + SWD headers
+    # =============================================================== console header + debug pads
     add(K["j4"], "J4", "Conn_4",
         {"1": "GND", "2": "VDD_3V3", "3": "CONSOLE_TXD", "4": "CONSOLE_RXD"}, (800, 760),
         TODO="verify JST-SH pin order vs Qwiic/console convention")
-    add(K["j7"], "J5", "Conn_7",
-        {"1": "VDD_3V3", "2": "SWDIO", "3": "SWCLK", "4": "POR_B", "5": "ONOFF", "6": "WAKEUP",
-         "7": "GND"}, (860, 760),
-        TODO="SWD only: SWO would need JTAG_TDO (GPIO_AD_B0_10), which carries PHY_INT_B so the "
-             "firmware's EVKB pad choices port unchanged")
+    # Debug access with no BOM line: the 7-pin JST-SH (J5, SM07B-SRSS-TB C160406) is gone and the
+    # same seven signals come out on unpopulated DNP pads, TP9..TP15 in the header's own pin order,
+    # so an existing fly-lead harness still maps 1:1 if someone tacks a connector on.
+    #
+    # VREF is 3V3 on this part, and that is the one thing that differs from the i.MX 8M Nano build
+    # (where NVCC_JTAG was the 1.8 V bank and VREF had to be a separate 1.8 V pad): the RT1062 has a
+    # single I/O domain and NVCC_GPIO = VDD_3V3 (POWER_NET above, docs/rt1062-pinmap.md), so SWD here
+    # is 3.3 V logic. TP9 is therefore both the probe's level reference and the 3V3 service pad --
+    # one net, one pad, rather than two pieces of copper on the same rail.
+    #
+    # No SWO pad: SWO needs JTAG_TDO on GPIO_AD_B0_10, which this board gives to PHY_INT_B so the
+    # firmware's EVKB pad choices port unchanged. ONOFF and WAKEUP are kept because the header had
+    # them -- they are board control, not debug, and both already carry their 10k pull-up.
+    #
+    # None of this is needed to program the card: the USB serial-download path is unchanged (BOOT
+    # strap + USB-C J2 into the ROM loader).
+    DEBUG_PADS = [("TP9", "VDD_3V3", "VREF + 3V3 service: NVCC_GPIO is 3.3 V, so SWD is 3.3 V logic"),
+                  ("TP10", "SWDIO", "SWD data (GPIO_AD_B0_06)"),
+                  ("TP11", "SWCLK", "SWD clock (GPIO_AD_B0_07)"),
+                  ("TP12", "POR_B", "nRESET: POR_B, the RT1062's power-on reset input"),
+                  ("TP13", "ONOFF", "ONOFF: SNVS on/off button input"),
+                  ("TP14", "WAKEUP", "WAKEUP: SNVS wake input"),
+                  ("TP15", "GND", "GND")]
+    for i, (ref, net, why) in enumerate(DEBUG_PADS):
+        testpad(ref, net, (860 + 14 * (i % 4), 760 + 20 * (i // 4)), f"DNP debug pad, {why}")
 
     # =============================================================== 3V3 power-on indicator
     res("1k5", "VDD_3V3", "LED_A", (960, 760))

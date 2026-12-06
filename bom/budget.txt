@@ -1,9 +1,9 @@
 # Max unique (value, footprint, LCSC) BOM lines.
 #
-# 26 for the base i.MX RT1062 board, + 23 for the industrial I/O features:
+# 24 for the base i.MX RT1062 board, + 23 for the industrial I/O features:
 #   processor core    MIMXRT1062CVL5B, KSZ8081RNBCA RMII PHY, W25Q128JV QSPI boot flash,
 #                     USBLC6 ESD, 24 MHz + 32.768 kHz crystals, 10 uH on-chip-DCDC inductor,
-#                     USB-C, RJ45 magjack, microSD, JST-SH console + SWD headers, 0603 LED,
+#                     USB-C, microSD, JST-SH console header, 0603 LED,
 #                     C 15p/100n/220n/1u/4u7/22u25V, R 0R/120R/1k5/4k7/10k/100k/2M
 #   power/backplane   TPS5430 buck, 15uH L, SMBJ33CA TVS, 220u polymer, 100n/50V, 10u/50V, 10n,
 #                     DIN 41612 header
@@ -56,4 +56,14 @@
 #   16 AI  69 120R, 50 1N5819WS          (was 8 AI)
 #    6 AO   2 MCP4728, 3 TLV9302         (was 4 AO: 1 and 2)
 # 212 placed footprints at the fork, 297 after the merge, 442 as built.
-49
+#
+# Then the two connectors that had nothing to plug into came off the card (49 -> 47):
+#   -1  HR911130A magjack      C54408.  The PHY stays; the MDI pairs, the two centre taps and the
+#                              PHY's two LED outputs end on unpopulated DNP pads (TP1..TP8), so
+#                              this build has an Ethernet PHY and no Ethernet port.
+#   -1  SM07B-SRSS-TB          C160406.  The same seven signals come out on DNP pads TP9..TP15.
+#    0  120R                   69 -> 67 placed: the two magjack LED anode resistors went with the
+#                              jack.  Shared line (REXT trim, andon stack), so no line change.
+# A test pad is copper, not a BOM line: in_bom no + dnp yes on the symbol, and the stock TestPoint
+# footprint carries (attr exclude_from_pos_files exclude_from_bom), so there is no CPL row either.
+47

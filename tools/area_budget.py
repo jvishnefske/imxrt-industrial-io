@@ -20,17 +20,18 @@ sys.path.insert(0, str(ROOT / "tools"))
 from gen import board, sexp  # noqa: E402
 
 # refdes -> the row it is reported on. Everything unlisted is "everything else".
+# No Ethernet magjack row: J1 is gone and its MDI pairs end on DNP pads, which are 1.5 mm of copper
+# each and belong in "everything else" like any other small part. J5 went the same way, so the
+# remaining-connectors row is the microSD, USB-C and the one console header.
 CONNECTORS = {
     "J7": "the 12-port field block",
     "J6": "DIN 41612 backplane header",
-    "J1": "Ethernet magjack",
-    "J3": "microSD", "J2": "USB-C", "J4": "console header", "J5": "SWD header",
+    "J3": "microSD", "J2": "USB-C", "J4": "console header",
 }
 GROUPS = [
     ("the 12-port field block", ("J7",)),
     ("DIN 41612 backplane header", ("J6",)),
-    ("Ethernet magjack", ("J1",)),
-    ("microSD + USB-C + 2 x JST", ("J3", "J2", "J4", "J5")),
+    ("microSD + USB-C + console header", ("J3", "J2", "J4")),
 ]
 
 

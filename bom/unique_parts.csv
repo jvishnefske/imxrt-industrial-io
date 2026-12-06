@@ -6,10 +6,8 @@ U,USBLC6-2SC6,Package_TO_SOT_SMD:SOT-23-6,C2827654,1,Y,USB ESD,USB D+/D- ESD
 Y,24MHz,Crystal:Crystal_SMD_3225-4Pin_3.2x2.5mm,C179634,1,Y,SoC main clock,XTALI/XTALO; SDK requires 24 MHz (HDG Table 4)
 Y,32.768kHz,Crystal:Crystal_SMD_3215-2Pin_3.2x1.5mm,C32346,1,N,-,"RTC_XTALI/XTALO; Epson Q13FC1350000400, 12.5 pF load, 70 kOhm ESR < the 100 kOhm max (HDG Table 4)"
 J,USB-C TYPE-C-31-M-12,Connector_USB:USB_C_Receptacle_HRO_TYPE-C-31-M-12,C165948,1,Y,USB,USB OTG1 device / serial downloader
-J,HR911130A RJ45,Connector_RJ:RJ45_Hanrun_HR911130A,C54408,1,Y,Ethernet,10/100 magjack
 J,microSD 104031-0811,Connector_Card:microSD_HC_Molex_104031-0811,C585350,1,Y,SD,USDHC1 removable media
 J,SM04B-SRSS-TB,Connector_JST:JST_SH_SM04B-SRSS-TB_1x04-1MP_P1.00mm_Horizontal,C160404,1,Y,Qwiic,LPUART1 console
-J,SM07B-SRSS-TB,Connector_JST:JST_SH_SM07B-SRSS-TB_1x07-1MP_P1.00mm_Horizontal,C160406,1,Y,JTAG,SWD + POR_B/ONOFF/WAKEUP
 L,10uH SWPA4030S,Inductor_SMD:L_Sunlord_SWPA4030S,C38117,1,N,-,"on-chip DCDC inductor: HDG wants 4.7-10 uH, Isat > 1 A, ESR < 0.2 Ohm (this part: 1.5 A, Isat 2.4 A, 130 mOhm)"
 D,LED KT-0603R,LED_SMD:LED_0603_1608Metric,C2286,1,Y,power LED,3V3 power-on indicator
 C,15p,Capacitor_SMD:C_0402_1005Metric,C1548,4,Y,18p/15p crystal loads,24 MHz and 32.768 kHz crystal loads
@@ -19,7 +17,7 @@ C,1u,Capacitor_SMD:C_0402_1005Metric,C52923,6,Y,1u 0402,"VDDA_ADC_3P3, USB_OTG1_
 C,4u7,Capacitor_SMD:C_0402_1005Metric,C23733,28,Y,imx6 4u7,"the 4.7 uF the HDG Table 2 footnote asks for in 0402, one per rail next to its balls"
 C,22u/25V,Capacitor_SMD:C_0805_2012Metric,C45783,2,Y,22u 0805,HDG Table 2 bulk on VDD_SOC_IN and DCDC_IN
 R,0R,Resistor_SMD:R_0402_1005Metric,C17168,5,Y,0R,"F1 fuse position, card-present strap, boot-mode option"
-R,120R,Resistor_SMD:R_0402_1005Metric,C25079,69,Y,120R,"andon + magjack LED series, RS-422 termination, 4-20 mA shunt/sense, PHY REXT trim"
+R,120R,Resistor_SMD:R_0402_1005Metric,C25079,67,Y,120R,"andon LED series, RS-422 termination, 4-20 mA shunt/sense, PHY REXT trim"
 R,1k5,Resistor_SMD:R_0402_1005Metric,C25867,42,Y,1k5,"power LED, PHY MDIO/INTRP pull-ups, PHYAD0 strap, REXT trim, buck feedback"
 R,4k7,Resistor_SMD:R_0402_1005Metric,C25900,12,Y,4k7,"I2C pull-ups, CC Rd, JTAG_MOD + BOOT_MODE1 straps, PHY CONFIG0/PHYAD1, REXT"
 R,10k,Resistor_SMD:R_0402_1005Metric,C25744,48,Y,10k,"12 BT_CFG straps, POR_B/ONOFF/WAKEUP, SD + flash pull-ups, DCDC_PSWITCH delay, buck feedback"

@@ -7,6 +7,7 @@ from gen import sexp, board
 
 ROOT = Path(__file__).resolve().parents[1]
 PCB = ROOT / "kicad/imx8nano.kicad_pcb"
+EPS = 1e-6      # float slop on a coordinate that is meant to be exactly on the board edge
 
 
 @pytest.fixture(scope="module")
@@ -247,11 +248,117 @@ def test_edge_connectors_reach_their_board_edge(tree):
         xs, ys = [X + x for x, _ in pts], [Y + y for _, y in pts]
         near, limit = {"rear": (min(ys), 0.0), "front": (max(ys), board.BOARD_Y),
                        "left": (min(xs), 0.0), "right": (max(xs), board.BOARD_X)}[want[2]]
-        assert abs(near - limit) <= board.EDGE_TOL, (ref, want[2], round(near, 2), limit)
-        assert 0.0 <= min(ys) and max(ys) <= board.BOARD_Y, (ref, round(min(ys), 2), round(max(ys), 2))
-        assert 0.0 <= min(xs) and max(xs) <= board.BOARD_X, (ref, round(min(xs), 2), round(max(xs), 2))
+        tol = board.EDGE_FLUSH_TOL if ref in board.EDGE_FLUSH else board.EDGE_TOL
+        assert abs(near - limit) <= tol, (ref, want[2], round(near, 2), limit, tol)
+        # EPS, not 0: a flush connector's face lands on the edge exactly, so the arithmetic that
+        # got it there leaves a few 1e-15 on either side of zero.
+        assert -EPS <= min(ys) and max(ys) <= board.BOARD_Y + EPS, (ref, round(min(ys), 2), round(max(ys), 2))
+        assert -EPS <= min(xs) and max(xs) <= board.BOARD_X + EPS, (ref, round(min(xs), 2), round(max(xs), 2))
         checked += 1
     assert checked == 3, f"expected the DIN header + the 12-port field block + USB-C, checked {checked}"
+
+
+def test_j6_mating_face_is_flush_with_the_rear_board_edge(tree):
+    """The backplane header's mating face must be ON the rear edge, not near it.
+
+    A DIN 41612 card-edge header is mounted with its body edge level with the board edge: the
+    backplane's shroud bottoms against the laminate when the card seats. The ~1 mm gap this board
+    used to have is not a tolerance -- it is a card that fouls instead of seating, and EDGE_TOL
+    (2 mm, which is the right slack for a USB-C shell) was wide enough to let it pass. So this
+    asserts 0 +/- 0.1 mm, and asserts the pads stay a long way inside the edge while it does."""
+    ox, oy = board.ORIGIN
+    f = next(f for f in sexp.find(tree, "footprint") if _ref(f) == "J6")
+    at = sexp.find1(f, "at")
+    X, Y = float(at[1]) - ox, float(at[2]) - oy
+    rot = float(at[3]) if len(at) > 3 else 0.0
+    assert rot == 0.0, "the DIN footprint's mating face is at -y at rotation 0"
+    face = Y + min(y for _, y in _courtyard(f, rot))
+    assert face == pytest.approx(0.0, abs=board.EDGE_FLUSH_TOL), round(face, 3)
+    assert "J6" in board.EDGE_FLUSH, "and it must be flush by construction, not by luck"
+    # copper stays inside the outline with the fab's copper-to-edge clearance
+    pads = [(float(sexp.find1(pd, "at")[2]), float(sexp.find1(pd, "size")[2])) for pd in sexp.find(f, "pad")]
+    assert pads
+    near_pad = Y + min(y - h / 2 for y, h in pads)
+    assert near_pad >= board.RULES["min_copper_edge_clearance"], round(near_pad, 3)
+    assert near_pad > 5.0, "the DIN pads sit ~9 mm behind the mating face; nothing crowds the edge"
+
+
+def test_every_flush_connector_is_actually_flush(tree):
+    """board.EDGE_FLUSH is the list; this checks each entry, so adding one cannot be cosmetic."""
+    ox, oy = board.ORIGIN
+    seen = set()
+    for f in sexp.find(tree, "footprint"):
+        ref = _ref(f)
+        if ref not in board.EDGE_FLUSH:
+            continue
+        at = sexp.find1(f, "at")
+        X, Y = float(at[1]) - ox, float(at[2]) - oy
+        rot = float(at[3]) if len(at) > 3 else 0.0
+        pts = _courtyard(f, rot)
+        xs, ys = [X + x for x, _ in pts], [Y + y for _, y in pts]
+        near, limit = {"rear": (min(ys), 0.0), "front": (max(ys), board.BOARD_Y),
+                       "left": (min(xs), 0.0), "right": (max(xs), board.BOARD_X)}[board.REF_ANCHOR[ref][2]]
+        assert abs(near - limit) <= board.EDGE_FLUSH_TOL, (ref, round(near, 3), limit)
+        seen.add(ref)
+    assert seen == set(board.EDGE_FLUSH), sorted(set(board.EDGE_FLUSH) - seen)
+
+
+# ---------------------------------------------------------------- DNP pad clusters
+def test_dnp_pad_clusters_land_on_their_anchors(tree):
+    """TP1..TP15 replace the Ethernet magjack and the SWD header. They are only worth anything if
+    they are where the design says: the MDI breakout beside the PHY, the debug pads in a block a
+    probe can reach. Anchored placement, so assert the anchor, the pitch and the side."""
+    ox, oy = board.ORIGIN
+    tps = {}
+    for f in sexp.find(tree, "footprint"):
+        ref = _ref(f)
+        if not ref.startswith("TP"):
+            continue
+        at = sexp.find1(f, "at")
+        tps[ref] = (round(float(at[1]) - ox, 3), round(float(at[2]) - oy, 3), _side(f),
+                    len(sexp.find(f, "pad")), f)
+    want = board.tp_anchors()
+    assert set(tps) == set(want), sorted(set(tps) ^ set(want))
+    assert len(tps) == 15
+    for ref, (x, y, side, npads, f) in tps.items():
+        assert (x, y) == pytest.approx(want[ref][0]), (ref, (x, y), want[ref][0])
+        assert side == "F.Cu", ref
+        assert npads == 1, ref
+        # excluded from the position file at the footprint level as well as by the symbol's dnp flag
+        attr = sexp.find1(f, "attr")
+        assert attr and "exclude_from_pos_files" in attr[1:] and "exclude_from_bom" in attr[1:], ref
+    # clusters hold their pitch: nearest neighbour in each cluster is exactly TP_PITCH away
+    for first, n, cols, _ in board.TP_CLUSTERS.values():
+        for i in range(n):
+            a = tps[f"TP{first + i}"]
+            d = [abs(a[0] - tps[f"TP{first + j}"][0]) + abs(a[1] - tps[f"TP{first + j}"][1])
+                 for j in range(n) if j != i]
+            assert min(d) == pytest.approx(board.TP_PITCH), (first + i, sorted(d)[:3])
+
+
+def test_the_mdi_pads_are_close_enough_to_the_phy_to_be_a_breakout(tree):
+    """A pad cluster on the far side of the board is not an MDI breakout. The TX/RX pads must sit
+    within a short run of the QFN-32, or the pairs pick up the whole board on the way."""
+    ox, oy = board.ORIGIN
+    at = {}
+    for f in sexp.find(tree, "footprint"):
+        ref = _ref(f)
+        if ref == "U2" or ref in {f"TP{i}" for i in range(1, 5)}:
+            a = sexp.find1(f, "at")
+            at[ref] = (float(a[1]) - ox, float(a[2]) - oy)
+    assert set(at) == {"U2", "TP1", "TP2", "TP3", "TP4"}, sorted(at)
+    for ref in ("TP1", "TP2", "TP3", "TP4"):
+        d = max(abs(at[ref][0] - at["U2"][0]), abs(at[ref][1] - at["U2"][1]))
+        assert d < 20.0, (ref, round(d, 2))
+
+
+def test_the_removed_connectors_are_not_on_the_board(tree):
+    """J1 (HR911130A magjack) and J5 (SM07B JST-SH SWD header) are gone -- footprint and all."""
+    refs = {_ref(f) for f in sexp.find(tree, "footprint")}
+    assert "J1" not in refs and "J5" not in refs, sorted(refs & {"J1", "J5"})
+    names = {f[1] for f in sexp.find(tree, "footprint")}
+    assert not [n for n in names if "HR911130A" in n or "SM07B" in n], sorted(names)
+    assert not board.STUB_SIZE, "the magjack was the last footprint needing a placeholder"
 
 
 def _front_jack_span():
@@ -271,8 +378,9 @@ def test_the_field_block_owns_the_whole_front_edge():
 
     87.18 mm of body (89.66 mm of courtyard, because the shield-tab pads overhang the body) on a
     100 mm edge leaves 5.17 mm at each end -- less than the 9 mm an M3 keep-out needs, let alone the
-    Ethernet magjack. That is why the front M3 holes moved inboard and the magjack stays on the right
-    edge. If a narrower block ever lands in the BOM, this test fails and asks for the decision back.
+    DNP pad clusters that replaced the magjack. That is why the front M3 holes moved inboard and the
+    pads went on the right edge. If a narrower block ever lands in the BOM, this test fails and asks
+    for the decision back.
     """
     from gen.footprint import RJ45_2X6 as S
     assert S["body_w"] == 87.18 and S["body_d"] == 32.5
@@ -312,14 +420,14 @@ def test_no_courtyard_overlaps_on_either_side(tree):
 
 
 def test_edge_connector_courtyards_do_not_collide(tree):
-    """The backplane header, the 12-port field block, USB-C and the Ethernet magjack must coexist."""
+    """The backplane header, the 12-port field block and USB-C must coexist. (The Ethernet magjack
+    used to be the fourth party here and the tightest one; J1 is gone, see design.md.)"""
     ox, oy = board.ORIGIN
     spans = {}
     for f in sexp.find(tree, "footprint"):
         ref = _ref(f)
-        if ref not in set(board.REF_ANCHOR) | {"J1"} or board.REF_ANCHOR.get(ref, (0, 0, "x"))[2] is None:
-            if ref != "J1":
-                continue
+        if board.REF_ANCHOR.get(ref, (0, 0, None))[2] is None:
+            continue
         at = sexp.find1(f, "at")
         X, Y = float(at[1]) - ox, float(at[2]) - oy
         rot = float(at[3]) if len(at) > 3 else 0.0
@@ -327,7 +435,7 @@ def test_edge_connector_courtyards_do_not_collide(tree):
         if pts:
             spans[ref] = (X + min(x for x, _ in pts), Y + min(y for _, y in pts),
                           X + max(x for x, _ in pts), Y + max(y for _, y in pts))
-    assert {"J1", "J2", "J6", "J7"} <= set(spans), sorted(spans)
+    assert set(spans) == {"J2", "J6", "J7"}, sorted(spans)
     for a, ba in spans.items():
         for b, bb in spans.items():
             if a >= b:
@@ -350,7 +458,7 @@ def test_rotated_edge_connectors_carry_pad_orientation(tree):
 
 
 @pytest.mark.parametrize("w,g,target", [
-    (board.ETH_W, board.ETH_GAP, 100),   # Ethernet MDI pairs through the magjack
+    (board.ETH_W, board.ETH_GAP, 100),   # Ethernet MDI pairs, PHY to its DNP pads
     (board.USB_W, board.USB_GAP, 90),    # USB 2.0 D+/D-
 ])
 def test_differential_pair_geometry_hits_its_target(w, g, target):
@@ -379,9 +487,9 @@ def test_drc_runs(tmp_path):
 # them off the generated board. They are the argument for the port allocation, so they may not be
 # an estimate and they may not drift from the doc.
 AREA_BUDGET = {"the 12-port field block": 2973, "DIN 41612 backplane header": 1098,
-               "Ethernet magjack": 429, "microSD + USB-C + 2 x JST": 425}
-AREA_TOTAL_PCT = 83.5
-AREA_CONNECTORS_PCT = 51.8
+               "microSD + USB-C + console header": 349}
+AREA_TOTAL_PCT = 79.6
+AREA_CONNECTORS_PCT = 46.8
 
 
 def test_the_published_area_budget_is_the_measured_one():
@@ -395,10 +503,14 @@ def test_the_published_area_budget_is_the_measured_one():
     pct = m["total"] / m["outline"] * 100
     assert abs(pct - AREA_TOTAL_PCT) < 1.0, round(pct, 2)
     assert abs(m["connectors"] / m["outline"] * 100 - AREA_CONNECTORS_PCT) < 1.0
-    # the connectors and their keep-outs are over half the board: that is the headline
-    assert m["connectors"] > 0.5 * m["outline"]
-    # and the board is full enough that the next port does not fit (docs/field-io.md)
-    assert pct > 80.0, round(pct, 2)
+    # The connectors and their keep-outs are still the single biggest claim on the board: 46.8 %,
+    # just under half. It was 51.8 % while the Ethernet magjack was fitted; dropping J1 and J5 for
+    # DNP pads handed ~411 mm2 (4.1 % of the board) back, which is why the two figures above moved
+    # and why "the next port does not fit" is no longer asserted here -- it was argued from 83.5 %
+    # occupancy and that argument has to be re-measured before it can be made again
+    # (docs/field-io.md "What fits in 100 x 100", Open items).
+    assert m["connectors"] > 0.45 * m["outline"]
+    assert pct > 79.0, round(pct, 2)
 
 
 def test_only_the_processor_is_on_the_bottom_side():
