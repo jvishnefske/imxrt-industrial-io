@@ -1,13 +1,19 @@
-"""Ball-map CSV loading and BGA grid helpers."""
+"""Ball-map CSV loading and BGA grid helpers for the MIMXRT1062CVL5B MAPBGA-196.
+
+NXP 10 x 10 mm MAPBGA, 0.65 mm pitch, 14 x 14 full grid (196 balls). Row letters skip I and O.
+The grid constants are module level because the footprint, the symbol and the tests all have to
+agree on them; `data/rt1062_balls.csv` is the single source of ball names (docs/pin-data.md).
+"""
 import csv
 import re
 from pathlib import Path
 
-# NXP 14x14 FCBGA row letters: I, O, Q, S, X, Z are skipped (27 rows).
-ROW_LETTERS = "A B C D E F G H J K L M N P R T U V W Y AA AB AC AD AE AF AG".split()
-NCOLS = 27
+ROW_LETTERS = "A B C D E F G H J K L M N P".split()   # 14 rows, I and O skipped
+NCOLS = 14
+PITCH = 0.65
+BODY = 10.0
 
-DEFAULT_CSV = Path(__file__).resolve().parents[2] / "data" / "imx8mn_balls.csv"
+DEFAULT_CSV = Path(__file__).resolve().parents[2] / "data" / "rt1062_balls.csv"
 
 
 def load_balls(path=DEFAULT_CSV):
@@ -29,11 +35,17 @@ def split_ball(ball):
     return ROW_LETTERS.index(m.group(1)), int(m.group(2)) - 1
 
 
-def ball_xy(ball, pitch=0.5):
+def ball_xy(ball, pitch=PITCH):
     """(x, y) in mm, centred on the package, +y down (KiCad footprint frame, top view, A1 top-left)."""
     r, c = split_ball(ball)
     return (c - (NCOLS - 1) / 2) * pitch, (r - (len(ROW_LETTERS) - 1) / 2) * pitch
 
 
-GROUP_ORDER = ["DDR", "POWER", "GND", "USB", "ENET", "AUDIO", "SD", "NAND", "SPI", "I2C", "UART",
-               "MIPI_DSI", "MIPI_CSI", "CLOCK", "JTAG", "BOOT", "SYSTEM", "GPIO", "ANALOG", "MISC"]
+def full_grid():
+    return {f"{r}{c}" for r in ROW_LETTERS for c in range(1, NCOLS + 1)}
+
+
+# Symbol unit order: the I/O pad banks first (that is what the pin map is written against),
+# then the supplies, clocks, system and analog pins.
+GROUP_ORDER = ["EMC", "AD_B0", "AD_B1", "B0", "B1", "SD_B0", "SD_B1",
+               "USB", "CLOCK", "SYSTEM", "POWER", "GND", "MISC"]

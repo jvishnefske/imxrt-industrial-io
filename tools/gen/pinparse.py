@@ -1,111 +1,133 @@
-"""Parse NXP IMX8MNCEC datasheet text (pdftotext -layout) into the ball CSV.
+"""Parse the i.MX RT1060 datasheet (IMXRT1060CEC) contact-assignment tables into a ball CSV.
 
-Source: i.MX 8M Nano Datasheet for Consumer Products, Rev. 5, 09/2022,
-Table 75 (supply balls, 14x14) and Table 76 (functional balls, 14x14).
-Usage: python -m gen.pinparse IMX8MNCEC.txt data/imx8mn_balls.csv
+Input is `pdftotext -layout` output of the datasheet. Two tables are read, both from
+section 6.1 ("10 x 10 mm package information", the 196-ball MAPBGA our MIMXRT1062CVL5B uses):
+
+* Table 82 "10 x 10 mm supplies contact assignment" -- supply rail name -> ball list
+* Table 83 "10 x 10 mm functional contact assignments" -- ball name, ball, power group,
+  ball type, default mode, default function, input/output, reset value
+
+Table 84 (the ball-map grid) is not parsed; `tests/test_rt1062.py` cross-checks the result
+against the 14 x 14 grid instead (196 balls, no gaps, no duplicates).
+
+The `kicad_type` and `group` columns are ours, not NXP's: `group` splits the generated symbol
+into units, `kicad_type` is the electrical type ERC sees. See docs/pin-data.md.
 """
 import csv
 import re
 import sys
-from pathlib import Path
 
-BALL = r"[A-Z]{1,2}\d{1,2}"
-ROW = re.compile(rf"^\s+(\S+)\s+({BALL})\s+(\S+(?: - \S+ V)?)\s+(\S+)\s+(\S+)\s+(\S+)\s*(.*)$")
-COLS = ["ball", "name", "power_group", "ball_type", "default_mode",
-        "default_function", "reset_state", "kicad_type", "group", "source"]
-SOURCE = ("NXP IMX8MNCEC Rev5 Tables 75/76 (datasheet); signal balls cross-checked vs "
-          "NXP BSDL IMX8MN 14X14 v1.0 (swolix/ebyst copy)")
-NC_CSV = Path(__file__).resolve().parents[2] / "data" / "imx8mn_balls_nc_unverified.csv"
+# Supply rails that are outputs of an on-chip LDO or the on-chip DCDC: they must be decoupled and
+# never driven (datasheet sec. 4.2.2 "The *_CAP signals should not be powered externally").
+# Modelled as power_out so ERC sees the net as driven by the chip.
+LDO_OUT = ("VDD_HIGH_CAP", "VDD_SNVS_CAP", "VDD_USB_CAP", "NVCC_PLL")
+# Supplies fed from the board.
+SUPPLY_IN = ("VDD_SOC_IN", "VDD_HIGH_IN", "VDD_SNVS_IN", "DCDC_IN", "DCDC_IN_Q", "VDDA_ADC_3P3",
+             "NVCC_EMC", "NVCC_GPIO", "NVCC_SD0", "NVCC_SD1")
+GROUNDS = ("VSS", "DCDC_GND", "NGND_KEL0")
 
+# group -> symbol unit. Order is gen.balls.GROUP_ORDER.
+PAD_GROUP = {"GPIO_EMC": "EMC", "GPIO_AD_B0": "AD_B0", "GPIO_AD_B1": "AD_B1", "GPIO_B0": "B0",
+             "GPIO_B1": "B1", "GPIO_SD_B0": "SD_B0", "GPIO_SD_B1": "SD_B1"}
 
-def _slice(text, start_pat, end_pat):
-    lines = text.splitlines()
-    s = next(i for i, l in enumerate(lines) if re.search(start_pat, l) and "Table" in l)
-    e = next(i for i, l in enumerate(lines) if i > s and re.search(end_pat, l))
-    return lines[s:e]
+COLUMNS = ["ball", "name", "power_group", "ball_type", "default_mode", "default_function",
+           "reset_state", "kicad_type", "group", "source"]
 
+SOURCE = ("NXP IMXRT1060CEC Rev.1 07/2020 Tables 82/83 (10 x 10 mm, 0.65 mm pitch); "
+          "grid cross-checked vs Table 84 and the EasyEDA/LCSC C2990557 symbol")
 
-def parse_supplies(text):
-    """Return {rail: [balls]} from Table 75 (14x14); handles wrapped ball lists."""
-    lines = _slice(text, r"Table 75\. .*14 x 14 mm supplies", r"Table 76 shows")
-    rails, cur = {}, None
-    for l in lines:
-        if not l.strip() or "Table 75" in l or "Supply Rail" in l or "Datasheet for" in l \
-                or "NXP Semiconductors" in l or l.startswith("Package info"):
-            continue
-        if not l.startswith(" "):
-            cur, rest = l.split(None, 1)
-            rails.setdefault(cur, [])
-        else:
-            rest = l
-        rails[cur].extend(re.findall(rf"\b{BALL}\b", rest))
-    return rails
+_SUPPLY_ROW = re.compile(r"^\s*([A-Z][A-Z0-9_]{2,})\s{2,}((?:[A-P]\d{1,2}\s*,\s*)*[A-P]\d{1,2})\s{2,}\S")
+# "GPIO_AD_B0_04   F11   NVCC_GPIO   Digital   ALT0   SRC.BOOT.MODE[0]   Input   100 K PD"
+_FUNC_ROW = re.compile(
+    r"^\s*([A-Z][A-Z0-9_]+)\s{2,}([A-P]\d{1,2})\s{2,}(\S+(?:\s\S+)?)\s{2,}(\S+)\s{2,}"
+    r"(\S+)\s{2,}(\S+)\s{2,}(\S+)\s{2,}(.+?)\s*$")
+# the no-function rows (clocks, USB, analog) are all em-dashes after the ball
+_BARE_ROW = re.compile(r"^\s*([A-Z][A-Z0-9_]+)\s{2,}([A-P]\d{1,2})\s{2,}[—-]\s")
 
 
-def group_of(name, ptype):
-    n = name.upper()
-    if ptype == "power":
-        return "GND" if n == "VSS" else "POWER"
-    for pre, g in [("DRAM_", "DDR"), ("ENET", "ENET"), ("SAI", "AUDIO"), ("SPDIF", "AUDIO"),
-                   ("MIC", "AUDIO"), ("USB", "USB"), ("MIPI_DSI", "MIPI_DSI"),
-                   ("MIPI_CSI", "MIPI_CSI"), ("SD1", "SD"), ("SD2", "SD"), ("SD3", "SD"),
-                   ("NAND", "NAND"), ("ECSPI", "SPI"), ("I2C", "I2C"), ("UART", "UART"),
-                   ("JTAG", "JTAG"), ("BOOT_MODE", "BOOT"), ("GPIO", "GPIO"),
-                   ("PMIC", "SYSTEM"), ("POR", "SYSTEM"), ("ONOFF", "SYSTEM"),
-                   ("RTC", "SYSTEM"), ("CLK", "CLOCK"), ("24M", "CLOCK"), ("TSENSOR", "ANALOG"),
-                   ("TEST", "SYSTEM"), ("SNVS", "SYSTEM"), ("CCM", "CLOCK")]:
-        if n.startswith(pre):
+def _kicad_type(name, ball_type, direction):
+    if name in GROUNDS:
+        return "power_in"
+    if name in LDO_OUT:
+        return "power_out"
+    if name in SUPPLY_IN:
+        return "power_in"
+    if name in ("DCDC_LP", "DCDC_SENSE", "DCDC_PSWITCH"):
+        return "passive"
+    if name in ("XTALI", "XTALO", "RTC_XTALI", "RTC_XTALO"):
+        # Analog oscillator nodes, not logic: the crystal, its load caps and the XTALI bias
+        # resistor are all passive, so typing these as input/output only makes ERC ask for a
+        # driver that an oscillator does not have.
+        return "passive"
+    if name.endswith("_VBUS"):
+        return "power_in"
+    if name in ("GPANAIO",):
+        return "output"
+    if name.startswith("USB_OTG") or name.startswith("CCM_CLK1"):
+        return "bidirectional"
+    if ball_type and ball_type.startswith("Digital"):
+        return "output" if direction == "Output" else "bidirectional"
+    return "passive"
+
+
+def _group(name):
+    for pfx, g in PAD_GROUP.items():
+        if name.startswith(pfx + "_"):
             return g
+    if name in GROUNDS:
+        return "GND"
+    if name in LDO_OUT or name in SUPPLY_IN or name.startswith("DCDC"):
+        return "POWER"
+    if name.startswith("USB_OTG"):
+        return "USB"
+    if "XTAL" in name or name.startswith("CCM_CLK1"):
+        return "CLOCK"
+    if name in ("POR_B", "ONOFF", "WAKEUP", "TEST_MODE", "PMIC_ON_REQ", "PMIC_STBY_REQ"):
+        return "SYSTEM"
     return "MISC"
 
 
-def parse_functional(text):
-    lines = _slice(text, r"Table 76\. .*14 x 14 mm functional", r"5\.1\.3\s+i\.MX 8M Nano 14")
-    rows = []
-    for i, l in enumerate(lines):
-        m = ROW.match(l)
-        if not m:
-            continue
-        name, ball, pg, bt, dm, df, rs = m.groups()
-        nxt = lines[i + 1] if i + 1 < len(lines) else ""
-        if re.match(r"^\s{4,20}[A-Z0-9_]+\s*$", nxt):  # wrapped ball-name tail
-            name += nxt.strip()
-        rows.append(dict(ball=ball, name=name, power_group=pg, ball_type=bt,
-                         default_mode=dm, default_function=df.strip(), reset_state=rs.strip()))
-    return rows
-
-
 def build(text):
-    out = []
-    for r in parse_functional(text):
-        if r["name"] == "JTAG_TMS2":  # footnote 2 glued on by pdftotext
-            r["name"] = "JTAG_TMS"
-        r["kicad_type"] = "bidirectional" if r["ball_type"] in ("GPIO", "DDR") else "passive"
-        r["group"] = group_of(r["name"], "sig")
-        r["source"] = SOURCE
-        out.append(r)
-    for rail, balls in parse_supplies(text).items():
-        for b in balls:
-            out.append(dict(ball=b, name=rail, power_group="" if rail != "VSS" else "",
-                            ball_type="POWER", default_mode="", default_function="",
-                            reset_state="", kicad_type="power_in", group=group_of(rail, "power"),
-                            source=SOURCE))
-    out.sort(key=lambda r: (len(re.match(r"[A-Z]+", r["ball"]).group()), r["ball"][:0], 
-                            re.match(r"[A-Z]+", r["ball"]).group(), int(re.search(r"\d+", r["ball"]).group())))
-    if NC_CSV.exists():  # 66 NC balls not in datasheet tables (UNVERIFIED, see docs/pin-data.md)
-        out.extend(csv.DictReader(open(NC_CSV, newline="")))
-    return out
+    """Return a list of CSV row dicts, one per ball, sorted by ball name."""
+    rows, seen = [], {}
+
+    def emit(ball, name, pwr="", bt="", mode="", func="", rst=""):
+        if ball in seen:
+            raise ValueError(f"duplicate ball {ball}: {seen[ball]} and {name}")
+        seen[ball] = name
+        pwr, bt, mode, func, rst = ("" if v in ("—", "-") else v for v in (pwr, bt, mode, func, rst))
+        rows.append(dict(ball=ball, name=name, power_group=pwr, ball_type=bt, default_mode=mode,
+                         default_function=func, reset_state=rst,
+                         kicad_type=_kicad_type(name, bt, rst), group=_group(name), source=SOURCE))
+
+    body = text.split("6.1.2", 1)[-1].split("6.2 ", 1)[0]
+    for line in body.splitlines():
+        m = _SUPPLY_ROW.match(line)
+        if m and (m.group(1) in GROUNDS or m.group(1) in SUPPLY_IN or m.group(1) in LDO_OUT
+                  or m.group(1).startswith("DCDC") or m.group(1) == "GPANAIO"):
+            for ball in re.split(r"\s*,\s*", m.group(2)):
+                emit(ball, m.group(1), pwr=m.group(1), bt="POWER")
+            continue
+        m = _FUNC_ROW.match(line)
+        if m and m.group(1) not in ("Ball", "Table"):
+            name, ball, pwr, bt, mode, func, io, rst = (g.strip() for g in m.groups())
+            emit(ball, name, pwr, bt, mode, func, io)
+            continue
+        m = _BARE_ROW.match(line)
+        if m and m.group(1) not in ("Ball", "Table"):
+            emit(m.group(2) and m.group(1), m.group(2))
+    return sorted(rows, key=lambda r: r["name"])
 
 
-def main(argv):
-    text = open(argv[1], encoding="utf-8").read()
-    rows = build(text)
-    with open(argv[2], "w", newline="") as f:
-        w = csv.DictWriter(f, COLS)
+def write(rows, path):
+    with open(path, "w", newline="") as f:
+        w = csv.DictWriter(f, COLUMNS, lineterminator="\n")
         w.writeheader()
         w.writerows(rows)
-    print(f"{len(rows)} balls written, {len({r['ball'] for r in rows})} unique")
+    return len(rows)
 
 
 if __name__ == "__main__":
-    main(sys.argv)
+    txt = open(sys.argv[1]).read()
+    rows = build(txt)
+    print(write(rows, sys.argv[2]), "balls")
