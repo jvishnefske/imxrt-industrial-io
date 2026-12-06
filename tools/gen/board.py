@@ -14,6 +14,7 @@ import subprocess
 import uuid as _uuid
 from pathlib import Path
 from . import sexp
+from .footprint import DIN41612_C2_8609 as DIN_C2
 from .sexp import Sym, q, num
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -451,25 +452,63 @@ REF_ANCHOR = {
 }
 EDGE_TOL = 2.0          # mm: how far a mating face may sit inside its board edge
 
-# Mating faces that must be FLUSH with the board edge, not merely within EDGE_TOL. Both of these
-# are right-angle card-edge connectors whose body edge is the board edge: a DIN 41612 card plugged
-# into a backplane bottoms its header shroud on the edge of the card, and the 12-port block's front
-# face is specified flush (tools/gen/footprint.py: the courtyard ends at the mating face). A gap
-# there is not a tolerance, it is a mis-built card -- the plug fouls the laminate instead of seating.
-# Placement for these two is computed and asserted, never searched. tests/test_pcb.py pins 0 +/- 0.1.
+# Card-edge connectors, whose position on their edge is COMPUTED and asserted, never searched: a
+# gap there is not a tolerance, it is a mis-built card. Both are right-angle parts, but they put
+# their card-edge datum in different places, so each has its own rule:
+#
+#   J7, the 12-port field block -- the mating face IS the board edge. The whole housing is on the
+#       laminate and the courtyard ends at the face (tools/gen/footprint.py emits it that way).
+#
+#   J6, the DIN 41612 C/2 backplane header -- the HOUSING OVERHANGS the card edge by 7.44 mm and
+#       only the flange/tail field is on the laminate. That is how the part is drawn (see
+#       DIN41612_C2_8609 in tools/gen/footprint.py) and how the owner's production card is built;
+#       the backplane receptacle swallows the overhanging shroud when the card seats. Making the
+#       face flush instead -- which is what this board did up to 6ecdc7f -- pushes every contact
+#       7.44 mm further into the card and leaves the shroud nothing to plug into.
+#
+# EDGE_OVERHANG lists the refdes allowed to break the "courtyard stays on the board" rule, and is
+# the single documented exception to it; tests/test_pcb.py keeps the exception honest by checking
+# that the tails and the mounting holes stay inside with the fab's copper-to-edge clearance.
 EDGE_FLUSH = ("J6", "J7")
 EDGE_FLUSH_TOL = 0.1
+EDGE_OVERHANG = ("J6",)
 
 
-def flush_centre(bb, edge, target):
-    """Bbox centre that puts bbox `bb`'s mating face exactly on the named board edge.
+def din_card_edge(mod, spec=DIN_C2):
+    """Local y of the DIN header's card-edge datum, read off the footprint's own row-a pads.
 
+    The drawing puts row a 5.3 mm behind the PCB front edge, so the datum is that far in front of
+    the row-a pad line. Derived from the placed pads rather than hard-coded, so a change of
+    footprint moves the datum with it instead of silently mis-placing the part."""
+    ys = [float(sexp.find1(p, "at")[2]) for p in sexp.find(mod, "pad")
+          if isinstance(p[1], str) and p[1][:1] == spec["rows"][0] and p[1][1:].isdigit()]
+    assert len(ys) == spec["positions"], ("row-a pads", len(ys))
+    return min(ys) - spec["edge_to_row_a"]
+
+
+def edge_datum(ref, mod, bb):
+    """Distance from the leading (board-edge-facing) side of `bb` back to the part's card-edge
+    datum: 0 for a part whose mating face is the board edge, > 0 for one that overhangs."""
+    if ref not in EDGE_OVERHANG:
+        return 0.0
+    # din_card_edge returns a y offset, so it only reads correctly for a part on the rear edge at
+    # rotation 0. The one entry in EDGE_OVERHANG is J6, which is both; anything else needs the
+    # datum resolved on its own axis first, so fail loudly rather than place it 7.44 mm wrong.
+    assert REF_ANCHOR[ref][2] == "rear" and REF_ANCHOR[ref][1] == 0, (ref, REF_ANCHOR[ref])
+    return din_card_edge(mod) - bb[1]
+
+
+def flush_centre(bb, edge, target, datum=0.0):
+    """Bbox centre that puts the part's card-edge datum exactly on the named board edge.
+
+    `datum` is the distance from the leading side of `bb` back to that datum (see edge_datum): at 0
+    the bbox's leading side lands on the edge, and above 0 the bbox hangs that far off the board.
     Only the axis the edge constrains is replaced; the other comes from `target`, so a flush part is
     still positioned along its edge by its anchor."""
     w, h = bb[2] - bb[0], bb[3] - bb[1]
     x, y = target
-    return {"rear": (x, h / 2), "front": (x, BOARD_Y - h / 2),
-            "left": (w / 2, y), "right": (BOARD_X - w / 2, y)}[edge]
+    return {"rear": (x, h / 2 - datum), "front": (x, BOARD_Y - h / 2 + datum),
+            "left": (w / 2 - datum, y), "right": (BOARD_X - w / 2 + datum, y)}[edge]
 
 
 # A part may sit in the F.Cu area opposite a bottom BGA only if it is a two-terminal part this small:
@@ -533,7 +572,9 @@ def place_all(comps, mods, nets):
         if r in pos:
             continue
         if r in EDGE_FLUSH:
-            pos[r] = gf.place_at(flush_centre(bbs[r], REF_ANCHOR[r][2], anchor[r]), bbs[r], margin=0.25)
+            datum = edge_datum(r, mods[r], bbs[r])
+            pos[r] = gf.place_at(flush_centre(bbs[r], REF_ANCHOR[r][2], anchor[r], datum),
+                                 bbs[r], margin=0.25)
         else:
             pos[r] = gf.place(anchor[r], bbs[r], margin=0.25,
                               edge=0.3 if r in REF_ANCHOR else 0.5, honour_reserved=True)
