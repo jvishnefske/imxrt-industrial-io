@@ -1,9 +1,28 @@
 # Max unique (value, footprint, LCSC) BOM lines.
-# 25 for the base i.MX 8M Nano board, + 21 for the industrial I/O features:
+#
+# 26 for the base i.MX RT1062 board, + 21 for the industrial I/O features:
+#   processor core    MIMXRT1062CVL5B, KSZ8081RNBCA RMII PHY, W25Q128JV QSPI boot flash,
+#                     USBLC6 ESD, 24 MHz + 32.768 kHz crystals, 10 uH on-chip-DCDC inductor,
+#                     USB-C, RJ45 magjack, microSD, JST-SH console + SWD headers, 0603 LED,
+#                     C 15p/100n/220n/1u/4u7/22u25V, R 0R/120R/1k5/4k7/10k/100k/2M
 #   power/backplane   TPS5430 buck, 15uH L, SMBJ33CA TVS, 220u polymer, 100n/50V, 10u/50V, 10n,
 #                     DIN 41612 header
 #   field I/O         4x RJ45, 2x SP3077EEN RS-422, PSM712 pair protection, HL2310A N-FET,
 #                     SS210 (input block + buck catch + flyback), 1N5819WS clamps, ADS1115,
 #                     MCP4728, TLV9002
 #   andon             4 x 0805 LED (red/yellow/green/white)
-46
+#
+# Was 46 on the i.MX 8M Nano board (tag imx8mn-100x100-v1). The RT1062 fork is +1 line but
+# -53 placed parts (265 -> 212 footprints), because the parts that went away were many
+# instances of few lines and the parts that arrived are few instances of several lines:
+#   -4 lines  PCA9450B PMIC, LPDDR4 x32, RTL8201F PHY, 25 MHz PHY crystal
+#             (the PMIC's 5 bucks took 5 x 2.2uH + 5 x 22u with them, and the LPDDR4 took
+#              its whole 1.1 V / 1.8 V rail set, its ZQ/ODT resistors and ~15 decoupling caps)
+#   -1 line   2.2uH SWPA4020S (PMIC buck inductor) -> replaced by 10uH SWPA4030S, so net 0
+#   -1 line   10u 0603 (no longer used anywhere)
+#   +3 lines  W25Q128JV QSPI boot flash (the RT1062 has no internal flash), 32.768 kHz RTC
+#             crystal, 2 M XTALI bias resistor (HDG Table 4)
+#   +2 lines  220n and 4u7 0402, the exact values HDG Table 2 asks for. The Nano board
+#             substituted 100n for 0.22 uF and 10u 0603 for 4.7 uF; this board does not,
+#             because the 4.7 uF has to sit in 0402 directly opposite the BGA power balls.
+47

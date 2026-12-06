@@ -13,8 +13,16 @@ ROOT = Path(__file__).resolve().parents[1]
 
 # LCSC -> why this one is not in the imx6 reference set. Keep in step with docs/parts-from-imx6.md.
 NEW_PARTS = {
-    # --- i.MX 8M Nano core silicon: no counterpart in the i.MX6 design ---
-    "unverified": "SoC / PMIC / LPDDR4 / PHY: LCSC not yet confirmed (design.md task 5)",
+    # --- i.MX RT1062 core silicon: no counterpart in the i.MX6 design ---
+    "C2990557": "MIMXRT1062CVL5B, the processor of this variant (MAPBGA-196, 10 x 10 mm)",
+    "C89763": "KSZ8081RNBCA RMII PHY: the PHY the owner's firmware already drives on the "
+              "MIMXRT1050-EVKB, so the board needs no new PHY driver (imx6 uses RTL8211E)",
+    "C97521": "W25Q128JVSIQ QSPI NOR: the RT1062 has no internal flash and boots from FlexSPI; "
+              "the imx6 design boots from SD and has only a 2 Mbit SST25 for U-Boot",
+    "C32346": "Epson Q13FC1350000400 32.768 kHz crystal for RTC_XTALI/XTALO; the imx6 design has "
+              "no 32 kHz crystal (its PMIC generates the RTC clock)",
+    "C38117": "SWPA4030S 10 uH: the on-chip DCDC inductor must be 4.7-10 uH with Isat > 1 A and "
+              "ESR < 0.2 Ohm (HDG sec.3); the imx6 set's 10 uH parts have no stock KiCad footprint",
     # --- connectors the i.MX6 board does not have (docs/backplane.md, docs/field-io.md) ---
     "C464658": "Amphenol 86094327313745ELF DIN 41612 C/2 backplane header",
     "C77853": "Connfly DS1131-S80BP 8P8C for field I/O",
@@ -25,7 +33,7 @@ NEW_PARTS = {
     "C83325": "SMBJ33CA 24 V-rail TVS; the JLC basic library has no TVS above 12 V standoff",
     # --- field I/O silicon: no counterpart in the i.MX6 design ---
     "C916162": "SP3077EEN RS-422 full duplex 3V3 (imx6 has only the half-duplex 5 V SP3485EN)",
-    "C37593": "ADS1115 16-bit I2C ADC for 4-20 mA in; the i.MX 8M Nano has no ADC",
+    "C37593": "ADS1115 16-bit I2C ADC for 4-20 mA in; kept from the i.MX 8M Nano board, droppable once the field-I/O rework moves to the RT1062's own ADC1",
     "C478093": "MCP4728 quad I2C DAC for 4-20 mA out",
     "C398360": "TLV9002 RRIO op-amp for the 4-20 mA loop driver",
     "C2939793": "220 uF 30 mOhm polymer; the TPS5430 is internally compensated and needs ESR",
