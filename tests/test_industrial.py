@@ -609,9 +609,12 @@ def test_every_port_has_the_same_24v_and_gnd_contacts(m, by_ref):
 
 
 def test_the_supply_pair_is_the_one_ethernet_never_uses(m):
-    """10/100BASE-TX signals on 1,2,3,6 only. Putting 24 V on 7/8 means a cable mis-plugged between
-    a field port and the Ethernet jack puts nothing on the PHY pairs, and a 6P6C or 4P4C plug
-    forced into an 8P8C jack (it bridges the middle contacts) never reaches both of them."""
+    """10/100BASE-TX signals on 1,2,3,6 only. Putting 24 V on 7/8 means a patch lead plugged into a
+    field port by mistake puts nothing on the pairs an Ethernet port drives, and a 6P6C or 4P4C plug
+    forced into an 8P8C jack (it bridges the middle contacts) never reaches both of them.
+
+    This card has no Ethernet jack any more (J1 removed), but the PHY and its MDI pairs are still
+    here on DNP pads, so the constraint has to hold for whatever terminates them next."""
     assert {V_PIN, G_PIN} & {1, 2, 3, 6} == set()
     assert {V_PIN, G_PIN} & set(range(2, 8)) != {V_PIN, G_PIN}, "a 6P6C plug cannot bridge both"
 
@@ -673,6 +676,119 @@ def test_populated_channel_counts_match_the_published_allocation(m):
     assert populated == 6
     signal_contacts = sum(1 for (p, n), v in m.RJ_PINOUT.items() if n <= 6 and v != "NC")
     assert signal_contacts == 36 == 6 * 6
+
+
+# --------------------------------------------------------------- removed connectors, DNP pads
+# The signal set the SM07B-SRSS-TB (J5) carried, plus the 3V3 service pad that replaced nothing:
+# pad -> net. TMS/TCK double as SWD SWDIO/SWCLK on a Cortex-A53.
+DEBUG_NETS = {"JTAG_TMS", "JTAG_TCK", "JTAG_TDI", "JTAG_TDO", "POR_B", "VDD_1P8", "VDD_3V3", "GND"}
+# The four MDI contacts of the deleted HR911130A (J1) plus its two centre taps.
+ETH_PAD_NETS = {"ETH_TXP", "ETH_TXN", "ETH_RXP", "ETH_RXN", "VDD_3V3", "GND"}
+
+
+def _pads(m):
+    return [p for p in m.parts if p.ref.startswith("TP")]
+
+
+def test_the_magjack_and_the_jtag_header_are_gone(m, by_ref):
+    """J1 (HR911130A, C54408) and J5 (SM07B-SRSS-TB, C160406) are off this card and off the BOM."""
+    assert "J1" not in by_ref and "J5" not in by_ref, sorted({"J1", "J5"} & set(by_ref))
+    for lcsc in ("C54408", "C160406"):
+        assert not [p for p in m.parts if p.lcsc == lcsc], lcsc
+    import csv
+    rows = list(csv.DictReader(open(ROOT / "bom/unique_parts.csv", newline="")))
+    assert not [r for r in rows if r["lcsc"] in ("C54408", "C160406")], \
+        "and not left as a dead row in bom/unique_parts.csv either"
+    # the remaining connectors: USB-C, microSD, the UART console header, the DIN header, the block
+    conns = sorted(p.ref for p in m.parts if p.ref.startswith("J"))
+    assert conns == ["J2", "J3", "J4", "J6", "J7"], conns
+
+
+def test_the_phy_and_everything_that_serves_it_survived(m, by_ref):
+    """Only the jack went. The RTL8201F, its 25 MHz crystal, its RSET bias, its mode and reset
+    straps and the whole RMII/MDIO bus stay, so Ethernet can come back on a later revision without
+    re-doing the processor side. If a future change really does delete Ethernet, delete this test
+    deliberately -- do not let it rot into a pass."""
+    phy = by_ref["U4"]
+    assert phy.value == "RTL8201F-VB-CG"
+    assert m.POWER_NET["NVCC_ENET"] == "VDD_3V3"
+    rmii = {"RMII_TXD0", "RMII_TXD1", "RMII_TXEN", "RMII_RXD0", "RMII_RXD1", "RMII_CRS_DV",
+            "RMII_REFCLK", "ENET_MDC", "ENET_MDIO"}
+    nets = _nodes(m)
+    for n in rmii:
+        assert len(nets[n]) >= 2, n                       # SoC ball + PHY pin
+        assert n in phy.nets.values(), n
+    balls = {n: b for b, n in m.SIGNAL_NET.items()}
+    for n in rmii:
+        assert balls[n].startswith("ENET_"), (n, balls.get(n))
+    # 25 MHz crystal with both load caps, RSET trim, MDIO pull-up, reset and RMII-mode straps
+    xtal = [p for p in m.parts if p.value == "25MHz"]
+    assert len(xtal) == 1 and set(xtal[0].nets.values()) == {"PHY_XI", "PHY_XO", "GND"}
+    for n in ("PHY_XI", "PHY_XO"):
+        assert {n, "GND"} in _two_pin_nets(m, "15p"), n
+    assert resistors_between(m, "PHY_RBIAS", "PHY_RB_M") == [120.0]
+    assert resistors_between(m, "PHY_RB_M", "GND") == [4700.0, 4700.0]       # 2.47k RSET
+    for net, val in (("ENET_MDIO", "10k"), ("PHY_RST_B", "10k"), ("PHY_RMII_SEL", "4k7")):
+        assert {net, NVCC_GPIO1} in _two_pin_nets(m, val), net
+    assert m.SIGNAL_NET["GPIO1_IO05"] == "PHY_RST_B", "the SoC still drives PHY reset"
+
+
+def test_every_dnp_pad_is_off_the_bom_and_off_the_cpl(m):
+    """A test pad is copper, not a part. in_bom no AND dnp yes, so neither spelling of 'skip this'
+    can be the only thing keeping it off the BOM, and no LCSC is needed or implied."""
+    pads = _pads(m)
+    assert len(pads) == 14, sorted(p.ref for p in pads)
+    for p in pads:
+        assert p.in_bom is False, p.ref
+        assert p.dnp is True, p.ref
+        assert not p.lcsc, (p.ref, p.lcsc)
+        assert p.footprint == m.TP_FP, (p.ref, p.footprint)
+        assert len(p.nets) == 1, p.ref
+        assert "DNP" in p.fields.get("Note", ""), p.ref
+
+
+def test_the_mdi_pairs_end_on_pads_so_erc_and_the_future_jack_both_work(m, by_ref):
+    """Every MDI contact of the removed magjack now lands on a pad: the nets keep a second node
+    (no single-pin net, no ERC error) and the pairs are reachable for whatever terminates them."""
+    phy = by_ref["U4"]
+    eth = {p.ref: next(iter(p.nets.values())) for p in _pads(m) if p.ref in {f"TP{i}" for i in range(1, 7)}}
+    assert set(eth.values()) == ETH_PAD_NETS, sorted(eth.values())
+    nets = _nodes(m)
+    for n in ("ETH_TXP", "ETH_TXN", "ETH_RXP", "ETH_RXN"):
+        assert n in phy.nets.values(), n
+        assert len(nets[n]) == 2, (n, nets[n])            # exactly the PHY pin and its pad
+        assert any(r.startswith("TP") for r, _ in nets[n]), n
+    # the two centre taps a magjack needs are the only other pads, and they are the real rails
+    assert {"VDD_3V3", "GND"} <= set(eth.values())
+
+
+def test_the_debug_pads_carry_the_whole_old_header_plus_a_3v3_service_pad(m, by_ref):
+    """Same seven signals the JST-SH had, so an existing fly-lead harness still fits."""
+    dbg = {p.ref: next(iter(p.nets.values())) for p in _pads(m)
+           if p.ref in {f"TP{i}" for i in range(7, 15)}}
+    assert len(dbg) == 8
+    assert set(dbg.values()) == DEBUG_NETS, sorted(dbg.values())
+    nets = _nodes(m)
+    # JTAG here is 1.8 V logic, so VREF is the NVCC_JTAG rail -- getting this wrong cooks a probe
+    assert m.POWER_NET["NVCC_JTAG"] == "VDD_1P8"
+    assert "VDD_1P8" in dbg.values(), "no VREF pad for the 1.8 V JTAG bank"
+    # reset is the SoC POR_B the PMIC drives, not a net invented for the pads
+    assert m.SIGNAL_NET["POR_B"] == "POR_B"
+    assert len(nets["POR_B"]) >= 3                        # SoC + PMIC + pad
+    for n in ("JTAG_TCK", "JTAG_TDI", "JTAG_TDO"):
+        assert len(nets[n]) >= 2, n
+    # TMS reaches the SoC through the HDG's series termination, not directly
+    assert resistors_between(m, "JTAG_TMS_SOC", "JTAG_TMS") == [120.0, 120.0]
+    assert m.SIGNAL_NET["JTAG_TMS"] == "JTAG_TMS_SOC"
+
+
+def test_usb_serial_download_is_still_the_flashing_path(m):
+    """Removing the JTAG connector must not have removed the way the card is actually programmed."""
+    strap = [p for p in m.parts if p.value == "0R" and set(p.nets.values()) == {"BOOT_MODE0", "NVCC_SNVS_1P8"}]
+    assert len(strap) == 1 and strap[0].dnp, "the Serial Download strap position"
+    assert "Serial Download" in strap[0].fields.get("Note", "")
+    assert [p for p in m.parts if p.lcsc == "C165948"], "USB-C receptacle"
+    assert _nodes(m)["USB_DP_SOC"] and _nodes(m)["USB_DN_SOC"]
 
 
 # --------------------------------------------------------------- bank levels

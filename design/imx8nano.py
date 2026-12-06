@@ -32,7 +32,7 @@ def bom_key(prefix):
 
 K = dict(soc=bom_key("MIMX8MN1"), pmic=bom_key("PCA9450"), ddr=bom_key("LPDDR4"), phy=bom_key("RTL8201F"),
          esd=bom_key("USBLC6"), x24="24MHz", x25="25MHz", usbc=bom_key("USB-C"),
-         rj45=bom_key("HR911130A"), sd=bom_key("microSD"), j4=bom_key("SM04B"), j7=bom_key("SM07B"),
+         sd=bom_key("microSD"), j4=bom_key("SM04B"),
          ind=bom_key("2.2uH"), led=bom_key("LED KT-0603R"),
          # industrial I/O (docs/backplane.md, docs/field-io.md)
          buck=bom_key("TPS5430"), din=bom_key("86094327313745ELF"), rjf=bom_key("45048-99M111"),
@@ -109,6 +109,25 @@ def place(key, ref, sym, nm, nets, pos, **fields):
     for k, n in nm.items():
         d.setdefault(n, "NC")
     return add(key, ref, sym, d, pos, **fields)
+
+
+# ---------------------------------------------------------------- DNP test pads (no BOM line)
+# A net brought out to bare copper with nothing fitted on it. Two uses on this card: the Ethernet
+# MDI pairs, which no longer end in a magjack, and the JTAG/SWD debug signals, which no longer end
+# in a connector. Both are off the BOM and off the CPL three times over: the symbol is
+# `in_bom no` + `dnp yes` (tools/gen/bom.py skips either), and the stock TestPoint footprint itself
+# carries (attr exclude_from_pos_files exclude_from_bom), so KiCad's position file drops it too.
+TP_FP = "TestPoint:TestPoint_Pad_1.5x1.5mm"
+symbols["TestPad"] = SymbolDef("TestPad", "TP", {1: Unit([Pin("1", "~", "passive", 0, -3.81, 90)],
+                               (-1.016, 2.54, 1.016, -2.54))}, value="TestPad", in_bom=False)
+
+
+def testpad(ref, net, pos, note):
+    """Unpopulated 1.5 mm F.Cu pad on `net`. Refdes is explicit: tools/gen/board.py anchors these
+    by refdes, because a probe pad the placer scatters over the board is not a probe pad."""
+    parts.append(Part(ref, "TestPad", "TestPad", TP_FP, nets={"1": net}, pos=pos,
+                      in_bom=False, dnp=True, fields={"Note": note}))
+    return parts[-1]
 
 
 # =============================================================== SoC
@@ -373,7 +392,9 @@ for i, a in enumerate(["DRAM_ZN", "DDR_ZQ0"]):
     res("120R", mid, "GND" if a == "DRAM_ZN" else "NVCC_DRAM", (780 + 12 * i, 420))   # ZQ0 to VDD2 (HDG Table 3 #2)
 res("10k", "DDR_RESET_N", "GND", (780, 440))   # HDG Table 3 #3
 
-# =============================================================== Ethernet PHY RTL8201F + RJ45 (pins: Realtek RTL8201F Rev 1.4 sec 6, QFN-32; HR911130A schematic)
+# =============================================================== Ethernet PHY RTL8201F
+# (pins: Realtek RTL8201F Rev 1.4 sec 6, QFN-32). No magjack on this card: the MDI pairs end on
+# unpopulated DNP pads (ETH_PADS, below).
 phy_spec = ["7|AVDD33_7:power_in", "30|AVDD33_30:power_in", "14|DVDD33:power_in", "2|AVDD10OUT:power_out",
             "29|DVDD10OUT:passive", "EP|EP:power_in",
             "3|MDI0_P:output", "4|MDI0_N:output", "5|MDI1_P:input", "6|MDI1_N:input", "1|RSET:passive",
@@ -403,16 +424,25 @@ res("4k7", "PHY_RB_M", "GND", (QX + 76, QY + 72))
 res("10k", "ENET_MDIO", "VDD_3V3", (QX + 88, QY + 60))
 res("10k", "PHY_RST_B", "VDD_3V3", (QX + 100, QY + 60))
 res("4k7", "PHY_RMII_SEL", "VDD_3V3", (QX + 112, QY + 60))
-# HR911130A (Hanrun datasheet schematic): P1 chip-side CT, P2/P3 MDI0 +/-, P4/P7 MDI1 +/-, P5/P6 MDI2, P8/P9 MDI3,
-# P10 line-side CT cap (to chassis), 11/12 green LED A/K, 14/13 yellow LED A/K.
-rj_spec = ["2|MDI0_P:passive", "3|MDI0_N:passive", "4|MDI1_P:passive", "7|MDI1_N:passive", "5|MDI2_P:passive",
-           "6|MDI2_N:passive", "8|MDI3_P:passive", "9|MDI3_N:passive", "1|CT_CHIP:passive", "10|CT_LINE:passive",
-           "11|LED_G_A:passive", "12|LED_G_K:passive", "14|LED_Y_A:passive", "13|LED_Y_K:passive",
-           "SH|SHIELD:passive"]
-rj = ic("RJ45_HR911130A", "J", rj_spec)
-place(K["rj45"], "J1", "RJ45_HR911130A", rj, {"MDI0_P": "ETH_TXP", "MDI0_N": "ETH_TXN", "MDI1_P": "ETH_RXP",
-      "MDI1_N": "ETH_RXN", "CT_CHIP": "VDD_3V3", "CT_LINE": "GND", "SHIELD": "GND"}, (QX + 160, QY),
-      TODO="shield pad numbering unverified; MDI2/3 unused (10/100)")
+# The HR911130A magjack (J1) is gone from this card. The PHY and everything that serves it stay:
+# the four MDI contacts end on unpopulated DNP pads a few millimetres from the QFN, which keeps the
+# RMII/MDIO side complete and leaves the decision about where Ethernet physically leaves the board
+# open -- a magjack on a later revision, or two pairs on a wider backplane connector. Until that is
+# decided the card has no Ethernet port, only an Ethernet PHY (docs/requirements.md, design.md).
+#
+# No LED pads: the magjack's LED pins were never wired either (10/100 link/activity would have to
+# come off LED0_PHYAD0 / LED1_PHYAD1, and LED0 is held at GND as the PHY-address strap).
+# The two centre taps are the only other nets a magjack needs, so they get a pad each: the
+# chip-side tap is the 3V3 the transformer is biased from, the line-side tap the chassis return.
+ETH_PADS = [("TP1", "ETH_TXP", "MDI0+ : TX pair, pin 1/2 of a future 8P8C"),
+            ("TP2", "ETH_TXN", "MDI0- : TX pair, pin 1/2 of a future 8P8C"),
+            ("TP3", "ETH_RXP", "MDI1+ : RX pair, pin 3/6 of a future 8P8C"),
+            ("TP4", "ETH_RXN", "MDI1- : RX pair, pin 3/6 of a future 8P8C"),
+            ("TP5", "VDD_3V3", "magjack chip-side centre tap (HR911130A pin 1)"),
+            ("TP6", "GND", "magjack line-side centre tap / shield (HR911130A pins 10, SH)")]
+for _i, (_ref, _net, _why) in enumerate(ETH_PADS):
+    testpad(_ref, _net, (QX + 160 + 14 * (_i % 3), QY + 20 * (_i // 3)),
+            f"DNP Ethernet breakout, {_why}")
 
 # =============================================================== USB-C (5V in, UFP/SDP) + ESD
 # HRO TYPE-C-31-M-12 (C165948), 16 signal pins + 4 shield; numbering per kingkevin/qeda_library transcription of the
@@ -464,12 +494,32 @@ for i, n_ in enumerate(["SD_CMD", "SD_D0", "SD_D1", "SD_D2", "SD_D3"]):
     res("10k", n_, "NVCC_SD2", (SX + 50 + 12 * i, SY))
 res("10k", "SD_CD_B", "VDD_3V3", (SX + 50 + 60, SY))
 
-# =============================================================== UART / JTAG (JST-SH)
+# =============================================================== UART console (JST-SH) + debug pads
 j4 = {"1": "GND", "2": "VDD_3V3", "3": "UART2_TXD", "4": "UART2_RXD"}
 add(K["j4"], "J4", "Conn_4", j4, (800, 760), TODO="verify JST-SH pin order vs Qwiic/console convention")
-j7 = {"1": "VDD_1P8", "2": "JTAG_TMS", "3": "JTAG_TCK", "4": "JTAG_TDI", "5": "JTAG_TDO", "6": "POR_B", "7": "GND"}
-add(K["j7"], "J5", "Conn_7", j7, (860, 760))
-res("10k", "JTAG_MOD", "GND", (920, 760))
+# Debug access with no BOM line: the 7-pin JST-SH (J5, SM07B-SRSS-TB C160406) is gone and the same
+# seven signals -- plus a 3V3 service pad -- come out on unpopulated DNP pads near the SoC instead.
+# Same signal set as the old header, so an existing fly-lead harness still fits if someone tacks a
+# connector on: TMS, TCK, TDI, TDO, nRST, VREF, GND.
+#
+# TP12 is VDD_1P8, not 3V3, and that is the pad a probe must take its VREF from: NVCC_JTAG is the
+# 1.8 V bank (POWER_NET above), so JTAG here is 1.8 V logic. TP13 is 3V3 for the probe's
+# target-power sense only -- it is NOT the JTAG reference. TMS/TCK double as SWDIO/SWCLK, so the
+# same eight pads serve SWD.
+#
+# None of this is needed to program the card: the USB serial-download path is unchanged (BOOT_MODE
+# 0001 via the DNP 0R strap at BOOT_MODE0, then USB-C J2 into the SoC's SDP ROM loader).
+DEBUG_PADS = [("TP7", "JTAG_TMS", "JTAG TMS / SWD SWDIO (1.8 V)"),
+              ("TP8", "JTAG_TCK", "JTAG TCK / SWD SWCLK (1.8 V)"),
+              ("TP9", "JTAG_TDI", "JTAG TDI (1.8 V)"),
+              ("TP10", "JTAG_TDO", "JTAG TDO (1.8 V)"),
+              ("TP11", "POR_B", "nRST: SoC POR_B, open-drain from the PMIC"),
+              ("TP12", "VDD_1P8", "VREF: the NVCC_JTAG bank rail -- probe level reference"),
+              ("TP13", "VDD_3V3", "3V3 service rail (target-power sense), not the JTAG reference"),
+              ("TP14", "GND", "GND")]
+for _i, (_ref, _net, _why) in enumerate(DEBUG_PADS):
+    testpad(_ref, _net, (860 + 14 * (_i % 4), 760 + 20 * (_i // 4)), f"DNP debug pad, {_why}")
+res("10k", "JTAG_MOD", "GND", (920, 800))
 res("10k", "JTAG_TCK", "GND", (932, 760))                 # HDG Table 17
 res("120R", "JTAG_TMS_SOC", "JTAG_TMS", (944, 760))       # TMS 50R series (HDG Table 6): 2x120R parallel = 60R
 res("120R", "JTAG_TMS_SOC", "JTAG_TMS", (944, 772))
@@ -744,9 +794,11 @@ for _i in range(N_CAN):
 # 1..6 (the ones with LEDs), lower-row ports 7..12. See tools/gen/footprint.py.
 #
 # EVERY port has the same supply pair: contact 7 = +24 V field, contact 8 = GND. That leaves six
-# signal contacts on three T568 twisted pairs (1-2, 3-6, 4-5). 10/100BASE-TX uses only 1,2,3,6, so a
-# cable mis-plugged between a field port and the Ethernet jack carries no field power onto the PHY
-# pairs; and a 6P6C/4P4C plug jammed into an 8P8C jack bridges the middle contacts, never 7 and 8.
+# signal contacts on three T568 twisted pairs (1-2, 3-6, 4-5). 10/100BASE-TX uses only 1,2,3,6, so
+# a patch lead plugged into a field port by mistake puts nothing on the pairs an Ethernet port would
+# drive -- which still matters now the magjack is gone, because the PHY's MDI pairs are on pads and
+# some later revision will terminate them in an 8P8C. And a 6P6C/4P4C plug jammed into an 8P8C jack
+# bridges the middle contacts, never 7 and 8.
 RJ_PORTS = 12
 RJ_LED_PORTS = 6            # only the six upper jacks have LED pins (4 each)
 RJ_V, RJ_G = "P24V_FIELD", "GND"

@@ -132,19 +132,25 @@ def emit_rj45_2x6(S=RJ45_2X6):
          "(attr through_hole)",
          f'(property "Reference" "REF**" (at 0 {num(y_back - 1.5)} 0) (layer "F.SilkS") '
          '(effects (font (size 1 1) (thickness 0.15))))',
-         f'(property "Value" {q(S["name"])} (at 0 {num(y_face + 1.5)} 0) (layer "F.Fab") '
+         f'(property "Value" {q(S["name"])} (at 0 {num(y_face - 1.5)} 0) (layer "F.Fab") '
          '(effects (font (size 1 1) (thickness 0.15))))']
     L.append(f'(fp_rect (start {num(-hw)} {num(y_back)}) (end {num(hw)} {num(y_face)}) '
              '(stroke (width 0.1) (type solid)) (fill none) (layer "F.Fab"))')
     # Silkscreen: the two long body edges plus corner ticks only. The four shield tabs sit 1.08 mm
     # inside the body edge, so their pads overhang the body outline -- a full silk rectangle would
     # cross them.
+    #
+    # Nothing is drawn in FRONT of the mating face. The rear line clears the body by g, but the front
+    # face is the board edge (the part is in board.EDGE_FLUSH), so the matching +g there would put
+    # silk 0.15 mm off the laminate: DRC "silkscreen clipped by board edge", and in fab a line that
+    # ends at the routed edge. The front line goes g *inside* the face instead; same for the F.Fab
+    # value text above. Both are asserted in tests/test_gen.py.
     g, tick = 0.15, 4.0
-    for y in (y_back - g, y_face + g):
+    for y in (y_back - g, y_face - g):
         L.append(f'(fp_line (start {num(-hw - g)} {num(y)}) (end {num(hw + g)} {num(y)}) '
                  '(stroke (width 0.12) (type solid)) (layer "F.SilkS"))')
     for sx in (-1, 1):
-        for y, sy in ((y_back - g, 1), (y_face + g, -1)):
+        for y, sy in ((y_back - g, 1), (y_face - g, -1)):
             L.append(f'(fp_line (start {num(sx * (hw + g))} {num(y)}) '
                      f'(end {num(sx * (hw + g))} {num(y + sy * tick)}) '
                      '(stroke (width 0.12) (type solid)) (layer "F.SilkS"))')

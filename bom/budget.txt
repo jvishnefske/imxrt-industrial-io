@@ -14,4 +14,12 @@
 #   +1  SN65HVD230             3.3 V CAN transceiver
 #   +1  40 MHz crystal         MCP2518FD SYSCLK; 24/25 MHz are not legal MCP2518FD clocks
 #   +1  4k7 1206               digital-input series R: 136 mW at 28.8 V needs a 250 mW package
-51
+# 51 -> 49: two connectors deleted, nothing added in their place.
+#   -1  HR911130A RJ45 C54408  the Ethernet magjack. The RTL8201F PHY and its support parts stay;
+#                              its MDI pairs end on unpopulated DNP pads next to the QFN, so where
+#                              Ethernet leaves the card is still an open decision (design.md).
+#   -1  SM07B-SRSS-TB C160406  the 7-pin JST-SH JTAG header. Same seven signals (+ a 3V3 service
+#                              pad) now come out on DNP pads; a test pad is copper, not a BOM line.
+# Both replacements are TestPoint:TestPoint_Pad_1.5x1.5mm, in_bom no + dnp yes, and that footprint
+# carries (attr exclude_from_pos_files exclude_from_bom): no BOM line, no CPL row, no new part.
+49

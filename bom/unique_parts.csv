@@ -7,10 +7,8 @@ U,USBLC6-2SC6,Package_TO_SOT_SMD:SOT-23-6,C2827654,1,Y,USB ESD,USB D+/D- ESD
 Y,24MHz,Crystal:Crystal_SMD_3225-4Pin_3.2x2.5mm,C179634,1,Y,SoC main clock,footprint differs from rex:CRYSTAL - check package
 Y,25MHz,Crystal:Crystal_SMD_3225-4Pin_3.2x2.5mm,C9006,1,Y,PHY clock,PHY clock
 J,USB-C TYPE-C-31-M-12,Connector_USB:USB_C_Receptacle_HRO_TYPE-C-31-M-12,C165948,1,Y,USB,power + OTG
-J,HR911130A RJ45,Connector_RJ:RJ45_Hanrun_HR911130A,C54408,1,Y,Ethernet,10/100 magjack
 J,microSD 104031-0811,Connector_Card:microSD_HC_Molex_104031-0811,C585350,1,Y,SD,boot media
 J,SM04B-SRSS-TB,Connector_JST:JST_SH_SM04B-SRSS-TB_1x04-1MP_P1.00mm_Horizontal,C160404,1,Y,Qwiic,UART console
-J,SM07B-SRSS-TB,Connector_JST:JST_SH_SM07B-SRSS-TB_1x07-1MP_P1.00mm_Horizontal,C160406,1,Y,JTAG,debug
 L,2.2uH SWPA4020S,Inductor_SMD:L_Sunlord_SWPA4020S,C83423,5,Y,PMIC bucks,one value for all bucks - verify PCA9450 recommended L
 D,LED KT-0603R,LED_SMD:LED_0603_1608Metric,C2286,1,Y,power LED,single status LED
 C,15p,Capacitor_SMD:C_0402_1005Metric,C1548,4,Y,18p/15p crystal loads,24MHz and 25MHz crystal loads
