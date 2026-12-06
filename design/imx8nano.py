@@ -55,9 +55,8 @@ K = dict(mcu=bom_key("MIMXRT1062"), phy=bom_key("KSZ8081"), flash=bom_key("W25Q1
          dac=bom_key("MCP4728"), opa=bom_key("TLV9002"),
          ledr=bom_key("LED NCD0805R1"), ledy=bom_key("LED KT-0805Y"),
          ledg=bom_key("LED KT-0805G"), ledw=bom_key("LED KT-0805W"),
-         # 12-port field block (docs/field-io.md): Schmitt digital in, SPI CAN FD, CAN PHY
-         hc14=bom_key("74HC14D"), canctl=bom_key("MCP2518FD"), cantrx=bom_key("SN65HVD230"),
-         x40="40MHz", rdi=bom_key("4k7 1206"))
+         # 12-port field block (docs/field-io.md): Schmitt digital in, native-FlexCAN transceiver
+         hc14=bom_key("74HC14D"), cantrx=bom_key("SN65HVD230"), rdi=bom_key("4k7 1206"))
 
 parts = []
 symbols = {}
@@ -364,55 +363,35 @@ for _i in range(N_AO):
     res("120R", f"AO{_i}_SNS", "GND", (AX + 120 * _i + 48, AY + 120))                 # 2 x 120R = 60R
     res("120R", f"AO{_i}_SNS", "GND", (AX + 120 * _i + 60, AY + 120))
 
-# =============================================================== field I/O: CAN FD x 2
-# The i.MX 8M Nano has no CAN controller of any kind, so each bus is an MCP2518FD (SPI, CAN FD,
-# 2.7-5.5 V) on ECSPI1 plus an SN65HVD230 3.3 V transceiver. Both controllers share SCLK/MOSI/MISO
-# and have their own GPIO chip select and interrupt (SIGNAL_NET above).
+# =============================================================== field I/O: CAN x 2
+# Native FlexCAN. The RT1062 has three FlexCAN instances, so each bus is a transceiver and nothing
+# else: no SPI controller, no 40 MHz crystal, no load capacitors, no chip select and no interrupt
+# line. The i.MX 8M Nano variant needed an MCP2518FD per bus because that SoC has no CAN peripheral
+# at all; FlexCAN1 and FlexCAN2 are on four EMC pads reserved through the merge for this
+# (docs/rt1062-pinmap.md). CAN{n}_TX/RX are the MCU pads, named as the transceiver sees them.
 CX, CY = 60, 1560
-# Same 4-pad crystal symbol the MCU's own crystals use; `ic` is idempotent for an identical spec.
-x4 = ic("Crystal_4P", "Y", ["1|1:passive", "2|2:passive", "3|3:passive", "4|4:passive"])
-cann = ic("MCP2518FD", "U", ["1|TXCAN:output", "2|RXCAN:input", "3|CLKO:output", "4|INT_N:open_collector",
-                             "5|OSC2:output", "6|OSC1:input", "7|VSS:power_in", "8|INT1_N:open_collector",
-                             "9|INT0_N:open_collector", "10|SCK:input", "11|SDI:input",
-                             "12|SDO:tri_state", "13|CS_N:input", "14|VDD:power_in"])
 trxn = ic("SN65HVD230", "U", ["1|D:input", "2|GND:power_in", "3|VCC:power_in", "4|R:output",
                               "5|VREF:output", "6|CANL:bidirectional", "7|CANH:bidirectional",
                               "8|RS:input"])
 for _i in range(N_CAN):
     _b = _i + 1
-    place(K["canctl"], f"U{15 + _i}", "MCP2518FD", cann,
-          {"VDD": "VDD_3V3", "VSS": "GND", "SCK": "CAN_SCLK", "SDI": "CAN_MOSI", "SDO": "CAN_MISO",
-           "CS_N": f"CAN{_b}_CS_N", "INT_N": f"CAN{_b}_INT_N",
-           "TXCAN": f"CAN{_b}_TX", "RXCAN": f"CAN{_b}_RX",
-           "OSC1": f"CAN{_b}_XI", "OSC2": f"CAN{_b}_XO"}, (CX, CY + 120 * _i),
-          TODO="SOIC-14 1 TXCAN 2 RXCAN 3 CLKO 4 INT 5 OSC2 6 OSC1 7 VSS 8 INT1 9 INT0 10 SCK "
-               "11 SDI 12 SDO 13 nCS 14 VDD (datasheet DS20006027 Table 1-1). CLKO/INT0/INT1 unused")
-    cap("VDD_3V3", "100n", (CX + 60, CY + 120 * _i))
-    cap("VDD_3V3", "1u", (CX + 72, CY + 120 * _i))
-    # 40 MHz: the MCP2518FD takes 4, 20 or 40 MHz and the CAN FD community wants 20 or 40 (sec 6.1).
-    # Y1 and Y2 are the MCU's own crystals (design/rt1062_core.py), hence Y3/Y4 here.
-    place(K["x40"], ("Y3", "Y4")[_i], "Crystal_4P", x4,
-          {"1": f"CAN{_b}_XI", "2": "GND", "3": f"CAN{_b}_XO", "4": "GND"},
-          (CX + 90, CY + 120 * _i))
-    cap(f"CAN{_b}_XI", "15p", (CX + 150, CY + 120 * _i))
-    cap(f"CAN{_b}_XO", "15p", (CX + 162, CY + 120 * _i))
-    place(K["cantrx"], f"U{17 + _i}", "SN65HVD230", trxn,
+    place(K["cantrx"], f"U{15 + _i}", "SN65HVD230", trxn,
           {"VCC": "VDD_3V3", "GND": "GND", "D": f"CAN{_b}_TX", "R": f"CAN{_b}_RX",
            "CANH": f"CAN{_b}_H", "CANL": f"CAN{_b}_L", "RS": f"CAN{_b}_RS"},
-          (CX + 180, CY + 120 * _i),
+          (CX, CY + 120 * _i),
           TODO="SOIC-8 1 D 2 GND 3 VCC 4 R 5 Vref 6 CANL 7 CANH 8 RS (SLOS346O sec 7). "
                "Vref (VCC/2) left open: no split termination fitted")
-    cap("VDD_3V3", "100n", (CX + 240, CY + 120 * _i))
+    cap("VDD_3V3", "100n", (CX + 60, CY + 120 * _i))
     # RS to GND through 10k = slope-control mode, ~15 V/us: the field cable is unscreened twisted pair
-    res("10k", f"CAN{_b}_RS", "GND", (CX + 252, CY + 120 * _i))
+    res("10k", f"CAN{_b}_RS", "GND", (CX + 72, CY + 120 * _i))
     # bus termination: 120 R in series with a fitted 0 R. Depopulate the 0 R on a middle node.
-    res("120R", f"CAN{_b}_H", f"CAN{_b}_TERM", (CX + 264, CY + 120 * _i))
-    res("0R", f"CAN{_b}_TERM", f"CAN{_b}_L", (CX + 276, CY + 120 * _i),
+    res("120R", f"CAN{_b}_H", f"CAN{_b}_TERM", (CX + 84, CY + 120 * _i))
+    res("0R", f"CAN{_b}_TERM", f"CAN{_b}_L", (CX + 96, CY + 120 * _i),
         Note="CAN bus termination link: depopulate on a node that is not at the end of the bus")
     # same PSM712 array as the RS-422 pairs. 12 V / 7 V standoff sits above the CAN common mode and
     # below the SN65HVD230's -4..+16 V bus absolute maximum, so it protects the transceiver as well.
     place(K["pairtvs"], f"D{13 + _i}", "PSM712", ptv,
-          {"IO1": f"CAN{_b}_H", "IO2": f"CAN{_b}_L", "COM": "GND"}, (CX + 288, CY + 120 * _i))
+          {"IO1": f"CAN{_b}_H", "IO2": f"CAN{_b}_L", "COM": "GND"}, (CX + 108, CY + 120 * _i))
 
 # =============================================================== field jack (docs/field-io.md)
 # ONE Glgnet 45048-99M111: 12 ports in a 2 x 6 block, 96 contacts + 24 LED pins + 4 shield tabs.

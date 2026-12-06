@@ -91,17 +91,16 @@ PINMAP = {
     "GPIO_AD_B1_07": ("RS422A_RXD", "ALT2 LPUART3_RX", "RS-422 port A receiver output"),
     "GPIO_AD_B1_02": ("RS422B_TXD", "ALT2 LPUART2_TX", "RS-422 port B driver input"),
     "GPIO_AD_B1_03": ("RS422B_RXD", "ALT2 LPUART2_RX", "RS-422 port B receiver output"),
-    # Two MCP2518FD CAN-FD controllers share LPSPI4 on four otherwise-spare GPIO_B0 pads (B0_04..15
-    # are the BT_CFG straps, B0_00..03 are not). Each has its own hardware chip select -- PCS0 and
-    # PCS1 -- so neither select is a software GPIO, and two GPIO2 pads carry the interrupts.
-    # This whole block is replaced by native FlexCAN in the commit after the merge.
-    "GPIO_B0_03": ("CAN_SCLK", "ALT3 LPSPI4_SCK", "CAN FD controller SPI clock"),
-    "GPIO_B0_02": ("CAN_MOSI", "ALT3 LPSPI4_SDO", "CAN FD controller SPI data to the controllers"),
-    "GPIO_B0_01": ("CAN_MISO", "ALT3 LPSPI4_SDI", "CAN FD controller SPI data from the controllers"),
-    "GPIO_B0_00": ("CAN1_CS_N", "ALT3 LPSPI4_PCS0", "CAN1 chip select"),
-    "GPIO_B1_03": ("CAN2_CS_N", "ALT2 LPSPI4_PCS1", "CAN2 chip select"),
-    "GPIO_B1_12": ("CAN1_INT_N", "ALT5 GPIO2_IO28", "CAN1 interrupt"),
-    "GPIO_B1_13": ("CAN2_INT_N", "ALT5 GPIO2_IO29", "CAN2 interrupt"),
+    # --- CAN: the two field buses are native FlexCAN, straight into the transceivers ---
+    # These four pads were held unconnected by RESERVED through the field-I/O merge for exactly
+    # this. They are in the EMC bank, the same corner of the package as the field digital I/O, so
+    # they fan out towards the field block. FlexCAN3 (GPIO_EMC_36/37, ALT9) is the CAN-FD-capable
+    # instance and stays reserved: nothing on the card needs a third bus, and a CAN-FD build would
+    # move a bus to it rather than add one.
+    "GPIO_EMC_17": ("CAN1_TX", "ALT3 FLEXCAN1_TX", "field CAN bus 1 transmit (port 1)"),
+    "GPIO_EMC_18": ("CAN1_RX", "ALT3 FLEXCAN1_RX", "field CAN bus 1 receive"),
+    "GPIO_EMC_09": ("CAN2_TX", "ALT3 FLEXCAN2_TX", "field CAN bus 2 transmit (port 2)"),
+    "GPIO_EMC_10": ("CAN2_RX", "ALT3 FLEXCAN2_RX", "field CAN bus 2 receive"),
 }
 
 # Boot configuration straps BT_CFG[11:0] = GPIO_B0_04..15 (HDG Figure 4). All pulled low, i.e.
@@ -110,13 +109,10 @@ PINMAP = {
 # so the straps only have to name the boot device, not the flash's timing.
 BT_CFG_PADS = [f"GPIO_B0_{4 + i:02d}" for i in range(12)]
 
-# Pads deliberately left unconnected and reserved for the field-I/O redesign on the `industrial-io`
-# branch: it adds an external SPI CAN controller and an I2C ADC because the i.MX 8M Nano had
-# neither. The RT1062 has three FlexCANs (CAN3 is CAN-FD) and two 12-bit ADCs, so when that work
-# is merged those externals can be dropped onto these pads instead. Nothing else may use them.
+# Pads deliberately left unconnected. FlexCAN1/2 came out of this set when the field-I/O merge's
+# external SPI CAN controllers were replaced by the on-chip peripheral; the eight ADC1 pads are
+# still held for the 4-20 mA inputs. Nothing else may use any of them.
 RESERVED = {
-    "GPIO_EMC_17": "FLEXCAN1_TX (ALT3)", "GPIO_EMC_18": "FLEXCAN1_RX (ALT3)",
-    "GPIO_EMC_09": "FLEXCAN2_TX (ALT3)", "GPIO_EMC_10": "FLEXCAN2_RX (ALT3)",
     "GPIO_EMC_36": "FLEXCAN3_TX (ALT9, CAN-FD)", "GPIO_EMC_37": "FLEXCAN3_RX (ALT9, CAN-FD)",
     "GPIO_AD_B1_08": "ADC1_IN13", "GPIO_AD_B1_09": "ADC1_IN14", "GPIO_AD_B1_10": "ADC1_IN15",
     "GPIO_AD_B1_11": "ADC1_IN0", "GPIO_AD_B1_12": "ADC1_IN1", "GPIO_AD_B1_13": "ADC1_IN2",

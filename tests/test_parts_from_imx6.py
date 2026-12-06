@@ -38,10 +38,8 @@ NEW_PARTS = {
     "C478093": "MCP4728 quad I2C DAC for 4-20 mA out",
     "C398360": "TLV9002 RRIO op-amp for the 4-20 mA loop driver",
     "C5605": "74HC14D hex Schmitt inverter: the digital-input front end, six channels per package",
-    "C626758": "MCP2518FD SPI CAN FD controller; the i.MX 8M Nano has no CAN peripheral at all",
-    "C12084": "SN65HVD230 3.3 V CAN transceiver (JLC preferred); the imx6 set has no CAN PHY",
-    "C368753": "40 MHz crystal for the MCP2518FD; its legal clocks are 4, 20 and 40 MHz, so "
-               "neither the 24 MHz nor the 25 MHz crystal already on this board can serve",
+    "C12084": "SN65HVD230 3.3 V CAN transceiver (JLC preferred); the imx6 set has no CAN PHY, and "
+              "on this part it is the whole CAN circuit -- FlexCAN1/2 drive it directly",
     "C17936": "4k7 1206 digital-input series resistor. The imx6 set is 0402 only (62.5 mW) and "
               "this one burns 136 mW at 28.8 V, which is what buys the IEC 61131-2 Type 1 "
               "input current of 2.75 mA at 15 V (docs/field-io.md)",

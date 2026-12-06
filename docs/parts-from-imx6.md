@@ -112,9 +112,7 @@ C13585 is used because it is the basic one.
 | MCP4728T-E/UN | MSOP-10 | C478093 | extended | no DAC on the imx6 board |
 | TLV9002IDR | SOIC-8 | C398360 | extended | no op-amp on the imx6 board |
 | 74HC14D,653 | SOIC-14 | C5605 | **basic** | imx6 has no logic at all; this is the digital-input Schmitt front end, six channels per package |
-| MCP2518FDT-E/SL | SOIC-14 | C626758 | extended | the i.MX 8M Nano has no CAN peripheral, and neither board has ever carried CAN |
-| SN65HVD230DR | SOIC-8 | C12084 | **preferred** | 3.3 V CAN transceiver; imx6 has no CAN PHY |
-| 40MHz crystal | Crystal_SMD_3225-4Pin | C368753 | extended | the MCP2518FD accepts 4, 20 or 40 MHz only, so neither the 24 MHz nor the 25 MHz crystal already on this board can clock it |
+| SN65HVD230DR | SOIC-8 | C12084 | **preferred** | 3.3 V CAN transceiver; imx6 has no CAN PHY. On this part it is the *whole* CAN circuit: FlexCAN1/FlexCAN2 drive it directly, so the i.MX 8M Nano build's MCP2518FD (C626758) and 40 MHz crystal (C368753) are both gone |
 | 4k7 1206 | R_1206_3216Metric | C17936 | **basic** | every imx6 resistor is 0402 (62.5 mW); an IEC 61131-2 Type 1 digital input burns ~150 mW at 30 V in its series resistor however it is divided up |
 | 220u/10V polymer | C_Elec_6.3x5.8 | C2939793 | extended | the TPS5430 is internally compensated and needs 20–60 mΩ of output ESR; no basic/preferred polymer or tantalum exists at JLC |
 | LED NCD0805R1 red | LED_0805 | C84256 | **basic** | imx6 has only 0603 red/white |

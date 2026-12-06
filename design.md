@@ -49,10 +49,12 @@ and WAKEUP. LPUART1 console on the 4-pin JST-SH. No SWO.
 and the backplane SMBus (LPI2C4) — are **hardware peripherals**. On the i.MX 8M Nano both had to be
 bit-banged because its single `NVCC_I2C` bank stayed at 1.8 V for the PMIC.
 
-**Native peripherals reserved for the field-I/O merge** (docs/rt1062-pinmap.md): FlexCAN1/2 and
-FlexCAN3 (CAN-FD) on six EMC pads, and eight `GPIO_AD_B1_*` ADC pads. The `industrial-io` branch adds
-an external SPI CAN controller and an I²C ADC because the Nano had neither; these pads are kept
-unconnected and unclaimed so that work can use the silicon instead.
+**CAN is native FlexCAN** (docs/field-io.md "Ports 1 / 2"): FlexCAN1 on `GPIO_EMC_17/18` and
+FlexCAN2 on `GPIO_EMC_09/10` drive the two SN65HVD230 transceivers directly. The `industrial-io`
+build needed an MCP2518FD SPI controller and a 40 MHz crystal per bus because the i.MX 8M Nano has
+no CAN peripheral at all; that is 2 BOM lines, 8 placed parts and 3 MCU pads saved. The cost is that
+FlexCAN1/2 are classic CAN, not CAN FD — FlexCAN3 (`GPIO_EMC_36/37`, ALT9) is the FD instance and
+stays reserved. Eight `GPIO_AD_B1_*` ADC1 pads are still reserved for the 4-20 mA inputs.
 
 **Industrial I/O** (docs/backplane.md, docs/field-io.md): DIN 41612 C/2 32-way backplane at 24 V;
 **one 12-port (2 × 6) RJ45 block** (Glgnet 45048-99M111, C2942265) owning the front edge, every port
@@ -78,6 +80,12 @@ support. What ports unchanged:
 * USB OTG1 device for CDC.
 
 What needs work:
+
+* **CAN is FlexCAN, not SPI.** The `industrial-io` design drove two MCP2518FD controllers over SPI;
+  this board has nothing on SPI. The firmware wants `FLEXCAN1` and `FLEXCAN2` instances on
+  `GPIO_EMC_17/18` and `GPIO_EMC_09/10` (ALT3), bit timing derived from the 24 MHz crystal through
+  the CAN clock root, and no chip-select or interrupt GPIO at all. There is no CAN FD on these two
+  instances; `FLEXCAN3` is the FD-capable one and its pads are unconnected.
 
 * **Flash driver.** `src/hyperflash.rs` is HyperFlash-specific. QSPI NOR needs its own FlexSPI LUT,
   a new Flash Configuration Block (cf. `fixtures/rt1050-evkb-factory-fcb.bin`) and a 16 MB /
