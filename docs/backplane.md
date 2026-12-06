@@ -43,7 +43,7 @@ Totals: **6 × +24 V, 16 × GND, 10 signals** (3 SMBus, 3 slot ID, PRESENT#, 3 r
 
 Rationale:
 
-* **+24 V on 6 contacts** = 9 A of contact rating against a ~3.3 A worst case (below), and the pins sit
+* **+24 V on 6 contacts** = 9 A of contact rating against a ~3.2 A worst case (below), and the pins sit
   at both ends of the connector so insertion force and current are spread.
 * **16 GND returns**, i.e. more ground than power, with **one GND in row c facing every row-a signal**
   (c5…c14). Every signal therefore has an adjacent return for its whole length through the connector.
@@ -54,19 +54,22 @@ Rationale:
 
 ### SMBus
 
-3-wire SMBus at **3.3 V** (SMBCLK, SMBDAT, SMBALERT#). All four of the SoC's hardware I²C instances
-share the single `NVCC_I2C` supply, which this design keeps at **1.8 V** for the PCA9450 PMIC on I2C1.
-Rather than add level translators, the backplane bus is **bit-banged on `NVCC_GPIO1` (3.3 V) pads**
-with the Linux `i2c-gpio` driver: `GPIO1_IO14` = SMBCLK, `GPIO1_IO15` = SMBDAT, `GPIO1_IO10` =
-SMBALERT#. No translator is needed and none is missing. Bus pull-ups (4k7 to 3V3) and the SMBALERT#
-pull-up (10k) are fitted on this card and may be depopulated if the backplane master provides them.
-See `docs/field-io.md` "I²C" for the same arrangement on the field analog bus and for what it costs
-(~100 kHz, no DMA).
+3-wire SMBus at **3.3 V** (SMBCLK, SMBDAT, SMBALERT#), on **hardware LPI2C4**:
+`GPIO_EMC_12` = SMBCLK (ALT2 LPI2C4_SCL), `GPIO_EMC_11` = SMBDAT (ALT2 LPI2C4_SDA),
+`GPIO_EMC_23` = SMBALERT# (GPIO4_IO23). Bus pull-ups (4k7 to 3V3) and the SMBALERT# pull-up (10k) are
+fitted on this card and may be depopulated if the backplane master provides them.
+
+**Changed on the `rt1062` branch.** On the i.MX 8M Nano variant all four of the SoC's hardware I²C
+instances shared one `NVCC_I2C` supply, which had to stay at 1.8 V for the PCA9450 PMIC, so this bus
+was bit-banged on 3.3 V GPIO with the Linux `i2c-gpio` driver (~100 kHz, no DMA). The RT1062 has four
+LPI2Cs spread across pad banks that are all in the single 3.3 V `NVCC_GPIO`/`NVCC_EMC` domain, so the
+bus is a real peripheral again: 400 kHz, DMA, clock stretching, SMBus timeout. No level translator is
+needed and none is missing. Same for the field analog bus on LPI2C1 — see `docs/field-io.md` "I²C".
 
 ### Slot / board ID
 
-`BID0..2` are pulled up to 3V3 by 10 kΩ on this card and read by `GPIO1_IO00`, `GPIO1_IO01`,
-`GPIO1_IO03`. The backplane strapping a pin to GND reads as a `0`, so an unwired slot reads `0b111`
+`BID0..2` are pulled up to 3V3 by 10 kΩ on this card and read by `GPIO_EMC_14`, `GPIO_EMC_15`,
+`GPIO_EMC_16` (GPIO4_IO14..16). The backplane strapping a pin to GND reads as a `0`, so an unwired slot reads `0b111`
 and a fully strapped slot reads `0b000` — 8 slot addresses.
 
 ## Power
@@ -75,28 +78,41 @@ The board is powered **from the backplane 24 V**, not from USB-C.
 
 ```
 BP_24V ──┤D6 SS210├── P24V ──┬── D14 SMBJ33CA (TVS to GND)
-   a1,a2,a16         (100 V    ├── TPS5430 (U6) ── L ── VBUS_5V ── PCA9450 VSYS / INB*
+   a1,a2,a16         (100 V    ├── TPS5430 (U6) ── L ── VDD_3V3 ── the whole board
    c1,c2,c16         series    ├── 2 × 10u/50V + 100n/50V
                      Schottky, └── 0R (F1 position) ── P24V_FIELD → RJ45 field 24 V
                      reverse-
                      polarity)
 ```
 
+**One stage, 24 V → 3.3 V** (changed on the `rt1062` branch). The i.MX 8M Nano variant made 5 V here
+and let the PCA9450 PMIC derive VDD_SOC, VDD_ARM, NVCC_DRAM, the 1.8 V domains and 3.3 V from it. The
+RT1062 needs only 3.3 V — its core rail comes from an on-chip DCDC fed from the same 3.3 V — and with
+USB-C demoted to device-only nothing else on the board wants 5 V, so the intermediate rail is gone
+along with the PMIC. See docs/requirements.md sec. 2.
+
 * **U6 TPS5430DDAR** (LCSC **C9864**, `Package_SO:TI_SO-PowerPAD-8_ThermalVias`), the same regulator the
   imx6 reference design uses four of. 5.5–36 V in, 3 A, 500 kHz internal high-side FET, external catch
   diode. `EN` is left floating = always enabled (internal pull-up current source); it must **not** be
   tied to the 24 V rail.
-* **L = 15 µH** (Sunlord SWPA6045S150MT, LCSC **C83374**, 2.05 A rated / 2.7 A saturation). Calculated:
-  `L = Vout·(Vin−Vout)/(Vin·f·ΔI) = 5·19/(24·500k·0.45) = 17.6 µH` for 30 % ripple at 1.5 A, so 15 µH
-  gives ~0.53 A ripple — inside the part's rating with margin.
-* **Feedback**: VSENSE reference is 1.221 V. `(10k + 4k7) / 4k7` → `1.221 × (1 + 14.7/4.7) = 5.04 V`
-  (+0.8 %). Built from existing BOM lines rather than adding a divider pair.
+* **L = 15 µH** (Sunlord SWPA6045S150MT, LCSC **C83374**, 2.05 A rated / 2.7 A saturation). At 3.3 V
+  out the ripple is `Vout·(1−D)/(L·f) = 3.3 × 0.8625 / (15 µ × 500 k) = 0.38 A` p-p, *lower* than the
+  0.53 A it had on the 5 V rail, and Ipeak at the 0.7 A design point is about 0.89 A against 2.7 A
+  saturation.
+* **Minimum on-time** is the tightest spec on this converter now: `D = 3.3226/24 = 13.75 %`, so
+  **275 ns** at 500 kHz against the TPS5430's roughly 200 ns minimum controllable on-time.
+  `tests/test_industrial.py::test_buck_minimum_on_time_has_margin` pins it.
+* **Feedback**: VSENSE reference is 1.221 V. `2 × 10k` over `(120R + 1k5 + 10k)` →
+  `1.221 × (1 + 20/11.62) = 3.3226 V` (+0.68 %). Built from existing BOM lines rather than adding a
+  divider pair, and centred slightly high so that −1.5 % of reference tolerance still clears the
+  3.0 V minimum of `DCDC_IN` and `NVCC_GPIO` (DS Table 10).
 * **Catch diode D7: SS210** (LCSC **C14996**, SMA, JLC basic), the same 100 V part as the series input
   block and the field flyback — one BOM line for all three. TI's reference design uses a 40 V part
   (B340A), but the input TVS clamps at 53.3 V, so a 40 V diode would avalanche inside its own
   protection envelope. The cost is ~0.3 W: Vf 0.85 V at 2 A against a 40 V part's 0.55 V, so roughly
-  **0.9 W at the 1.5 A design point** (≈0.6 W at a realistic 1.0 A). This is the dominant loss in the
-  converter — give the SMA real copper.
+  **0.37 W at the 0.5 A average** this rail actually draws — a third of what it dissipated on the 5 V
+  rail, because the output current is lower. Still the dominant loss in the converter; give the SMA
+  real copper.
 * **Bootstrap**: 10 nF BOOT→PH (LCSC C15195).
 * **F1 position**: the 0 Ω between `P24V` and `P24V_FIELD` is the place to fit a fuse for the field
   wiring; see *Open items*.
@@ -105,11 +121,11 @@ BP_24V ──┤D6 SS210├── P24V ──┬── D14 SMBJ33CA (TVS to GND)
 
 | load | at | worst case | reflected to 24 V |
 |---|---|---|---|
-| SoC + LPDDR4 + PHY + PMIC losses | 5 V | 1.0 A (5 W) | 0.25 A (85 % buck η) |
+| MCU + PHY + flash + microSD + logic | 3.3 V | 0.7 A (2.3 W) | 0.11 A (85 % buck η) |
 | 3 × discrete output, at the per-channel budget | 24 V field | 3 × 1.0 A | 3.0 A |
 | 2 × 4-20 mA loop | 24 V field | 2 × 20 mA | 0.04 A |
 | andon LEDs + indicators | 3.3 V | 30 mA | 0.01 A |
-| | | | **≈ 3.3 A** |
+| | | | **≈ 3.16 A** |
 
 1.0 A per discrete output is the figure `docs/field-io.md` publishes — it is the SOT-23 thermal limit,
 below the HL2310A's 2.4 A silicon rating at 100 °C. 6 contacts × 1.5 A = **9 A**, so ~2.7× margin.
@@ -119,11 +135,15 @@ this total from `N_DO`/`N_AO` and fails if the contact count stops covering 2× 
 
 ## USB-C after the change
 
-USB-C is **data / OTG only**. Its VBUS pins now land on `USB_VBUS`, which drives only the USB1_VBUS
-sense divider (3 × 10k = 30 k, HDG Table 8 #2), the USBLC6 ESD array and a 1 µF cap. A `0R`
-(**DNP by default**) bridges `USB_VBUS` to `VBUS_5V` so the board can be bench-powered from USB-C with
-the backplane unplugged. The CC resistors stay as 2 × 4k7 pull-downs (UFP/sink), so a host still
-supplies VBUS for OTG-device use.
+USB-C is **data / OTG-device only**. Its VBUS pins land on `USB_VBUS`, which feeds `USB_OTG1_VBUS` —
+the RT1062's on-chip `LDO_USB` input, 4.4–5.5 V (DS sec. 4.2.2.3) — plus the USBLC6 ESD array and a
+1 µF cap (HDG Table 2). The i.MX 8M Nano needed a 3 × 10k sense divider there instead; this part
+takes VBUS directly. The CC resistors stay as 2 × 4k7 pull-downs (UFP/sink).
+
+**The bench-power option is gone.** On the Nano variant a DNP `0R` bridged `USB_VBUS` to the 5 V rail.
+5 V cannot feed a buck whose minimum input is 5.5 V, so there is no path from USB-C to `VDD_3V3` on
+this variant: the board needs the backplane 24 V, or a bench supply on `BP_24V`/`a1`,`c1`.
+`tests/test_industrial.py::test_usb_c_cannot_power_the_board` asserts that no such link exists.
 
 ## Board outline
 
@@ -183,7 +203,8 @@ hand** when that footprint is dropped in.
    test.** A 55 V-class buck (MP2459, 0.5 A) or a series input choke would close it properly.
 3. **No fuse fitted.** The F1 position carries a 0 Ω link. A rack with per-slot protection upstream
    makes that acceptable; a card feeding field wiring directly should get a real fuse or PTC.
-4. **`NVCC_I2C` is kept at 1.8 V**, so the SMBus is bit-banged rather than on hardware I²C. Moving the
+4. *(closed on the `rt1062` branch: the SMBus is hardware LPI2C4 at 3.3 V — this part has one I/O
+   voltage domain, so the 1.8 V constraint below no longer exists.)* **`NVCC_I2C` is kept at 1.8 V**, so the SMBus is bit-banged rather than on hardware I²C. Moving the
    whole bank to 3.3 V would free four GPIOs and give 400 kHz hardware I²C, but the PCA9450 SCL/SDA
    absolute-maximum rating has not been read from the datasheet and the bank is shared by all four
    I²C instances. Keeping 1.8 V is the no-risk option.

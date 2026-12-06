@@ -16,8 +16,8 @@ the pin order is not the signal order.
 
 | ref | port | placement |
 |---|---|---|
-| J7 | RS-422 port A (UART1) | front edge, x 9.3…25.7 |
-| J8 | RS-422 port B (UART3) | front edge, x 27.3…43.7 |
+| J7 | RS-422 port A (LPUART3) | front edge, x 9.3…25.7 |
+| J8 | RS-422 port B (LPUART2) | front edge, x 27.3…43.7 |
 | J9 | digital: 3 × DO (low-side 24 V) + 3 × DI (24 V) | front edge, x 45.3…61.7 |
 | J10 | analog: 2 × 4-20 mA in + 2 × 4-20 mA out | front edge, x 63.3…79.7 |
 
@@ -138,7 +138,16 @@ Each of the four loops gets its own twisted pair.
 
 ### Inputs — shunt into an I²C ADC
 
-The i.MX 8M Nano has **no ADC**, so the MS1 approach is reused: the field current flows into `AIn`,
+> **`rt1062` branch note.** The RT1062 has **two 12-bit ADCs of its own**, so the external ADC below
+> is no longer forced by the silicon — it is kept because this branch's job was to swap the processor,
+> not to redesign the field I/O that another branch is actively reworking. Eight `GPIO_AD_B1_*` pads
+> (ADC1_IN13, IN14, IN15, IN0..IN4) are **reserved and unconnected** for exactly that move; see
+> `design/rt1062_core.RESERVED` and docs/rt1062-pinmap.md "What is reserved and why".
+> Trade: the ADS1115 is 16-bit with a ±4.096 V PGA and its own reference; the RT1062's ADC is 12-bit
+> referenced to `VDDA_ADC_3P3`, so dropping the external part costs resolution and absolute accuracy
+> and would want a 3.3 V-scaled shunt. That is a field-I/O decision, not a processor one.
+
+The i.MX 8M Nano had **no ADC**, so the MS1 approach is reused: the field current flows into `AIn`,
 through a **120 Ω** shunt to GND, and **U9 ADS1115IDGSR** (LCSC **C37593**, VSSOP-10, 16-bit, 4
 single-ended channels, internal reference and oscillator) measures it. 4-20 mA → **0.48–2.40 V**,
 inside the **±4.096 V** PGA range and inside the 3.3 V supply; 125 µV/LSB = **1.04 µA**, i.e. 0.0065 %
@@ -166,15 +175,25 @@ sensing is ground-referenced and no high-side level shift is needed:
 
 * **U10 MCP4728T-E/UN** (LCSC **C478093**, MSOP-10), quad 12-bit I²C DAC with a **2.048 V internal
   reference**, so full scale does not move with the 3.3 V rail. Address **0x60** (EEPROM,
-  user-reprogrammable). `LDAC` is driven by `GPIO1_IO11` — it is not optional: LDAC is the
+  user-reprogrammable). `LDAC` is driven by `GPIO_EMC_24` (GPIO4_IO24) — it is not optional: LDAC is the
   device-select qualifier for the I²C address-write command. Power-up default is code 0 = 0 V = 0 mA,
   a below-range fault indication rather than a live setpoint.
 * **U11 TLV9002IDR** (LCSC **C398360**, SOIC-8), dual RRIO, 1.8–5.5 V, Vos 1.5 mV.
-  **Supplied from the 5 V rail, not 24 V.** The research recommendation was a 40 V op-amp
+  **Supplied from 3.3 V, not 24 V.** The research recommendation was a 40 V op-amp
   (TLV9302) on the field rail, which is right for *high-side* sensing; with this low-side sink a 24 V
   supply would slam the FET gate to 24 V whenever the loop is open — a routine 4-20 mA fault — and
-  exceed the HL2310A's ±20 V Vgs. On 5 V the gate can never leave spec, and Vos 1.5 mV over a 60 Ω
-  sense is 25 µA = **0.16 % of span**.
+  exceed the HL2310A's ±20 V Vgs. On a logic rail the gate can never leave spec, and Vos 1.5 mV over
+  a 60 Ω sense is 25 µA = **0.16 % of span**.
+
+  *Changed on the `rt1062` branch*: this was the 5 V rail, which no longer exists (docs/backplane.md
+  "Power"). At 20 mA the source sits at 1.20 V and the HL2310A needs at most 2.0 V of Vgs(th), so the
+  op-amp output has to reach **≈3.2 V** — inside a rail-to-rail output's swing on 3.3 V, but with
+  ~0.1 V of headroom instead of the 1.7 V it had on 5 V, and the HL2310A's Rds(on) at a 2 V
+  overdrive is the unpublished figure in *Open items* #3. The arithmetic is pinned by
+  `tests/test_industrial.py::test_opamp_runs_off_3v3_and_still_reaches_the_20ma_setpoint`;
+  **measure the full-scale setpoint on the first board.** If it is marginal, the fix is a smaller
+  sense resistor (one 120 Ω instead of two in parallel halves the sense voltage to 0.6 V at 20 mA and
+  costs one DAC bit of resolution), not a new rail.
 * **Sense = 2 × 120 Ω in parallel = 60 Ω**, so 20 mA needs **1.20 V** of setpoint — inside the DAC's
   2.048 V reference at gain ×1 (gain ×2 would need 4.096 V and clips on 3.3 V). Resolution
   500 µV/60 Ω = 8.3 µA = 0.052 % of span. Paralleling two 1 % parts also halves the tolerance.
@@ -182,39 +201,69 @@ sensing is ground-referenced and no high-side level shift is needed:
 * **Q4/Q5** are the same HL2310A as the discrete outputs (same BOM line), with a 120 Ω gate resistor
   and a 100 nF compensation cap from the op-amp output to its inverting input.
 
-## I²C
+## I²C — hardware LPI2C on both buses
 
-All four of the SoC's hardware I²C instances share the single **`NVCC_I2C`** supply, which this design
-keeps at **1.8 V** for the PCA9450 PMIC on I2C1. The 3.3 V field bus (ADC + DAC) and the 3.3 V
-backplane SMBus are therefore **bit-banged on `NVCC_GPIO1` pads** (Linux `i2c-gpio`):
+| bus | pads | ALT | pull-ups |
+|---|---|---|---|
+| field analog (ADS1115 + MCP4728) | `GPIO_AD_B1_00` SCL, `GPIO_AD_B1_01` SDA | ALT3 LPI2C1, SION | 4k7 to 3V3 |
+| backplane SMBus | `GPIO_EMC_12` SMBCLK, `GPIO_EMC_11` SMBDAT | ALT2 LPI2C4 | 4k7 to 3V3 |
+| *(spare)* | `GPIO_EMC_22` SCL, `GPIO_EMC_21` SDA | ALT2 LPI2C3 | reserved, unconnected |
 
-| bus | pads | pull-ups |
-|---|---|---|
-| field analog (ADS1115 + MCP4728) | `GPIO1_IO12` SCL, `GPIO1_IO13` SDA | 4k7 to 3V3 |
-| backplane SMBus | `GPIO1_IO14` SMBCLK, `GPIO1_IO15` SMBDAT | 4k7 to 3V3 |
+**Changed on the `rt1062` branch.** On the i.MX 8M Nano variant all four of the SoC's hardware I²C
+instances shared one `NVCC_I2C` supply that had to stay at 1.8 V for the PCA9450 PMIC, so both 3.3 V
+buses were bit-banged on GPIO with Linux `i2c-gpio` — about 100 kHz, no DMA, and an open question
+about the PMIC's SCL/SDA absolute maximum. The RT1062 has four LPI2Cs and **one 3.3 V I/O domain**
+(`NVCC_GPIO` 3.0–3.6 V, `NVCC_EMC`/`SD0`/`SD1` in their 3.3 V mode), so both buses are real
+peripherals: 400 kHz, DMA, clock stretching and SMBus timeout, still with zero level translators and
+zero BOM lines. `tests/test_industrial.py::test_field_and_backplane_buses_are_native_i2c` checks the
+pads carry the LPI2C functions rather than plain GPIO.
 
-This costs **zero** level translators and zero BOM lines, and it removes the need to settle the
-PCA9450 SCL/SDA absolute-maximum question before this board can be built. The cost is ~100 kHz
-bit-banged throughput with no DMA — ample for two ADC channels and two DAC channels at control-loop
-rates. If `NVCC_I2C` is later confirmed safe at 3.3 V, move these to hardware I2C2/I2C3 and free four
-GPIOs.
+A third bus (LPI2C3) is left reserved on two adjacent EMC pads in case the field-I/O rework wants to
+split the analog devices off the backplane bus.
 
-## GPIO1 allocation (all 16 pads used)
+## CAN
 
-| pad | net | | pad | net |
-|---|---|---|---|---|
-| IO00 | BID0 | | IO08 | ANDON_G |
-| IO01 | BID1 | | IO09 | ANDON_W |
-| IO02 | WDOG_B *(was)* | | IO10 | SMBALERT# |
-| IO03 | BID2 | | IO11 | DAC_LDAC |
-| IO04 | SD_VSEL *(was)* | | IO12 | FIO_SCL |
-| IO05 | PHY_RST_B *(was)* | | IO13 | FIO_SDA |
-| IO06 | ANDON_R | | IO14 | SMBCLK |
-| IO07 | ANDON_Y | | IO15 | SMBDAT |
+The i.MX 8M Nano had **no CAN controller**, which is why the field-I/O rework on the `industrial-io`
+branch adds an external SPI CAN-FD controller and a transceiver. The RT1062 has **three FlexCANs,
+with CAN3 supporting CAN-FD**, so only the transceiver is actually needed. Six EMC pads are reserved
+and unconnected for this, in the same corner of the package as the field digital I/O:
 
-The field DI/DO use the **NAND bank**, moved from the 1.8 V park to **3.3 V** (`NVCC_NAND = VDD_3V3`):
-`NAND_DATA00..02` → DO0..DO2, `NAND_DATA03..05` → DI0..DI2. 13 pads of that bank remain free for more
-channels without touching any other bank.
+| function | pad | ball | ALT |
+|---|---|---|---|
+| FLEXCAN1_TX / RX | `GPIO_EMC_17` / `GPIO_EMC_18` | A4 / B2 | ALT3 |
+| FLEXCAN2_TX / RX | `GPIO_EMC_09` / `GPIO_EMC_10` | C2 / G1 | ALT3 |
+| FLEXCAN3_TX / RX (CAN-FD) | `GPIO_EMC_36` / `GPIO_EMC_37` | C3 / E4 | ALT9 |
+
+No CAN circuit is on this branch — adding one is the field-I/O branch's work, and this branch only
+guarantees the pads are there and unclaimed.
+
+## Pad allocation
+
+The full table is generated into **docs/rt1062-pinmap.md**; this is the field-I/O slice of it. Every
+one of these pads is in the **EMC bank** (42 pads, `NVCC_EMC` at 3.3 V) except the two I²C and four
+RS-422 pads, which are in `AD_B1`:
+
+| net | pad | ball | GPIO / ALT | | net | pad | ball | GPIO / ALT |
+|---|---|---|---|---|---|---|---|---|
+| DO0_G | `GPIO_EMC_00` | E3 | GPIO4_IO00 | | ANDON_R | `GPIO_EMC_06` | H5 | GPIO4_IO06 |
+| DO1_G | `GPIO_EMC_01` | F3 | GPIO4_IO01 | | ANDON_Y | `GPIO_EMC_07` | H4 | GPIO4_IO07 |
+| DO2_G | `GPIO_EMC_02` | F4 | GPIO4_IO02 | | ANDON_G | `GPIO_EMC_08` | H3 | GPIO4_IO08 |
+| DI0 | `GPIO_EMC_03` | G4 | GPIO4_IO03 | | ANDON_W | `GPIO_EMC_13` | A6 | GPIO4_IO13 |
+| DI1 | `GPIO_EMC_04` | F2 | GPIO4_IO04 | | BID0 | `GPIO_EMC_14` | B6 | GPIO4_IO14 |
+| DI2 | `GPIO_EMC_05` | G5 | GPIO4_IO05 | | BID1 | `GPIO_EMC_15` | B1 | GPIO4_IO15 |
+| SMBCLK | `GPIO_EMC_12` | H1 | LPI2C4_SCL | | BID2 | `GPIO_EMC_16` | A5 | GPIO4_IO16 |
+| SMBDAT | `GPIO_EMC_11` | G3 | LPI2C4_SDA | | SMBALERT# | `GPIO_EMC_23` | G2 | GPIO4_IO23 |
+| FIO_SCL | `GPIO_AD_B1_00` | J11 | LPI2C1_SCL | | DAC_LDAC | `GPIO_EMC_24` | D3 | GPIO4_IO24 |
+| FIO_SDA | `GPIO_AD_B1_01` | K11 | LPI2C1_SDA | | RS422A_TXD/RXD | `GPIO_AD_B1_06/07` | J12/K10 | LPUART3 |
+| | | | | | RS422B_TXD/RXD | `GPIO_AD_B1_02/03` | L11/M12 | LPUART2 |
+
+**15 EMC pads stay free** on top of the six reserved for FlexCAN and the two for LPI2C3, so more
+digital channels cost no other bank. The i.MX 8M Nano variant had to spread the same signals over all
+16 `GPIO1` pads plus the NAND bank (re-levelled from 1.8 V to 3.3 V) and bit-bang both I²C buses;
+here one 42-pad 3.3 V bank holds the whole field side with room left over.
+
+`tests/test_industrial.py::test_field_io_pin_allocation_is_complete_and_unique` asserts every net
+above has exactly one pad and no pad carries two nets.
 
 ## Andon stack
 
@@ -234,8 +283,8 @@ is 0805. D1 (KT-0603R, C2286) is retained as the 3V3 power-on indicator, and **D
 the user/heartbeat LED**.
 
 Green and white run at 3–4 mA because their Vf is close to 3.3 V. At 350–430 mcd these are clearly
-visible indicators; if more brightness is wanted, drive them from the 5 V rail through one of the
-spare NAND-bank GPIOs and a FET, or use the 24 V discrete outputs to run a real stack light.
+visible indicators; if more brightness is wanted, use the 24 V discrete outputs to run a real stack
+light (there is no 5 V rail on this variant to boost them from).
 
 **Note the LCSC-to-MPN traps** — the EasyEDA symbol titles differ from the real part numbers
 (C84256 is titled `FC-2012HRK-620D`, C2296 `17-21SUYC/TR8`, C2297 `0805G (Green)`,
@@ -273,3 +322,12 @@ C34499 `whiteLEDSMD`). The BOM carries the real MPNs.
 10. **No galvanic isolation anywhere.** Field GND is board GND is backplane GND. Acceptable inside one
     cabinet; not acceptable across cabinets or with long runs that can carry ground-potential
     differences.
+11. *(`rt1062` branch)* **The 4-20 mA output loop driver now runs on 3.3 V**, not 5 V, because this
+    variant has no 5 V rail. The op-amp has to reach about 3.2 V to pass 20 mA through the 60 Ω sense
+    — inside its rail-to-rail swing, but with roughly 0.1 V of headroom. **Measure full-scale output
+    current on the first board**; the fix if it is short is a 120 Ω sense instead of 60 Ω.
+12. *(`rt1062` branch)* **The external ADS1115 and MCP4728 are now optional.** The RT1062 has two
+    12-bit ADCs; eight `GPIO_AD_B1_*` pads are reserved for them and six EMC pads are reserved for
+    FlexCAN1/2/3. Dropping the external ADC would cost resolution (12-bit on `VDDA_ADC_3P3` versus
+    16-bit with a ±4.096 V PGA and an internal reference) and would want the shunt re-scaled. There is
+    no native DAC, so the MCP4728 stays unless the outputs move to FlexPWM + a filter.

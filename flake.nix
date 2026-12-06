@@ -1,5 +1,5 @@
 {
-  description = "i.MX 8M Nano (MIMX8MN1DVTJZAA, FCBGA486) KiCad project tooling";
+  description = "i.MX RT1062 (MIMXRT1062CVL5B, MAPBGA-196) industrial rack I/O controller: KiCad project tooling";
   inputs.nixpkgs.url = "github:NixOS/nixpkgs/nixos-unstable";
   outputs = { self, nixpkgs }:
     let
