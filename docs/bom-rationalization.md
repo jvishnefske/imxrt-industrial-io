@@ -9,9 +9,15 @@ Breakdown: ICs 5, crystals 3, connectors 5, inductor 1, ferrite 1, LED 1, caps 5
 - **Power:** PCA9450B replaces TPS5430x4, TPS62175, TPS54202, XC6206, AP2171, CH224A, TPS3808, 74AHC1G09, diodes SS54/1N5819, 4 inductor values -> 1 inductor value. Discrete bucks cannot make 0.85 V DVS rails.
 - **Removed ICs/parts:** 32.768k RTC crystal + its 2 caps (PMIC CLK_32K_OUT drives RTC_XTALI, HDG Table 10), ferrite BLM18KG, RTL8363NB switch (-> RTL8201F), SST25VF016B (SD boot), SP3485/SP3232/74HC14 (3.3 V UART header only), PSM712, 2N7002, KF350 terminal, 2 ferrite types.
 - **Kept connectors (5):** USB-C, RJ45, microSD, JST-SH 4-pin (UART), JST-SH 7-pin (JTAG), all reused.
+  **Now 3** on the industrial-io branch: the RJ45 magjack (C54408) and the JST-SH 7-pin JTAG header
+  (C160406) were removed and replaced by unpopulated DNP test pads, which are copper rather than BOM
+  lines. The 12-port field block (C2942265) and the DIN 41612 header (C464658) were added. See
+  `bom/budget.txt` for the itemised 25 -> 51 -> 49 history.
 
 ## LCSC verification
 All reused LCSC numbers come from the reference BOM (not independently re-checked online; format C#### plausible). Flags:
 - **LCSC unverified (new):** MIMX8MN1DVTJZAA, PCA9450BHNY, LPDDR4 chip (stock poor on LCSC, likely consigned), RTL8201F-VB-CG.
 - Plausibility concerns: C19702 (10u 0603) voltage rating must be >=10V; C179634 24MHz package/CL vs 3225 footprint; C45783 listed twice in reference (22u/25V 0805) consistent; C52923 1u 0402 voltage must be >=10V; C83423 inductor value/current vs PCA9450 recommendation; C2286 LED red.
-- Open: RJ45 termination network (RTL8201F datasheet), USB-C Rd 4k7 vs 5k1, PHY RBIAS value, PCA9450 inductor value.
+- Open: RJ45 termination network (RTL8201F datasheet) — now deferred with the jack itself, since the MDI
+  pairs stop at pads and whatever terminates them brings its own magnetics; USB-C Rd 4k7 vs 5k1, PHY
+  RBIAS value, PCA9450 inductor value.

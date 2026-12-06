@@ -43,7 +43,7 @@ Totals: **6 × +24 V, 16 × GND, 10 signals** (3 SMBus, 3 slot ID, PRESENT#, 3 r
 
 Rationale:
 
-* **+24 V on 6 contacts** = 9 A of contact rating against a 3.52 A worst case (below), and the pins sit
+* **+24 V on 6 contacts** = 9 A of contact rating against a 3.55 A worst case (below), and the pins sit
   at both ends of the connector so insertion force and current are spread.
 * **16 GND returns**, i.e. more ground than power, with **one GND in row c facing every row-a signal**
   (c5…c14). Every signal therefore has an adjacent return for its whole length through the connector.
@@ -108,12 +108,12 @@ BP_24V ──┤D6 SS210├── P24V ──┬── D8 SMBJ33CA (TVS to GND)
 | SoC + LPDDR4 + PHY + PMIC losses | 5 V | 1.0 A (5 W) | 0.245 A (85 % buck η) |
 | 6 × discrete output, at the per-channel budget | 24 V field | 6 × 0.5 A | 3.000 A |
 | 8 × 4-20 mA in + 4 × 4-20 mA out | 24 V field | 12 × 20 mA | 0.240 A |
-| 6 × digital input, IEC Type 1 load | 24 V field | 6 × 4.40 mA | 0.026 A |
+| 12 × digital input, IEC Type 1 load | 24 V field | 12 × 4.40 mA | 0.053 A |
 | andon LEDs + indicators | 3.3 V | 30 mA | 0.010 A |
-| | | | **3.52 A** |
+| | | | **3.55 A** |
 
-6 contacts × 1.5 A = **9 A**, so 2.56× margin on a worst case where every output is on, every loop is
-at 20 mA and every input is energised.
+6 contacts × 1.5 A = **9 A**, so 2.53× margin on a worst case where every output is on, every loop is
+at 20 mA and all twelve inputs are energised.
 `tests/test_industrial.py::test_backplane_24v_contacts_cover_the_current_budget` recomputes the whole
 total from `N_DO` / `N_DI` / `N_AI` / `N_AO` and fails if the contact count stops covering 2× it.
 
@@ -122,6 +122,12 @@ total from `N_DO` / `N_DI` / `N_AI` / `N_AO` and fails if the contact count stop
 six contacts allow at the 2× rule. **One** channel may still be loaded to 1.0 A as long as the card
 total stays under budget — `test_the_do_channel_budget_is_what_the_contacts_allow` checks that the
 headroom is actually there.
+
+**This table is why the card has 12 inputs and 6 outputs.** The area freed by removing the Ethernet
+magjack and the JTAG header was enough for a seventh populated port either way; six more inputs add
+**26 mA** and land at 3.55 A, while six more outputs would add **3.0 A** and land at 6.55 A — past
+the 4.5 A the 2× rule allows on six contacts, and past the 9 A absolute at any sane derating. Twelve
+outputs need more 24 V contacts (a C/3 or a second connector), not more board.
 
 ### Field 24 V distribution and the F1 position
 
@@ -132,11 +138,11 @@ populated or not.
 |---|---|---|
 | per 8P8C contact | **1.5 A** *(assumed — the drawing gives no rating)* | usual 8P8C figure |
 | per port, as built | ≤ 0.5 A (one discrete-output channel) | the DO budget above |
-| whole card, worst case | **3.52 A** | the table above |
+| whole card, worst case | **3.55 A** | the table above |
 | F1 position | 0 Ω link, **no fuse fitted** | see *Open items* |
 
 A **4 A PTC or a 5 A slow-blow** in the F1 position between `P24V` and `P24V_FIELD` is the right
-part: above the 3.52 A worst case, below the 9 A the contacts can carry, and it protects every
+part: above the 3.55 A worst case, below the 9 A the contacts can carry, and it protects every
 field conductor on the card from one place. The 0 Ω is what ships today.
 
 ## USB-C after the change
@@ -154,14 +160,16 @@ edge belongs entirely to the field I/O block; the other three carry everything e
 
 * **front edge** (y = 100): the **one** 12-port RJ45 block (Glgnet 45048-99M111, C2942265), centred.
   Body 87.18 mm wide, courtyard **89.66 × 32.75 mm** (the shield-tab pads overhang the body), mating
-  face on the edge, 0.6 mm inside it as placed. That is **29 % of the board** and it leaves 5.17 mm
-  at each end — nothing else fits there;
+  face **flush with the edge**. That is **29 % of the board** and it leaves 5.17 mm at each end —
+  nothing else fits there;
 * **rear edge** (y = 0): the DIN 41612 header, centred — 43.2 mm of pads, 54.9 mm of courtyard,
-  placed at x 22.55…77.44, mating face 1.2 mm inside the edge;
-* **left edge** (x = 0): the two JST debug connectors, USB-C (rotated 270° so its opening faces −x)
-  and the microSD, all between the rear M3 keep-out (y ≤ 8) and the relocated front one (y 57.5…65.5);
-* **right edge** (x = 100): the Ethernet magjack at y ≈ 27…49, and the andon LED stack moved to the
-  strip beside the field block at x ≈ 97, y 71…83.
+  placed at x 22.55…77.44, **mating face flush with the edge** (see *Both card-edge faces are flush*);
+* **left edge** (x = 0): the UART console JST, USB-C (rotated 270° so its opening faces −x) and the
+  microSD, all between the rear M3 keep-out (y ≤ 8) and the relocated front one (y 57.5…65.5);
+* **right edge** (x = 100): the andon LED stack beside the field block at x ≈ 97, y 71…83. The
+  16 × 21.5 mm the Ethernet magjack used to hold at y ≈ 27…49 is now the two **DNP pad clusters** —
+  TP1–TP6 (PHY MDI breakout) at (85…91, 29…32) and TP7–TP14 (JTAG/SWD) at (84…93, 41…44) — plus the
+  second digital-input front end that port 7 needed.
 
 ### The mounting holes had to move
 
@@ -181,15 +189,42 @@ The card is therefore supported over y 4…61.5 and the connector end overhangs 
 front panel carries that end; on a bench, support it. This is a real mechanical change and the
 alternative is a 100 × 160 mm outline.
 
-### Why the magjack is not on the front edge
+### Both card-edge faces are flush
 
-It is no longer a question of millimetres: the field block takes the whole front edge, and the
-magjack would need 16.5 mm of it. It stays on the right edge.
+A right-angle card-edge connector is mounted with its **body edge on the board edge**. The backplane
+header's shroud bottoms against the laminate as the card seats, and the field block's front face is
+the panel line. A gap there is not slack, it is a card that fouls instead of seating.
+
+Both were short of their edge: the DIN header by **0.96 mm** and the field block by **0.63 mm**. The
+cause was the placer — `EDGE_TOL` allowed 2 mm of slop (which is the right figure for a USB-C shell,
+where the overhang is the connector's own business) and the occupancy grid's `edge=0.3` floor stopped
+any first-fit search from reaching 0 anyway.
+
+Fixed by taking those two out of the search: `board.EDGE_FLUSH = ("J6", "J7")` and
+`board.flush_centre()` compute the bbox centre that puts the mating face *on* the edge, and
+`Grid.place_at()` marks that exact cell set or raises — the nearest free cell is the wrong answer for
+a part whose position is determined. Both faces now measure **0.000 mm**, and
+`tests/test_pcb.py::test_j6_mating_face_is_flush_with_the_rear_board_edge` plus
+`test_every_flush_connector_is_actually_flush` pin it at 0 ± 0.1 mm. The DIN pads stay 9.27 mm behind
+the face, far inside the 0.2 mm copper-to-edge rule.
+
+One consequence had to be fixed in the footprint: the field block drew its front silk line and its
+F.Fab value text 0.15 mm *ahead* of the mating face, which with a flush face is off the laminate
+(DRC *silkscreen clipped by board edge*, 2 new warnings). Both moved 0.15 mm behind it instead.
+
+### Why the magjack was not on the front edge
+
+Of historical interest now that J1 is gone: it was never a question of millimetres. The field block
+takes the whole front edge and the magjack needed 16.5 mm of it, so it lived on the right edge — and
+that right-edge area is what paid for port 7 when the jack came off (docs/field-io.md).
 
 Interior: the two BGAs sit at (58, 52) and (33, 52) on B.Cu with an 11.5 mm channel between them, and
 `board.BGA_CHANNEL` keeps multi-pin parts 2 mm clear of both shadows for the fan-out
-(docs/stackup.md). With the field block in place the F.Cu grid runs at ~83 % occupancy, which is why
-`Grid.R` dropped to 0.25 mm and `Grid.MARGIN` to 0.15 mm — see docs/stackup.md "Placement density".
+(docs/stackup.md). With the field block in place the F.Cu grid runs at **83.4 %** occupancy, which is
+why `Grid.R` dropped to 0.25 mm and `Grid.MARGIN` to 0.15 mm — see docs/stackup.md "Placement
+density". Anchored parts (the andon stack, the two DNP pad clusters) are placed *before* the first-fit
+crowd now; otherwise ~380 passives flow into the area J1 freed and push the anchored parts to
+whatever is left, which for a probe pad defeats the point.
 
 4 × M3 grounded mounting holes stay 4 mm in from each corner (`board.hole_centres()`).
 

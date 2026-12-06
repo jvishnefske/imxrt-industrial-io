@@ -5,8 +5,11 @@ Connector: **Shenzhen Glgnet 45048-99M111**, title `5931-Q-S-K11-2x6-L-8C-99(G/G
 hole, two green LEDs in each of the six upper jacks. 87.18 × 32.5 × 25.30 mm, 96 contacts + 24 LED
 pins + 4 shield tabs + 2 plastic pegs. Extended at JLC, ~84 in stock at the time of writing.
 
-These are field-wiring ports, not Ethernet — the Ethernet magjack (HR911130A, C54408) is unchanged
-and separate, on the right edge.
+These are field-wiring ports, not Ethernet. **This card no longer has an Ethernet port at all**: the
+HR911130A magjack (J1, C54408) was removed, the RTL8201F PHY and all its support parts stayed, and the
+PHY's two MDI pairs now end on unpopulated DNP pads (TP1–TP6) a few millimetres from the QFN. Where
+Ethernet physically leaves the board is an open decision — a magjack on a later revision, or two pairs
+on a wider backplane connector. See *Open items* 16 and design.md.
 
 > **What this replaced.** The previous revision carried four × **C77853**, believing each to be a
 > single jack. It is not: DS1131-S80BP is itself an 8-port 2 × 4 block, 59.2 × 28.2 × 25.3 mm. The
@@ -76,8 +79,15 @@ wider than the 87.18 mm body because the shield-tab pads overhang it — which i
 
 Consequences, all enforced by `tests/test_pcb.py`:
 
+* **The mating face is flush with the board edge**, not near it: `board.EDGE_FLUSH` places J6 and J7
+  by computation rather than by first-fit search, and `tests/test_pcb.py` pins the face-to-edge
+  distance at 0 ± 0.1 mm. The footprint draws nothing in front of that face either — silk 0.15 mm
+  ahead of it would be off the laminate (DRC *silkscreen clipped by board edge*), so the front body
+  line and the F.Fab value text sit 0.15 mm *behind* it instead
+  (`tests/test_gen.py::test_rj45_2x6_draws_nothing_in_front_of_the_mating_face`).
 * **Nothing else can be on the front edge.** 100 − 89.66 = 10.34 mm, i.e. 5.17 mm at each end, less
-  than the 8 mm an M3 keep-out needs and far less than the magjack's 16.5 mm.
+  than the 8 mm an M3 keep-out needs (and less than the 16.5 mm the removed magjack would have
+  needed, when the right edge still had to hold it).
 * **The two front M3 holes move inboard**, from (4, 96) and (96, 96) to **(4, 61.5) and (96, 61.5)**
   — immediately behind the block's courtyard, which starts at y 66.6. The rear pair stays at (4, 4)
   and (96, 4). The card is therefore supported over y 4…61.5 with the connector end overhanging
@@ -94,9 +104,10 @@ never land on a signal contact.
 
 Why **7/8** and not 4/5:
 
-1. **10/100BASE-TX uses contacts 1, 2, 3 and 6 only** — and 10/100 is all this board's Ethernet port
-   does. A patch cable mis-plugged between a field port and the Ethernet jack therefore puts no field
-   power on any pair the PHY is wired to.
+1. **10/100BASE-TX uses contacts 1, 2, 3 and 6 only** — and 10/100 is all the RTL8201F does. A patch
+   cable plugged into a field port by mistake therefore puts no field power on any pair an Ethernet
+   port would drive. That still matters with the magjack gone: the PHY's MDI pairs are live on pads
+   and some later revision will terminate them in an 8P8C.
 2. **A 6P6C (RJ12) or 4P4C plug forced into an 8P8C jack bridges the middle contacts** — a 6P6C
    reaches jack contacts 2…7 and a 4P4C 3…6. Neither can touch both 7 and 8, so neither closes the
    24 V circuit. On 4/5 a 6P6C plug would short the supply to its return.
@@ -108,8 +119,10 @@ The 8P8C pairs are **1-2, 3-6, 4-5, 7-8** (T568), so pin order is not signal ord
 
 ### Port allocation
 
-Six of twelve ports are populated. The limit is board area, not the connector — see *What fits in
-100 × 100* below.
+**Seven of twelve ports are populated.** Six after the 12-port rebuild, plus **port 7** — six more
+digital inputs, paid for by the ~380 mm² that deleting the Ethernet magjack (J1, 344 mm² of
+courtyard) and the JST-SH JTAG header (J5) freed. The limit on the remaining five is board area and,
+for outputs specifically, the backplane's 24 V contacts — see *What fits in 100 × 100* below.
 
 | port | function | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 |
 |---|---|---|---|---|---|---|---|---|---|
@@ -119,14 +132,26 @@ Six of twelve ports are populated. The limit is board area, not the connector �
 | 4 | digital in ×6 | DI0 | DI1 | DI2 | DI3 | DI4 | DI5 | +24V | GND |
 | 5 | analog in ×6 | AI0 | AI1 | AI2 | AI3 | AI4 | AI5 | +24V | GND |
 | 6 | analog out ×4 + analog in ×2 | AO0 | AO1 | AO2 | AI6 | AI7 | AO3 | +24V | GND |
-| 7–12 | **spare** — contacts 1–6 NC | NC | NC | NC | NC | NC | NC | +24V | GND |
+| 7 | digital in ×6 | DI6 | DI7 | DI8 | DI9 | DI10 | DI11 | +24V | GND |
+| 8–12 | **spare** — contacts 1–6 NC | NC | NC | NC | NC | NC | NC | +24V | GND |
 
 Ports 1 and 2 put each bus on its own twisted pair: TX on 1-2, RX on 3-6, CAN on 4-5.
 Port 6 puts the four current outputs on pairs 1-2 and 3-6 and the last two current inputs on 4-5, so
 both ADS1115s and the MCP4728 are fully used with nothing stranded.
 
+Ports 4 and 7 are the twelve digital inputs, six per port and in channel order, so each port maps to
+one contiguous half of the `GPIO3.IO[6..17]` field and a harness never splits a channel group.
+Port 7 is the first jack of the *lower* row, directly under port 1.
+
+**Why twelve inputs but still only six outputs.** Not area — six more low-side outputs would be
+**+3.0 A** on the backplane's six 24 V contacts, and the card's worst-case draw is already 3.55 A
+against a 50 %-derated 4.5 A (docs/backplane.md *Current budget at 24 V*;
+`tests/test_industrial.py::field_24v_budget` recomputes it from `N_DO`/`N_DI`/`N_AI`/`N_AO` and
+fails if the contacts stop covering it). Twelve inputs cost **26 mA**. Twelve outputs need a second
+24 V feed path, not a second FET array.
+
 **Spare ports keep their +24 V and GND.** They are unpopulated for area, not for want of connector:
-a later build can fit channels on ports 7–12 without re-terminating or re-labelling the harness.
+a later build can fit channels on ports 8–12 without re-terminating or re-labelling the harness.
 
 **Consequence of the common supply pin, stated plainly:** a 4-20 mA loop now runs out on the shared
 contact 7 and back on its own signal contact, so the loop's two conductors are *not* a twisted pair
@@ -159,25 +184,34 @@ fraction of the 10 000 mm² outline:
 |---|---|---|---|
 | the 12-port block | 1 | 2 973 | **29.7** |
 | DIN 41612 backplane header | 1 | 1 098 | 11.0 |
-| Ethernet magjack | 1 | 355 | 3.6 |
-| microSD + USB-C + 2 × JST | 4 | 425 | 4.2 |
+| microSD + USB-C + 1 × JST | 3 | 349 | 3.5 |
 | 4 × M3 keep-out (8 mm square) | 4 | 256 | 2.6 |
-| **connectors and mounting** | | **5 107** | **51.1** |
-| everything else | 349 | 2 641 | 26.4 |
-| **total** | | **7 748** | **77.5** |
+| **connectors and mounting** | | **4 675** | **46.8** |
+| 14 × DNP test pad (Ethernet MDI + debug) | 14 | 110 | 1.1 |
+| everything else | 381 | 2 885 | 28.9 |
+| **total** | | **7 670** | **76.7** |
 
-The block alone costs **29.7 %** of the board and the connectors with their keep-outs **51.1 %**,
-which leaves under 4 900 mm² for every IC, passive and discrete on the card. Including the
-quantisation of the 0.25 mm placement grid, the F.Cu grid finishes **84.8 % occupied** (B.Cu, which
-holds only the two BGAs, is at 7.1 %). Raw courtyard fill is 69.2 %, against 44 % before this change.
+The block alone costs **29.7 %** of the board; the connectors with their keep-outs **46.8 %** — down
+from 51.1 %, because the magjack (355 mm²) and the 7-pin JST (part of the old 425 mm²) are gone and
+the fourteen pads that replaced them cost 110 mm². Including the quantisation of the 0.25 mm
+placement grid, the F.Cu grid finishes **83.4 % occupied** (was 84.8 %; B.Cu, which holds only the
+two BGAs, is at 7.1 %). Raw courtyard fill is 67.9 %, against 69.2 % before the two connectors came
+off and 44 % before the 12-port rebuild.
+
+**Those two connectors bought port 7.** Net effect: 44 more F.Cu parts (360 → 404) and the board is
+1.4 points *less* occupied than before, because 2 of the 3 mm² each 0402 costs is nothing against
+344 mm² of magjack courtyard.
 
 Twelve fully populated ports — 12 DO + 12 DI + 12 AI + 12 AO plus the two bus ports — measured
 **85 %** demand before quantisation and the placer could not seat the last forty parts
-(`RuntimeError: board full`). The allocation above does place, and is what the repository builds.
+(`RuntimeError: board full`). Seven ports do place, and are what the repository builds. Ports 8–12
+are not simply more of the same, either: 12 DO is a 24 V contact problem (above), and 12 AI/AO needs
+another ADC, another DAC and another op-amp — three BOM lines, not spare area.
 
 What a full 12-port card would need, in order of cheapness: a 100 × 160 mm Eurocard (the obvious
-answer — the front edge relief alone pays for the two extra ports), or permission to put passives on
-B.Cu, or a DO flyback in SOD-123 instead of SMA (12 × SMA is 290 mm² of the digital-output budget).
+answer — the front edge relief alone pays for several ports), more 24 V contacts or a second feed
+for the outputs, permission to put passives on B.Cu, or a DO flyback in SOD-123 instead of SMA
+(12 × SMA is 290 mm² of the digital-output budget).
 
 ## Ports 1 / 2 — RS-422 full duplex
 
@@ -294,8 +328,10 @@ DIn_FLD ──[4k7, 1206]──┬──[1k5 ∥ 1k5 = 750R]── GND
                        └── 74HC14 nA ──► nY = DIn_N ──► GPIO3.IO[6+n]
 ```
 
-* **U12 74HC14D,653** (Nexperia, LCSC **C5605**, SO-14, **JLC basic**): hex inverting Schmitt
-  trigger, **six channels per package**, one package per six-channel port. Run at **3.3 V** off
+* **U12 and U19, 74HC14D,653** (Nexperia, LCSC **C5605**, SO-14, **JLC basic**): hex inverting
+  Schmitt trigger, **six channels per package**, one package per six-channel port — U12 for port 4
+  (DI0–DI5), U19 for port 7 (DI6–DI11). The refdes are explicit in `HC14_REFS`, not counted off U12:
+  U13 is the second ADS1115 and U14 the second op-amp. Run at **3.3 V** off
   `NVCC_NAND` so its output swing matches the GPIO bank it drives. Pinning (rev 10 §6.1):
   `1 1A, 2 1Y, 3 2A, 4 2Y, 5 3A, 6 3Y, 7 GND, 8 4Y, 9 4A, 10 5Y, 11 5A, 12 6A… 13 6A, 14 VCC`.
 * **It inverts, so firmware inverts back**: a closed field contact reads 0 at the GPIO. The net the
@@ -418,14 +454,20 @@ channels at control-loop rates.
 | bank | supply | use |
 |---|---|---|
 | `NVCC_GPIO1` | 3V3 | all 16 pads: 3 × slot ID, 4 × andon, SMBALERT#, DAC_LDAC, 2 × field I²C, 2 × SMBus, WDOG_B, SD_VSEL, PHY_RST_B |
-| `NVCC_NAND` | 3V3 | **GPIO3.IO[0..5] = DO0..DO5** (NAND_ALE, CE0–CE3_B, CLE), **GPIO3.IO[6..11] = DI0_N..DI5_N** (NAND_DATA00..05). 7 pads spare |
+| `NVCC_NAND` | 3V3 | **GPIO3.IO[0..5] = DO0..DO5** (NAND_ALE, CE0–CE3_B, CLE), **GPIO3.IO[6..17] = DI0_N..DI11_N** (NAND_DATA00..07, DQS, RE_B, READY_B, WE_B). 1 pad spare: NAND_WP_B = GPIO3.IO[18] |
 | `NVCC_ECSPI` | 3V3 *(was a 1V8 park)* | CAN SPI: SCLK, MOSI, MISO, 2 × CS, 2 × IRQ. 1 pad spare |
 | `NVCC_UART` | 3V3 | UART1 / UART3 to the RS-422 drivers, UART2 console |
 | `NVCC_SD1`, `NVCC_SAI2/3/5` | 1V8 | unused, parked |
 
-Each direction of the digital I/O is one contiguous field in one GPIO bank, so firmware can read or
-write six channels as a single 6-bit field. Doubling to 12 + 12 means bringing `NVCC_SD1`
-(GPIO2.IO[0..11], exactly 12 pads) up to 3.3 V as well — the pads exist; the board area does not.
+Each direction of the digital I/O is one contiguous field in one GPIO bank: **DO0–DO5 are
+`GPIO3.IO[0..5]` and DI0–DI11 are `GPIO3.IO[6..17]`**, so firmware writes the outputs as one 6-bit
+field and reads all twelve inputs as one 12-bit field out of a single gpiochip.
+`tests/test_industrial.py::test_the_field_digital_io_is_two_contiguous_gpio3_fields` checks that
+against `data/imx8mn_balls.csv` rather than against this table.
+
+The NAND bank is now 18 of its 19 pads used, so **12 outputs would need another bank** — `NVCC_SD1`
+(GPIO2.IO[0..11], exactly 12 pads) brought up to 3.3 V. The pads exist. What stops 12 outputs is the
+backplane's 24 V contacts, not pads and not area (see *Port allocation*).
 
 ## Andon stack
 
@@ -449,9 +491,10 @@ C34499 `whiteLEDSMD`). The BOM carries the real MPNs.
 
 ## Open items / assumptions
 
-1. **Only six of twelve ports are populated.** Ports 7–12 carry +24 V and GND but no signals. The
-   reason is measured board area, not the connector (see *What fits in 100 × 100*). The obvious fix
-   is 100 × 160 mm.
+1. **Only seven of twelve ports are populated.** Ports 8–12 carry +24 V and GND but no signals. The
+   reasons are measured board area for the analog channels and the backplane's six 24 V contacts for
+   more outputs (see *Port allocation* and *What fits in 100 × 100*), not the connector. The obvious
+   fix for area is 100 × 160 mm; the fix for outputs is more 24 V contacts.
 2. **The footprint is generated from a drawing, not from a vendor library.** Every dimension in
    `tools/gen/footprint.RJ45_2X6` is transcribed from GLG-WL-209 and pinned by `tests/test_gen.py`,
    but **nothing has been checked against a physical part**. Print it 1:1 and offer the connector to
@@ -488,3 +531,20 @@ C34499 `whiteLEDSMD`). The BOM carries the real MPNs.
 15. **`c3499` → C34499 is an assumption.** The requested number does not exist at LCSC; C34499 is
     KT-0805W, the white member of the same KENTO 0805 family as the confirmed yellow and green.
     *Confirm before ordering.*
+16. **This card has no Ethernet port, only an Ethernet PHY.** The HR911130A magjack (J1) is off the
+    board and off the BOM. The RTL8201F, its 25 MHz crystal, its 2.47 kΩ RSET bias, its RMII-mode,
+    reset and MDIO straps and the whole RMII/MDIO bus to the SoC are all still there and unchanged —
+    only the jack went. The four MDI contacts plus the two magjack centre taps come out on
+    **TP1–TP6**, unpopulated 1.5 mm F.Cu pads 14 mm right of the QFN, which keeps those nets off the
+    ERC single-pin list and leaves the termination decision open. **Firmware note: there is no usable
+    `fec`/ENET interface on this build** — the MAC and PHY will probe and MDIO will answer, but no
+    link is possible until the MDI pairs are terminated. Nothing on the card depends on Ethernet.
+    *No magnetics, no Bob-Smith termination and no common-mode choke are fitted* — whatever
+    terminates these pairs has to bring its own, which is why the pads are the pairs and not a
+    transformer secondary.
+17. **Debug access is on pads, not a connector.** The 7-pin JST-SH (J5, SM07B-SRSS-TB, C160406) is
+    off the BOM; **TP7–TP14** carry the same seven signals plus a 3V3 service pad: TMS, TCK, TDI,
+    TDO, nRST (`POR_B`), VREF and GND. **VREF is `VDD_1P8`, because `NVCC_JTAG` is the 1.8 V bank** —
+    the 3V3 pad is for a probe's target-power sense only, and wiring a 3.3 V probe to the JTAG pads
+    would over-drive the bank. TMS/TCK double as SWDIO/SWCLK. None of this is needed to program the
+    card: USB serial download (BOOT_MODE 0001 via the DNP 0 Ω strap, then USB-C) is unchanged.

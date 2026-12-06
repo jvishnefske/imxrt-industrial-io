@@ -4,10 +4,19 @@ Reproducible KiCad 8/9 project tooling and a generated schematic/PCB for the NXP
 (i.MX 8M Nano, FCBGA, 14x14 mm, 0.5 mm pitch).
 
 On the `industrial-io` branch the board is a **rack I/O controller**: powered from a DIN 41612 C/2
-backplane at 24 V, with four RJ45 field ports (2 x RS-422, digital in/out, 4-20 mA in/out), an andon LED
-stack, and a double-sided load (SoC + LPDDR4 on B.Cu so their decoupling sits on F.Cu directly opposite the
-power balls). See **docs/backplane.md**, **docs/field-io.md**, **docs/parts-from-imx6.md** and the
-double-sided-load section of **docs/stackup.md**. The schematic and PCB are generated and unrouted.
+backplane at 24 V, with **one 12-port (2 x 6) RJ45 block** on the front edge of which **7 ports are
+populated** (2 x RS-422 + CAN FD, 6 digital out, 12 digital in, 8 x 4-20 mA in, 4 x 4-20 mA out), an
+andon LED stack, and a double-sided load (SoC + LPDDR4 on B.Cu so their decoupling sits on F.Cu
+directly opposite the power balls). See **docs/backplane.md**, **docs/field-io.md**,
+**docs/parts-from-imx6.md** and the double-sided-load section of **docs/stackup.md**. The schematic
+and PCB are generated and unrouted.
+
+**No Ethernet port and no debug connector.** The RTL8201F PHY is on the board with all its support
+parts, but the magjack (J1) is not: its MDI pairs end on unpopulated DNP pads (TP1-TP6) next to the
+PHY, so where Ethernet leaves the card is still open. **Firmware: there is no usable ENET link on
+this build.** Likewise the 7-pin JST-SH JTAG header (J5) is gone and TP7-TP14 carry the same signals
+on DNP pads (VREF is 1.8 V - `NVCC_JTAG` is the 1.8 V bank). Flashing is unchanged: USB serial
+download over USB-C. Neither pad cluster is a BOM line or a CPL row.
 
 ## Environment
 ```

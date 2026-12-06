@@ -81,10 +81,16 @@ controlled impedance without JLC's field solver. Confirm all values with JLC's i
 trace width). Fine-pitch BGA escape (0.5 mm pitch, 0.25 mm pads) forces narrower tracks near the SoC.
 
 ## Known gaps
-HR911130A has no stock footprint (placeholder THT outline); microSD shield pin 11 has no pad; PMIC and LPDDR4 use the
+microSD shield pin 11 has no pad; PMIC and LPDDR4 use the
 nearest stock footprints (`QFN-56 EP5.6x5.6` for the HVQFN-56 EP5.2, `BGA-200_10x14.5mm_Layout12x22_P0.8x0.65mm`);
 USB-C pads are mapped from schematic pin numbers to A1/B12 names in `board.PIN_ALIAS`. Placement is a first-fit
-starting arrangement only.
+starting arrangement only, except for the refdes in `board.REF_ANCHOR` (the edge connectors, the andon
+stack and the two DNP pad clusters), which are placed from their anchor before the first-fit crowd, and
+the two in `board.EDGE_FLUSH`, whose mating faces are computed onto the board edge rather than searched.
+
+The HR911130A placeholder is **gone**: J1 was removed on the industrial-io branch, so `board.STUB_SIZE`
+is empty and every footprint on the board now comes from the stock KiCad library or from
+`tools/gen/footprint.py`. `board.stub_footprint()` remains as the fallback for the next missing part.
 
 Added on the industrial-io branch: the DIN 41612 header uses KiCad's Harting-based
 `DIN41612_C2_2x16_Male_Horizontal_THT`, **assumed** equivalent to the Amphenol 86094327313745ELF — it is

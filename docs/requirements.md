@@ -57,11 +57,27 @@ PCA9450 OTP defaults implement this ordering with no discrete sequencers.
 ## 7. Debug and USB
 - UART2 console 3.3 V on 4-pin JST-SH (SM04B-SRSS-TB, reuse Qwiic part): GND,3V3,TX,RX. No SP3232/RS485.
 - JTAG on 7-pin JST-SH (SM07B-SRSS-TB reuse): VREF,TMS,TCK,TDI,TDO,nRST,GND. JTAG pad voltage domain [E].
+  - **SUPERSEDED (industrial-io).** The connector (J5, C160406) is **not fitted** and is off the BOM.
+    The same seven signals plus a 3V3 service pad come out on eight unpopulated DNP pads, TP7-TP14
+    (`DEBUG_PADS` in `design/imx8nano.py`), on F.Cu beside the SoC. VREF is **`VDD_1P8`**, which
+    settles the "[E]" above: `NVCC_JTAG` is the 1.8 V bank (the BOOT_MODE balls share it and are
+    1.8 V logic, HDG sec 5.6), so JTAG on this card is 1.8 V and a probe must reference the 1V8 pad,
+    not the 3V3 one. TMS/TCK double as SWDIO/SWCLK. Flashing does not need any of this: USB serial
+    download (BOOT_MODE 0001) is the path. docs/field-io.md *Open items* 17.
 - USB1 OTG on USB-C (TYPE-C-31-M-12, reuse). CC1/CC2 Rd: 4k7 to GND (within 5.1k +/-20%; marginal [E] - preferred 5k1 would be a new line). USBLC6-2SC6 ESD on D+/D-. VBUS sense on USB1_VBUS (verify 5 V tolerance, else divider).
 
 ## 8. Ethernet decision
 - Reference RTL8363NB-VB-CG is a 2-port switch (QFN76, many rails): over-specified. **Drop it.** Nano has one FEC (RGMII/RMII).
 - Choose **Realtek RTL8201F-VB-CG** (QFN32, single 3.3 V, RMII 10/100) + reuse HR911130A magjack (10/100) + reuse 25 MHz crystal C9006 [E]. Alternative with zero crystal: SoC supplies 50 MHz RMII ref clock; saves a crystal line but needs verification.
+  - **PARTLY SUPERSEDED (industrial-io): the PHY stays, the magjack goes.** The RTL8201F, the 25 MHz
+    crystal, the 2.47 kOhm RSET bias, the RMII-mode / reset / MDIO straps and the whole RMII + MDIO
+    bus to the SoC are built and unchanged. **HR911130A (J1, C54408) is removed** and off the BOM;
+    the four MDI contacts and the two magjack centre taps end on unpopulated DNP pads TP1-TP6
+    (`ETH_PADS`), 14 mm from the QFN. So this card has an Ethernet **PHY** and **no Ethernet port**:
+    MDIO will answer and the MAC will probe, but no link is possible until something terminates the
+    pairs, and **no magnetics, Bob-Smith network or common-mode choke is fitted**. The open decision
+    is where Ethernet leaves the board - a magjack on a later revision, or two pairs on a wider
+    backplane connector. docs/field-io.md *Open items* 16.
 - LCSC number for RTL8201F: unverified.
 - Gigabit option (RTL8211F + GbE magjack) rejected: more rails, bigger BOM.
 

@@ -64,8 +64,11 @@ Real pin numbers now used for (source in brackets):
 - RTL8201F-VB-CG QFN32 [Realtek RTL8201F Rev 1.4 sec 6]. RMII needs RXDV (pin 8) strapped high: 4k7 to 3V3 added. REF_CLK is pin 15 (TXC).
 - LPDDR4 200-ball [KiCad stock symbol Memory_RAM:IS43LQ32256A-062BLI = ISSI/JEDEC ballout, cross-checked with Sharket ram.kicad_sch
   MT53D512M16D1DS netlist]; data/lpddr4_200ball.json. Footprint `Package_BGA:BGA-200_10.0x14.5mm_Layout12x22_P0.80x0.65mm`.
-- HR911130A [Hanrun datasheet schematic p1]: P1 chip CT, P2/P3 MDI0, P4/P7 MDI1, P10 line CT cap, LEDs 11-14. Single chip-side CT
-  (P1) so TX and RX CT are both on 3V3 (previous separate ETH_CT_TX/RX caps removed).
+- HR911130A: **REMOVED from the design** (J1, C54408). Kept here for the record because the pad map is
+  what a replacement jack has to match: [Hanrun datasheet schematic p1] P1 chip CT, P2/P3 MDI0, P4/P7
+  MDI1, P10 line CT cap, LEDs 11-14; single chip-side CT (P1) so TX and RX CT were both on 3V3. The
+  PHY side is unchanged and `ETH_TXP/N`, `ETH_RXP/N` plus the two CT rails now land on DNP pads
+  TP1-TP6 (docs/field-io.md *Open items* 16). The shield-pad numbering TODO died with the part.
 - HRO TYPE-C-31-M-12: numbering from kingkevin/qeda_library transcription of the LCSC datasheet (not checked vs PDF).
 
 LPDDR4 mapping (SoC <- chip): DRAM_AC00=CKE0, AC02=CS0, AC04=CK_t, AC05=CK_c, AC08..AC13=CA0..CA5 (from the Sharket working netlist,

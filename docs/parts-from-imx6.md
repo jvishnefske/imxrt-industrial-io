@@ -38,10 +38,10 @@ re-verified against `data/imx6_parts.csv` on this branch:
 | 24MHz | Crystal_SMD_3225-4Pin | C179634 | `24MHz` (imx6 uses a local `rex:CRYSTAL` footprint) |
 | 25MHz | Crystal_SMD_3225-4Pin | C9006 | `25MHz 12pF` |
 | USB-C TYPE-C-31-M-12 | USB_C_Receptacle_HRO | C165948 | `TYPE-C-31-M-12` ×2 |
-| HR911130A RJ45 | RJ45_Hanrun_HR911130A | C54408 | `HR911130A` ×2 (imx6 uses `rex:HR911130A`) |
+| HR911130A RJ45 | RJ45_Hanrun_HR911130A | C54408 | `HR911130A` ×2 (imx6 uses `rex:HR911130A`) — **no longer used: J1 removed** |
 | microSD 104031-0811 | microSD_HC_Molex | C585350 | `104031-0811` |
 | SM04B-SRSS-TB | JST_SH_SM04B | C160404 | `Qwiic SM04B-SRSS-TB` |
-| SM07B-SRSS-TB | JST_SH_SM07B | C160406 | `SM07B-SRSS-TB` |
+| SM07B-SRSS-TB | JST_SH_SM07B | C160406 | `SM07B-SRSS-TB` — **no longer used: J5 replaced by DNP pads** |
 
 ## Changed on this branch
 
