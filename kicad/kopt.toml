@@ -42,3 +42,108 @@ refill = true
 
 [check.unrouted]
 source = 'kicad'
+
+# ---------------------------------------------------------------------------------------------
+# Power rails: IPC-2221 widths and the copper-neck check (`kopt check BOARD power`, `kopt power`).
+# Stackup is the real one, so the inner 0.5 oz layers are not sized as if they were 1 oz.
+[stackup]
+preset = 'jlc-6l'            # JLC06161H-3313: outer 1 oz (0.035), inner 0.5 oz (0.0175)
+
+[power]
+dt = 10.0                    # IPC-2221 temperature rise; 10 C is the usual internal-equipment figure
+
+# The 24 V path, end to end, at the published worst case of 4.24 A (docs/backplane.md "Current
+# budget at 24 V"): all twelve discrete outputs on at 0.3 A, all twenty-two 4-20 mA loops at
+# 20 mA, all eighteen inputs energised. One rail per segment, because the segments have different
+# copper: BP_24V and P24V are tracks, P24V_FIELD is an F.Cu pour.
+[power.rails.bp_24v]
+net = 'BP_24V'
+current = 4.24
+source = ['J6']              # the six 24 V contacts a1/c1/a2/c2/a16/c16
+loads = ['D6']               # the series Schottky (reverse-polarity / backfeed block)
+
+[power.rails.p24v]
+net = 'P24V'
+current = 4.24
+source = ['D6']
+loads = ['U6.7', 'R57']      # TPS5430 VIN, and the F1 link to the field rail
+
+# The field rail. Its clusters are checked separately, because a union of sinks hides a narrow
+# branch: the jack block takes all twelve ports' contact 7, the freewheel diodes return the
+# twelve inductive loads, and the three op-amps take only their own quiescent current.
+[power.rails.p24v_field]
+net = 'P24V_FIELD'
+current = 4.24
+source = ['R57']
+[power.rails.p24v_field.clusters.jacks]
+loads = ['J7']
+current = 4.119              # 3.600 outputs + 0.440 loops + 0.079 inputs
+[power.rails.p24v_field.clusters.freewheel]
+loads = ['D9', 'D10', 'D11', 'D12', 'D13', 'D14', 'D15', 'D16', 'D17', 'D18', 'D19', 'D20']
+current = 3.6                # twelve channels at the published 0.3 A
+[power.rails.p24v_field.clusters.opamps]
+loads = ['U14', 'U15', 'U16']
+current = 0.01               # TLV9302 quiescent, 3 x 2 channels
+
+# 3.3 V: the buck's 0.7 A worst case (2.3 W of MCU + PHY + flash + microSD + logic). Carried by the
+# In3 plane once a pad has a via into it, so what the check is really looking for is a pad that has
+# no via and is fed by a track instead.
+[power.rails.vdd_3v3]
+net = 'VDD_3V3'
+current = 0.7
+source = ['L2']
+loads = ['U1', 'U2', 'U3', 'J3']
+
+# The RT1062 core rail out of the on-chip buck: 1 A is the inductor's rating floor in HDG sec.3
+# (Isat > 1 A), and the In3 island plus the ten VDD_SOC_IN balls are the whole net.
+[power.rails.vdd_soc]
+net = 'VDD_SOC'
+current = 1.0
+source = ['L1']
+loads = ['U1']
+
+# ---------------------------------------------------------------------------------------------
+# Length / skew groups (`kopt check BOARD length`, `kopt tune`). Deliberately modest: this card has
+# no DDR and nothing above 50 MHz, so the only groups worth a rule are the four buses where a real
+# datasheet or standard gives a number. Everything else is GPIO at field speeds.
+[length]
+unit = 'mm'
+from = 'U1'                  # every path starts at a processor ball
+
+[[length.group]]
+# FlexSPI A at 133 MHz: NXP AN12564 asks for the data lines matched to the clock and the whole bus
+# kept short. 5 mm of mismatch is 33 ps on FR4 -- a twentieth of a 133 MHz bit -- and the flash is
+# 8 mm from the balls, so this is a rule the board already meets and a guard against a later move.
+name = 'flexspi'
+nets = ['FLASH_SCLK', 'FLASH_CS_B', 'FLASH_D[0-3]']
+max = 25.0
+match = 5.0
+
+[[length.group]]
+# RMII: the 50 MHz reference clock is the only member with a hard requirement (it clocks both ends),
+# so the data and control lines are matched to it rather than to each other. RMII is a source-
+# synchronous 20 ns bus; 10 mm is 67 ps, i.e. 0.3 % of the bit, which is why nothing tighter is
+# justified. Max 60 mm keeps the PHY on its own side of the board.
+name = 'rmii'
+nets = ['RMII_.*', 'ENET_MD[CIO]*']
+clock = 'RMII_REFCLK'
+clock_match = 10.0
+max = 60.0
+
+[[length.group]]
+# USB 2.0 full/high speed device pair: the USB-IF layout guidance is 1.5 mm (50 ps) of intra-pair
+# skew. The pair is J2 -> U5 (ESD) -> U1, so `series_refs` does not apply and both halves are
+# measured as one path through the array.
+name = 'usb'
+nets = ['USB_DP', 'USB_DN', 'USB_DP_SOC', 'USB_DN_SOC']
+pair_match = 1.5
+max = 60.0
+
+[[length.group]]
+# USDHC1 at 50 MHz SDR. The SD card's own timing budget absorbs far more than this; 8 mm of match
+# to the clock exists so a card slot moved across the board cannot quietly break the bus.
+name = 'sdio'
+nets = ['SD_CMD', 'SD_CLK', 'SD_D[0-3]']
+clock = 'SD_CLK'
+clock_match = 8.0
+max = 45.0

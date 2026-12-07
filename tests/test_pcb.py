@@ -672,7 +672,9 @@ def test_the_plane_layers_hold_exactly_the_intended_zone_nets(tree):
     assert nets["In4.Cu"] == {"GND"}
     assert nets["In3.Cu"] == {"VDD_3V3", "VDD_SOC"}, "the 3V3 plane and the 1.1 V core island"
     assert "In2.Cu" not in nets, "In2 is the inner signal layer; it may not carry a plane"
-    assert nets["F.Cu"] == {"P24V_FIELD"}
+    # F.Cu carries the three 24 V pours. They are outer copper because the rail's 4.24 A worst case
+    # needs 2.21 mm of 1 oz against 11.47 mm of the 0.5 oz inner layers (docs/stackup.md "Routing").
+    assert nets["F.Cu"] == {"P24V_FIELD", "BP_24V", "P24V"}
     assert "B.Cu" not in nets
 
 
@@ -722,7 +724,7 @@ def test_the_in3_island_is_the_core_rail_and_leaves_the_3v3_plane_whole(tree):
     area = (x1 - x0) * (y1 - y0)
     assert area < 0.05 * (px1 - px0) * (py1 - py0), round(area, 1)
     # ... and it must actually cover the pads it is for, with the ISLANDS margin around them
-    margin = dict((n, m) for _l, n, m in board.ISLANDS)["VDD_SOC"]
+    margin = dict((n, m) for _l, n, m, _p in board.ISLANDS)["VDD_SOC"]
     bb = _net_pad_box(tree, "VDD_SOC")
     assert (x0, y0, x1, y1) == pytest.approx((bb[0] - margin, bb[1] - margin, bb[2] + margin, bb[3] + margin))
 

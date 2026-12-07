@@ -114,20 +114,40 @@ ZONE_CLEARANCE = 0.2      # zone to foreign copper (netclass clearance is 0.1 De
 ZONE_MIN_THICKNESS = 0.25  # no slivers: JLC's inner-layer minimum is 0.09 mm
 THERMAL_GAP, THERMAL_SPOKE = 0.3, 0.5   # relief on THT pads only; SMD pads and vias connect solid
 
-# Rails that get plane copper of their own rather than a routed track, as (layer, net, margin mm):
-# a rectangle around that net's pads, at a higher priority than the plane sharing the layer, so the
-# plane fills around it.
+# Rails that get plane copper of their own rather than a routed track, as
+# (layer, net, margin mm, zone priority): a rectangle around that net's pads, at a higher priority
+# than the plane sharing the layer, so the plane fills around it. Two islands on the same layer
+# whose rectangles overlap need DIFFERENT priorities, or KiCad has no rule for which net owns the
+# copper where they cross -- which is why P24V sits above P24V_FIELD here.
 #   VDD_SOC    -- the ~1.15 V core rail of the RT1062's internal DC-DC: L1 and C1..C7 back to U1's
-#                 VDD_SOC_IN balls. Its 18 pads span 28.5 x 5 mm, so the island is ~2 % of the In3
-#                 plane and the plane stays continuous around it (48 mm of plane one side, 21 the other).
-#   P24V_FIELD -- the field supply, and deliberately *not* on In3: its 31 pads span 76 x 32 mm, a
-#                 quarter of the board, so an inner island would cost a quarter of the 3V3 plane and
-#                 sit 0.1088 mm from the In2 signal layer. It is also the rail the D9..D20 freewheel
-#                 diodes dump 12 inductive loads into, which is current no one wants broadside to a
-#                 signal layer. Every one of its pads is on F.Cu (J7's 12 THT supply contacts, those
-#                 diodes, C83..C85, U14..U16, R57), and F.Cu is 1 oz against the inner 0.5 oz, so the
-#                 outer pour carries twice the current of the same shape on In3.
-ISLANDS = (("In3.Cu", "VDD_SOC", 1.0), ("F.Cu", "P24V_FIELD", 1.0))
+#                 VDD_SOC_IN balls. Its 18 pads span 14 x 11 mm, so the island is ~2 % of the In3
+#                 plane and the plane stays continuous around it.
+#   P24V_FIELD -- the field supply, and deliberately *not* on In3: its 31 pads span 85 x 64 mm, so
+#                 an inner island would cost most of the 3V3 plane and sit 0.1088 mm from the In2
+#                 signal layer. It is also the rail the D9..D20 freewheel diodes dump 12 inductive
+#                 loads into, which is current no one wants broadside to a signal layer. Every one
+#                 of its pads is on F.Cu (J7's 12 THT supply contacts, those diodes, C83..C85,
+#                 U14..U16, R57), and F.Cu is 1 oz against the inner 0.5 oz, so the outer pour
+#                 carries twice the current of the same shape on In3.
+#   BP_24V     -- the backplane feed: J6's six 24 V contacts to D6. 38 x 9 mm at the rear edge,
+#                 almost all of it the DIN header's own tail field.
+#   P24V       -- D6 to the TPS5430's VIN and to R57, the F1 link. 10 x 11 mm, the tightest of the
+#                 four.
+#
+# BP_24V and P24V are pours for the same reason P24V_FIELD is, and the reason is measured rather
+# than argued: `kopt check <routed> power` on the first routed board put BP_24V's narrowest
+# cross-section at 0.55 mm of INNER copper -- the router had taken it across In2 as a 0.31 mm
+# Power-class track -- which carries 0.47 A at a 10 C rise against this rail's published 4.24 A
+# worst case (docs/backplane.md "Current budget at 24 V"). IPC-2221 wants 2.21 mm on 1 oz outer
+# copper for that current, or 11.47 mm on the 0.5 oz inner layers, and no track of either width
+# fits through this board. A pour on the outer layer is the only shape that does, and it is what
+# the rail had on the owner's own card: copper, not a trace.
+# Priorities: the three F.Cu pours overlap (D6 has one pad on BP_24V and one on P24V, so the two
+# boxes cannot be disjoint), and two same-priority zones of different nets have no rule for who
+# owns the copper where they cross. Smallest area wins, which is the usual convention and the one
+# that loses the least copper: P24V (120 mm2) over BP_24V (380) over P24V_FIELD (5 600).
+ISLANDS = (("In3.Cu", "VDD_SOC", 1.0, 1), ("F.Cu", "P24V_FIELD", 1.0, 1),
+           ("F.Cu", "BP_24V", 1.0, 2), ("F.Cu", "P24V", 1.0, 3))
 
 # ---- JLCPCB 6-layer capabilities used as board rules (mm)
 RULES = dict(min_clearance=0.1, min_track_width=0.1, min_via_diameter=0.3, min_through_hole_diameter=0.15,
@@ -596,13 +616,18 @@ def pad_centroid(mod, pad_names):
 
 
 # ---- refinement
-# Nets served by a plane or an island zone rather than by a track (PLANE_NET + ISLANDS). They are
-# excluded from the pull that `refine` computes: every part on the board touches GND and most touch
-# VDD_3V3, so a centroid that counted them would drag the whole load into the middle of the board
-# and leave the real connectivity -- which is what costs copper -- unimproved. "NC" is excluded for
-# the same reason from the other end: it is the generator's name for an unconnected pad, not a net,
-# and it joins 100-odd spare BGA balls to the no-connects of every other part on the board.
-ZONE_NETS = frozenset({"GND", "VDD_3V3", "VDD_SOC"}) | {net for _l, net, _m in ISLANDS}
+# Every net a zone serves rather than a track: the three planes and the four ISLANDS rails. Used by
+# the BGA-shadow test below and by tools/place_metric.py, which must not count a pour's pad bounding
+# box as wire length.
+ZONE_NETS = frozenset(PLANE_NET.values()) | {net for _l, net, _m, _p in ISLANDS}
+# Nets that must not pull on `refine`, which is NOT the same set. What disqualifies a net from the
+# pull is being big, not being a zone: every part on the board touches GND and most touch VDD_3V3,
+# so a centroid that counted them would drag the whole load to the middle of the board and leave
+# the real connectivity -- which is what costs copper -- unimproved. P24V_FIELD is in here because
+# it spans a quarter of the board by design. BP_24V and P24V are pours too but are NOT in here: a
+# pour wants its parts close for exactly the reason a track does, only more so, because the pour is
+# sized from their bounding box and every extra millimetre of it is F.Cu the router loses.
+NO_PULL = frozenset({"GND", "VDD_3V3", "VDD_SOC", "P24V_FIELD"})
 NOT_A_NET = frozenset({"NC"})
 
 # Nets whose length the board cares about, as a multiplier on the clique weight. The netclasses in
@@ -852,7 +877,7 @@ def place_all(comps, mods, nets):
     #      called C40. With the crystals, the DCDC inductor and the FlexSPI flash's parts asking
     #      first, `refine` starts from a placement that is already close to right -- the 24 MHz
     #      crystal came out 24 mm from its oscillator balls before this, and 2.6 mm after.
-    pull_of = {r: sum(pull_weight(n, nets[n]) for n in nets_of.get(r, ()) if n not in ZONE_NETS)
+    pull_of = {r: sum(pull_weight(n, nets[n]) for n in nets_of.get(r, ()) if n not in NO_PULL)
                for r in aim}
     refdes = {r: (re.sub(r"\d+", "", r), int(re.sub(r"\D", "", r) or 0)) for r in aim}
     in_shadow = [r for r in aim if aim[r] and aim[r][2]]
@@ -897,7 +922,7 @@ def place_all(comps, mods, nets):
     pad_local = {k: [rotate_pt(float(sexp.find1(p, "at")[1]), float(sexp.find1(p, "at")[2]), rot[r])
                      for p in sexp.find(mods[r], "pad") if p[1] in pads]
                  for k, pads in pads_on.items() for r in (k[0],)}
-    pull_nets = {r: sorted(ns - ZONE_NETS - NOT_A_NET) for r, ns in nets_of.items()}
+    pull_nets = {r: sorted(ns - NO_PULL - NOT_A_NET) for r, ns in nets_of.items()}
     refine(pos, slots, nets, pull_nets, pad_local, origin_of)
     # convert bbox centre -> footprint origin
     return {r: (pos[r][0], pos[r][1], 0) if r.startswith("H") else
@@ -943,8 +968,17 @@ def setup_block():
 def pad_boxes(fps, wanted):
     """Bounding box (x0, y0, x1, y1) of the pads of each net in `wanted`, in board coordinates.
 
-    Pad coordinates stay in the footprint frame -- KiCad applies the footprint orientation -- so this
-    repeats that rotation, exactly as `rotate_pt` defines it."""
+    The box covers the pads' COPPER, not their centres. That distinction is what an ISLANDS margin
+    means: a 1.6 mm through-hole pad whose centre is on the zone outline has 0.8 mm of itself
+    outside the zone, and a THT pad with a thermal relief needs `THERMAL_GAP + ZONE_MIN_THICKNESS`
+    = 0.55 mm of zone copper beyond its own edge before a spoke has anything to connect to. Taking
+    the box off the centres instead spent the whole margin getting back to the pad edge, which is
+    how the field pour ended up with starved thermals and unconnected supply contacts on J7.
+
+    Pad coordinates stay in the footprint frame -- KiCad applies the footprint orientation -- so
+    this repeats that rotation, exactly as `rotate_pt` defines it. A rotated pad's own size rotates
+    with it, so the half-size is taken on the rotated axes too (circular THT pads make this moot,
+    but the field block's pads are the ones that matter and a later footprint may not be)."""
     box = {}
     for fp in fps:
         at = sexp.find1(fp, "at")
@@ -954,10 +988,14 @@ def pad_boxes(fps, wanted):
             net = sexp.find1(pad, "net")
             if net is None or net[2] not in wanted:
                 continue
-            pat = sexp.find1(pad, "at")
+            pat, size = sexp.find1(pad, "at"), sexp.find1(pad, "size")
             dx, dy = rotate_pt(float(pat[1]), float(pat[2]), ang)
+            pang = ang + (float(pat[3]) if len(pat) > 3 else 0.0)
+            hw, hh = rot_bbox((0.0, 0.0, float(size[1]), float(size[2])), pang)[2:]
             x, y, b = fx + dx, fy + dy, box.get(net[2])
-            box[net[2]] = (min(b[0], x), min(b[1], y), max(b[2], x), max(b[3], y)) if b else (x, y, x, y)
+            n = (x - hw / 2, y - hh / 2, x + hw / 2, y + hh / 2)
+            box[net[2]] = ((min(b[0], n[0]), min(b[1], n[1]), max(b[2], n[2]), max(b[3], n[3]))
+                           if b else n)
     return box
 
 
@@ -989,14 +1027,14 @@ def zone_blocks(fps, codes, outline):
     plane = (x0 + ZONE_EDGE, y0 + ZONE_EDGE, x1 - ZONE_EDGE, y1 - ZONE_EDGE)
     s = [zone_rect(net, codes[net], layer, plane, name=f"{layer} {net} plane")
          for layer, net in PLANE_NET.items()]
-    boxes = pad_boxes(fps, {net for _l, net, _m in ISLANDS})
-    for layer, net, margin in ISLANDS:
+    boxes = pad_boxes(fps, {net for _l, net, _m, _p in ISLANDS})
+    for layer, net, margin, prio in ISLANDS:
         bb = boxes.get(net)
         if bb is None:
             raise RuntimeError(f"island net {net} has no pads on the board")
         r = (max(plane[0], bb[0] - margin), max(plane[1], bb[1] - margin),
              min(plane[2], bb[2] + margin), min(plane[3], bb[3] + margin))
-        s.append(zone_rect(net, codes[net], layer, r, priority=1, name=f"{layer} {net} island"))
+        s.append(zone_rect(net, codes[net], layer, r, priority=prio, name=f"{layer} {net} island"))
     return s
 
 
