@@ -395,6 +395,13 @@ class Grid:
     def _mark(self, *b):
         self.occ.update(self._cells(*b))
 
+    def release(self, b):
+        """Give back the cells of a box this grid marked. Exact, because `place`/`place_at` only
+        ever mark a box whose every cell was free, so no two placed boxes share a cell and no
+        placed box can contain a hole keep-out cell. `reserved` is untouched: a reservation is a
+        property of the board, not of the part that was allowed to ignore it."""
+        self.occ.difference_update(self._cells(*b))
+
     def reserve(self, b):
         """Mark a region usable only by parts placed with honour_reserved=False."""
         self.reserved.update(self._cells(*b))
@@ -588,6 +595,141 @@ def pad_centroid(mod, pad_names):
     return sum(x for x, _ in pts) / len(pts), sum(y for _, y in pts) / len(pts)
 
 
+# ---- refinement
+# Nets served by a plane or an island zone rather than by a track (PLANE_NET + ISLANDS). They are
+# excluded from the pull that `refine` computes: every part on the board touches GND and most touch
+# VDD_3V3, so a centroid that counted them would drag the whole load into the middle of the board
+# and leave the real connectivity -- which is what costs copper -- unimproved. "NC" is excluded for
+# the same reason from the other end: it is the generator's name for an unconnected pad, not a net,
+# and it joins 100-odd spare BGA balls to the no-connects of every other part on the board.
+ZONE_NETS = frozenset({"GND", "VDD_3V3", "VDD_SOC"}) | {net for _l, net, _m in ISLANDS}
+NOT_A_NET = frozenset({"NC"})
+
+# Nets whose length the board cares about, as a multiplier on the clique weight. The netclasses in
+# project_json are not enough on their own: the FlexSPI bus and the crystals are Default class
+# there because they have no impedance target, but the flash still has to sit at the FlexSPI balls
+# and a crystal that is not tight against its oscillator pins does not start. Matched anchored, in
+# order, first match wins.
+PULL_WEIGHT = ((r"XTAL\d+_[IO]", 8.0),            # load caps and bias R tight to the ball
+               (r"DCDC_LP", 8.0),                 # the on-chip buck's inductor: HDG sec.3 wants it
+               (r"ETH_.*|RMII_.*|ENET_.*", 4.0),  # 100 ohm MDI pairs and the RMII bus
+               (r"USB_D[PN](_SOC)?", 4.0),        # 90 ohm pair
+               (r"FLASH_.*", 3.0),                # FlexSPI A, the boot path
+               (r"SD_(CMD|CLK|D[0-3])", 2.0))     # USDHC1
+# Parts whose pads are this board's outside world: the two card-edge connectors and the USB-C jack.
+# A net that reaches one of them pulls harder, which is what puts a protection or series element at
+# the connector it protects instead of halfway to the processor -- the PSM712 arrays on the RS-422
+# and CAN pairs, the USB ESD array, the 4k7/750R field-input dividers and their clamp diodes. It is
+# also the rule that aims each field-I/O channel at the J7 port contact that channel serves.
+EDGE_CONNECTORS = ("J2", "J6", "J7")
+CONNECTOR_PULL = 3.0
+
+
+def pull_weight(net, nodes):
+    """How hard one net pulls its parts together in `refine`.
+
+    Base is the clique weight 1 / (nodes - 1), so a two-pin net pulls at full strength and a 30-way
+    bus at 1/29 per member; PULL_WEIGHT and CONNECTOR_PULL then say what this board cares about."""
+    w = 1.0 / max(1, len(nodes) - 1)
+    for pat, k in PULL_WEIGHT:
+        if re.fullmatch(pat, net):
+            w *= k
+            break
+    if any(r in EDGE_CONNECTORS for r, _ in nodes):
+        w *= CONNECTOR_PULL
+    return w
+
+
+# How many sweeps of the board the refinement makes. Measured with tools/place_metric.py, HPWL in
+# mm against generation time, everything else on this commit:
+#
+#   rounds   0        1        2        3        4        6
+#   HPWL     12 456   11 192   10 578   10 440   10 414   10 401
+#   seconds  15       23       29       36       43       55
+#
+# Four, because rounds five and six buy 13 mm of the 10 414 and make the congestion peak worse
+# (8.118 -> 8.316): past the fourth sweep the pass is only trading length for crowding. Each round
+# moves a part only when the move shortens that part's own weighted pull, so the HPWL sequence is
+# monotonic and more rounds can never undo the work, only cost time.
+REFINE_ROUNDS = 4
+
+
+def refine(pos, slots, nets, net_refs, pad_local, origin_of, rounds=REFINE_ROUNDS):
+    """Pull every movable part onto the parts it is wired to, one part at a time.
+
+    First-fit placement aims each part at one anchor -- the main IC of its strongest net -- which
+    is why the generated board used to put all twelve output FETs in a heap at the centre of the
+    field block instead of each one behind the port contact it drives. This is the standard fix:
+    iterate, and give each part the weighted centroid of the pads it actually connects to.
+
+    For part `r` and each of its nets `n`, the target is the centroid of `n`'s pads that are NOT on
+    `r`, weighted 1 / (nodes(n) - 1) -- the clique model, so a two-pin net pulls at full strength
+    and a 30-way bus pulls at 1/29 per member. The part moves to the nearest free position to the
+    weighted mean of those targets, and the move is kept only if it lowers the same weighted sum of
+    distances. That makes the pass monotonic: it cannot make a part worse, and it cannot make the
+    placement illegal because every move goes through `Grid.place`, which is the only thing that
+    books cells.
+
+    `slots[ref]` is how the part was booked -- (grid, bb, margin, edge, honour_reserved, inside) --
+    so a part re-placed here obeys exactly the constraints it was first placed under: a decoupling
+    cap aimed into a BGA shadow stays confined to that shadow, and a part that had to honour the
+    escape channel still honours it.
+    """
+    def pad_board(r, n):
+        ox, oy = origin_of(r)
+        return [(ox + dx, oy + dy) for dx, dy in pad_local[(r, n)]]
+
+    def targets(r):
+        """[(weight, x, y)] -- one per net of `r` that has pads elsewhere on the board."""
+        out = []
+        for n in net_refs.get(r, ()):
+            pts = [p for r2 in nets_at[n] if r2 != r for p in pad_board(r2, n)]
+            if pts:
+                out.append((weight[n], sum(p[0] for p in pts) / len(pts),
+                            sum(p[1] for p in pts) / len(pts)))
+        return out
+
+    def cost(c, tg):
+        return sum(w * math.dist(c, (x, y)) for w, x, y in tg)
+
+    weight = {n: pull_weight(n, nodes) for n, nodes in nets.items()}
+    nets_at = {n: sorted({r for r, _ in nodes}) for n, nodes in nets.items()}
+    # Heaviest parts first: a part with a strong pull should claim its spot before the ones that
+    # only want to be near it, and the order has to be deterministic (the board is generated).
+    movable = sorted(slots, key=lambda r: (-sum(weight[n] for n in net_refs.get(r, ())), r))
+    moved = 0
+    for _rnd in range(rounds):
+        for r in movable:
+            tg = targets(r)
+            if not tg:
+                continue
+            w = sum(t[0] for t in tg)
+            tx = sum(t[0] * t[1] for t in tg) / w
+            ty = sum(t[0] * t[2] for t in tg) / w
+            before = cost(pos[r], tg)
+            g, bb, margin, edge, hon, inside = slots[r]
+            old = box_of(pos[r], bb, margin)
+            g.release(old)
+            try:
+                new = g.place((tx, ty), bb, margin, edge, hon, inside)
+            except RuntimeError:
+                new = None
+            if new is None or cost(new, tg) >= before - 1e-6:
+                if new is not None:
+                    g.release(box_of(new, bb, margin))
+                g._mark(*old)
+            else:
+                pos[r] = new
+                moved += 1
+    return moved
+
+
+def box_of(centre, bb, margin):
+    """The cell box `Grid.place` books for bbox `bb` placed at `centre` with `margin`."""
+    w, h = bb[2] - bb[0] + 2 * margin, bb[3] - bb[1] + 2 * margin
+    return (centre[0] - w / 2, centre[1] - h / 2, centre[0] + w / 2, centre[1] + h / 2)
+
+
 def place_all(comps, mods, nets):
     """First-fit starting placement. Returns {ref: (x, y, rotation)} footprint origins in board mm.
 
@@ -611,6 +753,11 @@ def place_all(comps, mods, nets):
         anchor[r] = (REF_ANCHOR[r][0] if r in REF_ANCHOR else
                      next((v for k, v in ANCHORS.items() if name.startswith(k) or k in name), centre))
     gf, gb, pos = Grid(), Grid(), {}
+    # How each part was booked, for `refine` to re-place it under exactly the same constraints:
+    # ref -> (grid, bbox, margin, edge, honour_reserved, inside). Only parts in here may move, so
+    # the mounting holes, the two card-edge connectors, the bottom-side BGA and everything anchored
+    # by refdes (the andon stack, the DNP probe clusters, the USB-C jack) stay where they are put.
+    slots = {}
 
     def grid(r):
         return gb if is_bottom(comps[r]["fp"]) else gf
@@ -633,8 +780,10 @@ def place_all(comps, mods, nets):
             pos[r] = gf.place_at(flush_centre(bbs[r], REF_ANCHOR[r][2], anchor[r], datum),
                                  bbs[r], margin=0.25)
         else:
-            pos[r] = gf.place(anchor[r], bbs[r], margin=0.25,
-                              edge=0.3 if r in REF_ANCHOR else 0.5, honour_reserved=True)
+            e = 0.3 if r in REF_ANCHOR else 0.5
+            pos[r] = gf.place(anchor[r], bbs[r], margin=0.25, edge=e, honour_reserved=True)
+            if r not in REF_ANCHOR:
+                slots[r] = (gf, bbs[r], 0.25, e, True, None)
     # Everything else that is anchored by refdes (the andon stack, the DNP pad clusters) is placed
     # before the first-fit crowd. Otherwise the passives flow into the freed right-edge area first
     # and push the anchored parts to wherever is left, which for a probe pad defeats the point.
@@ -651,41 +800,105 @@ def place_all(comps, mods, nets):
     def origin_of(r):
         return (pos[r][0] - (bbs[r][0] + bbs[r][2]) / 2, pos[r][1] - (bbs[r][1] + bbs[r][3]) / 2)
 
-    for r in sorted(comps, key=lambda r: (re.sub(r"\d+", "", r), int(re.sub(r"\D", "", r) or 0))):
-        if r in pos:
-            continue
-        # Only a two-terminal passive may be aimed into a BGA shadow: a crystal is small enough to
-        # pass the pad and area tests but has no business sitting under the processor.
+    def is_bypass(b, n):
+        """Is `n` a net of `b` that exists only to be bypassed -- i.e. every node of it other than
+        `b`'s own is a two-pad part whose other pad is ground?
+
+        This is the structural test for "decoupling for that part", and it is what decides who may
+        sit in the F.Cu area opposite a bottom BGA. Being a small two-pin C or R is not enough: a
+        4-20 mA input's 4u7 anti-alias cap is a two-pad part to ground on a net that touches an ADC
+        ball, structurally identical to the 220n on VDD_HIGH_CAP, and before this test it competed
+        for the shadow with the HDG Table 2 decoupling that the shadow exists for. The ADC net
+        fails here because it also carries the 120 R series resistor and the two clamp diodes."""
+        for r2, _pad in nets[n]:
+            if r2 == b:
+                continue
+            if len(npads.get(r2, ())) != 2 or nets_of.get(r2, set()) - {n} != {"GND"}:
+                return False
+        return True
+
+    def shadow_target(r):
+        """(big part, net, is_shadow) the crowd part `r` should be aimed at, or None."""
         decap = (len(npads.get(r, ())) <= DECAP_MAX_PADS and area[r] <= DECAP_MAX_AREA
                  and r[0] in "CR")
-        score, shadow = {}, False
+        score = {}
         for n, size in pins_of.get(r, []):
             for b in big:
                 if n in nets_of.get(b, ()):
                     # weight by how many pads the big part has on that net: a BGA rail outranks the
                     # two-pin regulator that feeds it, so decoupling lands on the BGA
                     score[(b, n)] = score.get((b, n), 0) + len(pads_on[(b, n)]) / size
-        tgt, inside = centre, None
-        if score:
-            b, n = max(score, key=lambda k: (score[k], len(pads_on[k])))
-            c = pad_centroid(mods[b], pads_on[(b, n)]) if (decap and is_bottom(comps[b]["fp"])) else None
+        if not score:
+            return None
+        b, n = max(score, key=lambda k: (score[k], len(pads_on[k])))
+        # Only a two-terminal passive may be aimed into a BGA shadow, and only for a rail of that
+        # BGA: a zone net (the plane serves the current, the shadow is only about the decoupling
+        # being at the ball) or a net that nothing but bypass elements touches. A crystal is small
+        # enough to pass the pad and area tests but has no business sitting under the processor.
+        shadow = (decap and is_bottom(comps[b]["fp"])
+                  and (n in ZONE_NETS or is_bypass(b, n)))
+        return b, n, shadow
+
+    aim = {r: shadow_target(r) for r in comps if r not in pos}
+    # Order of the first-fit crowd. Two phases, because the two groups want opposite things:
+    #
+    #   1. the parts aimed into a bottom BGA's shadow, in refdes order. The shadow is 11 x 11 mm and
+    #      the HDG Table 2 decoupling is most of what fits; refdes order is source order, which puts
+    #      that decoupling first and leaves the boot straps to take what is left (still opposite
+    #      their own balls, just outside the package).
+    #   2. everything else, strongest pull first (`pull_weight`). This is the fix for the one thing
+    #      a single greedy pass cannot undo: the ring around the processor is the most valuable
+    #      space on the board and in refdes order it went to whichever passive happened to be
+    #      called C40. With the crystals, the DCDC inductor and the FlexSPI flash's parts asking
+    #      first, `refine` starts from a placement that is already close to right -- the 24 MHz
+    #      crystal came out 24 mm from its oscillator balls before this, and 2.6 mm after.
+    pull_of = {r: sum(pull_weight(n, nets[n]) for n in nets_of.get(r, ()) if n not in ZONE_NETS)
+               for r in aim}
+    refdes = {r: (re.sub(r"\d+", "", r), int(re.sub(r"\D", "", r) or 0)) for r in aim}
+    in_shadow = [r for r in aim if aim[r] and aim[r][2]]
+    rest = [r for r in aim if r not in set(in_shadow)]
+    order = sorted(in_shadow, key=refdes.get) + sorted(rest, key=lambda r: (-pull_of[r], refdes[r]))
+
+    for r in order:
+        tgt, inside, shadow = centre, None, False
+        if aim[r]:
+            b, n, shadow = aim[r]
+            # Aim at the *pads* of the strongest net on that big part, not at the part's anchor.
+            # The anchor is one point per IC, so aiming at it put all twelve output FETs in a heap
+            # at the centre of the field block instead of each one behind the port contact it
+            # drives, and every 4-20 mA RC in a heap next to them. The pad centroid is per net, so
+            # each channel's parts start out at the contact they serve. `rotate_pt` because a pad's
+            # stored coordinate is in the footprint frame and KiCad applies the orientation.
+            c = pad_centroid(mods[b], pads_on[(b, n)])
             if c is None:
-                tgt = anchor[b]
+                tgt, shadow = anchor[b], False
             else:
                 ox, oy = origin_of(b)
-                tgt, shadow = (ox + c[0], oy + c[1]), True
+                dx, dy = rotate_pt(c[0], c[1], rot[b])
+                tgt = (ox + dx, oy + dy)
+            if shadow:
+                # Confined to the shadow, because the spiral from a ball centroid near the package
+                # edge otherwise spills half the decoupling outside the one place the double-sided
+                # load exists to use.
                 bb = bbs[b]
                 inside = (pos[b][0] + bb[0], pos[b][1] + bb[1],
                           pos[b][0] + bb[2], pos[b][1] + bb[3])
-        # Being small is not enough to earn a place in a BGA shadow: the part must be decoupling *for
-        # that BGA*, i.e. aimed at the centroid of its balls on a shared net. Otherwise a status LED or
-        # a field-input clamp diode drifts in and takes a via site the fan-out needs.
         # Decoupling aimed into a BGA shadow gets a placement margin tighter still than Grid.MARGIN:
         # these are the most closely coupled parts on the board, and the default is what otherwise
         # pushes a third of them out of the 11 x 11 mm shadow (the courtyard-overlap test is the
         # real gate, and it is checked exactly).
-        pos[r] = grid(r).place(tgt, bbs[r], margin=0.125 if shadow else Grid.MARGIN,
-                               edge=0.5, honour_reserved=not shadow, inside=inside)
+        m = 0.125 if shadow else Grid.MARGIN
+        pos[r] = grid(r).place(tgt, bbs[r], margin=m, edge=0.5,
+                               honour_reserved=not shadow, inside=inside)
+        slots[r] = (grid(r), bbs[r], m, 0.5, not shadow, inside)
+    # Second pass: pull every movable part onto the pads it is wired to (see `refine`). First-fit
+    # gives each part one target; this is what makes a twelve-channel stage line up behind its
+    # twelve port contacts instead of clustering at the one anchor they share.
+    pad_local = {k: [rotate_pt(float(sexp.find1(p, "at")[1]), float(sexp.find1(p, "at")[2]), rot[r])
+                     for p in sexp.find(mods[r], "pad") if p[1] in pads]
+                 for k, pads in pads_on.items() for r in (k[0],)}
+    pull_nets = {r: sorted(ns - ZONE_NETS - NOT_A_NET) for r, ns in nets_of.items()}
+    refine(pos, slots, nets, pull_nets, pad_local, origin_of)
     # convert bbox centre -> footprint origin
     return {r: (pos[r][0], pos[r][1], 0) if r.startswith("H") else
             (*origin_of(r), rot[r]) for r in pos}
