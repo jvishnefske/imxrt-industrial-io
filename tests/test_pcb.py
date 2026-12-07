@@ -751,6 +751,51 @@ def test_the_field_rail_stays_on_the_outer_layer(tree):
                        for p in tht)
 
 
+def test_every_24v_rail_is_an_outer_pour_wide_enough_for_its_current(tree):
+    """The whole 24 V path -- BP_24V, P24V, P24V_FIELD -- is F.Cu copper, not a track.
+
+    IPC-2221 wants 2.21 mm of 1 oz outer copper for this rail's 4.24 A worst case, or 11.47 mm of
+    the 0.5 oz inner layers; no track of either width fits through this board, and a routed board
+    measured BP_24V's narrowest cross-section at 0.55 mm on In2 -- 0.47 A (docs/stackup.md
+    "Routing"). So each of the three is a pour, each pour covers all of its own pads, and the pour
+    is at least as wide as the IPC figure in both directions."""
+    IPC_OUTER_4A24 = 2.21
+    rails = {net: (layer, z) for layer, net, _name, z in _zones(tree)
+             if net in ("BP_24V", "P24V", "P24V_FIELD")}
+    assert set(rails) == {"BP_24V", "P24V", "P24V_FIELD"}, sorted(rails)
+    for net, (layer, z) in sorted(rails.items()):
+        assert layer == "F.Cu", (net, layer)
+        x0, y0, x1, y1 = _zone_rect(z)
+        bb = _net_pad_box(tree, net)
+        assert x0 <= bb[0] and y0 <= bb[1] and bb[2] <= x1 and bb[3] <= y1, net
+        assert min(x1 - x0, y1 - y0) >= IPC_OUTER_4A24, (net, round(x1 - x0, 2), round(y1 - y0, 2))
+
+
+def test_overlapping_f_cu_pours_have_distinct_priorities(tree):
+    """D6 has one pad on BP_24V and one on P24V, so the two pours' rectangles cannot be disjoint,
+    and KiCad has no rule for which net owns the copper where two same-priority zones of different
+    nets cross. Smallest area wins (gen.board.ISLANDS), which is the usual convention."""
+    pours = []
+    for layer, net, name, z in _zones(tree):
+        if layer != "F.Cu":
+            continue
+        x0, y0, x1, y1 = _zone_rect(z)
+        pri = sexp.find1(z, "priority")
+        pours.append((net, int(pri[1]) if pri else 0, (x1 - x0) * (y1 - y0), (x0, y0, x1, y1)))
+    assert len(pours) >= 2
+    for a in pours:
+        for b in pours:
+            if a[0] >= b[0]:
+                continue
+            ax0, ay0, ax1, ay1 = a[3]
+            bx0, by0, bx1, by1 = b[3]
+            if ax0 < bx1 and bx0 < ax1 and ay0 < by1 and by0 < ay1:
+                assert a[1] != b[1], ("overlapping pours share a priority", a[0], b[0], a[1])
+                # and the smaller one is the one that wins
+                hi, lo = (a, b) if a[1] > b[1] else (b, a)
+                assert hi[2] < lo[2], (hi[0], round(hi[2]), lo[0], round(lo[2]))
+
+
 def test_no_tracks_on_the_plane_layers(tree):
     """The generated board is unrouted, so this is a guard for whatever routes it next: a track on
     In3 would cut the 3V3 plane. kopt has no layer allow/deny for routing (docs/stackup.md), so the
