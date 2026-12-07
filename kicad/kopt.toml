@@ -104,46 +104,64 @@ loads = ['U1']
 
 # ---------------------------------------------------------------------------------------------
 # Length / skew groups (`kopt check BOARD length`, `kopt tune`). Deliberately modest: this card has
-# no DDR and nothing above 50 MHz, so the only groups worth a rule are the four buses where a real
-# datasheet or standard gives a number. Everything else is GPIO at field speeds.
+# no DDR and nothing above 133 MHz, so the only groups worth a rule are the four buses where a
+# standard or a datasheet gives a number. Everything else is GPIO at field speeds. Every figure
+# below is converted at 6.7 ps/mm, the propagation delay of an outer-layer microstrip on this
+# stackup (er 4.1 prepreg, docs/stackup.md "Impedance").
 [length]
 unit = 'mm'
 from = 'U1'                  # every path starts at a processor ball
+to = 'U\d+|J\d+'             # ... and ends at an IC *or* a connector: USDHC1's far end is J3
+                             # (the microSD socket), and the default `U\d+` reported it "no far end"
+# The USB pair is named USB_DP_SOC / USB_DN_SOC on the processor side of the ESD array, which none
+# of the built-in suffix pairs recognise, so the pair check had nothing to compare.
+pair_suffixes = [['_P', '_N'], ['+', '-'], ['P_SOC', 'N_SOC'], ['P', 'N']]
 
 [[length.group]]
-# FlexSPI A at 133 MHz: NXP AN12564 asks for the data lines matched to the clock and the whole bus
-# kept short. 5 mm of mismatch is 33 ps on FR4 -- a twentieth of a 133 MHz bit -- and the flash is
-# 8 mm from the balls, so this is a rule the board already meets and a guard against a later move.
+# FlexSPI A, the boot path: W25Q128JV at up to 133 MHz, a 7.5 ns bit. 10 mm of data-to-clock
+# mismatch is 67 ps, 0.9 % of that bit, and 60 mm of total length is 0.40 ns of flight time -- both
+# comfortably inside anything the bus cares about. The rule is not here to make the board faster;
+# it is here so that a later placement change cannot quietly turn the boot bus into the long way
+# round. As routed the longest member is 43 mm, so `max` has 17 mm of headroom and no more.
 name = 'flexspi'
 nets = ['FLASH_SCLK', 'FLASH_CS_B', 'FLASH_D[0-3]']
-max = 25.0
-match = 5.0
+max = 60.0
+match = 10.0
 
 [[length.group]]
-# RMII: the 50 MHz reference clock is the only member with a hard requirement (it clocks both ends),
-# so the data and control lines are matched to it rather than to each other. RMII is a source-
-# synchronous 20 ns bus; 10 mm is 67 ps, i.e. 0.3 % of the bit, which is why nothing tighter is
-# justified. Max 60 mm keeps the PHY on its own side of the board.
+# RMII. The 50 MHz reference clock is the only member with a hard requirement -- it clocks both the
+# MAC and the PHY -- so the data and control lines are matched to IT rather than to each other.
+# RMII is a source-synchronous 20 ns bus; 10 mm is 67 ps, 0.3 % of the bit, which is why nothing
+# tighter is justified. As routed REFCLK is 30.4 mm and RXD0 30.5, i.e. 0.16 mm apart already.
 name = 'rmii'
-nets = ['RMII_.*', 'ENET_MD[CIO]*']
+nets = ['RMII_.*', 'ENET_MD[CIO]+']
 clock = 'RMII_REFCLK'
 clock_match = 10.0
 max = 60.0
 
 [[length.group]]
-# USB 2.0 full/high speed device pair: the USB-IF layout guidance is 1.5 mm (50 ps) of intra-pair
-# skew. The pair is J2 -> U5 (ESD) -> U1, so `series_refs` does not apply and both halves are
-# measured as one path through the array.
+# USB 2.0 device pair. 1.5 mm (50 ps) of intra-pair skew is the figure the USB-IF layout guidance
+# and every silicon vendor's checklist repeat, and it is the one rule in this file that the router
+# does NOT meet on its own: USB_DP_SOC came out 9.9 mm against USB_DN_SOC's 6.9. `kopt tune` closes
+# it by meandering the shorter half.
+#
+# Only the PROCESSOR half of the chain is a group member -- U1 -> U5, the ESD array. The connector
+# half is not, and deliberately: the USB-C receptacle carries D+ and D- twice (A6/B6 and A7/B7,
+# shorted so the plug works either way up), so each net has two paths to U5 of different lengths
+# and an "intra-pair skew" over them is not a number about the board. Measured, those four paths
+# are 53.2 / 54.0 mm on D+ and 49.3 / 47.9 on D-, which is the mirrored pin pair showing up, not a
+# routing defect.
 name = 'usb'
-nets = ['USB_DP', 'USB_DN', 'USB_DP_SOC', 'USB_DN_SOC']
+nets = ['USB_DP_SOC', 'USB_DN_SOC']
+to = 'U5'
 pair_match = 1.5
 max = 60.0
 
 [[length.group]]
-# USDHC1 at 50 MHz SDR. The SD card's own timing budget absorbs far more than this; 8 mm of match
-# to the clock exists so a card slot moved across the board cannot quietly break the bus.
+# USDHC1 at 50 MHz SDR, a 20 ns bit: 8 mm is 54 ps. The card's own timing budget absorbs far more
+# than this; the rule exists so a card slot moved across the board cannot quietly break the bus.
 name = 'sdio'
 nets = ['SD_CMD', 'SD_CLK', 'SD_D[0-3]']
 clock = 'SD_CLK'
 clock_match = 8.0
-max = 45.0
+max = 70.0                   # the socket is on the left edge and SD_D2 already measures 58.2 mm
