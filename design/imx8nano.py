@@ -29,6 +29,7 @@ from gen import balls as B, symbol  # noqa: E402
 from gen.model import Pin, Unit, SymbolDef, layout_two_sided, two_pin  # noqa: E402
 from gen.board import project_json  # noqa: E402
 from gen.schematic import Design, Part, emit_schematic  # noqa: E402
+import fieldmap  # noqa: E402
 import rt1062_core  # noqa: E402
 
 # ---------------------------------------------------------------- BOM
@@ -406,7 +407,6 @@ for _i, (_p, _uart) in enumerate((("A", "RS422A"), ("B", "RS422B"))):
 #      the sense node, so its current never passes through the 60 R and adds no measurement error.
 # There is no native DAC on this part, which is why the MCP4728 stays where the ADC went away.
 N_AI, N_AO = rt1062_core.N_AI, rt1062_core.N_AO
-N_AI_P = 6 * -(-N_AI // 6)      # the analog-in group rounds up to whole ports
 N_DAC = rt1062_core.N_DAC            # four channels per MCP4728, one LDAC pad each
 N_OPA = rows_for(N_AO, 2)            # two channels per TLV9302
 AX = 60
@@ -515,21 +515,22 @@ RJ_PORTS = 12
 RJ_LED_PORTS = 6            # only the six upper jacks have LED pins (4 each)
 RJ_V, RJ_G = "P24V_FIELD", "GND"
 # Port allocation. Six signal contacts per port, so every channel group is a whole number of ports
-# and a port only ever does one thing -- the harness is labelled per port. Ports 1 and 2 are the
-# two bus ports; the rest are filled in the priority order the brief set (DI, DO, AI, AO) up to
-# what the board area measures out at (docs/field-io.md "What fits in 100 x 100").
+# and a port only ever does one thing -- the harness is labelled per port. Which ports each group
+# takes is design/fieldmap.GROUP_PORTS, searched over the contiguous layouts for the shortest total
+# ball-to-contact distance; the per-channel contact inside those ports is fieldmap.slots, and the
+# MCU pad that goes with it is fieldmap.assign (see design/fieldmap.py and docs/field-io.md).
+# Ports 1 and 2 stay the two bus ports and port 7 is the spare.
 PORT_FN = {
     # pairs 1-2 TX, 3-6 RX, 4-5 CAN: each bus on its own twisted pair
     1: {1: "TXA_P", 2: "TXA_N", 3: "RXA_P", 4: "CAN1_H", 5: "CAN1_L", 6: "RXA_N"},
     2: {1: "TXB_P", 2: "TXB_N", 3: "RXB_P", 4: "CAN2_H", 5: "CAN2_L", 6: "RXB_N"},
 }
-# first port of each group, in the order they sit on the block
-P_DO, P_DI, P_AI, P_AO = 3, 3 + N_DO // 6, 3 + (N_DO + N_DI) // 6, 3 + (N_DO + N_DI + N_AI_P) // 6
-for _c, (_first, _n, _fmt) in enumerate((
-        (P_DO, N_DO, "DO{}"), (P_DI, N_DI, "DI{}_FLD"), (P_AI, N_AI, "AI{}"), (P_AO, N_AO, "AO{}"))):
-    for _ch in range(_n):
-        PORT_FN.setdefault(_first + _ch // 6, {})[_ch % 6 + 1] = _fmt.format(_ch)
+for _g, _n, _fmt in (("DO", N_DO, "DO{}"), ("DI", N_DI, "DI{}_FLD"),
+                     ("AI", N_AI, "AI{}"), ("AO", N_AO, "AO{}")):
+    for _ch, (_p, _c) in enumerate(fieldmap.slots(_g, _n)):
+        PORT_FN.setdefault(_p, {})[_c] = _fmt.format(_ch)
 assert set(PORT_FN) <= set(range(1, RJ_PORTS + 1))
+assert set(PORT_FN).isdisjoint(fieldmap.SPARE_PORTS), fieldmap.SPARE_PORTS
 RJ_PINOUT = {}
 for _p in range(1, RJ_PORTS + 1):
     fn = PORT_FN.get(_p, {})

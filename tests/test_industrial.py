@@ -534,15 +534,20 @@ def test_the_four_to_twenty_milliamp_inputs_are_on_real_adc_pads(m, core):
     assert len(pads) == m.N_AI == 16, (len(pads), m.N_AI)
     # every pad is in the one bank this board can spare for analog, and none is used twice
     assert len({pad for pad, _g, _c in pads}) == m.N_AI
-    assert [p for p, _g, _c in pads] == [f"GPIO_AD_B1_{i:02d}" for i in range(16)]
+    # the SET of pads is the whole GPIO_AD_B1 bank; the ORDER is fieldmap.assign's, i.e. each
+    # channel reads on the ADC pad nearest the J7 contact it serves, so this is a set comparison
+    assert {p for p, _g, _c in pads} == {f"GPIO_AD_B1_{i:02d}" for i in range(16)}
     # 16 distinct channels: a channel number may exist on both instances, so what must be unique
     # is (instance, channel)
     chans = [c for _p, _g, c in pads]
     assert len(set(chans)) == m.N_AI, chans
     assert sum(c.startswith("ADC1_") for c in chans) == 11
     assert sum(c.startswith("ADC2_") for c in chans) == 5
-    # the channel assignment must agree with the family's pad table
-    assert chans == [f"ADC1_IN{5 + i}" for i in range(11)] + [f"ADC2_IN{i}" for i in range(5)]
+    # the channel assignment must agree with the family's pad table: pad n of GPIO_AD_B1 is
+    # ADC1_IN(5+n) for n <= 10 and ADC2_IN(n-11) above it, whichever channel index carries it
+    for pad, _g, ch in pads:
+        n = int(pad[-2:])
+        assert ch == (f"ADC1_IN{5 + n}" if n <= 10 else f"ADC2_IN{n - 11}"), (pad, ch)
     # each pad carries exactly its own channel's filtered shunt node, with nothing doubled up
     nets = {core.PINMAP[pad][0] for pad, _g, _c in pads}
     assert nets == {f"AI{i}_S" for i in range(m.N_AI)}, nets
@@ -847,44 +852,55 @@ def test_the_two_bus_ports_put_each_bus_on_its_own_twisted_pair(m):
         assert frozenset((f"CAN{bus}_H", f"CAN{bus}_L")) in got, p
 
 
-# The published allocation: port -> (function, first channel, how many). One port does one thing,
-# so the harness is labelled per port and a group is always a whole number of ports.
-PORT_GROUPS = [(3, "DO", 12), (5, "DI", 18), (8, "AI", 16), (11, "AO", 6)]
+# The published allocation: function -> the ports it occupies. One port does one thing, so the
+# harness is labelled per port and a group is always a whole number of ports. WHICH ports each
+# group takes is design/fieldmap.GROUP_PORTS -- searched for the shortest total ball-to-contact
+# distance (tools/channel_map.py), not assigned in brief order -- so this test reads it from there
+# rather than repeating it, and pins down the properties that must hold whatever the search says.
+PORT_GROUPS = [("DO", 12), ("DI", 18), ("AI", 16), ("AO", 6)]
 
 
 def test_the_channel_ports_carry_whole_channel_groups(m):
-    """Each group starts on its own port and fills contacts 1..6 in order, so port n contact c is
-    always channel 6*(n - first) + c - 1. No port mixes two functions."""
+    """Each group owns whole ports and fills contacts 1..6 of them in reading order, so port n
+    contact c is always one known channel. No port mixes two functions, and no group is split
+    across non-consecutive ports (a scattered group is a field-wiring error waiting to happen)."""
     counts = {"DO": m.N_DO, "DI": m.N_DI, "AI": m.N_AI, "AO": m.N_AO}
-    for first, fn, n in PORT_GROUPS:
+    seen = {}
+    for fn, n in PORT_GROUPS:
         assert counts[fn] == n, (fn, counts[fn], n)
-        for ch in range(n):
-            pins = _port(m, first + ch // 6)
+        ports = m.fieldmap.GROUP_PORTS[fn]
+        assert list(ports) == list(range(ports[0], ports[0] + len(ports))), (fn, ports)
+        assert len(ports) == -(-n // 6), (fn, ports, n)
+        for ch, (p, c) in enumerate(m.fieldmap.slots(fn, n)):
             want = f"DI{ch}_FLD" if fn == "DI" else f"{fn}{ch}"
-            assert pins[ch % 6 + 1] == want, (fn, ch, pins[ch % 6 + 1])
-    # and the groups are laid out back to back with the two bus ports first
-    assert [g[0] for g in PORT_GROUPS] == [3, 5, 8, 11]
+            assert _port(m, p)[c] == want, (fn, ch, p, c, _port(m, p)[c])
+            assert seen.setdefault(p, fn) == fn, (p, fn, seen[p])
+    # the two bus ports are not in any channel group, and neither is the spare
+    assert set(seen).isdisjoint(m.fieldmap.GROUP_PORTS["bus"] + m.fieldmap.SPARE_PORTS)
 
 
 def test_every_populated_port_is_full_except_where_the_silicon_runs_out(m):
     """A half-used port is waste. Only one is: the 16 analog inputs are the 16 GPIO_AD_B1 pads,
-    which is every ADC pad this board can spare, so the third AI port carries four channels and
-    two dead contacts."""
+    which is every ADC pad this board can spare, so the last AI port carries four channels and
+    two dead contacts -- and they are the LAST two contacts of that port, not a hole in the
+    middle of it (design/fieldmap.slots)."""
     half = {}
     for p in range(1, m.RJ_PORTS + 1):
         used = sum(1 for n in range(1, 7) if _port(m, p)[n] != "NC")
         if 0 < used < 6:
             half[p] = used
-    assert half == {10: 4}, half
+    assert half == {m.fieldmap.GROUP_PORTS["AI"][-1]: m.N_AI % 6}, half
     assert m.N_AI % 6 == 4, "which is exactly the 16-channel ADC pad ceiling"
+    last = _port(m, m.fieldmap.GROUP_PORTS["AI"][-1])
+    assert [n for n in range(1, 7) if last[n] == "NC"] == [5, 6], last
 
 
 def test_the_spare_port_is_spare_only_in_its_signal_contacts(m):
-    """Port 12 is unpopulated for area, not for want of connector: it still carries the same +24 V
-    and GND, so a 100 x 160 mm build can fit channels without re-terminating the harness."""
+    """The spare port is unpopulated for area, not for want of connector: it still carries the same
+    +24 V and GND, so a 100 x 160 mm build can fit channels without re-terminating the harness."""
     spare = [p for p in range(1, m.RJ_PORTS + 1)
              if all(_port(m, p)[n] == "NC" for n in range(1, 7))]
-    assert spare == [12]
+    assert spare == list(m.fieldmap.SPARE_PORTS)
     for p in spare:
         pins = _port(m, p)
         assert pins[V_PIN] == "P24V_FIELD" and pins[G_PIN] == "GND", p

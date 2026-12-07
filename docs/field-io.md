@@ -120,22 +120,50 @@ The 8P8C pairs are **1-2, 3-6, 4-5, 7-8** (T568), so pin order is not signal ord
 whole number of ports and the harness is labelled per port. The limits are measured, not guessed —
 see *What fits in 100 × 100* below.
 
-| port | function | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 |
-|---|---|---|---|---|---|---|---|---|---|
-| 1 | RS-422 A (LPUART4) + CAN 1 (FlexCAN1) | TXA+ | TXA− | RXA+ | CAN1_H | CAN1_L | RXA− | +24V | GND |
-| 2 | RS-422 B (LPUART5) + CAN 2 (FlexCAN2) | TXB+ | TXB− | RXB+ | CAN2_H | CAN2_L | RXB− | +24V | GND |
-| 3 | digital out ×6 | DO0 | DO1 | DO2 | DO3 | DO4 | DO5 | +24V | GND |
-| 4 | digital out ×6 | DO6 | DO7 | DO8 | DO9 | DO10 | DO11 | +24V | GND |
-| 5 | digital in ×6 | DI0 | DI1 | DI2 | DI3 | DI4 | DI5 | +24V | GND |
-| 6 | digital in ×6 | DI6 | DI7 | DI8 | DI9 | DI10 | DI11 | +24V | GND |
-| 7 | digital in ×6 | DI12 | DI13 | DI14 | DI15 | DI16 | DI17 | +24V | GND |
-| 8 | analog in ×6 | AI0 | AI1 | AI2 | AI3 | AI4 | AI5 | +24V | GND |
-| 9 | analog in ×6 | AI6 | AI7 | AI8 | AI9 | AI10 | AI11 | +24V | GND |
-| 10 | analog in ×4 | AI12 | AI13 | AI14 | AI15 | NC | NC | +24V | GND |
-| 11 | analog out ×6 | AO0 | AO1 | AO2 | AO3 | AO4 | AO5 | +24V | GND |
-| 12 | **spare** — contacts 1–6 NC | NC | NC | NC | NC | NC | NC | +24V | GND |
+| port | row | function | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 |
+|---|---|---|---|---|---|---|---|---|---|---|
+| 1 | upper | RS-422 A (LPUART4) + CAN 1 (FlexCAN1) | TXA+ | TXA− | RXA+ | CAN1_H | CAN1_L | RXA− | +24V | GND |
+| 2 | upper | RS-422 B (LPUART5) + CAN 2 (FlexCAN2) | TXB+ | TXB− | RXB+ | CAN2_H | CAN2_L | RXB− | +24V | GND |
+| 3 | upper | digital in ×6 | DI0 | DI1 | DI2 | DI3 | DI4 | DI5 | +24V | GND |
+| 4 | upper | digital in ×6 | DI6 | DI7 | DI8 | DI9 | DI10 | DI11 | +24V | GND |
+| 5 | upper | digital in ×6 | DI12 | DI13 | DI14 | DI15 | DI16 | DI17 | +24V | GND |
+| 6 | upper | analog out ×6 | AO0 | AO1 | AO2 | AO3 | AO4 | AO5 | +24V | GND |
+| 7 | lower | **spare** — contacts 1–6 NC | NC | NC | NC | NC | NC | NC | +24V | GND |
+| 8 | lower | digital out ×6 | DO0 | DO1 | DO2 | DO3 | DO4 | DO5 | +24V | GND |
+| 9 | lower | digital out ×6 | DO6 | DO7 | DO8 | DO9 | DO10 | DO11 | +24V | GND |
+| 10 | lower | analog in ×6 | AI0 | AI1 | AI2 | AI3 | AI4 | AI5 | +24V | GND |
+| 11 | lower | analog in ×6 | AI6 | AI7 | AI8 | AI9 | AI10 | AI11 | +24V | GND |
+| 12 | lower | analog in ×4 | AI12 | AI13 | AI14 | AI15 | NC | NC | +24V | GND |
 
 Ports 1 and 2 put each bus on its own twisted pair: TX on 1-2, RX on 3-6, CAN on 4-5.
+
+**Which group sits on which port is a routing decision, and it was searched for.** A channel's
+copper runs MCU ball → its stage → its port contact, and both ends permute freely without changing
+what the channel does (every port has the same six signal contacts and the same supply pair; the
+twelve outputs are twelve pads of GPIO4 whichever twelve they are). `design/fieldmap.py` holds the
+layout and `tools/channel_map.py --search` is the search that produced it: over every layout that
+keeps each group on **consecutive** ports — a group scattered across the block is a field-wiring
+error waiting to happen — minimising the total ball-to-contact Manhattan distance of the 46 channels
+that have an MCU pad each.
+
+| layout | DO | DI | AI | total |
+|---|---|---|---|---|
+| brief order, channel *i* on pad *i* (what this table used to say) | 472 | 1159 | 900 | **2531 mm** |
+| brief order, pads matched to contacts | 463 | 1145 | 900 | **2507 mm** |
+| searched (above) | 639 | 757 | 862 | **2257 mm** |
+
+The eighteen digital inputs take the upper row because they are the biggest group and their pads are
+the EMC bank, left of centre under the package; the sixteen 4-20 mA inputs take the lower right
+because every ADC-capable pad on this part is in U1's right-hand columns. The digital outputs give
+up 167 mm so the inputs can save 388 mm. Dropping the consecutive-ports rule would buy 25 mm more
+(1 %) for a connector map no one can read, so it was not taken.
+
+Inside a group the pad↔contact matching is solved exactly (Hungarian, `fieldmap.assign`) at
+generation time rather than written down, so it cannot go stale against the footprints. The
+consequence for firmware: **a channel's index is no longer its GPIO bit position.** The GPIO4 masks
+are unchanged (`0x000020FF` out, `0xFFFFC000` in) because the permutation is inside each set, but
+the per-channel bit and the per-channel ADC instance now come out of
+[rt1062-pinmap.md](rt1062-pinmap.md), which is generated from the same source.
 
 **How this grew.** The merge from `industrial-io` arrived with 24 channels on 6 ports — the most the
 i.MX 8M Nano build could seat once its PMIC, LPDDR4, two SPI CAN controllers and two I²C ADCs had
@@ -152,11 +180,13 @@ enough for **28 more channels and 5 more ports**, in the priority order the brie
 | **channels** | **24** | **52** | 2.2 | |
 | **ports populated** | **6** | **11** | | the 12th does not place |
 
-**Only two contacts in eleven populated ports are dead** (port 10 contacts 5–6), and that is a
+**Only two contacts in eleven populated ports are dead** (port 12 contacts 5–6), and that is a
 silicon limit, not sloppiness: 16 analog inputs are the 16 `GPIO_AD_B1_*` pads, which is every ADC
-pad left once the LPUART1 console and the microSD card detect have taken `GPIO_AD_B0_12..14`.
+pad left once the LPUART1 console and the microSD card detect have taken `GPIO_AD_B0_12..14`. They
+are the *last* two contacts of the last analog-in port, never a hole in the middle of a port
+(`fieldmap.slots` fills a group's contacts in reading order).
 
-**The spare port keeps its +24 V and GND.** Port 12 is unpopulated for area, not for want of
+**The spare port keeps its +24 V and GND.** Port 7 is unpopulated for area, not for want of
 connector: a 100 × 160 mm build can fit channels on it without re-terminating or re-labelling the
 harness.
 
@@ -388,7 +418,7 @@ re-levelled to 3.3 V). All of that is gone:
   steady-state limit, and with no galvanic isolation on this card it is an installation constraint:
   the field GND must be common. Recorded in *Open items*.
 
-## Ports 3–4 — digital out, low-side FET with flyback
+## Ports 8–9 — digital out, low-side FET with flyback
 
 ```
 +24V_FIELD (contact 7) ─── solenoid / relay coil / stack light ─── DOn (contact 1..6)
@@ -418,7 +448,7 @@ re-levelled to 3.3 V). All of that is gone:
 * **12 V loads need their own supply.** Contact 7 is the card's own 24 V; a 12 V solenoid must be fed
   externally and only switched by the DO contact.
 
-## Ports 5–7 — digital in, 74HC14 Schmitt inverter
+## Ports 3–5 — digital in, 74HC14 Schmitt inverter
 
 ```
 DIn_FLD ──[4k7, 1206]──┬──[1k5 ∥ 1k5 = 750R]── GND
@@ -482,12 +512,12 @@ Schottky is there to take that current first.
 **RC filter.** 100 nF against the 647 Ω the node sees gives τ = 65 µs, ≈2.5 kHz — EMI and contact
 bounce, not a bandwidth limit for a 24 V input.
 
-## Ports 8–11 — analog, 4-20 mA
+## Ports 6 and 10–12 — analog, 4-20 mA
 
 | | channels | silicon |
 |---|---|---|
-| in | **16** (AI0–AI15 on ports 8, 9, 10) | **on-chip**: 11 on ADC1, 5 on ADC2 |
-| out | **6** (AO0–AO5 on port 11) | 2 × MCP4728 quad DAC, 3 × TLV9302 dual op-amp **on the 24 V field rail**, 6 × HL2310A |
+| in | **16** (AI0–AI15 on ports 10, 11, 12) | **on-chip**: 11 on ADC1, 5 on ADC2 |
+| out | **6** (AO0–AO5 on port 6) | 2 × MCP4728 quad DAC, 3 × TLV9302 dual op-amp **on the 24 V field rail**, 6 × HL2310A |
 
 There is no external ADC — the MCP4728 stays only because this part has **no DAC** of any kind.
 Two of the eight DAC channels and three of the six op-amp channels are spare, which is the cost of
@@ -832,9 +862,11 @@ C34499 `whiteLEDSMD`). The BOM carries the real MPNs.
 
 ## Open items / assumptions
 
-1. **Eleven of twelve ports are populated; port 12 carries +24 V and GND but no signals**, and two
-   contacts of port 10 are dead. The port is measured board area (see *What fits in 100 × 100*);
-   the two contacts are the 16-pad ADC ceiling.
+1. **Eleven of twelve ports are populated; port 7 carries +24 V and GND but no signals**, and two
+   contacts of port 12 are dead. The port is measured board area (see *What fits in 100 × 100*);
+   the two contacts are the 16-pad ADC ceiling. Which port is the spare, and which group sits where,
+   comes from the routing search in *Port allocation* — not from the order the brief listed the
+   groups in.
 2. **The footprint is generated from a drawing, not from a vendor library.** Every dimension in
    `tools/gen/footprint.RJ45_2X6` is transcribed from GLG-WL-209 and pinned by `tests/test_gen.py`,
    but **nothing has been checked against a physical part**. Print it 1:1 and offer the connector to

@@ -20,6 +20,7 @@ Sources, all primary unless marked:
   PHY  Micrel/Microchip KSZ8081MNX/KSZ8081RNB Rev.1.4 19-Aug-2015 (pin + strapping tables)
   FW   ~/src/middleware/firmware-imxrt + board-pins (the firmware this board must run)
 """
+import fieldmap
 
 # ------------------------------------------------------- field I/O channel counts
 # These live here, with the pad allocation, because PINMAP below has to size itself from them and
@@ -44,8 +45,14 @@ N_DAC = -(-N_AO // 4)        # MCP4728s, four channels each, one GPIO-driven LDA
 # get the contiguous one:
 #   DO0..11  = GPIO4_IO[10:0] + IO13   (mask 0x000020FF)
 #   DI0..17  = GPIO4_IO[31:14]         (mask 0xFFFFC000, contiguous)
-DO_PADS = [f"GPIO_EMC_{i:02d}" for i in range(11)] + ["GPIO_EMC_13"]
-DI_PADS = [f"GPIO_EMC_{i}" for i in range(14, 32)]
+#
+# Which pad of each set carries which channel is then `fieldmap.assign`'s answer, not the index
+# order: a channel's copper runs from its ball to its J7 port contact, so the two are matched by
+# the distance between them (design/fieldmap.py). The MASKS above are unchanged by that -- it is a
+# permutation inside each set -- but the bit position of a given channel is no longer its index,
+# so firmware reads the channel order out of docs/rt1062-pinmap.md rather than assuming it.
+DO_PADS = fieldmap.assign("DO", [f"GPIO_EMC_{i:02d}" for i in range(11)] + ["GPIO_EMC_13"])
+DI_PADS = fieldmap.assign("DI", [f"GPIO_EMC_{i}" for i in range(14, 32)])
 
 # ------------------------------------------------------- on-chip ADC inputs
 # (pad, ALT5 GPIO name, which ADC channel it is). An ADC input on this part is NOT an IOMUXC ALT
@@ -71,8 +78,14 @@ DI_PADS = [f"GPIO_EMC_{i}" for i in range(14, 32)]
 # distinct pairs out of these sixteen pads is ADC1 on the low eleven (IN5..IN15) and ADC2 on the
 # high five (IN0..IN4). Both instances are the same converter on the one VDDA_ADC_3P3 ball, so
 # using two costs nothing and buys two sequencers that can run concurrently.
-ADC_PADS = ([(f"GPIO_AD_B1_{i:02d}", f"GPIO1_IO{16 + i}", f"ADC1_IN{5 + i}") for i in range(11)]
-            + [(f"GPIO_AD_B1_{11 + i}", f"GPIO1_IO{27 + i}", f"ADC2_IN{i}") for i in range(5)])
+#
+# The ORDER of the list is `fieldmap.assign`'s, i.e. each channel sits on the ADC pad nearest the
+# J7 contact it reads, not on the pad with the matching index. The three fields travel together, so
+# the (instance, channel) a given AIn reads changes with the permutation and stays unique.
+ADC_PADS = fieldmap.assign(
+    "AI", ([(f"GPIO_AD_B1_{i:02d}", f"GPIO1_IO{16 + i}", f"ADC1_IN{5 + i}") for i in range(11)]
+           + [(f"GPIO_AD_B1_{11 + i}", f"GPIO1_IO{27 + i}", f"ADC2_IN{i}") for i in range(5)]),
+    key=lambda t: t[0])
 
 # ---------------------------------------------------------------- pin map
 # pad -> (net, "ALTn function", why). ALT numbers are checked against data/rt1062_pinmux.csv by
