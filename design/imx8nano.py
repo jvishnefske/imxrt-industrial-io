@@ -239,9 +239,11 @@ BP_PINOUT = {
 assert set(BP_PINOUT) == set(BP_ROWS), set(BP_ROWS) ^ set(BP_PINOUT)
 bpn = ic("DIN41612_C2_2x16", "J", [f"{p}|{p}:passive" for p in BP_ROWS])
 DX, DY = 60, band(1)
-# The stock footprint's equivalence to the Amphenol part is no longer an assumption: every pad, both
-# flange holes and the body outline are checked against FCI drawing C-8609-2003 rev G in
-# tests/test_pcb.py::test_stock_din41612_footprint_matches_the_amphenol_drawing, so the TODO is gone.
+# The footprint is generated from the part's own DigiKey EDA model (vendored in data/, see
+# tools/gen/footprint.py::emit_din41612_c2): every pad is checked against the model in
+# tests/test_gen.py and against FCI drawing C-8609-2003 rev G in
+# tests/test_pcb.py::test_din41612_footprint_matches_the_amphenol_drawing. The model drills row b
+# too (48 holes); only the 32 a/c contacts below exist as pins, so row b carries no net.
 place(K["din"], "J6", "DIN41612_C2_2x16", bpn, BP_PINOUT, (DX, DY))
 res("0R", "PRESENT_N", "GND", (DX + 60, DY))          # card-present strap (DNP to disable)
 res("4k7", "SMBCLK", "VDD_3V3", (DX + 72, DY))        # SMBus pull-ups; DNP if the backplane master

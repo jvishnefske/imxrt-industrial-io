@@ -82,10 +82,12 @@ is KiCad's default, "always", so an unconnected fragment is removed rather than 
 
 **The zones are emitted unfilled.** A fill is a derived artefact, like a routed board: KiCad computes it
 (`kicad-cli pcb drc --refill-zones`, which is how `tools/check.sh` runs DRC, and which also writes a filled copy
-to `build/imx8nano.filled.kicad_pcb` for inspection). Filled areas on the generated board: In1 GND 9366 mm2,
-In4 GND 9366 mm2 and In3 +3V3 8969 mm2 of a 9900 mm2 sheet, the balance being pad and hole clearances. Each GND
-plane fills as **one** piece, and the 3V3 plane as one 8968 mm2 piece spanning the full 100 x 100 outline plus two
-sub-mm2 slivers trapped in a pad cluster near (88, 65): the connector hole fields do not cut it in two.
+to `build/imx8nano.filled.kicad_pcb` for inspection). Filled areas on the generated board: In1 GND 9309 mm2,
+In4 GND 9309 mm2 and In3 +3V3 8878 mm2 of a 9900 mm2 sheet, the balance being pad and hole clearances. (Each
+figure dropped ~55 mm2 when J6 adopted its DigiKey model footprint: 16 netless row-b holes plus slightly larger
+drills — docs/backplane.md "Backplane interface".) Each GND plane fills as **one** piece, and the 3V3 plane as
+one 8877 mm2 piece spanning the full 100 x 100 outline plus two sub-mm2 slivers trapped in a pad cluster near
+(88, 65): the connector hole fields do not cut it in two.
 
 **Isolated copper on In3 is the unrouted state, and the only warning left.** DRC reports four
 `isolated_copper` warnings, all on In3: the three fill pieces of the `VDD_3V3` plane (the whole-board piece and
@@ -209,9 +211,12 @@ number** (docs/pin-data.md gap 1); USB-C pads are mapped from schematic pin numb
 `board.PIN_ALIAS`. Placement is a first-fit starting arrangement only. The PMIC and LPDDR4 footprint
 aliases are gone with those parts.
 
-The DIN 41612 header uses KiCad's Harting-based `DIN41612_C2_2x16_Male_Horizontal_THT`. That is no
-longer *assumed* equivalent to the Amphenol 86094327313755ELF: it is checked pad for pad against FCI
-drawing C-8609-2003 rev G by `tests/test_pcb.py::test_stock_din41612_footprint_matches_the_amphenol_drawing`
+The DIN 41612 header uses `imx8nano:DIN41612_C2_8609_Horizontal`, generated from the Amphenol
+86094327313755ELF's own DigiKey EDA model (all three rows drilled, 1.0922 mm holes — see
+docs/backplane.md "Backplane interface" for why the stock Harting-based footprint was replaced). It
+is checked pad for pad against the vendored model by
+`tests/test_gen.py::test_din41612_reproduces_the_digikey_model` and against FCI drawing C-8609-2003
+rev G by `tests/test_pcb.py::test_din41612_footprint_matches_the_amphenol_drawing`
 (docs/backplane.md "Placement datum"). The header is placed on its **card-edge datum**, so 7.44 mm of
 its housing overhangs the rear board edge — `gen.board.EDGE_OVERHANG` is the single documented
 exception to "every courtyard stays inside the outline".
@@ -227,17 +232,17 @@ dimensions and the JLC hole/pad minima are pinned by `tests/test_gen.py` (docs/f
 
 The 12-port block changed what the placer has to do. Its courtyard is 89.66 x 32.75 mm = **29.7 % of
 a 100 x 100 mm board**, and with the DIN header, the microSD, USB-C, the console JST and the four M3
-keep-outs, **46.8 % of the board is spoken for before a single passive is placed** (it was 51.8 %
+keep-outs, **46.4 % of the board is spoken for before a single passive is placed** (it was 51.8 %
 while the Ethernet magjack and the debug header were fitted; dropping both returned 393 mm²)
 (docs/field-io.md "What fits in 100 x 100" has the measured table, and
 `tests/test_pcb.py::test_the_published_area_budget_is_the_measured_one` holds it to the board).
 
-As built: **453 footprints, 452 of them on F.Cu, 79.6 % of the outline consumed**. The one part on
+As built: **453 footprints, 452 of them on F.Cu, 79.2 % of the outline consumed**. The one part on
 B.Cu is the processor, at 1.3 %.
 
 The board used to be full in the literal sense: the ceiling measured about 84 %, and every
 field-channel allocation reaching the 12th port raised `RuntimeError: board full`. That is no longer
-true. At 79.6 % the limit has moved from the board to the connector -- `12 / 24 / 16 / 6`, 58
+true. At 79.2 % the limit has moved from the board to the connector -- `12 / 24 / 16 / 6`, 58
 channels on all twelve ports, places at 82.0 %, and the allocations that still fail now fail the
 twelve-port contact count rather than the area (docs/field-io.md "Where the ceiling is, measured").
 The built allocation is unchanged; the headroom is recorded, not spent.

@@ -544,10 +544,10 @@ def test_drc_runs(tmp_path):
 # docs/field-io.md "What fits in 100 x 100" publishes these figures; tools/area_budget.py measures
 # them off the generated board. They are the argument for the port allocation, so they may not be
 # an estimate and they may not drift from the doc.
-AREA_BUDGET = {"the 12-port field block": 2973, "DIN 41612 backplane header": 1098,
+AREA_BUDGET = {"the 12-port field block": 2973, "DIN 41612 backplane header": 1064,
                "microSD + USB-C + console header": 349}
-AREA_TOTAL_PCT = 79.6
-AREA_CONNECTORS_PCT = 46.8
+AREA_TOTAL_PCT = 79.2
+AREA_CONNECTORS_PCT = 46.4
 
 
 def test_the_published_area_budget_is_the_measured_one():
@@ -578,36 +578,48 @@ def test_only_the_processor_is_on_the_bottom_side():
     assert cfg["gate"]["bottom_allow"] == sorted(BOTTOM_REFS)
 
 
-def test_stock_din41612_footprint_matches_the_amphenol_drawing():
-    """Retires the "assumed equivalent" TODO: check the stock footprint against the real drawing.
+def test_din41612_footprint_matches_the_amphenol_drawing():
+    """The generated footprint (= the part's DigiKey EDA model) against the real drawing.
 
-    The BOM buys an Amphenol 86094327313755ELF but the layout uses KiCad's Harting-derived
-    Connector_DIN:DIN41612_C2_2x16_Male_Horizontal_THT. Until this commit that equivalence was an
-    assumption carried in a TODO property and in docs/backplane.md. Every number below is read off
-    FCI drawing C-8609-2003 rev G (see footprint.DIN41612_C2_8609), so if the stock library ever
-    changes the footprint under us, or the BOM moves to a part with a different spill, this fails
-    rather than quietly shifting the card edge."""
+    The BOM buys an Amphenol 86094327313755ELF and the layout now uses the footprint generated
+    from that part's own EDA model (DigiKey https://www.digikey.com/en/models/1525750 -- see
+    footprint.emit_din41612_c2 and tests/test_gen.py for the model equivalence). This test keeps
+    the other anchor: every number below is read off FCI drawing C-8609-2003 rev G
+    (footprint.DIN41612_C2_8609), so a model that disagreed with the drawing -- or a regenerated
+    footprint that drifted from either -- fails rather than quietly shifting the card edge.
+
+    One deliberate difference from the old stock footprint, found by comparing it with the
+    DigiKey model: ALL THREE rows are drilled (a, b, c -- 48 holes, the drawing's recommended
+    pattern, serving every C/2 loading), although only rows a and c carry pins on this 32-way
+    part. The STEP model from the same DigiKey page has exactly 32 pin solids in two rows
+    5.08 mm apart, so row b stays empty and netless."""
     S = footprint.DIN41612_C2_8609
-    mod = board.load_mod(S["fp"], [board.footprint_dir()])
-    assert mod is not None, S["fp"]
+    # parse the emitted text, as the RJ45 tests do: build/imx8nano.pretty is a derived artefact
+    # that need not exist on a fresh checkout, and what the committed BOARD carries is pinned
+    # separately by test_j6_housing_overhangs_the_rear_edge_on_the_card_edge_datum
+    mod = sexp.parse(footprint.emit_din41612_c2())
     pads = {pd[1]: pd for pd in sexp.find(mod, "pad")}
 
     sig = {n: (float(sexp.find1(pd, "at")[1]), float(sexp.find1(pd, "at")[2]),
                float(sexp.find1(pd, "drill")[1])) for n, pd in pads.items() if n}
-    assert len(sig) == len(S["rows"]) * S["positions"] == 32, sorted(sig)
-    assert set(sig) == {f"{r}{i}" for r in S["rows"] for i in range(1, S["positions"] + 1)}
+    assert len(sig) == len(S["drilled_rows"]) * S["positions"] == 48, sorted(sig)
+    assert set(sig) == {f"{r}{i}" for r in S["drilled_rows"] for i in range(1, S["positions"] + 1)}
+    assert set(S["rows"]) < set(S["drilled_rows"]), "the loaded rows are a subset of the drilled"
 
-    # rows a and c, 5.08 apart, 16 positions at 2.54, 38.1 end to end
-    ya = {round(v[1], 4) for n, v in sig.items() if n[0] == "a"}
-    yc = {round(v[1], 4) for n, v in sig.items() if n[0] == "c"}
-    assert len(ya) == len(yc) == 1, (ya, yc)
-    assert yc.pop() - ya.copy().pop() == pytest.approx(2 * S["row_pitch"]), "rows a and c are 5.08 apart"
+    # rows a, b, c at 2.54 (a and c, the loaded ones, 5.08 apart); 16 positions at 2.54, 38.1 wide
+    ys = {r: {round(v[1], 4) for n, v in sig.items() if n[0] == r} for r in S["drilled_rows"]}
+    assert all(len(v) == 1 for v in ys.values()), ys
+    ya, yb, yc = (ys[r].pop() for r in ("a", "b", "c"))
+    assert yc - ya == pytest.approx(2 * S["row_pitch"]), "rows a and c are 5.08 apart"
+    assert yb - ya == pytest.approx(S["row_pitch"]), "row b is midway"
     xs = sorted({round(v[0], 4) for v in sig.values()})
     assert len(xs) == S["positions"]
     assert xs[-1] - xs[0] == pytest.approx(S["row_span"]), "15 x 2.54 = 38.1"
     assert all(b - a == pytest.approx(S["pitch"]) for a, b in zip(xs, xs[1:]))
     for v in sig.values():
-        assert v[2] == pytest.approx(S["signal_hole_dia"]), "drawing: contact hole 1.0 +/-0.1"
+        # the model's 0.043" hole must sit inside the drawing's 1.0 +/-0.1 window
+        assert v[2] == pytest.approx(S["dk_drill"]), "every contact hole is the model's 1.0922"
+        assert S["signal_hole_dia"] - 0.1 <= v[2] <= S["signal_hole_dia"] + 0.1
 
     # the two flange mounting holes: NPTH, 2.8 +0.1/-0, 48.26 c/c, 2.54 in front of row a
     npth = [pd for pd in sexp.find(mod, "pad") if pd[2] == "np_thru_hole"]
@@ -824,8 +836,15 @@ def test_the_zones_fill_the_planes(tmp_path):
             a += abs(sum(x0 * y1 - x1 * y0 for (x0, y0), (x1, y1) in zip(pts, pts[1:] + pts[:1]))) / 2
         area[name] = a
     sheet = (board.BOARD_X - 2 * board.ZONE_EDGE) ** 2
-    for name in ("In1.Cu GND plane", "In4.Cu GND plane", "In3.Cu VDD_3V3 plane"):
-        assert area[name] > 0.9 * sheet, (name, round(area[name]))
+    # 0.9 was the floor for all three planes until J6 adopted its DigiKey model footprint, which
+    # drills the unloaded row b: 16 netless holes whose antipads cost each plane ~55 mm2 of the
+    # 9900 (docs/stackup.md "The zones are emitted unfilled"). The GND planes still fill 94 %; the
+    # 3V3 plane, which also carries the BGA fan-out clearances, dropped from 90.2 % to 89.7 %, so
+    # its floor moves to 0.89 -- the holes are real, and the fill is still one piece but for the
+    # same two sub-mm2 slivers as before (docs/stackup.md "The zones are emitted unfilled").
+    for name, floor in (("In1.Cu GND plane", 0.9), ("In4.Cu GND plane", 0.9),
+                        ("In3.Cu VDD_3V3 plane", 0.89)):
+        assert area[name] > floor * sheet, (name, round(area[name]))
     assert area["In3.Cu VDD_SOC island"] > 150, round(area["In3.Cu VDD_SOC island"])
     assert area["F.Cu P24V_FIELD island"] > 1000, round(area["F.Cu P24V_FIELD island"])
 

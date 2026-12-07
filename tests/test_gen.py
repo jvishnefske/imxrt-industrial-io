@@ -261,3 +261,96 @@ def test_rj45_2x6_draws_nothing_in_front_of_the_mating_face():
     assert silk, "there is silkscreen to be wrong about"
     for prop in sexp.find(tree, "property"):
         assert float(sexp.find1(prop, "at")[2]) <= face - 0.01, prop[1]
+
+
+# ---------------------------------------------------------------- DIN 41612 backplane header
+# The footprint reproduces the part's own EDA model: DigiKey https://www.digikey.com/en/models/1525750,
+# Ultra Librarian CONN_86094327313755ELF_AMP, vendored verbatim in data/. The generator normalises
+# it into this board's frame -- rotated 180 deg so a1 sits at the origin with the mating face at -y,
+# pads renamed A1 -> a1 for the generated symbol, the flange holes unnamed NPTH, the silk clipped at
+# the laminate -- and these tests prove that is ALL it does.
+
+def _din_pads(tree, flip):
+    """{name: sorted [(x, y, drill, dia)]} with the 180-degree transform optionally applied."""
+    out = {}
+    for p in sexp.find(tree, "pad"):
+        x, y = (float(v) for v in sexp.find1(p, "at")[1:3])
+        if flip:
+            x, y = -x, -y
+        name = p[1].lower() if p[2] == "thru_hole" else "npth"
+        out.setdefault(name, []).append(
+            (round(x, 4), round(y, 4),
+             float(sexp.find1(p, "drill")[1]), float(sexp.find1(p, "size")[1])))
+    return {k: sorted(v) for k, v in out.items()}
+
+
+def _rect(tree, layer, kinds=("fp_rect",)):
+    pts = []
+    for k in kinds + ("fp_line",):
+        for g in sexp.find(tree, k):
+            if sexp.find1(g, "layer")[1] == layer:
+                pts += [(float(c[1]), float(c[2])) for key in ("start", "end")
+                        for c in sexp.find(g, key)]
+    xs, ys = [p[0] for p in pts], [p[1] for p in pts]
+    return min(xs), min(ys), max(xs), max(ys)
+
+
+def test_din41612_reproduces_the_digikey_model():
+    """Pad for pad against the vendored download, under the one documented transform.
+
+    Every pad of the generated footprint must be the DigiKey model's pad at (-x, -y) with the
+    same drill and the same diameter, lowercased; the two NPTH flange holes likewise, names
+    dropped. Nothing may be added and nothing left out, so the generator cannot quietly 'improve'
+    the vendor geometry -- any deliberate deviation has to be made here, in the open."""
+    vend = sexp.parse((ROOT / "data/CONN_86094327313755ELF_AMP.kicad_mod").read_text())
+    gen = sexp.parse(footprint.emit_din41612_c2())
+    g, v = _din_pads(gen, flip=False), _din_pads(vend, flip=True)
+    assert set(g) == set(v), set(g) ^ set(v)
+    for name in v:
+        assert g[name] == v[name], (name, g[name], v[name])
+    assert len(g["npth"]) == 2 and sum(len(p) for p in g.values()) == 50
+
+    # the body on F.Fab and the courtyard are the model's own rectangles, transformed
+    for layer in ("F.Fab", "F.CrtYd"):
+        vx0, vy0, vx1, vy1 = _rect(vend, layer)
+        assert _rect(gen, layer) == pytest.approx((-vx1, -vy1, -vx0, -vy0)), layer
+
+
+def test_din41612_kicad_mod_is_well_formed():
+    from gen import board
+    S = footprint.DIN41612_C2_8609
+    tree = sexp.parse(footprint.emit_din41612_c2())
+    pads = sexp.find(tree, "pad")
+    assert len(pads) == 50
+    assert sum(1 for p in pads if p[2] == "np_thru_hole") == 2, "the two flange holes are NPTH"
+    assert all(sexp.find1(p, "drill") for p in pads), "every hole is drilled"
+    assert {p[1] for p in pads if p[2] == "thru_hole"} \
+        == {f"{r}{i}" for r in S["drilled_rows"] for i in range(1, S["positions"] + 1)}
+    b = board.bbox(tree)
+    x0, y0, x1, y1 = S["dk_graphics"]["courtyard"]
+    assert (b[0], b[1], b[2], b[3]) == pytest.approx((x0, y0, x1, y1), abs=0.001), \
+        "the courtyard is the footprint's extent, as the placer assumes"
+
+
+def test_din41612_silk_stops_at_the_laminate():
+    """The housing overhangs the card edge by 7.44 mm; silk cannot print past the edge.
+
+    The DigiKey model draws its silk box out to the mating face. The generated footprint clips it:
+    at rotation 0 on the rear edge the laminate starts at local y = -edge_to_row_a, and every silk
+    point must stay 0.15 mm behind that (the same margin the 12-port jack keeps at the front
+    edge). F.Fab and the courtyard still reach the face -- they are not printed features, and the
+    overhang tests in test_pcb.py measure the face off F.Fab."""
+    S = footprint.DIN41612_C2_8609
+    tree = sexp.parse(footprint.emit_din41612_c2())
+    edge = -S["edge_to_row_a"]
+    seen = 0
+    for key in ("fp_line", "fp_rect", "fp_circle"):
+        for g in sexp.find(tree, key):
+            if sexp.find1(g, "layer")[1] not in ("F.SilkS", "B.SilkS"):
+                continue
+            seen += 1
+            ys = [float(c[2]) for k in ("start", "end", "center") for c in sexp.find(g, k)]
+            assert min(ys) >= edge + 0.15 - 1e-9, (key, min(ys))
+    assert seen, "there is silkscreen to be wrong about"
+    fab = _rect(tree, "F.Fab")
+    assert fab[1] == pytest.approx(-S["face_to_row_a"], abs=0.05), "F.Fab still reaches the face"

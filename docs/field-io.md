@@ -223,14 +223,14 @@ board, so it cannot drift into an estimate.
 | item | parts | mm² | % of board |
 |---|---|---|---|
 | the 12-port block | 1 | 2 973 | **29.7** |
-| DIN 41612 backplane header | 1 | 1 098 | 11.0 |
+| DIN 41612 backplane header | 1 | 1 064 | 10.6 |
 | microSD + USB-C + console header | 3 | 349 | 3.5 |
 | 4 × M3 keep-out (8 mm square) | 4 | 256 | 2.6 |
-| **connectors and mounting** | | **4 675** | **46.8** |
+| **connectors and mounting** | | **4 642** | **46.4** |
 | everything else | 443 | 3 280 | 32.8 |
-| **total** | 452 | **7 955** | **79.6** |
+| **total** | 452 | **7 922** | **79.2** |
 
-The block alone costs **29.7 %** of the board and the connectors with their keep-outs **46.8 %**,
+The block alone costs **29.7 %** of the board and the connectors with their keep-outs **46.4 %**,
 which leaves about 5 300 mm² for every IC, passive and discrete on the card. The design uses 3 280
 of it — 453 footprints, 452 of them on F.Cu, one (the processor) on B.Cu at 1.3 % of the outline.
 
@@ -252,7 +252,7 @@ The i.MX 8M Nano build seated 24 channels on 6 ports. Three things freed area, i
 | native ADC | 2 × ADS1115 MSOP-10, 2 bypass caps |
 
 That paid for **28 more channels and 5 more ports**: 297 footprints at 72.5 % became 442 at 83.5 %.
-Dropping J1 and J5 afterwards took the same 52 channels down to **453 footprints at 79.6 %**.
+Dropping J1 and J5 afterwards took the same 52 channels down to **453 footprints at 79.2 %**.
 
 ### Where the ceiling is, measured
 
@@ -284,7 +284,7 @@ got under it.
 
 | DO | DI | AI | AO | mm² | % | ports | result |
 |---|---|---|---|---|---|---|---|
-| **12** | **18** | **16** | **6** | **7 955** | **79.6** | 11 | **built — unchanged** |
+| **12** | **18** | **16** | **6** | **7 922** | **79.2** | 11 | **built — unchanged** |
 | 12 | 18 | 18 | 6 | 8 002 | 80.0 | 11 | placed, but 18 AI has no pads |
 | 18 | 12 | 12 | 8 | 8 013 | 80.1 | 11 | placed |
 | 12 | 18 | 16 | 8 | 8 059 | 80.6 | 11 | placed *(was board full)* |

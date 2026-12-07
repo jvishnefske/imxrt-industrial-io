@@ -22,8 +22,19 @@ too — LCSC **C464622** has 64 in the extended library where C464658 has 0.
 
 Unique BOM lines unchanged at 47/47.
 
-Footprint: KiCad stock `Connector_DIN:DIN41612_C2_2x16_Male_Horizontal_THT` (pads `a1…a16`, `c1…c16`
-plus two unnamed board-lock posts). **Assumed** equivalent to the Amphenol part — see *Assumptions*.
+Footprint: **generated from the part's own EDA model** — DigiKey
+<https://www.digikey.com/en/models/1525750>, the Ultra Librarian `CONN_86094327313755ELF_AMP`,
+vendored verbatim in `data/` and reproduced by `tools/gen/footprint.py::emit_din41612_c2` as
+`imx8nano:DIN41612_C2_8609_Horizontal` (pads `a1…a16`, `b1…b16`, `c1…c16` plus two unnamed flange
+holes). The board used KiCad's stock Harting-based C/2 footprint until the owner compared it with
+that model and found discrepancies: the vendor model **drills all three rows** (48 holes, the
+drawing's recommended pattern, one layout for every C/2 loading) where stock drilled only the 32
+loaded contacts, and it uses **1.0922 mm holes in 1.6002 mm pads** where stock used 1.0 in 1.55.
+Rows a + c are the loaded ones — the STEP model on the same DigiKey page has exactly 32 pin solids
+in two rows 5.08 mm apart — so row b is drilled but empty and carries no net.
+`tests/test_gen.py::test_din41612_reproduces_the_digikey_model` holds the generated footprint pad
+for pad to the vendored download; `tests/test_pcb.py::test_din41612_footprint_matches_the_amphenol_drawing`
+holds it to FCI drawing C-8609-2003 rev G.
 
 ## Why this board defines the pinout
 
@@ -197,9 +208,10 @@ edge belongs entirely to the field I/O block; the other three carry everything e
   Body 87.18 mm wide, courtyard **89.66 × 32.75 mm** (the shield-tab pads overhang the body), mating
   face **flush with the edge** (0.000 mm, computed not searched — `board.EDGE_FLUSH`). That is
   **29 % of the board** and it leaves 5.17 mm at each end — nothing else fits there;
-* **rear edge** (y = 0): the DIN 41612 header, centred — 43.2 mm of pads, 54.9 mm of courtyard,
-  placed at x 22.55…77.44, on its **card-edge datum**: the datum is on the edge at 0.0000 mm and
-  7.44 mm of the housing overhangs the laminate. See *Placement datum* below;
+* **rear edge** (y = 0): the DIN 41612 header, centred — 48.3 mm of holes (flange centres 48.26
+  apart), 54.5 mm of courtyard, placed at x 22.75…77.25, on its **card-edge datum**: the datum is
+  on the edge at 0.0000 mm and 7.44 mm of the housing overhangs the laminate. See *Placement
+  datum* below;
 * **left edge** (x = 0): the LPUART1 console JST, USB-C (rotated 270° so its opening faces −x) and
   the microSD, all between the rear M3 keep-out (y ≤ 8) and the relocated front one (y 57.5…65.5);
 * **right edge** (x = 100): the two **DNP pad clusters** — TP1…TP8 (PHY MDI breakout, centre taps
@@ -257,7 +269,7 @@ directly. Three independent cross-checks:
 
 `gen.board.EDGE_OVERHANG` names the refdes whose courtyard may cross `Edge.Cuts`, and it is the one
 documented exception to "the courtyard stays on the board". The exception buys the **body only**: the
-nearest pad edge stays 4.5 mm inside the outline and the flange holes 1.34 mm, both far inside the
+nearest pad edge stays 4.5 mm inside the outline and the flange holes 1.31 mm, both far inside the
 0.2 mm copper-to-edge rule. `gen.board.din_card_edge()` derives the datum from the footprint's own
 row-a pads rather than from a constant, so changing the footprint moves the datum with it.
 
@@ -280,14 +292,18 @@ Interior: the one BGA — the RT1062, the only part on B.Cu — sits at (52, 42)
 
 ## Open items / assumptions
 
-1. *(closed)* ~~**Footprint equivalence unverified.**~~ `DIN41612_C2_2x16_Male_Horizontal_THT`
-   is KiCad's Harting-based C/2 footprint and it has now been checked against FCI drawing
-   C-8609-2003 rev G pad for pad — all 32 contacts at 2.54 mm on two rows 5.08 apart, 1.0 mm
-   contact holes, both 2.8 mm NPTH flange holes at 48.26 mm c/c and 2.54 mm in front of row a, and
-   an F.Fab that reaches the mating face 12.74 mm in front of row a. See *Placement datum* above
-   and `tests/test_pcb.py::test_stock_din41612_footprint_matches_the_amphenol_drawing`. One
-   conservative residual: the stock F.Fab draws the body 12.74 mm deep where the moulding is 11.1 —
-   larger than the part, never smaller.
+1. *(closed twice)* ~~**Footprint equivalence unverified.**~~ First closed by checking KiCad's
+   stock Harting-based C/2 footprint against FCI drawing C-8609-2003 rev G pad for pad; then the
+   owner compared that footprint with the part's own DigiKey EDA model
+   (<https://www.digikey.com/en/models/1525750>) and found it differed — all three rows drilled,
+   1.0922 mm holes in 1.6002 mm pads — so the footprint is now **generated from the vendor model**
+   (see *Backplane interface* at the top). Both anchors are tests:
+   `tests/test_gen.py::test_din41612_reproduces_the_digikey_model` against the vendored download,
+   and `tests/test_pcb.py::test_din41612_footprint_matches_the_amphenol_drawing` against the
+   drawing (2.54 mm pitch, rows 5.08 apart, holes inside the drawing's 1.0 ±0.1 window, 2.8956 mm
+   NPTH flange holes at 48.26 mm c/c and 2.54 mm in front of row a, an F.Fab that reaches the
+   mating face 12.73 mm in front of row a). One conservative residual: the model draws the body
+   12.73 mm deep where the moulding is 11.1 — larger than the part, never smaller.
 2. **The TPS5430's own 40 V VIN absolute maximum is still below the 53.3 V TVS clamp.** Every diode on
    a 24 V node is now 100 V (SS210), so the buck IC is the single remaining part under-rated against
    its own clamp. No 600 W TVS stands off a 19.2–30 V rail *and* clamps below 40 V — the clamping

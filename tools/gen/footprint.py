@@ -192,9 +192,25 @@ def emit_rj45_2x6(S=RJ45_2X6):
 # the only field that differs is PERFORMANCE CLASS (4 = DIN 41612 class 3, 5 = class 2), so the
 # PCB layout is identical. docs/backplane.md records the 745/755 comparison.
 #
-# This is NOT a footprint generator: KiCad's stock Connector_DIN footprint already matches the
-# drawing, and tests/test_pcb.py asserts that pad for pad against the dict below. What the dict
-# adds is the one thing a footprint cannot carry -- the CARD-EDGE DATUM.
+# The footprint is GENERATED (emit_din41612_c2 below) to reproduce the part's own EDA model --
+# DigiKey https://www.digikey.com/en/models/1525750, the Ultra Librarian footprint
+# CONN_86094327313755ELF_AMP, vendored verbatim in data/CONN_86094327313755ELF_AMP.kicad_mod and
+# asserted against pad for pad in tests/test_gen.py. The board used KiCad's stock Connector_DIN
+# C/2 footprint until the owner compared it with that model and found discrepancies: the vendor
+# model drills ALL THREE rows (a, b, c -- 48 holes, so one pattern serves every C/2 loading and
+# the drawing's recommended layout) where the stock footprint drilled only the 32 loaded contacts,
+# and it uses 1.0922 mm finished holes in 1.6002 mm pads where the stock part used 1.0 in 1.55.
+# Rows a + c are the loaded ones on this 32-way part (the STEP model off the same DigiKey page has
+# exactly 32 pin solids in two rows 5.08 mm apart); row b is drilled but carries no pin and no net.
+#
+# What the vendor model cannot carry is this board's orientation convention and the CARD-EDGE
+# DATUM, so the generator normalises it: rotated 180 deg (a1 at the origin, x increasing a1->a16,
+# the mating face at -y, exactly where the stock footprint put them), pads renamed A1->a1 to match
+# the generated symbol, the two flange holes unnamed NPTH as stock KiCad does, and the silkscreen
+# clipped at the laminate (the shroud overhangs the board edge by 7.44 mm; the model draws silk
+# out to the mating face, which no fab can print) with its back-side pin-1 marker dropped (this
+# board's back carries nothing but the BGA). Pads, drills, body, and courtyard are the DigiKey
+# model's own numbers, untouched.
 #
 # Datum.  A DIN 41612 right-angle male is a card-edge part. The drawing's PCB LAYOUT view measures
 # the hole pattern from the PCB FRONT EDGE, and the plan view measures the mating face from the
@@ -223,9 +239,11 @@ def emit_rj45_2x6(S=RJ45_2X6):
 #     housing lip drops below the board plane 7.2 mm in front of the mating face;
 #   * the owner's production card (MS1.5 ADL 5500, photo) has its board edge on that same shoulder.
 DIN41612_C2_8609 = dict(
-    # the KiCad stock footprint this describes; tests/test_pcb.py asserts conformance
-    fp="Connector_DIN:DIN41612_C2_2x16_Male_Horizontal_THT",
-    rows=("a", "c"), positions=16,
+    # the generated footprint this describes; tests/test_pcb.py asserts conformance
+    name="DIN41612_C2_8609_Horizontal",
+    fp="imx8nano:DIN41612_C2_8609_Horizontal",
+    rows=("a", "c"), positions=16,          # the LOADED rows: 32 contacts on a C/2 "432"
+    drilled_rows=("a", "b", "c"),           # the DigiKey model drills row b too: 48 holes
     pitch=2.54,                  # contact pitch within a row: 15 x 2.54 = 38.1 +/-0.06
     row_pitch=2.54,              # a -> b -> c; rows a and c are 5.08 apart on a C/2
     row_span=38.1,
@@ -235,7 +253,10 @@ DIN41612_C2_8609 = dict(
     hole_span=48.26,             # +/-0.1   mounting hole centres
     pcb_hole_dia=2.8,            # +0.1/-0  PCB LAYOUT view; flange bore is "2.5 MIN" => M2.5
     pcb_hole_dia_max=2.9,
-    signal_hole_dia=1.0,         # +/-0.1, positional tolerance 0.05
+    signal_hole_dia=1.0,         # +/-0.1, positional tolerance 0.05 (drawing nominal)
+    # ... and the DigiKey EDA model's own numbers (0.043" hole, 0.063" pad, 0.114" flange bore):
+    # the hole sits at the top of the drawing's 1.0 +/-0.1 window, which tests/test_pcb.py asserts
+    dk_drill=1.0922, dk_pad_dia=1.6002, dk_npth_dia=2.8956,
     body_len=54.0,               # "54 max" overall, including both flanges
     shroud_len=44.6,             # +0.2/-0
     body_depth=11.1,             # "11.1 MAX"; measured 11.18 off the calibrated plan view
@@ -253,3 +274,95 @@ DIN41612_C2_8609["face_to_row_a"] = round(
 # how much of the 11.1 mm body actually lands on the laminate
 DIN41612_C2_8609["body_on_board"] = round(
     DIN41612_C2_8609["body_depth"] - DIN41612_C2_8609["overhang"], 6)                  # 3.66
+
+
+# Everything the generator draws besides the pads, in this board's frame (a1 at the origin, the
+# mating face at -y). Each number is the DigiKey model's own coordinate with the sign flipped --
+# the 180 deg normalisation -- and tests/test_gen.py recomputes every one of them from the
+# vendored data/CONN_86094327313755ELF_AMP.kicad_mod, so none of these can drift from the source.
+DIN41612_C2_8609["dk_graphics"] = dict(
+    courtyard=(-8.2042, -12.9846, 46.3042, 6.1341),
+    fab=(-7.9502, -12.7306, 46.0502, 5.405),
+    silk_x=(-8.0772, 46.1772),       # the two body verticals
+    silk_rear_y=5.532,               # the dashed line behind row c
+    silk_gap_half=1.03876,           # half of the dash gap over each row-c pad
+    silk_w=0.1524, fab_w=0.0254,
+    pin1_fab=(0.0, -1.905),          # open circle beside a1 on F.Fab
+    pin1_silk=(-8.7122, 0.0),        # open circle beside a1 (the model also prints it on B.SilkS;
+    pin1_r=0.381, pin1_w=0.508,      #  dropped -- this board keeps its back empty but for the BGA,
+)                                    #  tests/test_pcb.py::test_bottom_side_is_the_processor_only)
+
+
+def din41612_pads(S=DIN41612_C2_8609):
+    """[(name, x, y, drill, pad_dia, kind)] in the footprint frame. kind: signal/peg.
+
+    The DigiKey model's hole pattern: all three rows drilled at 2.54 x 2.54 (a at y 0, b at 2.54,
+    c at 5.08; only a and c carry pins on this 32-way part) plus the two flange holes 48.26 apart,
+    2.54 in FRONT of row a. Names are lowercase to match the generated symbol's pins."""
+    out = []
+    for k, r in enumerate(S["drilled_rows"]):
+        for i in range(1, S["positions"] + 1):
+            out.append((f"{r}{i}", (i - 1) * S["pitch"], k * S["row_pitch"],
+                        S["dk_drill"], S["dk_pad_dia"], "signal"))
+    hx = (S["row_span"] - S["hole_span"]) / 2                                  # -5.08
+    for x in (hx, hx + S["hole_span"]):                                        # ... and 43.18
+        out.append((None, x, -S["row_a_to_hole"], S["dk_npth_dia"], S["dk_npth_dia"], "peg"))
+    return out
+
+
+def emit_din41612_c2(S=DIN41612_C2_8609):
+    """Emit the backplane header .kicad_mod: the DigiKey EDA model in this board's frame.
+
+    See the block comment above DIN41612_C2_8609 for what is reproduced verbatim (pads, drills,
+    body, courtyard) and what is normalised (orientation, pad names, the silk clip at the
+    laminate). The clip: the model draws its silk box out to the mating face, 7.44 mm beyond the
+    board edge; the two verticals stop 0.15 mm inside the edge instead -- the same margin the
+    12-port jack uses -- and the front line is not drawn at all."""
+    G = S["dk_graphics"]
+    L = [f'(footprint {q(S["name"])} (version {FP_VERSION}) (generator "imx8nano-gen") '
+         '(generator_version "0.1")', '(layer "F.Cu")',
+         '(descr "Amphenol ICC (FCI) 86094327313755ELF, DIN 41612 C/2 right-angle male, rows a+c '
+         'loaded (32 of 48 drilled positions), 2.54 mm. Reproduces the DigiKey EDA model '
+         'https://www.digikey.com/en/models/1525750 (Ultra Librarian CONN_86094327313755ELF_AMP, '
+         'vendored in data/), rotated 180 deg onto the card-edge datum of FCI drawing C-8609-2003 '
+         'rev G; generated by tools/gen/footprint.py")',
+         '(tags "DIN 41612 IEC 60603 C/2 backplane Amphenol FCI 8609")',
+         "(attr through_hole)",
+         '(property "Reference" "REF**" (at -5.08 1 0) (layer "F.SilkS") '
+         '(effects (font (size 1 1) (thickness 0.15))))',
+         f'(property "Value" {q(S["name"])} (at 19.05 7.62 0) (layer "F.Fab") '
+         '(effects (font (size 1 1) (thickness 0.15))))']
+    for (x0, y0, x1, y1), layer, w in ((G["courtyard"], "F.CrtYd", 0.05),
+                                       (G["fab"], "F.Fab", G["fab_w"])):
+        L.append(f'(fp_rect (start {num(x0)} {num(y0)}) (end {num(x1)} {num(y1)}) '
+                 f'(stroke (width {num(w)}) (type solid)) (fill none) (layer "{layer}"))')
+    # pin-1 markers: the model's open circles beside a1 (front layers only -- see dk_graphics)
+    for (cx, cy), layer in ((G["pin1_fab"], "F.Fab"), (G["pin1_silk"], "F.SilkS")):
+        L.append(f'(fp_circle (center {num(cx)} {num(cy)}) (end {num(cx + G["pin1_r"])} '
+                 f'{num(cy)}) (stroke (width {num(G["pin1_w"])}) (type solid)) (fill none) '
+                 f'(layer "{layer}"))')
+    # silkscreen: the model's body box, clipped at the laminate (nothing prints past the edge)
+    clip = -(S["edge_to_row_a"] - 0.15)
+    sx0, sx1, sy, sw = G["silk_x"][0], G["silk_x"][1], G["silk_rear_y"], G["silk_w"]
+    for x in (sx0, sx1):
+        L.append(f'(fp_line (start {num(x)} {num(clip)}) (end {num(x)} {num(sy)}) '
+                 f'(stroke (width {num(sw)}) (type solid)) (layer "F.SilkS"))')
+    # ... and its rear line, dashed so it never crosses a row-c pad
+    gh = G["silk_gap_half"]
+    runs = [(sx0, -gh)]
+    runs += [(k * S["pitch"] + gh, (k + 1) * S["pitch"] - gh) for k in range(S["positions"] - 1)]
+    runs += [(S["row_span"] + gh, sx1)]
+    for x0, x1 in runs:
+        L.append(f'(fp_line (start {num(x0)} {num(sy)}) (end {num(x1)} {num(sy)}) '
+                 f'(stroke (width {num(sw)}) (type solid)) (layer "F.SilkS"))')
+    for name, x, y, drill, dia, kind in din41612_pads(S):
+        if kind == "peg":
+            L.append(f'(pad "" np_thru_hole circle (at {num(x)} {num(y)}) '
+                     f'(size {num(drill)} {num(drill)}) (drill {num(drill)}) '
+                     '(layers "F&B.Cu" "*.Mask"))')
+        else:
+            L.append(f'(pad {q(name)} thru_hole circle (at {num(x)} {num(y)}) '
+                     f'(size {num(dia)} {num(dia)}) (drill {num(drill)}) '
+                     '(layers "*.Cu" "*.Mask"))')
+    L.append(")")
+    return "\n".join(L) + "\n"

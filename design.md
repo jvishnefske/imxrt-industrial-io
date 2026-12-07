@@ -106,7 +106,7 @@ item 18d.
 **Layout** (docs/stackup.md): 6-layer JLC06161H-3313, **100 × 100 mm** (JLCPCB's lowest 6-layer price
 tier), **double-sided load — only the processor on B.Cu**, its decoupling on F.Cu directly opposite
 the power balls. The field block is 29.7 % of F.Cu on its own and the connectors with their
-keep-outs 46.8 %; the board finishes **79.6 % full at 453 footprints** (docs/field-io.md "What fits
+keep-outs 46.4 %; the board finishes **79.2 % full at 453 footprints** (docs/field-io.md "What fits
 in 100 × 100"). The backplane header is placed on its **card-edge datum**, so 7.44 mm of its housing
 overhangs the rear edge — the one documented exception to "every courtyard stays on the board"
 (docs/backplane.md "Placement datum").
@@ -160,10 +160,10 @@ What needs work:
 | 5 | verify items against the HDG / datasheet (docs/hdg-verification.md) | done and applied; open: the **industrial** datasheet IMXRT1060IEC has not been read, and there is no external reset supervisor |
 | 6 | schematic generation: design/rt1062_core.py + design/imx8nano.py → kicad/imx8nano.kicad_sch | done (remaining placeholders in docs/schematic-todo.md) |
 | 7 | ERC clean + BOM within budget | done: 47 lines, 0 ERC errors, **no LCSC `unverified` anywhere** |
-| 8 | PCB: 6-layer, placement, netlist import | partly done: `just pcb` → 100 × 100 mm, **453 footprints, 360 nets, 79.6 % of F.Cu**, double-sided load, 0 courtyard overlaps, 2 mm BGA escape channel, unrouted; DRC **0 clearance/courtyard/hole errors**, 400 silkscreen warnings. Open: finishing the route, GND/power zones, RMII length matching, JLC DFM check |
-| 9 | footprints | **field RJ45 done** — C2942265 generated from drawing GLG-WL-209 (`tools/gen/footprint.py`), every dimension pinned by `tests/test_gen.py`, not yet offered to a physical part. **DIN 41612 done** — the stock footprint is checked pad for pad against FCI C-8609-2003 rev G. **No placeholder footprints left** (`gen.board.STUB_SIZE` is empty; the HR911130A was the last one and the part is gone). Open: microSD shield pad 11, KSZ8081 exposed-pad size assumed, the RT1062 BGA land is a convention |
+| 8 | PCB: 6-layer, placement, netlist import | partly done: `just pcb` → 100 × 100 mm, **453 footprints, 360 nets, 79.2 % of F.Cu**, double-sided load, 0 courtyard overlaps, 2 mm BGA escape channel, unrouted; DRC **0 clearance/courtyard/hole errors**, 400 silkscreen warnings. Open: finishing the route, GND/power zones, RMII length matching, JLC DFM check |
+| 9 | footprints | **field RJ45 done** — C2942265 generated from drawing GLG-WL-209 (`tools/gen/footprint.py`), every dimension pinned by `tests/test_gen.py`, not yet offered to a physical part. **DIN 41612 done** — generated from the part’s DigiKey EDA model (digikey.com/en/models/1525750, vendored in `data/`), checked pad for pad against both the model and FCI C-8609-2003 rev G; all three rows drilled, rows a + c loaded. **No placeholder footprints left** (`gen.board.STUB_SIZE` is empty; the HR911130A was the last one and the part is gone). Open: microSD shield pad 11, KSZ8081 exposed-pad size assumed, the RT1062 BGA land is a convention |
 | 10 | backplane: DIN 41612 C/2 pinout, 24 V input, buck | done (docs/backplane.md); re-targeted to 3.3 V on this branch |
-| 11 | field I/O: 12-port block, RS-422 + CAN, DI/DO, 4-20 mA | done (docs/field-io.md): **52 channels on 11 of 12 ports**, CAN on native FlexCAN, 4-20 mA in on the native ADCs, both I²C buses native. Board area was what stopped the 12th port at 83.5 % occupancy; at 79.6 % it no longer does (open item 18d). The ADC pad count is still what stops a 17th analog input |
+| 11 | field I/O: 12-port block, RS-422 + CAN, DI/DO, 4-20 mA | done (docs/field-io.md): **52 channels on 11 of 12 ports**, CAN on native FlexCAN, 4-20 mA in on the native ADCs, both I²C buses native. Board area was what stopped the 12th port at 83.5 % occupancy; at 79.2 % it no longer does (open item 18d). The ADC pad count is still what stops a 17th analog input |
 | 12 | andon stack + user LED | done; C34499 is an assumption for the requested `c3499` |
 | 13 | parts re-sourced to the imx6 basic set | done (docs/parts-from-imx6.md) |
 | 14 | open electrical items | see *Assumptions and unverified items* below |
@@ -278,10 +278,13 @@ in the doc that owns it.
     ordering.* (docs/field-io.md)
 28. **KSZ8081RNBCA exposed-pad size** 3.1 × 3.1 mm, taken from the stock KiCad footprint rather than
     the PHY's package drawing.
-29. *(closed)* ~~**DIN 41612 footprint equivalence.**~~ `DIN41612_C2_2x16_Male_Horizontal_THT`
-    has been checked against FCI drawing C-8609-2003 rev G pad for pad, including both flange
-    mounting holes and an F.Fab that reaches the mating face
-    (`tests/test_pcb.py::test_stock_din41612_footprint_matches_the_amphenol_drawing`). The header is
+29. *(closed twice)* ~~**DIN 41612 footprint equivalence.**~~ First closed by checking KiCad's
+    stock C/2 footprint against FCI drawing C-8609-2003 rev G; then the owner compared it with the
+    part's own DigiKey EDA model (digikey.com/en/models/1525750) and found discrepancies — the
+    model drills all three rows (48 holes) and uses 1.0922 mm holes in 1.6002 mm pads — so the
+    footprint is now generated from the vendored model
+    (`tests/test_gen.py::test_din41612_reproduces_the_digikey_model`,
+    `tests/test_pcb.py::test_din41612_footprint_matches_the_amphenol_drawing`). The header is
     placed on its card-edge datum, housing overhanging the rear edge by 7.44 mm
     (docs/backplane.md "Placement datum").
 30. **The field RJ45 footprint is generated from a drawing, not measured.** Every dimension of

@@ -2398,7 +2398,7 @@
 (symbol (lib_id "gen:DIN41612_C2_2x16") (at 60.96 899.16 0) (unit 1) (exclude_from_sim no) (in_bom yes) (on_board yes) (dnp no) (uuid "a0022580-95a2-553b-9dd6-a8d80920fcbe")
 (property "Reference" "J6" (at 60.96 876.3 0) (effects (font (size 1.27 1.27))))
 (property "Value" "86094327313755ELF DIN41612 C/2" (at 60.96 873.76 0) (effects (font (size 1.27 1.27))))
-(property "Footprint" "Connector_DIN:DIN41612_C2_2x16_Male_Horizontal_THT" (at 60.96 899.16 0) (effects (font (size 1.27 1.27)) (hide yes)))
+(property "Footprint" "imx8nano:DIN41612_C2_8609_Horizontal" (at 60.96 899.16 0) (effects (font (size 1.27 1.27)) (hide yes)))
 (property "Datasheet" "" (at 60.96 899.16 0) (effects (font (size 1.27 1.27)) (hide yes)))
 (property "LCSC" "C464622" (at 60.96 899.16 0) (effects (font (size 1.27 1.27)) (hide yes)))
 (pin "a1" (uuid "086e267b-d856-5f87-93d2-7a090add55cd"))
