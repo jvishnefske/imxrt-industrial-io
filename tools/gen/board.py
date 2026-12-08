@@ -9,6 +9,7 @@ Double-sided load: on this variant only the RT1062 BGA is flipped onto B.Cu (the
 its decoupling is targeted at F.Cu directly opposite the matching power balls; front and back have
 independent placement grids.
 """
+import fnmatch
 import math
 import os
 import re
@@ -595,6 +596,82 @@ def flush_centre(bb, edge, target, datum=0.0):
             "left": (w / 2 - datum, y), "right": (BOARD_X - w / 2 + datum, y)}[edge]
 
 
+# ---- converter clusters
+# A switching converter is a pair of fast current loops, not just nets: PH -> L -> COUT -> GND ->
+# catch diode -> PH, and VIN -> CIN -> GND. Wire length alone cannot see that -- HPWL prices the
+# feedback divider and the switch node alike -- so first-fit + refine spread the TPS5430's loop
+# parts over 20 mm of board (catch diode 9.6 mm from the PH pin, inductor 16.4, output cap 19.8).
+# Each cluster names its IC by footprint prefix and its loop parts by connectivity, and place_all
+# puts every member inside a window centred on the IC's own pads of the nets they share, before
+# the first-fit crowd exists to take the space. Rule fields, first match per part wins:
+#   ref    refdes prefix: a catch diode is a D on the switch node; the TVS is a D on the input
+#          rail and stays with the P24V pour instead
+#   net    fnmatch pattern the part must have a net matching
+#   also   a net the part must also touch (selects the loop caps: two-pin rail-to-GND)
+#   value  fnmatch on the BOM value, for a part whose nets are global rails (the bulk output cap
+#          lives on VDD_3V3/GND, which every decap on the board shares)
+#   r      window half-width, mm, bounding the part's CENTRE around the IC's pads of the shared
+#          nets (the IC's own centre when it has no pin on any of them); the window also bounds
+#          `refine`, so the pull pass can tidy the loop but never unravel it
+#   keep   reserve the +/- r box against non-cluster parts, so the loop area stays the loop's
+# Rule order is placement order: the spots against the IC are scarce, so the loop parts must claim
+# them in loop priority -- catch diode, bootstrap, inductor, input caps -- not in size order.
+# tests/test_pcb.py::test_the_buck_cluster_* assert the distances in mm; docs/stackup.md
+# "The buck cluster".
+CLUSTERS = ({
+    "ic": "TI_SO-PowerPAD-8",   # TPS5430, the 24 V -> 3.3 V buck
+    "rules": (
+        dict(ref="D", net="BUCK_PH", also="GND", r=5.0, keep=True),       # catch diode
+        dict(ref="C", net="BUCK_BOOT", r=5.0, keep=True),                 # bootstrap cap
+        dict(ref="C", net="P24V", also="GND", r=5.0, keep=True),          # input caps
+        dict(ref="L", net="BUCK_PH", r=8.0),                              # inductor
+        dict(ref="C", net="VDD_3V3", also="GND", value="220u*", r=10.0),  # bulk output cap
+        # The rest of the 24 V entry rides along so the P24V pour stays one small rectangle: the
+        # pour is sized from its pads' bounding box, and a TVS that drifts across the board drags
+        # hundreds of mm^2 of F.Cu with it (and inverted the smallest-pour-wins priority order).
+        dict(ref="D", net="P24V", also="GND", r=8.0),                     # entry TVS
+        dict(ref="R", net="P24V", also="P24V_FIELD", r=8.0),              # F1 fuse-link position
+        dict(ref="R", net="BUCK_FB*", r=10.0),                            # feedback divider
+    ),
+},)
+
+
+def cluster_plan(comps, nets):
+    """{owner_ref: {member_ref: (anchor_nets, rule)}} for CLUSTERS.
+
+    anchor_nets are the member's nets the owner also has, GND excluded: the member's window is
+    centred on the owner's pads of those nets, or on the owner itself when the member reaches it
+    only through a net the owner has no pin on (the lower feedback resistors, the output cap)."""
+    nets_of = {}
+    for n, nodes in nets.items():
+        for r, _ in nodes:
+            nets_of.setdefault(r, set()).add(n)
+    plan = {}
+    for spec in CLUSTERS:
+        own = [r for r, c in comps.items() if c["fp"].split(":", 1)[-1].startswith(spec["ic"])]
+        if len(own) != 1:
+            raise RuntimeError(f"cluster IC {spec['ic']!r}: expected exactly one owner, got {own}")
+        owner, members = own[0], {}
+        for r, c in comps.items():
+            if r == owner or r in REF_ANCHOR or r.startswith("H"):
+                continue
+            for rule in spec["rules"]:
+                if not r.startswith(rule["ref"]):
+                    continue
+                ns = nets_of.get(r, set())
+                if not any(fnmatch.fnmatchcase(n, rule["net"]) for n in ns):
+                    continue
+                if rule.get("also") and rule["also"] not in ns:
+                    continue
+                if rule.get("value") and not fnmatch.fnmatchcase(c["value"], rule["value"]):
+                    continue
+                members[r] = (sorted((ns & nets_of[owner]) - {"GND"}), rule,
+                              spec["rules"].index(rule))
+                break
+        plan[owner] = members
+    return plan
+
+
 # A part may sit in the F.Cu area opposite a bottom BGA only if it is a two-terminal part this small:
 # that area exists for the BGA's decoupling, not for the next IC the placer happens to pull inwards.
 DECAP_MAX_PADS, DECAP_MAX_AREA = 2, 10.0    # mm^2 of courtyard; admits 0402..0805 and SOD-323
@@ -797,8 +874,44 @@ def place_all(comps, mods, nets):
             b, c = bbs[r], BGA_CHANNEL
             gf.reserve((pos[r][0] + b[0] - c, pos[r][1] + b[1] - c,
                         pos[r][0] + b[2] + c, pos[r][1] + b[3] + c))
+    # Converter owners before the rest of the big parts: each cluster IC takes its anchor first,
+    # and its `keep` loop windows are reserved so the space the loops need still exists once the
+    # other big parts and the crowd have been placed. The members themselves follow the
+    # refdes-anchored parts below.
+    clusters = cluster_plan(comps, nets)
+    in_cluster = {m for ms in clusters.values() for m in ms}
+
+    def pad_point(r, names):
+        """Board point of `r`'s pads named in `names` (their centroid), else its bbox centre."""
+        c = pad_centroid(mods[r], names) if names else None
+        if c is None:
+            return pos[r]
+        dx, dy = rotate_pt(c[0], c[1], rot[r])
+        return (pos[r][0] - (bbs[r][0] + bbs[r][2]) / 2 + dx,
+                pos[r][1] - (bbs[r][1] + bbs[r][3]) / 2 + dy)
+
+    windows = {}
+    for o, members in sorted(clusters.items()):
+        if o not in anchor:   # an owner below the `big` threshold still aims like one
+            name = comps[o]["fp"].split(":")[1]
+            anchor[o] = next((v for k, v in ANCHORS.items() if name.startswith(k) or k in name),
+                             centre)
+        pos[o] = gf.place(anchor[o], bbs[o], margin=0.25, edge=0.5, honour_reserved=True)
+        for m, (anets, rule, _i) in sorted(members.items()):
+            pads = set().union(*(pads_on[(o, n)] for n in anets)) if anets else set()
+            cx, cy = pad_point(o, pads)
+            # The window bounds the member's CENTRE to +/- r of the anchor, so it is the anchor
+            # box grown by the member's own half-size: the IC occupies the middle of the window
+            # and a part constrained courtyard-and-all to +/- r has nowhere legal left to stand.
+            # The reservation stays at +/- r: it protects the loop area, not the search slack.
+            w2 = (bbs[m][2] - bbs[m][0]) / 2 + Grid.MARGIN
+            h2 = (bbs[m][3] - bbs[m][1]) / 2 + Grid.MARGIN
+            windows[m] = (cx - rule["r"] - w2, cy - rule["r"] - h2,
+                          cx + rule["r"] + w2, cy + rule["r"] + h2)
+            if rule.get("keep"):
+                gf.reserve((cx - rule["r"], cy - rule["r"], cx + rule["r"], cy + rule["r"]))
     for r in sorted(big, key=lambda r: -area[r]):
-        if r in pos:
+        if r in pos or r in in_cluster:
             continue
         if r in EDGE_FLUSH:
             datum = edge_datum(r, mods[r], bbs[r])
@@ -814,6 +927,18 @@ def place_all(comps, mods, nets):
     # and push the anchored parts to wherever is left, which for a probe pad defeats the point.
     for r in sorted(set(REF_ANCHOR) & set(comps) - set(pos)):
         pos[r] = grid(r).place(REF_ANCHOR[r][0], bbs[r], edge=0.3, honour_reserved=True)
+    # Cluster members, in rule order (= loop priority): the spots against the IC are scarce, so the
+    # catch diode and the bootstrap claim them before the inductor, and the inductor before the
+    # caps. honour_reserved=False: the `keep` areas were reserved for exactly these parts.
+    for o, members in sorted(clusters.items()):
+        for m, _ in sorted(members.items(), key=lambda kv: (kv[1][2], -area[kv[0]], kv[0])):
+            w = windows[m]
+            pos[m] = gf.place(((w[0] + w[2]) / 2, (w[1] + w[3]) / 2), bbs[m], margin=Grid.MARGIN,
+                              edge=0.5, honour_reserved=False, inside=w)
+            # No `slots` entry: members stay where the spiral put them. The spiral minimises
+            # distance to the loop anchor, which is the whole point here; `refine` would trade
+            # that for wire length -- measured on C52, it pulled the 100n input cap from 4.7 mm
+            # off VIN to 6.9, toward the P24V pour's other pads.
     npads = {}
     for (r, _), pads in pads_on.items():
         npads[r] = npads.get(r, set()) | pads
@@ -924,6 +1049,14 @@ def place_all(comps, mods, nets):
                  for k, pads in pads_on.items() for r in (k[0],)}
     pull_nets = {r: sorted(ns - NO_PULL - NOT_A_NET) for r, ns in nets_of.items()}
     refine(pos, slots, nets, pull_nets, pad_local, origin_of)
+    # Grid.place quietly spills out of a full `inside` box; for a cluster member that would be a
+    # mis-built loop, so it fails the build instead.
+    for m, w in windows.items():
+        b = box_of(pos[m], bbs[m], Grid.MARGIN)
+        eps = 1e-9
+        if not (w[0] <= b[0] + eps and w[1] <= b[1] + eps
+                and b[2] <= w[2] + eps and b[3] <= w[3] + eps):
+            raise RuntimeError(f"cluster part {m} escaped its window {w}: {b}")
     # convert bbox centre -> footprint origin
     return {r: (pos[r][0], pos[r][1], 0) if r.startswith("H") else
             (*origin_of(r), rot[r]) for r in pos}

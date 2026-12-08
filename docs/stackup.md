@@ -261,3 +261,21 @@ in their own right:
 
 The finer grid cost run time, so `Grid.free()` gained an early exit and `Grid.place()` a
 centre-cell reject: `gen pcb` is ~18 s, against ~2 min for the naive 0.25 mm version.
+
+## The buck cluster
+
+The one exception to "placement is wire length" is the TPS5430 (U6): a switching converter is a
+pair of fast current loops -- PH -> L2 -> C_OUT -> GND -> catch diode -> PH, and VIN -> input caps
+-> GND -- and HPWL prices the feedback divider and the switch node alike. `gen.board.CLUSTERS`
+therefore places the loop parts around the IC by connectivity, before the first-fit crowd exists to
+take the space: the catch diode, bootstrap cap and input caps inside a 5 mm window on the pads they
+serve (those windows are also reserved against foreign parts), the inductor inside 8 mm, the bulk
+output cap and the feedback divider inside 10 mm; the rest of the 24 V entry (the SMBJ33CA TVS and
+the F1 fuse-link position) rides along at 8 mm so the P24V pour stays one small rectangle. Members
+skip the `refine` pull pass: the placement spiral already minimises distance to the loop anchor,
+and refine was measured dragging the 100n input cap from 4.7 mm off VIN to 6.9, toward the P24V
+pour's other pads. Measured on the generated board: catch diode 3.1 mm from the PH pin (9.6 before
+the cluster), inductor 8.25 (16.4), 220 uF output cap 4.9 (19.8), every input cap <= 4.8 (10.3) --
+at no wire-length cost (HPWL 9 900 against 9 974 mm, congestion peak 7.13 against 7.23).
+`tests/test_pcb.py::test_the_buck_cluster_is_tight` pins the distances in mm, and
+`test_the_buck_loop_windows_hold_only_the_cluster` the reservations.
