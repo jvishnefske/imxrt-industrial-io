@@ -58,9 +58,11 @@ def test_four_grounded_corner_holes(tree):
         nets = {sexp.find1(p, "net")[2] for p in sexp.find(f, "pad") if sexp.find1(p, "net")}
         assert nets == {"GND"}
     # The front pair is NOT in the front corners: the 12-port field block is 89.66 mm of courtyard
-    # across a 100 mm edge and 32.75 mm deep, so the only place an M3 keep-out fits is immediately
-    # behind it. docs/backplane.md "Board outline" carries the arithmetic.
-    assert corners == {(4, 4), (96, 4), (4, 61.5), (96, 61.5)}
+    # across a 100 mm edge, so the only place an M3 keep-out fits is immediately behind it. The
+    # keep-out band follows the courtyard: with the block hanging 6.1 mm off the edge the courtyard
+    # starts at y 73.35, and 67.5 + 4.0 clears it by 1.85 mm (1.6 to its booked box).
+    # docs/backplane.md "Board outline" carries the arithmetic.
+    assert corners == {(4, 4), (96, 4), (4, 67.5), (96, 67.5)}
     assert corners == set(board.hole_centres())
     assert board.HOLE_FRONT_Y + board.Grid.HOLE_KEEPOUT < _front_jack_span()[1], \
         "the front M3 keep-out must clear the field block's courtyard"
@@ -381,19 +383,25 @@ def test_edge_connectors_reach_their_board_edge(tree):
         tol = board.EDGE_FLUSH_TOL if ref in board.EDGE_FLUSH else board.EDGE_TOL
         assert abs(near - limit) <= tol, (ref, want[2], round(near, 2), limit, tol)
         # EPS, not 0: a flush connector's datum lands on the edge exactly, so the arithmetic that
-        # got it there leaves a few 1e-15 on either side of zero. The documented exception is
-        # board.EDGE_OVERHANG -- a DIN 41612 housing is *meant* to hang off the laminate, so for
-        # those refs the body may cross the edge but the copper may not (checked below and in
-        # test_j6_housing_overhangs_the_rear_edge_on_the_card_edge_datum).
+        # got it there leaves a few 1e-15 on either side of zero. The documented exceptions are
+        # board.EDGE_OVERHANG -- a housing on a card-edge datum is *meant* to hang off the
+        # laminate, so for those refs the body may cross its own edge but the copper may not
+        # (checked below and in the two per-part datum tests).
         if ref not in board.EDGE_OVERHANG:
             assert -EPS <= min(ys) and max(ys) <= board.BOARD_Y + EPS, (ref, round(min(ys), 2), round(max(ys), 2))
             assert -EPS <= min(xs) and max(xs) <= board.BOARD_X + EPS, (ref, round(min(xs), 2), round(max(xs), 2))
         else:
-            assert min(ys) < -EPS, (ref, "listed as overhanging but nothing crosses the edge")
+            crossed = {"rear": min(ys) < -EPS, "front": max(ys) > board.BOARD_Y + EPS,
+                       "left": min(xs) < -EPS, "right": max(xs) > board.BOARD_X + EPS}[want[2]]
+            assert crossed, (ref, "listed as overhanging but nothing crosses the edge")
+            clr = board.RULES["min_copper_edge_clearance"]
             for pd in sexp.find(f, "pad"):
                 a, sz = sexp.find1(pd, "at"), sexp.find1(pd, "size")
-                py, h = Y + float(a[2]), float(sz[2])
-                assert py - h / 2 >= board.RULES["min_copper_edge_clearance"], (ref, pd[1], round(py, 3))
+                dx, dy = board.rotate_pt(float(a[1]), float(a[2]), rot)
+                px, py, w, h = X + dx, Y + dy, float(sz[1]), float(sz[2])
+                dist = {"rear": py - h / 2, "front": board.BOARD_Y - (py + h / 2),
+                        "left": px - w / 2, "right": board.BOARD_X - (px + w / 2)}[want[2]]
+                assert dist >= clr, (ref, pd[1], round(dist, 3))
         checked += 1
     assert checked == 3, f"expected the DIN header + the 12-port field block + USB-C, checked {checked}"
 
@@ -447,6 +455,105 @@ def test_j6_housing_overhangs_the_rear_edge_on_the_card_edge_datum(tree):
     near_pad = Y + min(y - h / 2 for _, y, h in pads.values())
     assert near_pad >= board.RULES["min_copper_edge_clearance"], round(near_pad, 3)
     assert near_pad > 1.0, "tails and mounting holes keep real clearance to the routed edge"
+
+
+def test_j7_overhangs_the_front_edge_on_the_hole_clearance_datum(tree):
+    """The 12-port field block hangs off the front edge as far as the owner's hole rule allows.
+
+    The rule: every footprint hole -- the two 3.25 mm pegs, the four 1.70 mm shield tabs, all 120
+    contact and LED holes -- keeps at least 3.0 mm of board between the hole EDGE (drill edge, not
+    centre) and the board edge. The peg row is the binding one: its drill edge sits
+    10.8 - 3.25/2 = 9.175 mm behind the mating face, nearer the face than any other hole's, so
+
+        overhang_max = 10.8 - 3.25/2 - 3.0 = 6.175 mm
+
+    and the board uses 6.1 mm, the limit floored to the 0.1 mm grid (footprint.RJ45_2X6). Up to
+    this change the mating face was flush with the edge instead, which spent 6.1 mm of laminate
+    holding air in front of the peg row."""
+    S = footprint.RJ45_2X6
+    _ox, oy = board.ORIGIN
+    f = next(f for f in sexp.find(tree, "footprint") if _ref(f) == "J7")
+    at = sexp.find1(f, "at")
+    Y = float(at[2]) - oy
+    rot = float(at[3]) if len(at) > 3 else 0.0
+    assert rot == 0.0, "the RJ45 footprint's mating face is at +y at rotation 0"
+    assert "J7" in board.EDGE_FLUSH and "J7" in board.EDGE_OVERHANG, "by construction, not by luck"
+
+    # 1. the card-edge datum is the front board edge
+    datum = Y + board.rj45_card_edge(f)
+    assert datum == pytest.approx(board.BOARD_Y, abs=board.EDGE_FLUSH_TOL), round(datum, 4)
+
+    # 2. the mating face really does hang off it, by the constant (measured off F.Fab, like J6's)
+    face = Y + max(y for _, y in _graphic_pts(f, rot, "F.Fab"))
+    assert face - board.BOARD_Y == pytest.approx(S["overhang"], abs=0.05), round(face, 3)
+    assert S["overhang"] == 6.1 and S["face_to_peg"] == 10.8 and S["dia_peg"] == 3.25, \
+        "literals, so the spec cannot drift"
+
+    # 3. ... and the constant is the rule's own arithmetic: peg row binding, floored to 0.1 mm
+    assert footprint.RJ45_HOLE_EDGE_MARGIN == 3.0
+    assert S["overhang_max"] == pytest.approx(
+        S["face_to_peg"] - S["dia_peg"] / 2 - footprint.RJ45_HOLE_EDGE_MARGIN)       # 6.175
+    assert S["overhang"] <= S["overhang_max"] < S["overhang"] + 0.1
+
+
+def test_every_j7_hole_edge_keeps_its_laminate(tree):
+    """Every J7 drill EDGE stays >= 3.0 mm inside the front board edge -- pegs, shield tabs,
+    contact and LED holes alike, measured on the placed board, not on the constants.
+
+    The binding holes (the two pegs) sit at 3.075 mm, only 0.075 mm above the rule, so one more
+    0.1 mm step of overhang -- let alone the +0.5 mm mutation -- regenerates a board that fails
+    here (verified by mutating RJ45_2X6['overhang'] to 6.6 and regenerating: the pegs measure
+    2.575 mm)."""
+    S = footprint.RJ45_2X6
+    _ox, oy = board.ORIGIN
+    f = next(f for f in sexp.find(tree, "footprint") if _ref(f) == "J7")
+    at = sexp.find1(f, "at")
+    Y = float(at[2]) - oy
+    assert (float(at[3]) if len(at) > 3 else 0.0) == 0.0
+    dists = []
+    for pd in sexp.find(f, "pad"):
+        drill = sexp.find1(pd, "drill")
+        assert drill is not None, (pd[1], "every J7 pad is a through hole")
+        hy = Y + float(sexp.find1(pd, "at")[2])
+        dists.append((board.BOARD_Y - hy - float(drill[1]) / 2, pd[2], pd[1]))
+    assert len(dists) == 126, len(dists)
+    for d, kind, name in dists:
+        assert d >= footprint.RJ45_HOLE_EDGE_MARGIN - EPS, (name, kind, round(d, 3))
+    pegs = sorted(d for d, kind, _n in dists if kind == "np_thru_hole")
+    assert len(pegs) == 2
+    worst = min(d for d, _k, _n in dists)
+    assert worst == pytest.approx(pegs[0]), "the peg row is the binding hole row"
+    assert worst == pytest.approx(S["face_to_peg"] - S["overhang"] - S["dia_peg"] / 2)   # 3.075
+    assert worst - footprint.RJ45_HOLE_EDGE_MARGIN < 0.1, "the overhang sits just below the limit"
+    # The hole rule, not the fab's copper-to-edge rule, is the binding edge rule for J7: the
+    # nearest pad copper (the front shield tabs') keeps the 0.2 mm with >= 6 mm to spare.
+    copper = min(board.BOARD_Y - (Y + float(sexp.find1(pd, "at")[2]))
+                 - float(sexp.find1(pd, "size")[2]) / 2
+                 for pd in sexp.find(f, "pad") if pd[2] == "thru_hole")
+    assert copper >= board.RULES["min_copper_edge_clearance"] + 6.0, round(copper, 2)
+
+
+def test_only_the_two_card_edge_parts_cross_their_own_edges(tree):
+    """Only J7's courtyard crosses the front edge, only J6's the rear, and nothing crosses the
+    sides: the laminate the J7 overhang freed is ordinary board for everything else."""
+    ox, oy = board.ORIGIN
+    front, rear, sides = set(), set(), set()
+    for f in sexp.find(tree, "footprint"):
+        at = sexp.find1(f, "at")
+        X, Y = float(at[1]) - ox, float(at[2]) - oy
+        pts = _courtyard(f, float(at[3]) if len(at) > 3 else 0.0)
+        if not pts:
+            continue
+        xs, ys = [X + x for x, _ in pts], [Y + y for _, y in pts]
+        if max(ys) > board.BOARD_Y + EPS:
+            front.add(_ref(f))
+        if min(ys) < -EPS:
+            rear.add(_ref(f))
+        if min(xs) < -EPS or max(xs) > board.BOARD_X + EPS:
+            sides.add(_ref(f))
+    assert front == {"J7"}, sorted(front)
+    assert rear == {"J6"}, sorted(rear)
+    assert sides == set(), sorted(sides)
 
 
 def test_every_flush_connector_is_actually_flush(tree):
@@ -577,15 +684,22 @@ def test_no_courtyard_overlaps_on_either_side(tree):
                        X + max(x for x, _ in pts), Y + max(y for _, y in pts))))
     assert len(spans) > 200, len(spans)
     for i, (ra, sa, ba) in enumerate(spans):
-        # board.EDGE_OVERHANG is the one documented exception to "the courtyard stays on the
-        # board": a DIN 41612 housing hangs off the card edge by design. Its copper is checked
-        # against the edge in test_j6_housing_overhangs_the_rear_edge_on_the_card_edge_datum;
-        # here it only earns the right to cross, and only on the edge it is anchored to.
+        # board.EDGE_OVERHANG lists the two documented exceptions to "the courtyard stays on the
+        # board": J6's DIN 41612 housing hangs off the rear edge per its drawing, J7's field block
+        # off the front edge per the 3 mm hole-edge rule. Copper is checked against the edge in
+        # test_edge_connectors_reach_their_board_edge and the per-part datum tests; here each one
+        # only earns the right to cross, by at most its own overhang, and only on its own edge.
         if ra in board.EDGE_OVERHANG:
-            assert board.REF_ANCHOR[ra][2] == "rear", ra
-            assert -board.DIN_C2["overhang"] - 0.5 <= ba[1] < 0, (ra, ba)
+            edge = board.REF_ANCHOR[ra][2]
+            over = {"J6": board.DIN_C2["overhang"], "J7": footprint.RJ45_2X6["overhang"]}[ra]
+            if edge == "rear":
+                assert -over - 0.5 <= ba[1] < 0, (ra, ba)
+                assert ba[3] <= board.BOARD_Y + 0.001, (ra, ba)
+            else:
+                assert edge == "front", (ra, edge)
+                assert board.BOARD_Y < ba[3] <= board.BOARD_Y + over + 0.001, (ra, ba)
+                assert ba[1] >= -0.001, (ra, ba)
             assert -0.001 <= ba[0] and ba[2] <= board.BOARD_X + 0.001, (ra, ba)
-            assert ba[3] <= board.BOARD_Y + 0.001, (ra, ba)
         else:
             assert -0.001 <= ba[0] and ba[2] <= board.BOARD_X + 0.001, (ra, ba)
             assert -0.001 <= ba[1] and ba[3] <= board.BOARD_Y + 0.001, (ra, ba)

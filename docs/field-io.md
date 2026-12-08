@@ -77,19 +77,36 @@ are 1.62 mm and not the 1.70 the other through-holes could take.
 ## Placement
 
 The block is centred on the **front edge** at rotation 0 (the footprint's mating face is at local
-+y, so no rotation is needed), mating face on the board edge. Its courtyard is **89.66 × 32.75 mm** —
-wider than the 87.18 mm body because the shield-tab pads overhang it — which is **29.4 % of a
-100 × 100 mm board**.
++y, so no rotation is needed), on a **card-edge datum**: the mating face hangs **6.1 mm off the
+board edge**, the way the DIN header hangs off the rear edge (`board.EDGE_OVERHANG`). The overhang
+is sized by the owner's hole rule — **every footprint hole keeps at least 3.0 mm of board between
+the hole edge (drill edge, not centre) and the board edge**. The binding holes are the two 3.25 mm
+pegs, whose drill edge sits 10.8 − 3.25/2 = 9.175 mm behind the face — nearer the face than the
+shield tabs (13.0) or any contact (16.64) — so
+
+```
+overhang_max = 10.8 − 3.25/2 − 3.0 = 6.175 mm  →  6.1 used (floored to the 0.1 mm grid)
+```
+
+(`footprint.RJ45_HOLE_EDGE_MARGIN`, `RJ45_2X6["overhang"]` / `["overhang_max"]`). On the placed
+board the peg edges keep 3.075 mm, the shield tabs 6.9, the nearest contacts 10.5; the fab's
+0.2 mm copper-to-edge rule is never the binding one — the nearest pad copper stays 6.6 mm inside.
+`tests/test_pcb.py::test_every_j7_hole_edge_keeps_its_laminate` measures every one of the 126
+holes, and fails if the overhang grows by even one more 0.1 mm step. The courtyard is **89.66 ×
+32.75 mm** — wider than the 87.18 mm body because the shield-tab pads overhang it — which is
+**29.4 % of a 100 × 100 mm board**, 26.65 mm of it on the laminate.
 
 Consequences, all enforced by `tests/test_pcb.py`:
 
 * **Nothing else can be on the front edge.** 100 − 89.66 = 10.34 mm, i.e. 5.17 mm at each end, less
   than the 8 mm an M3 keep-out needs. (It was also far less than the 16.5 mm the Ethernet magjack
   needed, which is why that stayed on the right edge for as long as it was fitted.)
-* **The two front M3 holes move inboard**, from (4, 96) and (96, 96) to **(4, 61.5) and (96, 61.5)**
-  — immediately behind the block's courtyard, which starts at y 66.6. The rear pair stays at (4, 4)
-  and (96, 4). The card is therefore supported over y 4…61.5 with the connector end overhanging
-  38 mm; in a rack, the front panel carries that end. See docs/backplane.md "Board outline".
+* **The two front M3 holes move inboard**, from (4, 96) and (96, 96) to **(4, 67.5) and (96, 67.5)**
+  — immediately behind the block's courtyard, which starts at y 73.35. The keep-out band moves with
+  the courtyard, so the 6.1 mm of laminate the overhang frees is ordinary placer board. The rear
+  pair stays at (4, 4) and (96, 4). The card is therefore supported over y 4…67.5 with the
+  connector end overhanging 32.5 mm of board plus 6.1 mm of housing; in a rack, the front panel
+  carries that end. See docs/backplane.md "Board outline".
 * **No top-side part sits under the body.** Inner-layer and bottom-side routing under it is fine
   (the 124 plated holes are the exclusion); the bottom side stays SoC + LPDDR4 only.
 * The andon LED stack moves to the 6 mm strip right of the block, above the relocated M3 hole.

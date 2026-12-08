@@ -17,7 +17,7 @@ import subprocess
 import uuid as _uuid
 from pathlib import Path
 from . import sexp
-from .footprint import DIN41612_C2_8609 as DIN_C2
+from .footprint import DIN41612_C2_8609 as DIN_C2, RJ45_2X6 as RJ45
 from .sexp import Sym, q, num
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -28,11 +28,14 @@ PCB_VERSION = "20241229"
 BOARD_X, BOARD_Y = 100.0, 100.0
 ORIGIN = (60.0, 40.0)         # board top-left on the KiCad page (A3, 420x297)
 HOLE_INSET = 4.0              # rear hole centres 4 mm from each edge
-# The front pair cannot stay in the front corners: the 12-port field block is 87.18 mm wide and
-# 32.5 mm deep, so it owns the whole front edge and the first 33 mm of board behind it. The two
-# front M3 holes therefore move inboard to just behind its courtyard (which starts at y 66.6);
-# 61.5 leaves the 4.5 mm keep-out clear of it by 0.6 mm. docs/backplane.md "Board outline".
-HOLE_FRONT_Y = 61.5
+# The front pair cannot stay in the front corners: the 12-port field block owns the whole front
+# edge, and even hanging 6.1 mm off it (footprint.RJ45_2X6["overhang"]) its 32.75 mm courtyard
+# still claims the first 26.65 mm of board behind the edge -- it starts at y 73.35. The two front
+# M3 holes sit inboard, just behind that courtyard: 67.5 + 4.0 (Grid.HOLE_KEEPOUT) = 71.5 clears
+# the courtyard's booked box (73.1 with the placer margin) by 1.6 mm. The keep-out band moves with
+# the courtyard, so the laminate the overhang frees stays usable by the placer.
+# docs/backplane.md "Board outline".
+HOLE_FRONT_Y = 67.5
 HOLE_FP = "MountingHole:MountingHole_3.2mm_M3_Pad_Via"
 
 # Double-sided load: only this footprint goes on B.Cu (the RT1062 BGA), so its decoupling can sit on
@@ -480,9 +483,9 @@ ANCHORS = {  # footprint-name prefix -> target centre (board mm); everything els
     "BGA-196": (52, 42),                            # RT1062, the only part on B.Cu
     "QFN-32": (76, 34),                             # Ethernet PHY, inboard of its DNP MDI pads
     "SOIC-8_5.3x5.3": (52, 60),                     # QSPI boot flash, close to the MCU's SD_B1 balls
-    # The 12-port field block owns the whole front edge and everything from y 66.6 forward, so the
-    # left and right edge parts have to fit between the rear M3 keep-out (y <= 8.5) and the
-    # relocated front one (y 57.5..65.5). Nothing is anchored into the block's courtyard.
+    # The 12-port field block owns the whole front edge and everything from y 73.35 forward, so
+    # the left and right edge parts have to fit between the rear M3 keep-out (y <= 8.5) and the
+    # relocated front one (y 63.5..71.5). Nothing is anchored into the block's courtyard.
     # The right edge is no longer a magjack: J1 is gone and that 16 x 21.5 mm is where the two DNP
     # pad clusters sit (TP_CLUSTERS below), with the rest re-flowed into what is left.
     "microSD": (8.5, 45),
@@ -504,7 +507,7 @@ ANCHORS = {  # footprint-name prefix -> target centre (board mm); everything els
 # the board is not reachable with a probe, and because both clusters belong next to something
 # specific. 3.0 mm pitch leaves 0.5 mm between 2.5 mm courtyards and lands on the 0.25 mm grid.
 # Both sit on the right-edge strip the HR911130A magjack used to occupy, between the rear M3
-# keep-out (y <= 8) and the relocated front one (y 57.5..65.5).
+# keep-out (y <= 8) and the relocated front one (y 63.5..71.5).
 #   TP1..TP8   PHY MDI breakout + centre taps + the two LED outputs, 4 x 2, outboard of the QFN-32
 #   TP9..TP15  SWD + nRESET + ONOFF/WAKEUP + VREF/3V3 + GND, 4 x 2, in the header's own pin order
 # Mirrors ETH_PADS / DEBUG_PADS in design/rt1062_core.py; tests/test_pcb.py asserts both clusters
@@ -524,11 +527,13 @@ def tp_anchors():
 
 REF_ANCHOR = {
     "J6": ((BOARD_X / 2, 10.8), 0, "rear"),                     # DIN 41612 backplane header
-    # The one 12-port field block, centred on the front edge. Its courtyard is 89.66 x 32.75 mm
-    # (the shield-tab pads overhang the 87.18 mm body), i.e. 29% of the board, and the mating face
-    # is the board edge. Nothing else can share the front edge -- see docs/field-io.md.
+    # The one 12-port field block, centred on the front edge on its card-edge datum: the mating
+    # face hangs RJ45["overhang"] = 6.1 mm off the board (the hole-edge rule that sizes the
+    # overhang lives with the footprint, tools/gen/footprint.py). Its courtyard is 89.66 x 32.75 mm
+    # (the shield-tab pads overhang the 87.18 mm body), 26.65 mm of it on the laminate. Nothing
+    # else can share the front edge -- see docs/field-io.md.
     "J7": ((BOARD_X / 2, 83.0), 0, "front"),
-    # andon stack: the 6 mm strip right of the field block, above the relocated M3 hole at y 61.5
+    # andon stack: the 6 mm strip right of the field block, above the relocated M3 hole at y 67.5
     "D2": ((97.3, 71.0), 0, None), "D3": ((97.3, 75.0), 0, None),            # red / yellow
     "D4": ((97.3, 79.0), 0, None), "D5": ((97.3, 83.0), 0, None),            # green / white, F.Cu
     # USB-C: same courtyard asymmetry as an RJ45 (opening at +y), so rotation 270 aims it at -x.
@@ -538,25 +543,31 @@ REF_ANCHOR = {
 EDGE_TOL = 2.0          # mm: how far a mating face may sit inside its board edge
 
 # Card-edge connectors, whose position on their edge is COMPUTED and asserted, never searched: a
-# gap there is not a tolerance, it is a mis-built card. Both are right-angle parts, but they put
-# their card-edge datum in different places, so each has its own rule:
-#
-#   J7, the 12-port field block -- the mating face IS the board edge. The whole housing is on the
-#       laminate and the courtyard ends at the face (tools/gen/footprint.py emits it that way).
+# gap there is not a tolerance, it is a mis-built card. Both are right-angle parts that hang their
+# housing off the card, but each overhang has a different authority, so each has its own reader
+# (edge_datum):
 #
 #   J6, the DIN 41612 C/2 backplane header -- the HOUSING OVERHANGS the card edge by 7.44 mm and
 #       only the flange/tail field is on the laminate. That is how the part is drawn (see
 #       DIN41612_C2_8609 in tools/gen/footprint.py) and how the owner's production card is built;
 #       the backplane receptacle swallows the overhanging shroud when the card seats. Making the
-#       face flush instead -- which is what this board did up to the previous commit -- pushes
-#       every contact 7.44 mm further into the card and leaves the shroud nothing to plug into.
+#       face flush instead pushes every contact 7.44 mm further into the card and leaves the
+#       shroud nothing to plug into.
 #
-# EDGE_OVERHANG lists the refdes allowed to break the "courtyard stays on the board" rule, and is
-# the single documented exception to it; tests/test_pcb.py keeps the exception honest by checking
-# that the tails and the mounting holes stay inside with the fab's copper-to-edge clearance.
+#   J7, the 12-port field block -- the mating face hangs RJ45["overhang"] = 6.1 mm off the front
+#       edge, like J6 hangs off the rear. Here the overhang is the owner's RULE, not a vendor
+#       drawing: extend the block as far as every footprint hole keeping >= 3.0 mm of laminate
+#       between its DRILL EDGE and the board edge allows. The peg row binds:
+#       10.8 - 3.25/2 - 3.0 = 6.175 mm, floored to the 0.1 mm grid. The derivation lives with the
+#       footprint (footprint.RJ45_HOLE_EDGE_MARGIN, RJ45["overhang_max"]).
+#
+# EDGE_OVERHANG lists the refdes allowed to break the "courtyard stays on the board" rule -- the
+# two documented exceptions to it; tests/test_pcb.py keeps each exception honest by checking that
+# the copper stays inside with the fab's copper-to-edge clearance and that every J7 hole edge
+# keeps its 3.0 mm of board.
 EDGE_FLUSH = ("J6", "J7")
 EDGE_FLUSH_TOL = 0.1
-EDGE_OVERHANG = ("J6",)
+EDGE_OVERHANG = ("J6", "J7")
 
 
 def din_card_edge(mod, spec=DIN_C2):
@@ -571,16 +582,34 @@ def din_card_edge(mod, spec=DIN_C2):
     return min(ys) - spec["edge_to_row_a"]
 
 
+def rj45_card_edge(mod, spec=RJ45):
+    """Local y of the 12-port block's card-edge datum, read off the footprint's own NPTH pegs.
+
+    The board edge sits spec["overhang"] behind the mating face, and the face is face_to_peg in
+    front of the peg row. Reading the peg row off the placed pads (local y 0 today) keeps the
+    datum attached to the footprint, like din_card_edge, so a footprint change moves the datum
+    with it instead of silently mis-placing the part."""
+    ys = {round(float(sexp.find1(p, "at")[2]), 6) for p in sexp.find(mod, "pad")
+          if p[2] == "np_thru_hole"}
+    assert len(ys) == 1, ("peg row", sorted(ys))
+    return ys.pop() + spec["face_to_peg"] - spec["overhang"]
+
+
 def edge_datum(ref, mod, bb):
     """Distance from the leading (board-edge-facing) side of `bb` back to the part's card-edge
     datum: 0 for a part whose mating face is the board edge, > 0 for one that overhangs."""
     if ref not in EDGE_OVERHANG:
         return 0.0
-    # din_card_edge returns a y offset, so it only reads correctly for a part on the rear edge at
-    # rotation 0. The one entry in EDGE_OVERHANG is J6, which is both; anything else needs the
-    # datum resolved on its own axis first, so fail loudly rather than place it 7.44 mm wrong.
-    assert REF_ANCHOR[ref][2] == "rear" and REF_ANCHOR[ref][1] == 0, (ref, REF_ANCHOR[ref])
-    return din_card_edge(mod) - bb[1]
+    # Each card-edge reader below works in the footprint's own frame, so it is only correct for
+    # the edge and rotation its part is anchored at; anything else needs the datum resolved on its
+    # own axis first, so fail loudly rather than place an overhanging part millimetres wrong.
+    edge, rot = REF_ANCHOR[ref][2], REF_ANCHOR[ref][1]
+    if ref == "J6":   # DIN header: mating face at -y, datum behind the leading (min-y) side
+        assert (edge, rot) == ("rear", 0), (ref, REF_ANCHOR[ref])
+        return din_card_edge(mod) - bb[1]
+    # 12-port field block: mating face at +y, datum behind the leading (max-y) side
+    assert ref == "J7" and (edge, rot) == ("front", 0), (ref, REF_ANCHOR[ref])
+    return bb[3] - rj45_card_edge(mod)
 
 
 def flush_centre(bb, edge, target, datum=0.0):

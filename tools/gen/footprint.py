@@ -126,10 +126,31 @@ def rj45_2x6_pads(S=RJ45_2X6):
     return out
 
 
+# How far the block hangs off the front board edge (board.EDGE_OVERHANG places it on this datum,
+# the way J6 is placed on its drawing datum). The owner's rule sets the limit: every footprint
+# hole -- the two 3.25 mm pegs, the four 1.70 mm shield tabs, the 120 signal/LED holes -- keeps at
+# least RJ45_HOLE_EDGE_MARGIN of laminate between the hole's EDGE (drill edge, not centre) and the
+# board edge. The binding hole is whichever drill edge comes nearest the mating face, which is the
+# peg row: 10.8 - 3.25/2 = 9.175 mm behind the face, against 13.85 - 1.70/2 = 13.0 for the front
+# shield tabs and 17.15 - 1.02/2 = 16.64 for the nearest signal row. So
+#   overhang_max = face_to_peg - dia_peg/2 - 3.0 = 10.8 - 1.625 - 3.0 = 6.175 mm,
+# and the board uses 6.1, the limit floored to the 0.1 mm grid. overhang_max is derived over ALL
+# the holes rather than assuming the pegs, so a footprint change re-derives the limit instead of
+# silently breaking the rule. (The fab's 0.2 mm copper-to-edge rule is never the binding one here:
+# the nearest pad copper, the front shield tabs', stays 13.85 - 2.30/2 - 6.1 = 6.6 mm inside.)
+RJ45_HOLE_EDGE_MARGIN = 3.0
+RJ45_2X6["overhang_max"] = round(
+    min(RJ45_2X6["face_to_peg"] - y - drill / 2
+        for _n, _x, y, drill, _dia, _k in rj45_2x6_pads()) - RJ45_HOLE_EDGE_MARGIN, 6)   # 6.175
+RJ45_2X6["overhang"] = 6.1
+assert RJ45_2X6["overhang"] <= RJ45_2X6["overhang_max"] < RJ45_2X6["overhang"] + 0.1
+
+
 def emit_rj45_2x6(S=RJ45_2X6):
     """Emit the 12-port field-I/O jack .kicad_mod (see RJ45_2X6 for the drawing references)."""
     hw, cm = S["body_w"] / 2, S["courtyard"]
     y_face, y_back = S["face_to_peg"], S["face_to_peg"] - S["body_d"]      # +10.8 .. -21.7
+    y_edge = y_face - S["overhang"]      # the board edge: the face hangs 6.1 beyond the laminate
     L = [f'(footprint {q(S["name"])} (version {FP_VERSION}) (generator "imx8nano-gen") '
          '(generator_version "0.1")', '(layer "F.Cu")',
          '(descr "Shenzhen Glgnet 45048-99M111 / 5931-Q-S-K11-2x6-L-8C-99(G/G), LCSC C2942265: '
@@ -139,7 +160,7 @@ def emit_rj45_2x6(S=RJ45_2X6):
          "(attr through_hole)",
          f'(property "Reference" "REF**" (at 0 {num(y_back - 1.5)} 0) (layer "F.SilkS") '
          '(effects (font (size 1 1) (thickness 0.15))))',
-         f'(property "Value" {q(S["name"])} (at 0 {num(y_face - 1.5)} 0) (layer "F.Fab") '
+         f'(property "Value" {q(S["name"])} (at 0 {num(y_edge - 1.5)} 0) (layer "F.Fab") '
          '(effects (font (size 1 1) (thickness 0.15))))']
     L.append(f'(fp_rect (start {num(-hw)} {num(y_back)}) (end {num(hw)} {num(y_face)}) '
              '(stroke (width 0.1) (type solid)) (fill none) (layer "F.Fab"))')
@@ -147,22 +168,24 @@ def emit_rj45_2x6(S=RJ45_2X6):
     # inside the body edge, so their pads overhang the body outline -- a full silk rectangle would
     # cross them.
     #
-    # Nothing is drawn in FRONT of the mating face. The rear line clears the body by g, but the front
-    # face is the board edge (the part is in board.EDGE_FLUSH), so the matching +g there would put
-    # silk 0.15 mm off the laminate: DRC "silkscreen clipped by board edge", and in fab a line that
-    # ends at the routed edge. The front line goes g *inside* the face instead; same for the F.Fab
-    # value text above. Both are asserted in tests/test_gen.py.
+    # Nothing is drawn in front of the LAMINATE edge. The rear line clears the body by g, but the
+    # mating face hangs S["overhang"] off the board (board.EDGE_OVERHANG), so silk anywhere near it
+    # would print past the routed edge: DRC "silkscreen clipped by board edge", and in fab a line
+    # the router cuts through. The front line goes g inside the board edge instead -- the same clip
+    # the DIN header applies at its own card edge -- and the F.Fab value text above sits behind it.
+    # Both are asserted in tests/test_gen.py.
     g, tick = 0.15, 4.0
-    for y in (y_back - g, y_face - g):
+    for y in (y_back - g, y_edge - g):
         L.append(f'(fp_line (start {num(-hw - g)} {num(y)}) (end {num(hw + g)} {num(y)}) '
                  '(stroke (width 0.12) (type solid)) (layer "F.SilkS"))')
     for sx in (-1, 1):
-        for y, sy in ((y_back - g, 1), (y_face - g, -1)):
+        for y, sy in ((y_back - g, 1), (y_edge - g, -1)):
             L.append(f'(fp_line (start {num(sx * (hw + g))} {num(y)}) '
                      f'(end {num(sx * (hw + g))} {num(y + sy * tick)}) '
                      '(stroke (width 0.12) (type solid)) (layer "F.SilkS"))')
-    # Courtyard: must enclose the overhanging shield-tab pads, and is flush with the mating face
-    # because that face is the board edge (docs/field-io.md "Placement").
+    # Courtyard: must enclose the overhanging shield-tab pads, and reaches the mating face even
+    # though the face is off the board, so the placer reserves the overhanging housing -- exactly
+    # as the DIN header's courtyard carries its shroud (docs/field-io.md "Placement").
     cx = max(hw, S["tab_span"] / 2 + (S["dia_tab"] + 2 * S["ann_tab"]) / 2) + cm
     L.append(f'(fp_rect (start {num(-cx)} {num(y_back - cm)}) (end {num(cx)} {num(y_face)}) '
              '(stroke (width 0.05) (type solid)) (fill none) (layer "F.CrtYd"))')

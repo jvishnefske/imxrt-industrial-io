@@ -231,7 +231,9 @@ def test_rj45_2x6_kicad_mod_is_well_formed():
     assert len(crt) == 1
     x0, y0 = float(sexp.find1(crt[0], "start")[1]), float(sexp.find1(crt[0], "start")[2])
     x1, y1 = float(sexp.find1(crt[0], "end")[1]), float(sexp.find1(crt[0], "end")[2])
-    # the courtyard is flush with the mating face, because that face is the board edge
+    # the courtyard reaches the mating face -- 6.1 mm off the board on the placed card -- so the
+    # placer reserves the overhanging housing, exactly as the DIN header's courtyard carries its
+    # overhanging shroud
     assert y1 == pytest.approx(footprint.RJ45_2X6["face_to_peg"])
     # ... and wide enough for the shield-tab pads, which overhang the body
     assert x1 - x0 == pytest.approx(89.66, abs=0.01)
@@ -240,27 +242,30 @@ def test_rj45_2x6_kicad_mod_is_well_formed():
     assert (b[0], b[1], b[2], b[3]) == pytest.approx((x0, y0, x1, y1), abs=0.001)
 
 
-def test_rj45_2x6_draws_nothing_in_front_of_the_mating_face():
-    """The mating face IS the board edge (board.EDGE_FLUSH), so nothing printed may sit in front of
-    it: DRC reports 'silkscreen clipped by board edge' and the fab routs through the line.
+def test_rj45_2x6_draws_nothing_in_front_of_the_board_edge():
+    """The mating face hangs RJ45_2X6['overhang'] off the board (board.EDGE_OVERHANG), so nothing
+    printed may come near the laminate edge, let alone the face: DRC reports 'silkscreen clipped by
+    board edge' and the fab routs through the line.
 
-    The body outline on F.Fab and the courtyard are allowed to *reach* the face exactly -- that is
-    what they are for, and neither is a printed feature. Silkscreen and the text fields must stay
-    strictly behind it."""
+    The body outline on F.Fab and the courtyard are allowed to reach the face exactly -- that is
+    what they are for (the placer reserves the overhanging housing off the courtyard, and the
+    board tests measure the face off F.Fab), and neither is a printed feature. Silkscreen and the
+    text fields must stay strictly behind the board edge, same clip as the DIN header's."""
     tree = sexp.parse(footprint.emit_rj45_2x6())
     face = footprint.RJ45_2X6["face_to_peg"]
+    edge = face - footprint.RJ45_2X6["overhang"]
     for key in ("fp_line", "fp_rect", "fp_poly", "fp_circle", "fp_arc", "fp_text"):
         for g in sexp.find(tree, key):
             layer = sexp.find1(g, "layer")[1]
             ys = [float(c[2]) for k in ("start", "end", "center", "mid", "at") for c in sexp.find(g, k)]
             ys += [float(xy[2]) for xy in sexp.walk(g, "xy")]
-            limit = face if layer in ("F.CrtYd", "F.Fab") else face - 0.01
+            limit = face if layer in ("F.CrtYd", "F.Fab") else edge - 0.01
             assert max(ys) <= limit, (key, layer, max(ys), limit)
     silk = [g for k in ("fp_line", "fp_rect", "fp_circle") for g in sexp.find(tree, k)
             if sexp.find1(g, "layer")[1] == "F.SilkS"]
     assert silk, "there is silkscreen to be wrong about"
     for prop in sexp.find(tree, "property"):
-        assert float(sexp.find1(prop, "at")[2]) <= face - 0.01, prop[1]
+        assert float(sexp.find1(prop, "at")[2]) <= edge - 0.01, prop[1]
 
 
 # ---------------------------------------------------------------- DIN 41612 backplane header

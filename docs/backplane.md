@@ -205,15 +205,17 @@ this variant: the board needs the backplane 24 V, or a bench supply on `BP_24V`/
 edge belongs entirely to the field I/O block; the other three carry everything else:
 
 * **front edge** (y = 100): the **one** 12-port RJ45 block (Glgnet 45048-99M111, C2942265), centred.
-  Body 87.18 mm wide, courtyard **89.66 × 32.75 mm** (the shield-tab pads overhang the body), mating
-  face **flush with the edge** (0.000 mm, computed not searched — `board.EDGE_FLUSH`). That is
+  Body 87.18 mm wide, courtyard **89.66 × 32.75 mm** (the shield-tab pads overhang the body), placed
+  on its **card-edge datum** (0.000 mm, computed not searched — `board.EDGE_FLUSH`): the mating face
+  hangs **6.1 mm off the laminate**, as far as the ≥ 3.0 mm hole-edge rule allows
+  (10.8 − 3.25/2 − 3.0 = 6.175, floored to the 0.1 mm grid — docs/field-io.md "Placement"). That is
   **29 % of the board** and it leaves 5.17 mm at each end — nothing else fits there;
 * **rear edge** (y = 0): the DIN 41612 header, centred — 48.3 mm of holes (flange centres 48.26
   apart), 54.5 mm of courtyard, placed at x 22.75…77.25, on its **card-edge datum**: the datum is
   on the edge at 0.0000 mm and 7.44 mm of the housing overhangs the laminate. See *Placement
   datum* below;
 * **left edge** (x = 0): the LPUART1 console JST, USB-C (rotated 270° so its opening faces −x) and
-  the microSD, all between the rear M3 keep-out (y ≤ 8) and the relocated front one (y 57.5…65.5);
+  the microSD, all between the rear M3 keep-out (y ≤ 8) and the relocated front one (y 63.5…71.5);
 * **right edge** (x = 100): the two **DNP pad clusters** — TP1…TP8 (PHY MDI breakout, centre taps
   and LED outputs) at x 85…94, y 27…30, and TP9…TP15 (SWD, reset, ONOFF/WAKEUP, VREF/3V3, GND) at
   x 85…94, y 38…41 — plus the andon LED stack beside the field block at x ≈ 97, y 71…83. This strip
@@ -222,7 +224,7 @@ edge belongs entirely to the field I/O block; the other three carry everything e
 ### The mounting holes had to move
 
 The four M3 holes are no longer one per corner. The front pair moved from **(4, 96) and (96, 96)** to
-**(4, 61.5) and (96, 61.5)** (`board.HOLE_FRONT_Y`); the rear pair is unchanged at (4, 4) and (96, 4).
+**(4, 67.5) and (96, 67.5)** (`board.HOLE_FRONT_Y`); the rear pair is unchanged at (4, 4) and (96, 4).
 
 The arithmetic, checked by `tests/test_pcb.py::test_the_field_block_owns_the_whole_front_edge` and
 `test_four_grounded_corner_holes`:
@@ -230,12 +232,13 @@ The arithmetic, checked by `tests/test_pcb.py::test_the_field_block_owns_the_who
 * the block's courtyard is 89.66 mm of a 100 mm edge, so 5.17 mm is left at each end;
 * an M3 keep-out is 8 mm across (`board.Grid.HOLE_KEEPOUT` = 4.0, around a 6 mm pad), so it does not
   fit beside the block in *x* at any inset;
-* the courtyard reaches back to y 66.6, so 61.5 + 4.0 = 65.5 clears it by 1.1 mm — that is the
-  rearmost the holes could have stayed and the frontmost they can now be.
+* the block hangs 6.1 mm off the front edge, so its courtyard reaches back to y 73.35;
+  67.5 + 4.0 = 71.5 clears that by 1.85 mm (1.6 mm to the courtyard's booked box). The keep-out
+  band follows the courtyard, so the laminate the overhang frees stays usable by the placer.
 
-The card is therefore supported over y 4…61.5 and the connector end overhangs 38 mm. In a rack the
-front panel carries that end; on a bench, support it. This is a real mechanical change and the
-alternative is a 100 × 160 mm outline.
+The card is therefore supported over y 4…67.5 and the connector end overhangs 32.5 mm of board plus
+6.1 mm of housing. In a rack the front panel carries that end; on a bench, support it. This is a
+real mechanical change and the alternative is a 100 × 160 mm outline.
 
 ### Placement datum — the housing overhangs the card edge
 
@@ -267,11 +270,13 @@ directly. Three independent cross-checks:
   housing lip drops below the board plane 7.2 mm in front of the mating face;
 * the owner's production card (MS1.5 ADL 5500, photo) has its board edge on that same shoulder.
 
-`gen.board.EDGE_OVERHANG` names the refdes whose courtyard may cross `Edge.Cuts`, and it is the one
-documented exception to "the courtyard stays on the board". The exception buys the **body only**: the
-nearest pad edge stays 4.5 mm inside the outline and the flange holes 1.31 mm, both far inside the
-0.2 mm copper-to-edge rule. `gen.board.din_card_edge()` derives the datum from the footprint's own
-row-a pads rather than from a constant, so changing the footprint moves the datum with it.
+`gen.board.EDGE_OVERHANG` names the refdes whose courtyards may cross `Edge.Cuts` — the two
+documented exceptions to "the courtyard stays on the board": J6 here (7.44 mm, from the vendor
+drawing) and the 12-port field block J7 (6.1 mm off the front edge, from the ≥ 3.0 mm hole-edge
+rule — docs/field-io.md "Placement"). Each exception buys the **body only**: on J6 the nearest pad
+edge stays 4.5 mm inside the outline and the flange holes 1.31 mm, both far inside the 0.2 mm
+copper-to-edge rule. `gen.board.din_card_edge()` and `rj45_card_edge()` derive each datum from the
+footprint's own pads rather than from a constant, so changing a footprint moves its datum with it.
 
 ### Why there is no magjack at all
 

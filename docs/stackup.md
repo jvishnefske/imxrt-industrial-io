@@ -4,9 +4,10 @@ Generated into `kicad/imx8nano.kicad_pcb` by `tools/gen/board.py` (`just pcb`). 
 published impedance stackup (https://jlcpcb.com/impedance, JLC06161H-3313); re-check against JLC's current download
 before ordering. Board: **100 x 100 mm** -- JLCPCB's lowest 6-layer price tier (<= 100 x 100). All four edges
 carry connectors to make that fit; see docs/backplane.md "Board outline" for the per-edge budget. Four M3 holes
-(3.2 mm, 6 mm GND pad with vias): the rear pair 4 mm in from the rear corners, the front pair **inboard at y 61.5**,
-immediately behind the 12-port field block, which owns the whole front edge and the first 33 mm of board behind it
-(`board.hole_centres()` -> (4, 4), (96, 4), (4, 61.5), (96, 61.5);
+(3.2 mm, 6 mm GND pad with vias): the rear pair 4 mm in from the rear corners, the front pair **inboard at y 67.5**,
+immediately behind the 12-port field block, which hangs 6.1 mm off the front edge (as far as the >= 3.0 mm
+hole-edge rule allows, docs/field-io.md "Placement") and owns the first 26.65 mm of board behind it
+(`board.hole_centres()` -> (4, 4), (96, 4), (4, 67.5), (96, 67.5);
 `tests/test_pcb.py::test_four_grounded_corner_holes`).
 
 | # | Layer | Type | Thickness (mm) | Copper | er |
@@ -218,8 +219,10 @@ is checked pad for pad against the vendored model by
 `tests/test_gen.py::test_din41612_reproduces_the_digikey_model` and against FCI drawing C-8609-2003
 rev G by `tests/test_pcb.py::test_din41612_footprint_matches_the_amphenol_drawing`
 (docs/backplane.md "Placement datum"). The header is placed on its **card-edge datum**, so 7.44 mm of
-its housing overhangs the rear board edge — `gen.board.EDGE_OVERHANG` is the single documented
-exception to "every courtyard stays inside the outline".
+its housing overhangs the rear board edge — `gen.board.EDGE_OVERHANG` lists it, together with the
+12-port field block (6.1 mm off the front edge, sized by the >= 3.0 mm hole-edge rule:
+10.8 − 3.25/2 − 3.0 = 6.175, floored to 6.1 — docs/field-io.md "Placement"), as the two documented
+exceptions to "every courtyard stays inside the outline".
 Rotation support is new: edge connectors carry `(at x y rot)` plus the absolute orientation on every
 pad, as KiCad writes it.
 
