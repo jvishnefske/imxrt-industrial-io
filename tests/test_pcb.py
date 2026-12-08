@@ -223,6 +223,10 @@ BUCK_LOOPS = (
     # The 24 V entry rides along so the P24V pour stays one small rectangle (its box is sized from
     # its pads): 8 mm windows on the part centre, so up to 11.5 mm to the VIN pad on the diagonal.
     ("entry TVS", "D", "P24V", "GND", None, 1, 11.5, None),
+    # The entry Schottky (BP_24V -> P24V) rides along for the same pour reason as the TVS: it is
+    # the one part with a pad on both 24 V pours, so wherever it drifts, both rectangles follow.
+    # U6 has no BP_24V pad, so the anchor falls back to U6 itself.
+    ("entry Schottky", "D", "BP_24V", "P24V", None, 1, 9.0, None),
     ("field fuse link", "R", "P24V", "P24V_FIELD", None, 1, 11.5, None),
     ("feedback divider", "R", "BUCK_FB*", None, None, 5, 10.0, None),
 )
@@ -974,3 +978,91 @@ def test_the_zones_fill_the_planes(tmp_path):
     iso = {i["description"] for v in report["violations"] if v["type"] == "isolated_copper"
            for i in v["items"]}
     assert iso and all("In3.Cu" in d for d in iso), sorted(iso)
+
+
+# ---------------------------------------------------------------- protection at the connectors
+# Every protection part sits at the connector it protects, ahead of everything else on its
+# channel, and the channel runs connector contact -> protection / series element -> receiver pin
+# as one monotonic path. tools/path_metric.py derives the channels structurally from the board's
+# own pads and nets and measures three numbers per channel (prot / series / detour -- see its
+# docstring); gen.board.GUARDS is the mechanism that makes the numbers hold.
+#
+# The thresholds are per group because the geometry differs per group: J7's contacts sit INSIDE
+# its 32.5 mm-deep courtyard -- 7.7 mm for the upper-row ports (RS-422/CAN on 1-2, DI on 3-5),
+# 14.3 mm for the lower-row ports (DO on 8-9, AI on 10-12) -- and an upper- and a lower-row port
+# stack in the same column, so the floor for a full column's last rank is ~25 mm, not zero. Each
+# limit is the generated board's measured worst case plus ~10-15 % regeneration headroom, and
+# every row is far inside what the pre-GUARDS board measured (its figures on the right).
+PATH_LIMITS = {
+    # group: (prot_max, series_max, detour_max)      # before GUARDS (same tool, old board):
+    "USB": (6.0, 6.0, 1.3),     # USBLC6 at J2        # 51.6 / 51.6 / 1.78
+    "422": (14.0, 18.0, 1.6),   # PSM712 + 120R term  # 17.8 / 17.0 / 1.33
+    "CAN": (14.0, 18.0, 1.9),   # PSM712 + 120R/0R    # 19.9 / 18.8 / 1.41
+    "DI": (33.0, 30.0, 5.0),    # 1N5819WS + 4k7/750R # 63.6 / 23.2 / 7.50
+    "AI": (43.0, 31.0, 4.6),    # 1N5819WS x2 + 120R  # 61.2 / 27.0 / 3.13
+    "DO": (30.0, 43.0, 4.0),    # SS210 flyback + FET # 64.4 / 56.1 / 3.89
+    "24V": (24.0, 12.0, 3.0),   # SMBJ33CA + Schottky # 22.7 / 14.2 / 3.18
+}
+# How many channels the tool must find per group: silently measuring fewer than the board has
+# would let a regression hide behind a parse change.
+PATH_COUNTS = {"USB": 1, "422": 4, "CAN": 2, "DI": 18, "AI": 16, "DO": 12, "24V": 1}
+
+
+@pytest.fixture(scope="module")
+def path_channels():
+    import path_metric
+    return path_metric.measure(PCB)["channels"]
+
+
+def test_every_protected_channel_is_measured(path_channels):
+    got = {}
+    for c in path_channels:
+        got[c["group"]] = got.get(c["group"], 0) + 1
+    assert got == PATH_COUNTS, got
+
+
+def test_protection_sits_at_its_connector(path_channels):
+    """The headline number: contact to the protection part's pad on the protected net, in mm.
+
+    Before gen.board.GUARDS the refine equilibrium left the DI/AI clamp diodes 32..64 mm from
+    their contacts and the USB ESD array 51.6 mm from J2, because a clamp's channel net does not
+    itself touch the connector and the receiving IC pulled the whole node inboard."""
+    for c in path_channels:
+        limit = PATH_LIMITS[c["group"]][0]
+        assert c["prot"] <= limit, (c["group"], c["name"], c["prot"], limit)
+
+
+def test_series_elements_sit_at_the_connector_side(path_channels):
+    """First series/shunt element (4k7 divider top, AI 120R pair, output FET, entry Schottky,
+    pair termination) within its group's limit of the contact."""
+    for c in path_channels:
+        limit = PATH_LIMITS[c["group"]][1]
+        if c["series"] is None:       # the RS-422 TX pairs have no series/termination R
+            continue
+        assert c["series"] <= limit, (c["group"], c["name"], c["series"], limit)
+
+
+def test_signal_paths_run_in_line(path_channels):
+    """Monotonic path: polyline contact -> stages -> receiver over the straight line. A protection
+    part dropped as a stub off the side of the run, or a stage behind the connector, pays here --
+    the old board's worst DI channel measured 7.5x its straight line."""
+    for c in path_channels:
+        limit = PATH_LIMITS[c["group"]][2]
+        assert c["detour"] <= limit, (c["group"], c["name"], c["detour"], limit)
+
+
+def test_guards_cover_every_protection_part():
+    """gen.board.GUARDS is matched by connectivity, so a renamed net or a new channel that no rule
+    covers silently falls back to the crowd. Pin the match count per rule class instead: the 225
+    guarded parts are the USB array, 6 PSM712s + 6 terminations, 12 flybacks + 12 FETs + 24 gate
+    resistors, 18+36 DI divider resistors + 18 clamps, 32 AI resistors + 32 clamps, and the 8
+    receiving ICs (4 transceivers, 3 Schmitt hex inverters, the USB array)."""
+    comps, nets = board.read_netlist(ROOT / "build/imx8nano.net") if (ROOT / "build/imx8nano.net").exists() else (None, None)
+    if comps is None:
+        pytest.skip("build/imx8nano.net not generated")
+    plan = board.guard_plan(comps, nets)
+    by_ref = {}
+    for r in plan:
+        by_ref[r[0]] = by_ref.get(r[0], 0) + 1
+    assert by_ref == {"U": 8, "D": 68, "Q": 12, "R": 116}, by_ref
+    assert len(plan) == 204

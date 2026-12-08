@@ -630,10 +630,113 @@ CLUSTERS = ({
         # pour is sized from its pads' bounding box, and a TVS that drifts across the board drags
         # hundreds of mm^2 of F.Cu with it (and inverted the smallest-pour-wins priority order).
         dict(ref="D", net="P24V", also="GND", r=8.0),                     # entry TVS
+        # The entry Schottky (BP_24V -> P24V) joins the cluster for the same pour reason as the
+        # TVS: it is the one part with a pad on both 24 V pours, so wherever it drifts, BOTH
+        # rectangles follow. Seated by VIN it also puts the series element between J6's tail field
+        # and the buck, which is the order the entry path wants (tools/path_metric.py "24V").
+        dict(ref="D", net="BP_24V", r=8.0),                               # entry Schottky
         dict(ref="R", net="P24V", also="P24V_FIELD", r=8.0),              # F1 fuse-link position
         dict(ref="R", net="BUCK_FB*", r=10.0),                            # feedback divider
     ),
 },)
+
+
+# ---- connector guards
+# A protection part belongs at the connector contact it protects, ahead of everything else on the
+# channel: a PSM712 that stands 20 mm inboard of its port clamps a surge only after the surge has
+# crossed 20 mm of track past everything else, and a flyback diode across the board from its
+# contact turns the inductive kick into a board-sized loop. CONNECTOR_PULL alone could not deliver
+# that -- measured with tools/path_metric.py, the refine equilibrium left the DI/AI clamp diodes
+# 32..64 mm from their contacts and the USB ESD array 51.6 mm from J2, because a clamp's channel
+# net does not itself touch the connector and the receiving IC pulls the whole node inboard.
+#
+# So, like CLUSTERS, the guard parts are named by connectivity and placed before the first-fit
+# crowd exists to take the space: each is aimed at the connector's OWN pad of its channel net, and
+# the spiral finds the nearest legal cell behind the connector's courtyard (J7's contacts sit
+# 7..14 mm inside its 32.5 mm-deep body, so that courtyard edge -- not zero -- is the floor on the
+# distance; tests/test_pcb.py sets its thresholds from that geometry). Guards skip `refine` for
+# the same reason cluster members do: the pull pass would trade the contact seat for wire length.
+#
+# Rule fields, first match per part wins, rule order = placement order (first element on the
+# path seats first, so it gets the row nearest its contact):
+#   conn   the connector refdes the part guards
+#   ref    refdes prefix
+#   net    anchored regex; the part must have a pad on a matching net
+#   via    optional regex template (re.Match.expand on the `net` match) giving the CONNECTOR net
+#          whose pad anchors the part, for the second rank of a channel -- the parts of a node one
+#          hop inboard (a DI clamp lives on DI<i>, but its contact is J7's pad on DI<i>_FLD).
+#          Without `via` the matched net itself must be on the connector.
+GUARDS = (
+    dict(conn="J2", ref="U", net=r"USB_D[PN]"),                     # USB ESD array
+    dict(conn="J7", ref="D", net=r"(?:TX|RX)[AB]_[PN]|CAN\d+_[HL]"),  # PSM712 pair arrays
+    dict(conn="J7", ref="R", net=r"RX[AB]_[PN]|CAN\d+_[HL]"),       # 120R pair terminations
+    dict(conn="J7", ref="D", net=r"DO\d+"),                         # DO flyback diodes
+    dict(conn="J7", ref="R", net=r"DI\d+_FLD"),                     # DI divider top 4k7
+    dict(conn="J7", ref="R", net=r"AI\d+"),                         # AI 120R shunt + 120R series
+    dict(conn="J7", ref="D", net=r"(DI\d+)", via=r"\1_FLD"),        # DI clamp diodes
+    dict(conn="J7", ref="D", net=r"(AI\d+)_S", via=r"\1"),          # AI clamp diode pairs
+    dict(conn="J7", ref="Q", net=r"DO\d+"),                         # output FETs: drain = contact
+    # The receiving ICs seat behind their own port's protection ranks: each 74HC14 serves exactly
+    # one port's six dividers and each transceiver one port's pairs. Left to the big-part
+    # first-fit they anchored at board centre, landed NORTH of U1 (the guards had the south), and
+    # dragged all 18 DI<i>_N nets across the BGA fan-out (congestion peak 9.37 against 7.13).
+    # They rank above the gate/divider-bottom resistors because an IC needs a courtyard-sized free
+    # rectangle while an 0402 fits any gap, and lane=False because by now their own lane is full
+    # and ring packing from the contact finds the slack beside the quiet ports.
+    dict(conn="J7", ref="U", net=r"(?:TX|RX)[AB]_[PN]|CAN\d+_[HL]", lane=False),
+    dict(conn="J7", ref="U", net=r"(DI\d+)", via=r"\1_FLD", lane=False),
+    dict(conn="J7", ref="R", net=r"(DO\d+)_GR", via=r"\1"),         # gate 120R + 100k pulldown
+    dict(conn="J7", ref="R", net=r"(DI\d+)", via=r"\1_FLD"),        # 2 x 1k5 divider bottom
+    # NOT the per-channel 100n / 4u7 anti-alias caps: they are filters, not protection, and the
+    # band behind J7's courtyard does not hold them as well -- guarded, they overflowed it (the
+    # last-placed 4u7 measured 45 mm out) and pushed the clamps with them. The crowd aims them at
+    # their channel's contact anyway and `refine` then pulls each onto its own node's parts.
+)
+
+
+# A small guard is confined to a LANE perpendicular to its connector's edge, centred on its
+# contact: without it the spiral packs each rule's parts in rings and a crowded channel cascades
+# sideways into the next port's seats. GUARD_LANE = 7.0 is half the field block's 13.98 mm port
+# pitch, so a port's channels stay out of the neighbouring port's lane. GUARD_DEPTH bounds how far
+# down the lane a guard may be pushed before it is better off beside its port than 30 mm behind
+# it: an upper-row and a lower-row port stack in the SAME column (port 3 sits over port 9), and
+# with full-height lanes the overloaded shared columns drove parts to mid-board (a DI divider top
+# measured 49 mm from its contact). A guard whose lane is full spills to plain ring packing
+# (Grid.place retries without `inside`), which then finds the slack beside the quiet ports.
+GUARD_LANE = 7.0
+GUARD_DEPTH = 28.0
+
+
+def guard_plan(comps, nets, taken=()):
+    """{ref: (connector, connector_net, rule_index)} for GUARDS.
+
+    Matched on the netlist alone, exactly like cluster_plan: a part qualifies when its refdes
+    starts with `ref`, one of its nets fullmatches `net`, and the derived connector net (the match
+    itself, or `via` expanded from it) really has a pad on `conn` -- so a rule can never aim a
+    part at a contact that does not exist."""
+    conn_nets = {}
+    nets_of = {}
+    for n, nodes in nets.items():
+        for r, _ in nodes:
+            nets_of.setdefault(r, set()).add(n)
+            if r in {g["conn"] for g in GUARDS}:
+                conn_nets.setdefault(r, set()).add(n)
+    plan = {}
+    for i, rule in enumerate(GUARDS):
+        pat = re.compile(rule["net"])
+        for r in sorted(comps):
+            if (r in plan or r in taken or r in REF_ANCHOR or r == rule["conn"]
+                    or not r.startswith(rule["ref"])):
+                continue
+            for n in sorted(nets_of.get(r, ())):
+                m = pat.fullmatch(n)
+                if not m:
+                    continue
+                cnet = m.expand(rule["via"]) if "via" in rule else n
+                if cnet in conn_nets.get(rule["conn"], ()):
+                    plan[r] = (rule["conn"], cnet, i)
+                    break
+    return plan
 
 
 def cluster_plan(comps, nets):
@@ -910,18 +1013,19 @@ def place_all(comps, mods, nets):
                           cx + rule["r"] + w2, cy + rule["r"] + h2)
             if rule.get("keep"):
                 gf.reserve((cx - rule["r"], cy - rule["r"], cx + rule["r"], cy + rule["r"]))
+    # The refdes-anchored big parts first -- the three edge connectors among them -- because the
+    # connector guards below are aimed at connector pads and must run before the OTHER big parts:
+    # measured before this split, the 74HC14s and the boot flash (anchored mid-board) had already
+    # taken the band behind J7's courtyard, and the guards landed 30..40 mm from their contacts.
     for r in sorted(big, key=lambda r: -area[r]):
-        if r in pos or r in in_cluster:
+        if r in pos or r in in_cluster or r not in REF_ANCHOR:
             continue
         if r in EDGE_FLUSH:
             datum = edge_datum(r, mods[r], bbs[r])
             pos[r] = gf.place_at(flush_centre(bbs[r], REF_ANCHOR[r][2], anchor[r], datum),
                                  bbs[r], margin=0.25)
         else:
-            e = 0.3 if r in REF_ANCHOR else 0.5
-            pos[r] = gf.place(anchor[r], bbs[r], margin=0.25, edge=e, honour_reserved=True)
-            if r not in REF_ANCHOR:
-                slots[r] = (gf, bbs[r], 0.25, e, True, None)
+            pos[r] = gf.place(anchor[r], bbs[r], margin=0.25, edge=0.3, honour_reserved=True)
     # Everything else that is anchored by refdes (the andon stack, the DNP pad clusters) is placed
     # before the first-fit crowd. Otherwise the passives flow into the freed right-edge area first
     # and push the anchored parts to wherever is left, which for a probe pad defeats the point.
@@ -939,6 +1043,28 @@ def place_all(comps, mods, nets):
             # distance to the loop anchor, which is the whole point here; `refine` would trade
             # that for wire length -- measured on C52, it pulled the 100n input cap from 4.7 mm
             # off VIN to 6.9, toward the P24V pour's other pads.
+    # Connector guards, in rule order (= path order: the first element of a channel seats first and
+    # takes the row nearest its contact), then by channel net so adjacent channels interleave
+    # deterministically. Aimed at the connector's own pad of the channel net; the spiral lands them
+    # on the nearest legal cells behind the connector's courtyard. honour_reserved=True: a guard
+    # may not eat a BGA escape channel or a buck loop window. No `slots` entry, like the cluster
+    # members: `refine` would trade the contact seat for wire length, which is backwards here.
+    guards = guard_plan(comps, nets, taken=in_cluster)
+    for g, (conn, cnet, _i) in sorted(guards.items(), key=lambda kv: (kv[1][2], kv[1][1], kv[0])):
+        if g in pos:
+            continue
+        tgt, lane = pad_point(conn, pads_on[(conn, cnet)]), None
+        if GUARDS[_i].get("lane", True):
+            lane = {"front": (tgt[0] - GUARD_LANE, tgt[1] - GUARD_DEPTH,
+                              tgt[0] + GUARD_LANE, BOARD_Y - 0.5),
+                    "rear": (tgt[0] - GUARD_LANE, 0.5,
+                             tgt[0] + GUARD_LANE, tgt[1] + GUARD_DEPTH),
+                    "left": (0.5, tgt[1] - GUARD_LANE,
+                             tgt[0] + GUARD_DEPTH, tgt[1] + GUARD_LANE),
+                    "right": (tgt[0] - GUARD_DEPTH, tgt[1] - GUARD_LANE,
+                              BOARD_X - 0.5, tgt[1] + GUARD_LANE)}[REF_ANCHOR[conn][2]]
+        pos[g] = gf.place(tgt, bbs[g], margin=Grid.MARGIN, edge=0.5,
+                          honour_reserved=True, inside=lane)
     npads = {}
     for (r, _), pads in pads_on.items():
         npads[r] = npads.get(r, set()) | pads
@@ -1009,7 +1135,7 @@ def place_all(comps, mods, nets):
     rest = [r for r in aim if r not in set(in_shadow)]
     order = sorted(in_shadow, key=refdes.get) + sorted(rest, key=lambda r: (-pull_of[r], refdes[r]))
 
-    for r in order:
+    def place_crowd(r):
         tgt, inside, shadow = centre, None, False
         if aim[r]:
             b, n, shadow = aim[r]
@@ -1041,6 +1167,30 @@ def place_all(comps, mods, nets):
         pos[r] = grid(r).place(tgt, bbs[r], margin=m, edge=0.5,
                                honour_reserved=not shadow, inside=inside)
         slots[r] = (grid(r), bbs[r], m, 0.5, not shadow, inside)
+
+    # The crowd's hottest pull tier -- the crystal networks and the on-chip DCDC's L1, the nets
+    # PULL_WEIGHT prices at 8.0 -- claims its seats before the still-unplaced big parts. Those big
+    # parts place by anchor, and an anchor the connector guards have since buried (the boot
+    # flash's mid-board (52, 60)) sends its part hunting: measured, the flash landed on U1's north
+    # edge and took the one legal seat L1 had, pushing the inductor from 4.4 mm off its ball to
+    # 19.5 and stretching the VDD_SOC island until the In3 plane lost its 89 % fill floor.
+    HOT_PULL = 8.0
+    for r in order:
+        # Only a part whose aim IC already stands can place early: two Eth-class nets also sum to
+        # 8.0, and those parts aim at the PHY, which is itself still waiting in the big-part pass.
+        if r not in in_shadow and pull_of[r] >= HOT_PULL and aim[r] and aim[r][0] in pos:
+            place_crowd(r)
+    # ... then the rest of the big parts, so a mid-board IC can take neither a guard's seat nor a
+    # hot part's ...
+    for r in sorted(big, key=lambda r: -area[r]):
+        if r in pos or r in in_cluster:
+            continue
+        pos[r] = gf.place(anchor[r], bbs[r], margin=0.25, edge=0.5, honour_reserved=True)
+        slots[r] = (gf, bbs[r], 0.25, 0.5, True, None)
+    # ... and only then the crowd.
+    for r in order:
+        if r not in pos:
+            place_crowd(r)
     # Second pass: pull every movable part onto the pads it is wired to (see `refine`). First-fit
     # gives each part one target; this is what makes a twelve-channel stage line up behind its
     # twelve port contacts instead of clustering at the one anchor they share.
