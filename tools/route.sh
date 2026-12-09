@@ -64,14 +64,23 @@ PY
 }
 pass() {     # pass NAME PREV SEED TIME [NETS]
   local n=$1 prev=$2 seed=$3 t=$4 nets=${5:-}
+  local failed=0
   say "$n (seed $seed, $t${nets:+, nets $nets})"
   cp "$WORK/$prev.kicad_pro" "$WORK/$n.kicad_pro"
   if [ -n "$nets" ]; then
     "$KOPT" route "$WORK/$prev.kicad_pcb" --preset best --time "$t" --seed "$seed" --repair 8 \
-        --nets "$nets" --json --out "$WORK/$n.kicad_pcb" > "$WORK/$n.json"
+        --nets "$nets" --json --out "$WORK/$n.kicad_pcb" > "$WORK/$n.json" || failed=1
   else
     "$KOPT" route "$WORK/$prev.kicad_pcb" --preset best --time "$t" --seed "$seed" --repair 8 \
-        --json --out "$WORK/$n.kicad_pcb" > "$WORK/$n.json"
+        --json --out "$WORK/$n.kicad_pcb" > "$WORK/$n.json" || failed=1
+  fi
+  if [ "$failed" = 1 ] || [ ! -s "$WORK/$n.kicad_pcb" ]; then
+    # A pass that kopt rejects (e.g. "write-back self-check failed") must not end the run: the
+    # board it was given is still a valid, DRC-clean result, so carry it forward unchanged.
+    say "$n: kopt rejected this pass, keeping $prev"
+    cp "$WORK/$prev.kicad_pcb" "$WORK/$n.kicad_pcb"
+    [ -s "$WORK/$prev.json" ] && cp "$WORK/$prev.json" "$WORK/$n.json"
+    return 0
   fi
   report "$n"
 }
