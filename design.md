@@ -167,6 +167,7 @@ What needs work:
 | 12 | andon stack + user LED | done; C34499 is an assumption for the requested `c3499` |
 | 13 | parts re-sourced to the imx6 basic set | done (docs/parts-from-imx6.md) |
 | 14 | open electrical items | see *Assumptions and unverified items* below |
+| 15 | JLCPCB fab/assembly package | **done** — `just fab` (tools/fab.py) → fab/: gerber+drill zip, JLC BOM/CPL, manifest with order settings; gates on DRC errors, warns (or fails with `strict=true`) on the open connections; JLC's server-side DFM check remains open |
 
 ## Assumptions and unverified items
 

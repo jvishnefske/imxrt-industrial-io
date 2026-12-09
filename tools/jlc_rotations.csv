@@ -1,0 +1,26 @@
+pattern,offset_deg,source
+# JLC rotates some packages relative to the KiCad library zero. offset_deg is ADDED to the
+# KiCad rotation (after the bottom-side (180 - rot) inversion), first matching pattern wins.
+# Sources (fetched 2026-12-09):
+#   FT  = bennymeg/Fabrication-Toolkit plugins/transformations.csv -- the plugin JLCPCB's own
+#         KiCad article recommends (jlcpcb.com/help/article/how-to-generate-the-bom-and-centroid-file-from-kicad)
+#   JKT = matthewlai/JLCKicadTools jlc_kicad_tools/cpl_rotations_db.csv (deprecated in favour of FT)
+# Where FT and JKT disagree the FT value is used and the entry says so: VERIFY those in JLC's
+# pre-order 3D preview before ordering.
+^SOT-23,180,FT (JKT says -90 -- CONFLICT: verify in JLC 3D preview)
+^SOIC-,270,FT and JKT agree
+^MSOP-,270,FT
+^TSSOP-,270,FT and JKT agree
+^QFN-,90,FT (JKT says 270 for QFN-16/20/24/28/40 -- CONFLICT: verify in JLC 3D preview)
+^TI_SO-PowerPAD-,270,assumed: SOIC-8 body (FT/JKT ^SOIC- is 270) -- verify in JLC 3D preview
+^C_Elec_,180,FT
+^USB_C_Receptacle_HRO_TYPE-C-31-M-12,180,JKT (not in FT) -- verify in JLC 3D preview
+# Symmetric two-terminal chips: no JLC correction applicable; listed so they do not clutter
+# the "no rule" report. Polarised two-terminal parts (diodes, LEDs, C_Elec) are NOT matched
+# by these patterns and stay on the verify-in-preview list.
+^R_0402_,0,symmetric two-terminal
+^R_0603_,0,symmetric two-terminal
+^R_1206_,0,symmetric two-terminal
+^C_0402_,0,symmetric two-terminal
+^C_0805_,0,symmetric two-terminal
+^C_1206_,0,symmetric two-terminal

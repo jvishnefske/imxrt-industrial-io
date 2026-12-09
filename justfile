@@ -37,6 +37,10 @@ area:
 bom: sch
     python3 tools/bom_unique.py kicad/imx8nano.kicad_sch
 
+# JLCPCB fab+assembly package into fab/ (gerbers zip, BOM, CPL, manifest); strict=true fails on unrouted
+fab board="kicad/imx8nano.routed.kicad_pcb" strict="false":
+    python3 tools/fab.py --board "{{board}}" --strict "{{strict}}"
+
 # ERC on the board schematic (errors fail; library/footprint-link warnings ignored)
 erc: sch
     mkdir -p build

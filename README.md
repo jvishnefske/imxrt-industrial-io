@@ -87,3 +87,22 @@ Footprint note: the default is **NSMD** — 0.30 mm copper, no extra mask margin
 solder-mask-defined pad (0.35 mm copper under a 0.30 mm opening). The ball diameter is in the
 datasheet's package *drawing*, which `pdftotext` cannot read, so 0.30 mm is the usual convention for a
 0.65 mm-pitch MAPBGA rather than a datasheet number — `docs/pin-data.md` gap 1.
+
+## Fabrication
+```
+nix develop -c just fab                                  # from kicad/imx8nano.routed.kicad_pcb
+nix develop -c just fab board=kicad/imx8nano.kicad_pcb   # the unrouted generated board
+nix develop -c just fab strict=true                      # fail if any connection is unrouted
+```
+`tools/fab.py` writes a JLCPCB-ready package into `fab/` (gitignored): `imx8nano-gerbers.zip`
+(13 gerbers + PTH/NPTH Excellon drills — upload this zip to the JLC order form),
+`imx8nano-bom.csv` and `imx8nano-cpl.csv` (upload to the SMT-assembly step), and `MANIFEST.txt`
+(sha256s, counts, DRC summary and the order settings: 6 layers, 100 × 100 mm, JLC06161H-3313
+impedance stackup, ENIG). `imx8nano-bom-manual.csv` holds the two hand-assembled connectors
+(J6 DIN 41612, J7 RJ45 block — both overhang the board edge), which are kept out of the JLC
+BOM/CPL. **U1 is alone on the bottom side, so order double-sided assembly** (costs more than
+single-sided; the alternative is hand-placing the one BGA — docs/stackup.md "Double-sided
+load"). DRC errors fail the run; the committed routed board's ~75 open connections only warn
+(and are recorded in the manifest) unless `strict=true`. CPL rotations follow
+`tools/jlc_rotations.csv`; packages without a rule are printed — check them in JLC's pre-order
+3D preview, along with everything JLC's own DFM check flags (it cannot be run from here).
