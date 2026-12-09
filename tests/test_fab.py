@@ -90,10 +90,10 @@ def test_cpl_rotation_offset_applied_after_bottom_inversion_and_wraps():
 
 def test_cpl_filters_to_the_assembled_set_and_reports_unmatched_packages():
     rows, unmatched = fab.jlc_cpl([_pos("J6", "DIN41612", 0, 0, 0, "top"),
-                                   _pos("D1", "D_SOD-323", 0, 0, 0, "top")],
+                                   _pos("D1", "Crystal_SMD_3225-4Pin_3.2x2.5mm", 0, 0, 0, "top")],
                                   fab.load_rotations(), {"D1"})
     assert [r["Designator"] for r in rows] == ["D1"]
-    assert unmatched == ["D_SOD-323"]              # a polarised diode: eyeball in the preview
+    assert unmatched == ["Crystal_SMD_3225-4Pin_3.2x2.5mm"]  # no rule: eyeball in the preview
 
 
 def test_cpl_rows_sorted_naturally():
@@ -219,3 +219,15 @@ def test_fab_strict_fails_on_the_unrouted_connections(tmp_path):
         fab.main(["--board", str(ROUTED), "--out", str(tmp_path), "--strict", "true"])
     assert "strict" in str(e.value)
     assert not (tmp_path / "imx8nano-gerbers.zip").exists()
+
+
+def test_measured_rules_cover_every_package_but_the_mismatched_crystal():
+    rules = fab.load_rotations()
+    names = ["D_SOD-323", "D_SMA", "D_SMB", "LED_0603_1608Metric", "LED_0805_2012Metric",
+             "L_Sunlord_SWPA4030S", "L_Sunlord_SWPA6045S", "Crystal_SMD_3215-2Pin_3.2x1.5mm",
+             "JST_SH_SM04B-SRSS-TB_1x04-1MP_P1.00mm_Horizontal", "BGA-196_10x10mm_P0.65mm",
+             "microSD_HC_Molex_104031-0811"]
+    rows, unmatched = fab.jlc_cpl([_pos(f"X{i}", n, 0, 0, 0, "top") for i, n in enumerate(names)],
+                                  rules, {f"X{i}" for i in range(len(names))})
+    assert unmatched == []
+    assert {r["Designator"]: r["Rotation"] for r in rows}["X10"] == "180"   # microSD
