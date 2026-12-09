@@ -208,29 +208,57 @@ def test_bgas_keep_an_escape_routing_channel(tree):
 # ---------------------------------------------------------------- the buck converter cluster
 # The TPS5430 (U6) is a pair of fast current loops, not just nets: PH -> L2 -> COUT -> GND ->
 # catch diode -> PH, and VIN -> input caps -> GND. gen.board.CLUSTERS is the mechanism; these are
-# the concrete targets, in mm from the part's centre to the nearest U6 pad of the shared net (to
-# U6 itself for the parts that reach it only through a rail). docs/stackup.md "The buck cluster".
-# Rows: (role, refdes prefix, net pattern, must-also-touch, value prefix, count, limit mm,
-#        keep-window half-width mm or None). First matching row claims a part.
+# the concrete targets. The loop parts are measured PAD TO PAD (pad centre to pad centre): a
+# centre-to-IC distance cannot see which end of the part is where, and the old rule's fallback --
+# "no U6 pad on the net, use U6's centre" -- let the 220 uF output cap pass at 21.95 mm from the
+# inductor pad that actually feeds it. The limits are design targets derived from the TPS5430
+# datasheet's qualitative guidance (sec. 7.4.1), not datasheet numbers; where the task's tighter
+# target is geometrically impossible around U6's courtyard the limit is the measured relaxation,
+# and docs/stackup.md "The buck cluster" carries the arithmetic.
+# Row fields: role (also the anchor handle), ref/net/also/value matching (first row to match
+# claims a part), count, keep (reservation half-width, mm, or None), and either
+#   pads   ((member net, limit mm, anchor roles), ...): the member's pad on that net, to the
+#          nearest pad of the same net on an anchor -- "ic" is U6, any other name the members of
+#          that row (the output cap measures to the INDUCTOR's output pad and to the catch
+#          diode's ground pad, because U6 has no VDD_3V3 pin)
+#   centre limit mm from the part's centre to the nearest U6 pad of the matched net (U6's centre
+#          when it has no pad on it) -- the entry parts ride along for the P24V pour's shape, not
+#          for a loop, so pad-level precision buys nothing there
 BUCK_LOOPS = (
-    ("catch diode", "D", "BUCK_PH", "GND", None, 1, 5.0, 5.0),
-    ("bootstrap cap", "C", "BUCK_BOOT", None, None, 1, 5.0, 5.0),
-    ("input cap", "C", "P24V", "GND", None, 3, 5.0, 5.0),
-    # 8.5, not 8.0: the catch diode and the input caps rightly own the board sides nearest the PH
-    # and VIN pins, so the 6 x 6 mm inductor's best remaining seat measures 8.25 mm. Its window is
-    # not reserved (keep): reserving the full +/- 8 mm box displaced enough of the crowd to raise
-    # the congestion peak 11 %, and the window alone already pins the part.
-    ("inductor", "L", "BUCK_PH", None, None, 1, 8.5, None),
-    ("bulk output cap", "C", "VDD_3V3", "GND", "220u", 1, 10.0, None),
-    # The 24 V entry rides along so the P24V pour stays one small rectangle (its box is sized from
-    # its pads): 8 mm windows on the part centre, so up to 11.5 mm to the VIN pad on the diagonal.
-    ("entry TVS", "D", "P24V", "GND", None, 1, 11.5, None),
+    dict(role="catch diode", ref="D", net="BUCK_PH", also="GND", count=1, keep=5.0,
+         pads=(("BUCK_PH", 3.5, ("ic",)), ("GND", 3.5, ("ic",)))),
+    # BOOT end tight (the noise-sensitive trace); the PH end at 8: the only both-pads-<=3 seat
+    # sits inside the only band where the catch diode holds 3.5/3.5, and the diode wins it.
+    dict(role="bootstrap cap", ref="C", net="BUCK_BOOT", count=1, keep=5.0,
+         pads=(("BUCK_BOOT", 3.0, ("ic",)), ("BUCK_PH", 8.0, ("ic",)))),
+    # U6's courtyard affords exactly one seat with both pads <= 3 (the VIN/GND flank) and a 10u
+    # holds it -- test_one_input_10u_holds_the_tight_seat below pins that. The other 10u keeps
+    # its ground on the same via row (3) and runs its VIN over the P24V pour (5.5).
+    dict(role="input cap 10u", ref="C", net="P24V", also="GND", value="10u", count=2, keep=5.0,
+         pads=(("P24V", 5.5, ("ic",)), ("GND", 3.0, ("ic",)))),
+    dict(role="input cap 100n", ref="C", net="P24V", also="GND", count=1, keep=5.0,
+         pads=(("P24V", 5.0, ("ic",)), ("GND", 5.0, ("ic",)))),
+    # 6, not the 4 the loop would like: with the catch diode owning the band above U6 and the
+    # 10u the VIN/GND flank, no legal centre gets the 6.6 mm body's pad closer than ~5.6.
+    dict(role="inductor", ref="L", net="BUCK_PH", count=1, keep=None,
+         pads=(("BUCK_PH", 6.0, ("ic",)),)),
+    dict(role="bulk output cap", ref="C", net="VDD_3V3", also="GND", value="220u", count=1,
+         keep=None,
+         pads=(("VDD_3V3", 9.0, ("inductor",)), ("GND", 7.0, ("catch diode", "ic")))),
+    # The 24 V entry rides along so the P24V pour stays one small rectangle (its box is sized
+    # from its pads): 8 mm windows on the part centre, so up to 11.5 mm to the VIN pad on the
+    # diagonal.
+    dict(role="entry TVS", ref="D", net="P24V", also="GND", count=1, keep=None, centre=11.5),
     # The entry Schottky (BP_24V -> P24V) rides along for the same pour reason as the TVS: it is
     # the one part with a pad on both 24 V pours, so wherever it drifts, both rectangles follow.
-    # U6 has no BP_24V pad, so the anchor falls back to U6 itself.
-    ("entry Schottky", "D", "BP_24V", "P24V", None, 1, 9.0, None),
-    ("field fuse link", "R", "P24V", "P24V_FIELD", None, 1, 11.5, None),
-    ("feedback divider", "R", "BUCK_FB*", None, None, 5, 10.0, None),
+    # U6 has no BP_24V pad, so the anchor falls back to U6 itself. 10, not the old 9: the loop
+    # parts now own the ring around U6, and the Schottky's seat on the entry path -- the band
+    # between the catch diode and J6's tail field -- measures 9.3 from the IC's centre.
+    dict(role="entry Schottky", ref="D", net="BP_24V", also="P24V", count=1, keep=None,
+         centre=10.0),
+    dict(role="field fuse link", ref="R", net="P24V", also="P24V_FIELD", count=1, keep=None,
+         centre=11.5),
+    dict(role="feedback divider", ref="R", net="BUCK_FB*", count=5, keep=None, centre=5.0),
 )
 
 
@@ -259,31 +287,73 @@ def _buck_members(fps):
     """{ref: BUCK_LOOPS row} for the parts of U6's two loops, matched by connectivity."""
     found = {}
     for row in BUCK_LOOPS:
-        _role, pre, net, also, valpre, count, _limit, _keep = row
         members = sorted(r for r, (x, y, val, nets) in fps.items()
-                         if r != "U6" and r.startswith(pre) and r not in found
-                         and any(fnmatch.fnmatchcase(n, net) for n in nets)
-                         and (not also or also in nets)
-                         and (not valpre or val.startswith(valpre)))
-        assert len(members) == count, (row[0], members)
+                         if r != "U6" and r.startswith(row["ref"]) and r not in found
+                         and any(fnmatch.fnmatchcase(n, row["net"]) for n in nets)
+                         and (row.get("also") is None or row["also"] in nets)
+                         and (row.get("value") is None or val.startswith(row["value"])))
+        assert len(members) == row["count"], (row["role"], members)
         found.update({r: row for r in members})
     return found
 
 
+def _buck_pad_dists(fps):
+    """{ref: [(member net, pad-to-pad mm, limit)]} for every pads-rule member."""
+    members = _buck_members(fps)
+    by_role = {}
+    for r, row in members.items():
+        by_role.setdefault(row["role"], []).append(r)
+    out = {}
+    for r, row in members.items():
+        if "pads" not in row:
+            continue
+        nets = fps[r][3]
+        out[r] = []
+        for net, limit, roles in row["pads"]:
+            apts = [p for role in roles
+                    for r2 in (["U6"] if role == "ic" else by_role[role])
+                    for p in fps[r2][3].get(net, ())]
+            d = min(math.dist(mp, ap) for mp in nets[net] for ap in apts)
+            out[r].append((net, d, limit))
+    return out
+
+
 def test_the_buck_cluster_is_tight(tree):
-    """Every part of the switching loop and the input loop sits within its limit of U6.
+    """Every switching-loop and input-loop pair holds its PAD-TO-PAD limit.
 
     Before gen.board.CLUSTERS the first-fit placement put the catch diode 9.6 mm from the PH pin,
     the inductor 16.4 mm, and the 220 uF output cap 19.8 mm away -- a switching loop the size of
-    the quadrant, radiating at 500 kHz."""
+    the quadrant, radiating at 500 kHz. The first cluster rule then measured part CENTRES to the
+    nearest U6 pad of a shared net, and U6 has no VDD_3V3 pin, so the output cap's anchor fell
+    back to U6's centre and the real loop (L2 output pad -> C54 -> GND -> D8) was never measured:
+    it passed at 21.95 mm pad to pad. These are the pairs that carry the current, measured where
+    the current enters and leaves."""
     fps = _footprint_nets(tree)
+    members = _buck_members(fps)
+    for r, dists in sorted(_buck_pad_dists(fps).items()):
+        for net, d, limit in dists:
+            assert d <= limit, (members[r]["role"], r, net, round(d, 2), limit)
+    # the centre-window ride-alongs (the 24 V entry, the FB divider): centre to U6 pad as before
     ux, uy, _, unets = fps["U6"]
-    for r, (role, _pre, net, _also, _valpre, _count, limit, _keep) in _buck_members(fps).items():
+    for r, row in sorted(members.items()):
+        if "pads" in row:
+            continue
         x, y, _v, _nets = fps[r]
         anchor = [p for n, pts in unets.items()
-                  if fnmatch.fnmatchcase(n, net) for p in pts] or [(ux, uy)]
+                  if fnmatch.fnmatchcase(n, row["net"]) for p in pts] or [(ux, uy)]
         d = min(math.dist((x, y), p) for p in anchor)
-        assert d <= limit, (role, r, round(d, 2), limit)
+        assert d <= row["centre"], (row["role"], r, round(d, 2), row["centre"])
+
+
+def test_one_input_10u_holds_the_tight_seat(tree):
+    """U6's courtyard affords exactly one seat with both input-cap pads <= 3 mm (the VIN/GND
+    flank), and by the design's priority a 10 uF -- the cap the datasheet sizes the input loop
+    around -- must be the part standing in it, not the 100n."""
+    fps = _footprint_nets(tree)
+    members = _buck_members(fps)
+    tens = {r: {net: d for net, d, _l in dists} for r, dists in _buck_pad_dists(fps).items()
+            if members[r]["role"] == "input cap 10u"}
+    assert any(ds["P24V"] <= 3.0 and ds["GND"] <= 3.0 for ds in tens.values()), tens
 
 
 def test_the_buck_loop_windows_hold_only_the_cluster(tree):
@@ -297,7 +367,8 @@ def test_the_buck_loop_windows_hold_only_the_cluster(tree):
     members = _buck_members(fps)
     _ux, _uy, _, unets = fps["U6"]
     boxes = []
-    for r, (_role, _pre, net, _also, _valpre, _count, _limit, keep) in members.items():
+    for r, row in members.items():
+        keep = row["keep"]
         if keep is None:
             continue
         shared = sorted(set(fps[r][3]) & set(unets) - {"GND"})

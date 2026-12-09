@@ -452,13 +452,20 @@ class Grid:
         self._mark(*b)
         return centre
 
-    def place(self, target, bb, margin=MARGIN, edge=1.0, honour_reserved=False, inside=None):
+    def place(self, target, bb, margin=MARGIN, edge=1.0, honour_reserved=False, inside=None,
+              fits=None):
         """First free centre for bbox `bb` nearest `target` (board coords).
 
         `inside` confines the whole footprint bbox to a rectangle. It is how the BGA shadow gets
         filled before the ring around it: without it the spiral from a ball centroid near the
         package edge spills half its decoupling outside the shadow, which is the one place the
-        double-sided load exists to use."""
+        double-sided load exists to use.
+
+        `fits(cx, cy) -> bool` accepts or rejects a candidate CENTRE on top of the occupancy test.
+        It is how a buck-cluster member is seated by its pad geometry -- centre-to-anchor distance
+        cannot express "this pad within 3 mm of that pin" once the part may rotate -- and a search
+        with `fits` never spills out of `inside`: a loop part with no legal seat is a build error,
+        not a part to park elsewhere."""
         w, h = bb[2] - bb[0] + 2 * margin, bb[3] - bb[1] + 2 * margin
         tx, ty = round(target[0] / self.R), round(target[1] / self.R)
         for dx, dy in self.offs:
@@ -471,10 +478,12 @@ class Grid:
             if inside and not (inside[0] <= b[0] and b[2] <= inside[2]
                                and inside[1] <= b[1] and b[3] <= inside[3]):
                 continue
+            if fits is not None and not fits(cx, cy):
+                continue
             if self.free(b, honour_reserved):
                 self._mark(*b)
                 return cx, cy
-        if inside:
+        if inside and fits is None:
             return self.place(target, bb, margin, edge, honour_reserved)   # shadow full: spill out
         raise RuntimeError(f"board full placing bbox {bb}")
 
@@ -631,41 +640,88 @@ def flush_centre(bb, edge, target, datum=0.0):
 # feedback divider and the switch node alike -- so first-fit + refine spread the TPS5430's loop
 # parts over 20 mm of board (catch diode 9.6 mm from the PH pin, inductor 16.4, output cap 19.8).
 # Each cluster names its IC by footprint prefix and its loop parts by connectivity, and place_all
-# puts every member inside a window centred on the IC's own pads of the nets they share, before
-# the first-fit crowd exists to take the space. Rule fields, first match per part wins:
+# seats every member before the first-fit crowd exists to take the space. Rule fields, first match
+# per part wins:
+#   role   name other rules' pad anchors refer to (and the handle the tests use)
 #   ref    refdes prefix: a catch diode is a D on the switch node; the TVS is a D on the input
 #          rail and stays with the P24V pour instead
 #   net    fnmatch pattern the part must have a net matching
 #   also   a net the part must also touch (selects the loop caps: two-pin rail-to-GND)
 #   value  fnmatch on the BOM value, for a part whose nets are global rails (the bulk output cap
 #          lives on VDD_3V3/GND, which every decap on the board shares)
-#   r      window half-width, mm, bounding the part's CENTRE around the IC's pads of the shared
-#          nets (the IC's own centre when it has no pin on any of them); the window also bounds
-#          `refine`, so the pull pass can tidy the loop but never unravel it
-#   keep   reserve the +/- r box against non-cluster parts, so the loop area stays the loop's
-# Rule order is placement order: the spots against the IC are scarce, so the loop parts must claim
-# them in loop priority -- catch diode, bootstrap, inductor, input caps -- not in size order.
+#   pads   PAD-TO-PAD loop rules, (member net, target mm, relaxed mm, anchor roles): the member's
+#          own pad on `member net` must land within `target` (pad centre to pad centre) of the
+#          nearest pad of that net on an anchor -- "ic" is the owner, any other name the members
+#          of that role, so the output cap measures to the INDUCTOR's output pad, not to an IC pin
+#          it does not have. All of a rule's constraints bind at once; the part may rotate in 90
+#          degree steps. If no seat meets every `target` the search reruns at `relaxed` -- each
+#          relaxation is a measured geometric impossibility, documented in docs/stackup.md "The
+#          buck cluster" -- and a part with no seat at `relaxed` fails the build.
+#   r      for rules without `pads`: window half-width, mm, bounding the part's CENTRE around the
+#          IC's pads of the shared nets (the IC's own centre when it has no pin on any of them).
+#          For rules with `keep` it is also the reservation radius.
+#   keep   reserve the +/- r box around the IC's pads of the shared nets against non-cluster
+#          parts, so the loop area still exists when the member seats
+# Rule order is placement order AND anchor order: the spots against the IC are scarce, so the loop
+# parts claim them in loop priority -- catch diode, bootstrap, input caps -- and a rule that
+# anchors on another role (the output cap on the inductor) must come after it.
 # tests/test_pcb.py::test_the_buck_cluster_* assert the distances in mm; docs/stackup.md
 # "The buck cluster".
 CLUSTERS = ({
     "ic": "TI_SO-PowerPAD-8",   # TPS5430, the 24 V -> 3.3 V buck
     "rules": (
-        dict(ref="D", net="BUCK_PH", also="GND", r=5.0, keep=True),       # catch diode
-        dict(ref="C", net="BUCK_BOOT", r=5.0, keep=True),                 # bootstrap cap
-        dict(ref="C", net="P24V", also="GND", r=5.0, keep=True),          # input caps
-        dict(ref="L", net="BUCK_PH", r=8.0),                              # inductor
-        dict(ref="C", net="VDD_3V3", also="GND", value="220u*", r=10.0),  # bulk output cap
-        # The rest of the 24 V entry rides along so the P24V pour stays one small rectangle: the
-        # pour is sized from its pads' bounding box, and a TVS that drifts across the board drags
-        # hundreds of mm^2 of F.Cu with it (and inverted the smallest-pour-wins priority order).
-        dict(ref="D", net="P24V", also="GND", r=8.0),                     # entry TVS
-        # The entry Schottky (BP_24V -> P24V) joins the cluster for the same pour reason as the
-        # TVS: it is the one part with a pad on both 24 V pours, so wherever it drifts, BOTH
-        # rectangles follow. Seated by VIN it also puts the series element between J6's tail field
-        # and the buck, which is the order the entry path wants (tools/path_metric.py "24V").
-        dict(ref="D", net="BP_24V", r=8.0),                               # entry Schottky
-        dict(ref="R", net="P24V", also="P24V_FIELD", r=8.0),              # F1 fuse-link position
-        dict(ref="R", net="BUCK_FB*", r=10.0),                            # feedback divider
+        # The catch diode conducts the full inductor current every switching cycle: its cathode is
+        # the PH node, its anode the power ground. Both ends pad-to-pad at the pins they serve.
+        dict(role="catch", ref="D", net="BUCK_PH", also="GND", r=5.0, keep=True,
+             pads=(("BUCK_PH", 3.5, 3.5, ("ic",)), ("GND", 3.5, 3.5, ("ic",)))),
+        # Bootstrap cap: the BOOT trace is the noise-sensitive end and holds its 3 mm. The PH end
+        # relaxes to 8: the one seat with both pads <= 3 (astride the package top, "the crown")
+        # is geometrically inside the only band where the catch diode can hold 3.5/3.5, and the
+        # diode's amp-scale loop outranks the boot cap's mA refresh charge.
+        dict(role="boot", ref="C", net="BUCK_BOOT", r=5.0, keep=True,
+             pads=(("BUCK_BOOT", 3.0, 3.0, ("ic",)), ("BUCK_PH", 3.0, 8.0, ("ic",)))),
+        # Input bypass: the loop the datasheet calls out first. U6's courtyard affords exactly one
+        # seat with both pads <= 3 (the VIN/GND flank), and the task of holding it goes to a 10 uF
+        # by size order; the second 10 uF relaxes to VIN 5.5 (its VIN run is P24V pour copper) but
+        # keeps its ground on the same via row at 3.
+        dict(role="cin", ref="C", net="P24V", also="GND", value="10u*", r=5.0, keep=True,
+             pads=(("P24V", 3.0, 5.5, ("ic",)), ("GND", 3.0, 3.0, ("ic",)))),
+        # The 100n HF bypass would like the flank seat too; with the 10 uF holding it (the task's
+        # stated priority) it relaxes to 5/5 and tucks into the next gap along the VIN side.
+        dict(role="cin_hf", ref="C", net="P24V", also="GND", r=5.0, keep=True,
+             pads=(("P24V", 3.0, 5.0, ("ic",)), ("GND", 3.0, 5.0, ("ic",)))),
+        # Inductor: PH pad to PH pin. 4 is unreachable once the catch diode owns the band above
+        # U6 and the 10 uF the VIN/GND flank: every centre whose pad would come within 4 needs
+        # cells one of them has booked, and the 6.6 mm body cannot get its pad closer than ~5.6
+        # from any centre left. 6 keeps the PH island one compact corner.
+        dict(role="ind", ref="L", net="BUCK_PH",
+             pads=(("BUCK_PH", 4.0, 6.0, ("ic",)),)),
+        # Bulk output cap, anchored on the INDUCTOR's output pad and on the power ground it shares
+        # with the catch diode -- U6 has no VDD_3V3 pin, which is exactly the hole the old
+        # centre-to-IC rule fell through. 9/7 is what the 6.3 mm can's courtyard reaches once the
+        # loop parts above have their seats.
+        dict(role="cout", ref="C", net="VDD_3V3", also="GND", value="220u*",
+             pads=(("VDD_3V3", 5.0, 9.0, ("ind",)), ("GND", 5.0, 7.0, ("catch", "ic")))),
+        # The entry Schottky (BP_24V -> P24V) is the one part with a pad on both 24 V pours, so
+        # wherever it drifts, BOTH rectangles follow. Seated right after the loop parts it takes
+        # the band between J6's tail field and the buck, which is the order the entry path wants
+        # (tools/path_metric.py "24V") and what keeps the BP_24V pour against the header.
+        # r=9, not 8: the loop parts now own the ring around U6, and the Schottky's seat on the
+        # entry path -- the band between D8 and J6's tail -- starts 0.6 mm outside an 8 mm window.
+        dict(role="entry", ref="D", net="BP_24V", r=9.0),                 # entry Schottky
+        dict(role="fuse", ref="R", net="P24V", also="P24V_FIELD", r=8.0),  # F1 fuse-link position
+        # Before the TVS: the divider is a loop element (the FB node is the noise-sensitive
+        # input), so it outranks a part that is only here for the pour's shape -- measured, the
+        # TVS otherwise took the south-west corner and pushed two of the five resistors past 5 mm
+        # from the FB pin. Its window centres on U6's FB pad (the owner's pads matching the
+        # rule's own net), not on U6's centre.
+        dict(role="fb", ref="R", net="BUCK_FB*", r=6.0),                  # feedback divider
+        # Last of the cluster: the TVS clamps across the rail rather than carrying a loop, so it
+        # takes whatever seat the loop and the divider leave. It still rides along so the P24V
+        # pour stays one small rectangle: the pour is sized from its pads' bounding box, and a
+        # TVS that drifts across the board drags hundreds of mm^2 of F.Cu with it (and inverted
+        # the smallest-pour-wins priority order).
+        dict(role="tvs", ref="D", net="P24V", also="GND", r=9.0),         # entry TVS
     ),
 },)
 
@@ -1013,14 +1069,17 @@ def place_all(comps, mods, nets):
     clusters = cluster_plan(comps, nets)
     in_cluster = {m for ms in clusters.values() for m in ms}
 
+    def origin_of(r):
+        return (pos[r][0] - (bbs[r][0] + bbs[r][2]) / 2, pos[r][1] - (bbs[r][1] + bbs[r][3]) / 2)
+
     def pad_point(r, names):
         """Board point of `r`'s pads named in `names` (their centroid), else its bbox centre."""
         c = pad_centroid(mods[r], names) if names else None
         if c is None:
             return pos[r]
         dx, dy = rotate_pt(c[0], c[1], rot[r])
-        return (pos[r][0] - (bbs[r][0] + bbs[r][2]) / 2 + dx,
-                pos[r][1] - (bbs[r][1] + bbs[r][3]) / 2 + dy)
+        ox2, oy2 = origin_of(r)
+        return (ox2 + dx, oy2 + dy)
 
     windows = {}
     for o, members in sorted(clusters.items()):
@@ -1031,17 +1090,26 @@ def place_all(comps, mods, nets):
         pos[o] = gf.place(anchor[o], bbs[o], margin=0.25, edge=0.5, honour_reserved=True)
         for m, (anets, rule, _i) in sorted(members.items()):
             pads = set().union(*(pads_on[(o, n)] for n in anets)) if anets else set()
+            if not pads:
+                # No shared net (the lower FB resistors): anchor on the owner's pads matching the
+                # rule's own net pattern -- the FB pin for the divider -- before falling back to
+                # the owner's centre.
+                pads = set().union(set(), *(pts for (r2, n), pts in pads_on.items()
+                                            if r2 == o and fnmatch.fnmatchcase(n, rule["net"])))
             cx, cy = pad_point(o, pads)
+            if rule.get("keep"):
+                # The reservation protects the loop area against the big parts and the crowd
+                # until the member seats; +/- r around the owner's pads of the shared nets.
+                gf.reserve((cx - rule["r"], cy - rule["r"], cx + rule["r"], cy + rule["r"]))
+            if "pads" in rule:
+                continue    # seated by pad-to-pad rules below, not by a centre window
             # The window bounds the member's CENTRE to +/- r of the anchor, so it is the anchor
             # box grown by the member's own half-size: the IC occupies the middle of the window
             # and a part constrained courtyard-and-all to +/- r has nowhere legal left to stand.
-            # The reservation stays at +/- r: it protects the loop area, not the search slack.
             w2 = (bbs[m][2] - bbs[m][0]) / 2 + Grid.MARGIN
             h2 = (bbs[m][3] - bbs[m][1]) / 2 + Grid.MARGIN
             windows[m] = (cx - rule["r"] - w2, cy - rule["r"] - h2,
                           cx + rule["r"] + w2, cy + rule["r"] + h2)
-            if rule.get("keep"):
-                gf.reserve((cx - rule["r"], cy - rule["r"], cx + rule["r"], cy + rule["r"]))
     # The refdes-anchored big parts first -- the three edge connectors among them -- because the
     # connector guards below are aimed at connector pads and must run before the OTHER big parts:
     # measured before this split, the 74HC14s and the boot flash (anchored mid-board) had already
@@ -1061,13 +1129,96 @@ def place_all(comps, mods, nets):
     for r in sorted(set(REF_ANCHOR) & set(comps) - set(pos)):
         pos[r] = grid(r).place(REF_ANCHOR[r][0], bbs[r], edge=0.3, honour_reserved=True)
     # Cluster members, in rule order (= loop priority): the spots against the IC are scarce, so the
-    # catch diode and the bootstrap claim them before the inductor, and the inductor before the
-    # caps. honour_reserved=False: the `keep` areas were reserved for exactly these parts.
+    # catch diode and the bootstrap claim them before the input caps, and those before the
+    # inductor. honour_reserved=False: the `keep` areas were reserved for exactly these parts.
+    #
+    # A member with `pads` rules is seated by its pad geometry: for each 90-degree rotation the
+    # search aims at the centre that would land every constrained pad on its anchor, confines the
+    # spiral to the region where every constraint can still hold, and accepts only centres where
+    # every pad really is within its limit (`Grid.place(fits=...)`). The rotation with the
+    # shortest total pad-to-pad distance wins. All rotations are tried at the `target` limits
+    # first; only if no seat exists anywhere does the search rerun at `relaxed` -- so the task's
+    # numbers are always attempted before the documented fallbacks.
+    role_pads = {}      # role -> [(net, board pad points)] of its placed members, for anchors
+
+    def pad_pts(r, net):
+        """Every board point of `r`'s pads on `net` (repeated pad names kept, e.g. U6's vias)."""
+        names = pads_on.get((r, net), ())
+        ox2, oy2 = origin_of(r)
+        return [(ox2 + dx, oy2 + dy) for p in sexp.find(mods[r], "pad") if p[1] in names
+                for dx, dy in [rotate_pt(float(sexp.find1(p, "at")[1]),
+                                         float(sexp.find1(p, "at")[2]), rot[r])]]
+
+    def place_pads_member(o, m, rule):
+        mbb = bbox(mods[m])
+        cons = []       # (member net, local pad centroid, anchor points, target, relaxed)
+        for net, tgt, relax, srcs in rule["pads"]:
+            apts = []
+            for s in srcs:
+                for r2 in ([o] if s == "ic" else role_pads.get(s, ())):
+                    apts += pad_pts(r2, net)
+            if not apts:
+                raise RuntimeError(f"cluster {m}: no anchor pads for {net} on {srcs}")
+            lc = pad_centroid(mods[m], pads_on[(m, net)])
+            cons.append((net, lc, apts, tgt, relax))
+        for strict in (True, False):
+            best = None
+            for ang in (0, 90, 180, 270):
+                bb = rot_bbox(mbb, ang)
+                bc = ((bb[0] + bb[2]) / 2, (bb[1] + bb[3]) / 2)
+                offs, dom, tpts = [], (0.5, 0.5, BOARD_X - 0.5, BOARD_Y - 0.5), []
+                for net, lc, apts, tgt, relax in cons:
+                    lim = tgt if strict else relax
+                    dx, dy = rotate_pt(*lc, ang)
+                    off = (dx - bc[0], dy - bc[1])
+                    offs.append((off, apts, lim))
+                    # centres where SOME anchor can still satisfy this constraint
+                    dom = (max(dom[0], min(a[0] for a in apts) - off[0] - lim),
+                           max(dom[1], min(a[1] for a in apts) - off[1] - lim),
+                           min(dom[2], max(a[0] for a in apts) - off[0] + lim),
+                           min(dom[3], max(a[1] for a in apts) - off[1] + lim))
+                    n = len(apts)
+                    tpts.append((sum(a[0] for a in apts) / n - off[0],
+                                 sum(a[1] for a in apts) / n - off[1]))
+                if dom[0] > dom[2] or dom[1] > dom[3]:
+                    continue
+                w2 = (bb[2] - bb[0]) / 2 + Grid.MARGIN
+                h2 = (bb[3] - bb[1]) / 2 + Grid.MARGIN
+                inside = (dom[0] - w2, dom[1] - h2, dom[2] + w2, dom[3] + h2)
+                target = (sum(p[0] for p in tpts) / len(tpts),
+                          sum(p[1] for p in tpts) / len(tpts))
+
+                def fits(cx, cy, offs=offs):
+                    return all(min(math.dist((cx + off[0], cy + off[1]), a) for a in apts)
+                               <= lim + 1e-9 for off, apts, lim in offs)
+
+                try:
+                    c = gf.place(target, bb, margin=Grid.MARGIN, edge=0.5,
+                                 honour_reserved=False, inside=inside, fits=fits)
+                except RuntimeError:
+                    continue
+                cost = sum(min(math.dist((c[0] + off[0], c[1] + off[1]), a) for a in apts)
+                           for off, apts, _lim in offs)
+                gf.release(box_of(c, bb, Grid.MARGIN))
+                if best is None or cost < best[0]:
+                    best = (cost, ang, bb, c)
+            if best is not None:
+                _cost, ang, bb, c = best
+                gf.place_at(c, bb, margin=Grid.MARGIN)
+                rot[m], bbs[m], pos[m] = ang, bb, c
+                return
+        raise RuntimeError(f"cluster {m} has no seat within its relaxed pad limits {rule['pads']}")
+
     for o, members in sorted(clusters.items()):
-        for m, _ in sorted(members.items(), key=lambda kv: (kv[1][2], -area[kv[0]], kv[0])):
-            w = windows[m]
-            pos[m] = gf.place(((w[0] + w[2]) / 2, (w[1] + w[3]) / 2), bbs[m], margin=Grid.MARGIN,
-                              edge=0.5, honour_reserved=False, inside=w)
+        for m, (_anets, rule, _i) in sorted(members.items(),
+                                            key=lambda kv: (kv[1][2], -area[kv[0]], kv[0])):
+            if "pads" in rule:
+                place_pads_member(o, m, rule)
+            else:
+                w = windows[m]
+                pos[m] = gf.place(((w[0] + w[2]) / 2, (w[1] + w[3]) / 2), bbs[m],
+                                  margin=Grid.MARGIN, edge=0.5, honour_reserved=False, inside=w)
+            role_pads.setdefault(rule["role"], []).append(m)
             # No `slots` entry: members stay where the spiral put them. The spiral minimises
             # distance to the loop anchor, which is the whole point here; `refine` would trade
             # that for wire length -- measured on C52, it pulled the 100n input cap from 4.7 mm
@@ -1101,9 +1252,6 @@ def place_all(comps, mods, nets):
     for n, nodes in nets.items():
         for r, _ in nodes:
             nets_of.setdefault(r, set()).add(n)
-
-    def origin_of(r):
-        return (pos[r][0] - (bbs[r][0] + bbs[r][2]) / 2, pos[r][1] - (bbs[r][1] + bbs[r][3]) / 2)
 
     def is_bypass(b, n):
         """Is `n` a net of `b` that exists only to be bypassed -- i.e. every node of it other than

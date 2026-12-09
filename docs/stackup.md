@@ -271,14 +271,61 @@ The one exception to "placement is wire length" is the TPS5430 (U6): a switching
 pair of fast current loops -- PH -> L2 -> C_OUT -> GND -> catch diode -> PH, and VIN -> input caps
 -> GND -- and HPWL prices the feedback divider and the switch node alike. `gen.board.CLUSTERS`
 therefore places the loop parts around the IC by connectivity, before the first-fit crowd exists to
-take the space: the catch diode, bootstrap cap and input caps inside a 5 mm window on the pads they
-serve (those windows are also reserved against foreign parts), the inductor inside 8 mm, the bulk
-output cap and the feedback divider inside 10 mm; the rest of the 24 V entry (the SMBJ33CA TVS and
-the F1 fuse-link position) rides along at 8 mm so the P24V pour stays one small rectangle. Members
-skip the `refine` pull pass: the placement spiral already minimises distance to the loop anchor,
-and refine was measured dragging the 100n input cap from 4.7 mm off VIN to 6.9, toward the P24V
-pour's other pads. Measured on the generated board: catch diode 3.1 mm from the PH pin (9.6 before
-the cluster), inductor 8.25 (16.4), 220 uF output cap 4.9 (19.8), every input cap <= 4.8 (10.3) --
-at no wire-length cost (HPWL 9 900 against 9 974 mm, congestion peak 7.13 against 7.23).
-`tests/test_pcb.py::test_the_buck_cluster_is_tight` pins the distances in mm, and
+take the space.
+
+The rule is **pad to pad**. The first cluster rule measured each part's CENTRE to the nearest U6
+pad of a shared net, and fell back to U6's centre when the IC had no pin on the net -- which it
+never does for VDD_3V3, so the 220 uF output cap was never measured against the loop it closes: it
+passed at 4.9 mm "from U6" while sitting 21.95 mm (pad to pad) from the inductor pad that feeds it
+and 12.96 from the catch diode's ground. Every loop pair below is now measured pad centre to pad
+centre, at the pads the current actually enters and leaves, and a constraint may anchor on another
+MEMBER's pad rather than the IC (the output cap on the inductor's output and on the catch diode's
+anode). The limits are **design targets derived from the datasheet's qualitative guidance**
+(TPS5430 sec. 7.4.1: minimise the VIN-bypass loop; GND pin to the thermal pad; catch diode, boot
+cap and inductor on minimal PH copper; output capacitor ground on the same power-ground path as
+the input bypass) -- they are not datasheet numbers, and where a target is geometrically
+impossible around this courtyard the enforced limit is the measured relaxation:
+
+| pair (pad -> pad)                     | target | built | limit |
+|---------------------------------------|-------:|------:|------:|
+| C53 boot BOOT -> U6 BOOT              |    3.0 |  1.89 |   3.0 |
+| C53 boot PH -> U6 PH                  |    3.0 |  6.36 |   8.0 |
+| D8 cathode -> U6 PH                   |    3.5 |  3.20 |   3.5 |
+| D8 anode -> nearest U6 GND            |    3.5 |  3.20 |   3.5 |
+| C50 10u VIN -> U6 VIN / GND -> GND    |    3.0 | 2.92 / 2.92 | 3.0 / 3.0 (one 10u must) |
+| C51 10u VIN / GND                     |    3.0 | 5.14 / 2.76 | 5.5 / 3.0 |
+| C52 100n VIN / GND                    |    3.0 | 4.93 / 3.34 | 5.0 / 5.0 |
+| L2 PH pad -> U6 PH                    |    4.0 |  5.59 |   6.0 |
+| C54 3V3 -> L2 output pad              |    5.0 |  7.96 |   9.0 |
+| C54 GND -> D8 anode / U6 GND          |    5.0 |  6.54 |   7.0 |
+| FB divider centre -> U6 FB            |    5.0 | <=3.9 |   5.0 |
+
+The relaxations are measured impossibilities, not taste. On the 0.25 mm placement grid U6's
+courtyard books x 24..32, y 23..29 (centre (28, 26), margin 0.25), and three collisions follow:
+the one seat where the 0402 boot cap holds both pads <= 3 is a single grid cell astride the
+package top (both pads measure 2.88 from (28, 22.25)), and it sits inside the only band where the
+catch diode -- whose anode must reach the exposed pad's via field -- holds 3.5/3.5; the diode's
+amp-scale loop wins the band and the boot cap keeps its noise-critical BOOT end at 3 with the PH
+return relaxed to 8 (it carries only the bootstrap refresh charge). Second, the VIN/GND flank
+affords exactly one seat with an input cap's both pads <= 3 (a vertical 1206 column at the VIN
+and GND pins); by the input-loop priority a 10 uF holds it
+(`test_one_input_10u_holds_the_tight_seat`), the second 10 uF keeps its ground on the same via
+row at 2.8 and runs its VIN over the P24V pour (5.5), and the 100n takes the next gap along the
+flank at 5/5. Third, every centre that would put the 6.6 mm inductor's pad within 4 of the PH pin
+needs cells the catch diode or the flank cap owns, so L2's floor is ~5.6 and its limit 6; with
+L2's output in the north-east corner the 8.9 mm output can reaches 7.96/6.54, so 9/7.
+
+Mechanically, a rule with `pads` constraints seats its part by pad geometry: each 90-degree
+rotation is aimed at the centre that would land every constrained pad on its anchor, the spiral
+is confined to where every constraint can still hold, and a candidate centre is accepted only if
+every pad really is within its limit (`Grid.place(fits=...)`); the rotation with the shortest
+total pad-to-pad distance wins, the task targets are always attempted before the relaxed limits,
+and a part with no seat at the relaxed limits fails the build. Members still skip the `refine`
+pull pass: the seat IS the constraint, and refine was measured dragging the 100n input cap from
+4.7 mm off VIN to 6.9, toward the P24V pour's other pads. The cost of the tight loops is 2 % of
+wire length (HPWL 9 735 -> 9 949 mm, congestion peak 7.754 -> 7.735) and none of the connector
+guard work: `tools/path_metric.py` is unchanged for every field group, and the 24 V entry
+improved (series_max 10.75 -> 6.64, the Schottky now seated between J6's tail field and VIN).
+`tests/test_pcb.py::test_the_buck_cluster_is_tight` pins every pair in mm,
+`test_one_input_10u_holds_the_tight_seat` the flank seat, and
 `test_the_buck_loop_windows_hold_only_the_cluster` the reservations.
