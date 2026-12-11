@@ -209,8 +209,14 @@ pin 11 has no pad; the
 KSZ8081RNBCA uses `QFN-32-1EP_5x5mm_P0.5mm_EP3.1x3.1mm` with the exposed-pad size **assumed**; the
 RT1062's own footprint is generated with a **0.30 mm NSMD land that is a convention, not a datasheet
 number** (docs/pin-data.md gap 1); USB-C pads are mapped from schematic pin numbers to A1/B12 names in
-`board.PIN_ALIAS`. Placement is a first-fit starting arrangement only. The PMIC and LPDDR4 footprint
-aliases are gone with those parts.
+`board.PIN_ALIAS`. The PMIC and LPDDR4 footprint aliases are gone with those parts.
+
+Placement is no longer "a first-fit starting arrangement only": `place_all` runs a pull-ordered
+first-fit and then four refinement sweeps, and `tools/place_metric.py` scores the result (see
+*Placement optimisation*). It is still a **generated** placement, not a reviewed one — nothing in
+this repo knows about thermal spreading, EMC zoning or the mechanical clearances of a populated
+rack, and the one measurement that got worse with the optimisation is the escape balance on U1's
+right-hand side (0.89 of its track capacity).
 
 The DIN 41612 header uses `imx8nano:DIN41612_C2_8609_Horizontal`, generated from the Amphenol
 86094327313755ELF's own DigiKey EDA model (all three rows drilled, 1.0922 mm holes — see
@@ -329,3 +335,132 @@ improved (series_max 10.75 -> 6.64, the Schottky now seated between J6's tail fi
 `tests/test_pcb.py::test_the_buck_cluster_is_tight` pins every pair in mm,
 `test_one_input_10u_holds_the_tight_seat` the flank seat, and
 `test_the_buck_loop_windows_hold_only_the_cluster` the reservations.
+
+## Placement optimisation
+
+Seating 453 parts is one problem; seating them where the copper is short is another, and the
+generated board used to do only the first. `gen.board.place_all` was a pure first-fit from one
+anchor per functional block, which meant every part whose strongest net touched J7 was aimed at the
+*centre of the field block*: all twelve output FET stages in one heap, all sixteen 4-20 mA input RCs
+in another, and the ring of board next to the processor handed out in refdes order.
+
+`tools/place_metric.py` is what made this measurable instead of arguable. Three numbers, on the
+committed board, in the order they matter:
+
+* **HPWL** — for every net, the half-perimeter of the bounding box of its pads, summed; the standard
+  lower-bound proxy for the copper a net will cost. Reported per netclass, with the nets a zone
+  serves (the three planes and the four `ISLANDS` pours) split out, because a pour's pad bounding
+  box is not wire length.
+* **congestion** — each net spreads its HPWL over its own bounding box on a 2 mm grid (the textbook
+  probabilistic-demand estimate); `peak` is the busiest cell in mm of demand per mm².
+* **escape** — U1 is a 196-ball 0.65 mm MAPBGA alone on B.Cu with a 2 mm channel kept clear around
+  its F.Cu shadow. Every signal net has to leave through one of the four sides of that ring, and
+  `escape_worst` is the most demanded side as a fraction of its track capacity at the Default pitch.
+
+| | base (`7491f7c`) | + placer | + channel map |
+|---|---|---|---|
+| HPWL, mm | 16 017 | 10 414 | **9 974** |
+| &nbsp;&nbsp;USB pair | 12 ⁽*⁾ | 89 | 89 |
+| &nbsp;&nbsp;Eth (MDI) | 94 | 98 | 94 |
+| congestion peak | 8.67 | 8.12 | **7.23** |
+| U1 ring mean | 6.28 | 5.33 | **4.85** |
+| escape worst side | 0.73 | 0.76 | 0.89 |
+| `gen pcb` seconds | 18 | 43 | 43 |
+| **kopt trial, unrouted** | **166** | **102** | **108** |
+| &nbsp;&nbsp;segments / vias | 9 822 / 1 606 | 4 882 / 1 513 | 5 294 / 1 552 |
+
+⁽*⁾ the base board's 12 mm is not a win: it had the USB ESD array against the connector and the
+whole 90 Ω pair length hidden in `USB_DP_SOC`/`USB_DN_SOC`, which are Default class. The pair's two
+halves together went 202 → 104 mm.
+
+Every trial is `kopt route --preset best --time 10m --seed 1` on the same machine, and every one
+reported **0 new DRC violations** against its own unrouted board.
+
+### What the placer does now
+
+1. **Aim at pads, not at anchors.** A part is targeted at the centroid of the pads its strongest net
+   has on the big part, not at that part's one anchor point, so a twelve-channel stage starts out
+   spread across the twelve port contacts it drives.
+2. **Order by pull, not by refdes.** `pull_weight` is the clique weight 1/(nodes−1) times what this
+   board cares about: ×8 for a crystal or the on-chip buck's inductor, ×4 for the RMII bus and the
+   USB pair, ×3 for FlexSPI and for anything reaching an edge connector (which is what puts a
+   protection or series element *at* the connector rather than halfway to the processor), ×2 for
+   USDHC1. Parts aimed into a BGA shadow still go first, in refdes order, because the shadow is
+   11 × 11 mm and the HDG Table 2 decoupling is most of what fits.
+3. **Then four refinement sweeps.** `refine()` re-places each movable part at the weighted centroid
+   of the pads it connects to, keeping a move only when it shortens that part's own weighted pull —
+   monotonic by construction, and every move goes through `Grid.place`, so it cannot break a
+   courtyard, an edge, the escape-channel reservation or a shadow confinement. Four, because the
+   fifth and sixth sweeps buy 13 mm of 10 414 and make the congestion peak worse.
+4. **A BGA shadow is earned structurally.** Being a small two-pin part is not enough: the net shared
+   with the BGA must be a zone net, or a net that nothing but bypass elements touches (`is_bypass`).
+   A 4-20 mA input's 4u7 is a two-pad cap to ground on a net that reaches an ADC ball — structurally
+   identical to the 220n on `VDD_HIGH_CAP` — and used to compete for the space the processor's own
+   decoupling exists to occupy.
+
+What did **not** move: U1 is still alone on B.Cu, its decoupling is still on F.Cu directly opposite
+the matching power balls, J7 and J6 keep their card-edge datums, the four M3 keep-outs are where
+they were, and the area budget is unchanged (placement does not change a courtyard's size).
+
+The one number that got worse is the escape balance: the right-hand side of U1's ring now carries 49
+of the 129 escaping nets against 40 before, 0.89 of its capacity. That is the 4-20 mA group being
+pulled toward the ADC columns, which are all on U1's right — it is the cost of the shorter analog
+nets, and it is the first thing to look at if a later change makes the escape worse rather than
+better.
+
+## Routing
+
+The generated board is unrouted and stays that way: `just pcb` is the source and
+`kicad/imx8nano.routed.kicad_pcb` is a derived artefact, committed only so a reviewer can open the
+result without a two-hour run. **`tools/route.sh` is how it was made** — fixed seeds, fixed wall
+clocks, one kopt pass after another, no manual step and no KiCad GUI. Re-running it on the same
+generated board with the same kopt (0.2.0) reproduces the committed file.
+
+### What the board asks of a router, and what it can give
+
+| | |
+|---|---|
+| signal nets to route | 283 (of 360; the rest are the four zone nets) |
+| pads | 1 492 |
+| **routing layers** | **3** — F.Cu, In2.Cu, B.Cu |
+| plane layers (no tracks allowed) | 3 — In1/In4 GND, In3 +3V3 |
+| vias | **through only** (JLCPCB 6-layer), 0.3 mm / 0.15 mm drill minimum |
+| the hard part | U1: a 196-ball 0.65 mm MAPBGA, alone on B.Cu, 129 signal nets to get out |
+
+Three routing layers for a full-grid 14 × 14 BGA is the binding constraint, and it is worth stating
+plainly: the usual rule of thumb is about one signal layer per two ball rows beyond the outermost
+two, which for seven rows a side wants four. This board has three, because the owner's stackup
+spends In1, In3 and In4 on planes. Everything below is what that costs.
+
+Geometrically the escape does fit. The diagonal gap between four 0.65 mm-pitch balls has its centre
+0.46 mm from each ball; a 0.3 mm via leaves 0.16 mm to a 0.30 mm ball land against a 0.1 mm
+clearance rule, and a 0.1 mm track runs between two adjacent lands in the 0.35 mm gap with 0.125 mm
+either side. There are 169 such via sites under the package. What runs out is not room for one
+dog-bone — it is room for all of them at once.
+
+### The passes, and why there is more than one
+
+A single `kopt route` does not converge here. A pass keeps the copper it is given (the never-worse
+guard) and spends its budget on what is still open, so feeding each result back in with a new seed
+keeps finding connections the previous pass could not fit. Three orderings were measured on the
+committed placement, 10-15 min per pass:
+
+Open connections after each full pass, KiCad's own count:
+
+| ordering | pass 1 | 2 | 3 | 4 | 5 |
+|---|---|---|---|---|---|
+| plain iteration, seeds 1-4 | 109 | 99 | 98 | 98 | — |
+| one bus-only stage first, then seeds 2-5 | 105 | 92 | 92 | 92 | 92 |
+| **planes, GND, buses, then seeds 1-4** — what `tools/route.sh` does | see *Result* | | | | |
+
+A stage that runs with `--nets` writes back only its own nets' copper, so it does not show up as a
+drop in the whole-board count: the bus-only stage laid 495 segments and 26 vias, and the two plane
+stages 218 segments and 445 vias, all of it before the first full pass.
+
+Ordering matters because the first net to ask for a via site gets it. Routing `VDD_3V3` and
+`VDD_SOC` on the empty board, before anything else, closes six more of their pads than letting them
+take what is left (16 open against 22) for 91 segments and 121 vias. `GND` goes second — it has two
+planes and fifty-odd balls, and it wins anyway, but only because it asks early. Then the buses that
+cannot be taken the long way round (FlexSPI, RMII, the USB pair, USDHC1, the crystals, DCDC_LP),
+then the whole board, then two rounds that write back only the zone nets to pick up whatever the
+later signal copper opened up.

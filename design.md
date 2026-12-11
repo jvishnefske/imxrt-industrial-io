@@ -313,9 +313,17 @@ in the doc that owns it.
 36b. **The two front M3 holes are no longer in the corners** — (4, 61.5) and (96, 61.5), behind the
     field block — so the connector end of the card overhangs 38 mm unsupported. In a rack the front
     panel carries it; on a bench it needs a prop. (docs/backplane.md "Board outline")
-37. **Placement is first-fit only** and the board is unrouted. Mating-face orientation is set only
-    for the parts whose footprint courtyard is asymmetric enough to infer it (the DIN header, the
-    field block, USB-C); the microSD and JST courtyards are symmetric, so those parts are placed but
-    not aimed.
+37. **Placement is generated, not reviewed.** `gen.board.place_all` is a pull-ordered first-fit
+    followed by four refinement sweeps, scored by `tools/place_metric.py` (docs/stackup.md
+    "Placement optimisation"); nothing in it knows about thermal spreading, EMC zoning or the
+    clearances of a populated rack. Mating-face orientation is set only for the parts whose
+    footprint courtyard is asymmetric enough to infer it (the DIN header, the field block, USB-C);
+    the microSD and JST courtyards are symmetric, so those parts are placed but not aimed.
+37b. **The board does not route to zero open connections, and cannot with this stackup.** Three
+    routing layers (F.Cu, In2, B.Cu) for a full-grid 196-ball 0.65 mm BGA is below the usual
+    one-layer-per-two-ball-rows guidance, which wants four. docs/stackup.md "Routing" has the
+    remaining list and the two ways out: via-in-pad on the processor's power balls (a filled-and-
+    capped fab option, and 20 such vias are already in the routed board), or giving In2 a second
+    inner signal layer by moving one of the three planes.
 38. **`U4` is intentionally unused** (it was the RTL8201F), so that `U5`..`U11` keep their numbers and
     the field-I/O merge stays clean.

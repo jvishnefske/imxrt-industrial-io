@@ -10,6 +10,7 @@ data/IMXRT1060CEC.txt
 result
 
 # KiCad (GitHub template)
+.history
 *-backups/
 *.kicad_pcb-bak
 *.kicad_sch-bak

@@ -261,6 +261,7 @@ def emit_rj45_2x6(S=RJ45_2X6):
 #   * on the TERMINATION section the three pin rows locate the board at 5.3 / 7.84 / 10.38, and the
 #     housing lip drops below the board plane 7.2 mm in front of the mating face;
 #   * the owner's production card (MS1.5 ADL 5500, photo) has its board edge on that same shoulder.
+STEP_FILE = "86094327313755ELF.stp"
 DIN41612_C2_8609 = dict(
     # the generated footprint this describes; tests/test_pcb.py asserts conformance
     name="DIN41612_C2_8609_Horizontal",
@@ -387,5 +388,11 @@ def emit_din41612_c2(S=DIN41612_C2_8609):
             L.append(f'(pad {q(name)} thru_hole circle (at {num(x)} {num(y)}) '
                      f'(size {num(dia)} {num(dia)}) (drill {num(drill)}) '
                      '(layers "*.Cu" "*.Mask"))')
+    # 3D body: the vendor STEP (kicad/3d/, same DigiKey page). Its frame is Creo's: mating face at
+    # y = 2.33, row a at y = 14.97 with row c 5.08 behind it, pin a1 at the HIGH-x end (x = 43.43;
+    # only a 180 deg turn about z keeps the part right-handed with the face at -y), seating plane
+    # (body underside) at z = -10.035 with the tail tips 3.2 below it.
+    L.append(f'(model "${{KIPRJMOD}}/3d/{STEP_FILE}" (offset (xyz 43.43 14.97 10.035)) '
+             '(scale (xyz 1 1 1)) (rotate (xyz 0 0 180)))')
     L.append(")")
     return "\n".join(L) + "\n"

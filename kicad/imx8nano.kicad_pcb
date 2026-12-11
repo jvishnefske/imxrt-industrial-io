@@ -26594,6 +26594,11 @@
 			(layers "F&B.Cu" "*.Mask")
 			(uuid "bebcd55a-abb9-5fae-9f56-81613841866b")
 		)
+		(model "${KIPRJMOD}/3d/86094327313755ELF.stp"
+			(offset (xyz 43.43 14.97 10.035))
+			(scale (xyz 1 1 1))
+			(rotate (xyz 0 0 180))
+		)
 	)
 	(footprint "RJ45_Glgnet_45048-99M111_2x6_Shielded_THT"
 		(layer "F.Cu")
