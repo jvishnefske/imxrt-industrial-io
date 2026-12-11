@@ -85,7 +85,7 @@ pairs. **11 of the 12 ports populated, 52 channels**:
 
 | ports | channels | how |
 |---|---|---|
-| 1–2 | 2 × RS-422 full duplex + 2 × CAN | SP3077EEN on LPUART4/LPUART5; SN65HVD230 on **native FlexCAN1/2** |
+| 1–2 | 2 × RS-422 full duplex + 2 × CAN | 2 × SP3485EN per port (driver + receiver, JLC basic) on LPUART4/LPUART5; SN65HVD230 on **native FlexCAN1/2** |
 | 3–4 | **12** digital out | low-side 60 V FET + 100 V flyback, 0.3 A per channel all-on |
 | 5–7 | **18** digital in | **74HC14** Schmitt, IEC 61131-2 Type 1 load |
 | 8–10 | **16** 4-20 mA in | **on-chip ADC1 (11 ch) + ADC2 (5 ch)**, no external ADC |
@@ -106,7 +106,7 @@ item 18d.
 **Layout** (docs/stackup.md): 6-layer JLC06161H-3313, **100 × 100 mm** (JLCPCB's lowest 6-layer price
 tier), **double-sided load — only the processor on B.Cu**, its decoupling on F.Cu directly opposite
 the power balls. The field block is 29.7 % of F.Cu on its own and the connectors with their
-keep-outs 46.4 %; the board finishes **79.2 % full at 453 footprints** (docs/field-io.md "What fits
+keep-outs 46.4 %; the board finishes **80.6 % full at 477 footprints** (79.2 % / 453 before the JLC-basic rework, docs/economy-bom.md) (docs/field-io.md "What fits
 in 100 × 100"). The backplane header is placed on its **card-edge datum**, so 7.44 mm of its housing
 overhangs the rear edge — the one documented exception to "every courtyard stays on the board"
 (docs/backplane.md "Placement datum").
@@ -160,7 +160,7 @@ What needs work:
 | 5 | verify items against the HDG / datasheet (docs/hdg-verification.md) | done and applied; open: the **industrial** datasheet IMXRT1060IEC has not been read, and there is no external reset supervisor |
 | 6 | schematic generation: design/rt1062_core.py + design/imx8nano.py → kicad/imx8nano.kicad_sch | done (remaining placeholders in docs/schematic-todo.md) |
 | 7 | ERC clean + BOM within budget | done: 47 lines, 0 ERC errors, **no LCSC `unverified` anywhere** |
-| 8 | PCB: 6-layer, placement, netlist import | partly done: `just pcb` → 100 × 100 mm, **453 footprints, 360 nets, 79.2 % of F.Cu**, double-sided load, 0 courtyard overlaps, 2 mm BGA escape channel, unrouted; DRC **0 clearance/courtyard/hole errors**, 400 silkscreen warnings. Open: finishing the route, GND/power zones, RMII length matching, JLC DFM check |
+| 8 | PCB: 6-layer, placement, netlist import | partly done: `just pcb` → 100 × 100 mm, **477 footprints, 360 nets, 80.6 % of F.Cu**, double-sided load, 0 courtyard overlaps, 2 mm BGA escape channel, unrouted; DRC **0 clearance/courtyard/hole errors**, 400 silkscreen warnings. Open: finishing the route, GND/power zones, RMII length matching, JLC DFM check |
 | 9 | footprints | **field RJ45 done** — C2942265 generated from drawing GLG-WL-209 (`tools/gen/footprint.py`), every dimension pinned by `tests/test_gen.py`, not yet offered to a physical part. **DIN 41612 done** — generated from the part’s DigiKey EDA model (digikey.com/en/models/1525750, vendored in `data/`), checked pad for pad against both the model and FCI C-8609-2003 rev G; all three rows drilled, rows a + c loaded. **No placeholder footprints left** (`gen.board.STUB_SIZE` is empty; the HR911130A was the last one and the part is gone). Open: microSD shield pad 11, KSZ8081 exposed-pad size assumed, the RT1062 BGA land is a convention |
 | 10 | backplane: DIN 41612 C/2 pinout, 24 V input, buck | done (docs/backplane.md); re-targeted to 3.3 V on this branch |
 | 11 | field I/O: 12-port block, RS-422 + CAN, DI/DO, 4-20 mA | done (docs/field-io.md): **52 channels on 11 of 12 ports**, CAN on native FlexCAN, 4-20 mA in on the native ADCs, both I²C buses native. Board area was what stopped the 12th port at 83.5 % occupancy; at 79.2 % it no longer does (open item 18d). The ADC pad count is still what stops a 17th analog input |
@@ -261,8 +261,9 @@ in the doc that owns it.
 19. **No series protection on the 4-20 mA shunts**: 24 V applied to an `AIn` pin puts 4.8 W into a
     120 Ω 0402. Same exposure as the MS1 reference.
 20. **Analog accuracy is not budgeted end to end** and nothing is calibrated.
-21. **RS-422 is point-to-point only** — the SOIC-8 SP3077EEN has no driver enable. SN65HVD34DR
-    (C2878579) is the SOIC-14 alternative with DE//RE.
+21. **RS-422 is point-to-point only** — each port is two SP3485EN with the driver strapped on
+    (DE = /RE = 3V3) and the receiver strapped on (DE = /RE = GND). The enables exist on the part
+    now, so a multi-drop build is two GPIOs and two straps away (docs/economy-bom.md).
 22. **No galvanic isolation anywhere**; field GND = board GND = backplane GND.
 23. **Hot swap is not supported** — no sequencing, inrush limiting or staggered contacts.
 24. **HL2310A Rds(on) at Vgs = 3.3 V is not published**; only the 4.5 V figure (125 mΩ max).
@@ -298,9 +299,9 @@ in the doc that owns it.
     placeholder-footprint gap is closed by deletion: the part is off the card.
 32. **USB-C pad numbering** is a third-party transcription of the LCSC datasheet.
 33. **USB-C CC Rd is 4k7, not the spec 5k1** (inside the ±20 % window).
-34. **The SP3077EEN pin map is the 75179 full-duplex assignment**, not the half-duplex MAX485 order.
-    Two independent sources agree, but LCSC's attribute table and MaxLinear's product page contradict
-    the datasheet pin table on this part's feature set; confirm against the primary PDF.
+34. *(closed)* The SP3077EEN and its disputed pin map are gone: the RS-422 ports are SP3485EN
+    now, standard half-duplex order `1 RO, 2 /RE, 3 DE, 4 DI, 5 GND, 6 A, 7 B, 8 VCC` (MaxLinear
+    SP3485 pin table), checked by `tests/test_industrial.py::test_two_full_duplex_rs422_ports`.
 
 ### Mechanical / assembly
 35. **Double-sided assembly is required** (or hand placement of the bottom BGA). The bottom has no

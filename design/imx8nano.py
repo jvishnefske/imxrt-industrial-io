@@ -29,6 +29,7 @@ from gen import balls as B, symbol  # noqa: E402
 from gen.model import Pin, Unit, SymbolDef, layout_two_sided, two_pin  # noqa: E402
 from gen.board import project_json  # noqa: E402
 from gen.schematic import Design, Part, emit_schematic  # noqa: E402
+import buck_comp  # noqa: E402
 import fieldmap  # noqa: E402
 import rt1062_core  # noqa: E402
 
@@ -45,14 +46,14 @@ def bom_key(prefix):
 
 
 K = dict(mcu=bom_key("MIMXRT1062"), phy=bom_key("KSZ8081"), flash=bom_key("W25Q128"),
-         esd=bom_key("USBLC6"), x24="24MHz", x32="32.768kHz", usbc=bom_key("USB-C"),
+         esd=bom_key("SRV05-4"), x24="24MHz", x32="32.768kHz", usbc=bom_key("USB-C"),
          sd=bom_key("microSD"), j4=bom_key("SM04B"),
          lsoc=bom_key("10uH"), led=bom_key("LED KT-0603R"),
          # industrial I/O (docs/backplane.md, docs/field-io.md)
          buck=bom_key("TPS5430"), din=bom_key("86094327313755ELF"), rjf=bom_key("45048-99M111"),
          ind15=bom_key("15uH"), fet=bom_key("HL2310A"), fly=bom_key("SS210"),
-         tvs=bom_key("SMBJ33CA"), clamp=bom_key("1N5819WS"), cout=bom_key("220u/10V"),
-         rs422=bom_key("SP3077EEN"), pairtvs=bom_key("PSM712"),
+         tvs=bom_key("SMBJ33CA"), clamp=bom_key("1N5819WS"),
+         rs422=bom_key("SP3485EN"), pairtvs=bom_key("PSM712"),
          dac=bom_key("MCP4728"), opa=bom_key("TLV9302"),
          ledr=bom_key("LED NCD0805R1"), ledy=bom_key("LED KT-0805Y"),
          ledg=bom_key("LED KT-0805G"), ledw=bom_key("LED KT-0805W"),
@@ -257,7 +258,7 @@ for _i, _b in enumerate(("BID0", "BID1", "BID2")):    # slot ID pull-ups
 # 3.3 V. The i.MX 8M Nano board made 5 V here and let the PCA9450 PMIC derive everything else; the
 # RT1062 needs only 3.3 V (its core rail comes from the on-chip DCDC), and nothing else on the board
 # wants 5 V now that USB-C is device-only, so this is a single stage. See docs/backplane.md.
-PWX, PWY = 60, band(1)
+PWX, PWY = 60, band(2)
 add(K["fly"], dref(), "D", {"1": "P24V", "2": "BP_24V"}, (PWX, PWY))   # 100 V: sees the field surge
 add(K["tvs"], dref(), "D", {"1": "P24V", "2": "GND"}, (PWX + 8, PWY))  # bidirectional: no polarity
 cap("P24V", "10u/50V", (PWX + 20, PWY))
@@ -279,20 +280,41 @@ inductor(K["ind15"], "BUCK_PH", "VDD_3V3", (PWX + 152, PWY))
 # one BOM line, no 40 V part anywhere. At 3.3 V out it dissipates ~0.37 W at the 0.5 A design point,
 # a third of what it did on the 5 V rail, because the output current is lower (docs/backplane.md).
 add(K["fly"], dref(), "D", {"1": "BUCK_PH", "2": "GND"}, (PWX + 164, PWY))
-# The TPS5430 is internally compensated: the output needs 20-60 mOhm of ESR, which ceramics do not
-# provide. 220 uF / 30 mOhm polymer, plus a ceramic bypass.
-_cnt["C"] += 1
-add(K["cout"], f"C{_cnt['C']}", "C", {"1": "VDD_3V3", "2": "GND"}, (PWX + 176, PWY))
+# Output filter and loop compensation: ALL CERAMIC, all JLC basic (docs/economy-bom.md).
+# The TPS5430 is internally compensated for an output capacitor with 20-60 mOhm of ESR, which is
+# why this board used to carry a 220 uF polymer can -- an extended part, and JLC's basic library
+# has no capacitor in that ESR window (its two tantalums are 1.7 and 3 Ohm). TI's datasheet has a
+# second, documented way to close the loop: SLVS632 sec. 7.2.3 "Circuit Using Ceramic Output Filter
+# Capacitors" (Figure 7-11), at exactly this operating point -- 3.3 V out, 15 uH, 100 uF -- with a
+# pole/zero network around the feedback divider. design/buck_comp.py holds the equations (17)-(23)
+# and tests/test_economy.py runs them against the parts placed here.
+#
+#   Co    6 x 10u/50V 1206 at the inductor (a 50 V part at 3.3 V has lost ~3 % to DC bias) plus
+#         the ~40 uF of decoupling that is on VDD_3V3 anyway: ~100 uF effective, F_LC ~ 4.1 kHz
+#         (the datasheet wants <= 7 kHz, i.e. >= 34 uF with 15 uH)
+#   R1    1k5            VDD_3V3 - VSENSE       TI's 10k network scaled by 1/6.67 so that every
+#   C6    10n            across R1              value is one this BOM already carries:
+#   R2    1k5 || 1k5 + 120R = 870R  to GND      Fz2 = 1/(2 pi R1 C6)        = 10.6 kHz (2.6 F_LC)
+#   C7    3 x 220n = 660n  VSENSE - FB_Z        Fp1 = 1/(2 pi C7 (R1||R2))  = 438 Hz
+#   R3    120R || 240R = 80R  FB_Z - GND        Fz1 = 1/(2 pi R3 C7)        = 3.0 kHz (0.73 F_LC)
+#   C4    1n             VSENSE - GND           C6 / 10, as the datasheet asks
+# VSENSE = 1.221 V -> 1.221 * (1 + 1500/870) = 3.326 V (+0.8 %); divider current 1.39 mA.
+for _i in range(buck_comp.N_COUT):
+    cap("VDD_3V3", "10u/50V", (PWX + 176 + 10 * _i, PWY + 14))
 cap("VDD_3V3", "100n", (PWX + 188, PWY))
-# VSENSE = 1.221 V: R1 = 2 x 10k = 20k, R2 = 120R + 1k5 + 10k = 11.62k
-# -> 1.221 * (1 + 20/11.62) = 3.3226 V (+0.68 %); divider current 105 uA.
-res("10k", "VDD_3V3", "BUCK_FB_T", (PWX + 200, PWY))
-res("10k", "BUCK_FB_T", "BUCK_FB", (PWX + 212, PWY))
-res("120R", "BUCK_FB", "BUCK_FB_B1", (PWX + 224, PWY))
-res("1k5", "BUCK_FB_B1", "BUCK_FB_B2", (PWX + 236, PWY))
-res("10k", "BUCK_FB_B2", "GND", (PWX + 248, PWY))
+res("1k5", "VDD_3V3", "BUCK_FB", (PWX + 200, PWY))                     # R1
+cap("VDD_3V3", "10n", (PWX + 200, PWY + 28), net2="BUCK_FB")           # C6
+res("1k5", "BUCK_FB", "BUCK_FB_B", (PWX + 212, PWY))                   # R2 = 1k5 || 1k5 ...
+res("1k5", "BUCK_FB", "BUCK_FB_B", (PWX + 224, PWY))
+res("120R", "BUCK_FB_B", "GND", (PWX + 236, PWY))                      # ... + 120R
+for _i in range(3):                                                    # C7 = 3 x 220n
+    cap("BUCK_FB", "220n", (PWX + 212 + 12 * _i, PWY + 28), net2="BUCK_FB_Z")
+res("120R", "BUCK_FB_Z", "GND", (PWX + 248, PWY + 28))                 # R3 = 120R || (120R + 120R)
+res("120R", "BUCK_FB_Z", "BUCK_FB_Y", (PWX + 260, PWY + 28))
+res("120R", "BUCK_FB_Y", "GND", (PWX + 272, PWY + 28))
+cap("BUCK_FB", "1n", (PWX + 248, PWY))                                 # C4
 # field 24 V for the discrete outputs and the 4-20 mA loops; F1 position (fit a fuse in place of the 0R)
-res("0R", "P24V", "P24V_FIELD", (PWX + 260, PWY), Note="F1 position: fit a fuse for field wiring")
+res("0R", "P24V", "P24V_FIELD", (PWX + 290, PWY), Note="F1 position: fit a fuse for field wiring")
 
 # =============================================================== andon stack (top side, front corner)
 # Active low: GPIO sinks the LED. 120R from 3V3 gives ~11 mA red / ~2.5 mA green-white (Vf ~3.0 V).
@@ -356,30 +378,52 @@ for _i in range(N_DI):
     add(K["clamp"], dref(), "D", {"1": "VDD_3V3", "2": f"DI{_i}"}, (FIX + _x + 48, _y))
 
 # =============================================================== field I/O: RS-422 A and B
-# SP3077EEN-L/TR, SOIC-8, 3.3 V, full duplex, driver and receiver permanently enabled (the 8-pin
-# package has no DE//RE pins). True fail-safe on open, shorted and idle-terminated inputs, so no bias
-# network is needed -- only the 120 R termination across each receive pair.
-# Port A is LPUART3, port B is LPUART2 on this variant; the net names say what the pair does rather
+# Two SP3485EN-L/TR per port -- the 3.3 V half-duplex RS-485 transceiver of JLC's basic library --
+# instead of one full-duplex SP3077EEN, which is an extended part with no basic or preferred
+# equivalent. RS-422 is two simplex pairs, so a half-duplex part does each direction on its own:
+#
+#   driver    DE = /RE = 3V3   driver always on, receiver output off (RO floats, unconnected)
+#   receiver  DE = /RE = GND   receiver always on, driver off (DI tied to GND, not left floating)
+#
+# SP3485 pin 6 "A" is the non-inverting driver output AND receiver input, pin 7 "B" the inverting
+# one (MaxLinear SP3485 truth tables), so A carries the _P line and B the _N line in both roles.
+# What the SP3077 had and the SP3485 does not is a receiver that reads idle on a terminated or
+# shorted pair: the SP3485's threshold is +/-200 mV and it is fail-safe on OPEN inputs only, and a
+# disconnected cable leaves the 120 R termination holding the pair at 0 V. So each receive pair
+# gets a bias network: RX_P - 750R - 3V3 and RX_N - 750R - GND, each 2 x 1k5 in parallel. Idle
+# differential = 3.3 * 120 / (750 + 120 + 750) = 244 mV (228 mV at 3.135 V and 1 % resistors),
+# above the 200 mV threshold, so an unplugged port reads mark instead of noise.
+# Still point-to-point only (the driver is strapped on). 10 Mbps against the SP3077's 16.
+# Port A is LPUART4, port B is LPUART5 on this variant; the net names say what the pair does rather
 # than which peripheral drives it, so re-mapping a pad never reaches this section.
-RSX, RSY = 60, band(2)
-rsn = ic("SP3077EEN", "U", ["1|VCC:power_in", "2|RO:output", "3|DI:input", "4|GND:power_in",
-                            "5|Y:output", "6|Z:output", "7|B:input", "8|A:input"])
+RSX, RSY = 60, band(4)
+rsn = ic("SP3485EN", "U", ["1|RO:output", "2|RE_N:input", "3|DE:input", "4|DI:input",
+                           "5|GND:power_in", "6|A:bidirectional", "7|B:bidirectional",
+                           "8|VCC:power_in"])
 ptv = ic("PSM712", "D", ["1|IO1:passive", "2|IO2:passive", "3|COM:power_in"])
 for _i, (_p, _uart) in enumerate((("A", "RS422A"), ("B", "RS422B"))):
-    place(K["rs422"], uref(), "SP3077EEN", rsn,
-          {"VCC": "VDD_3V3", "GND": "GND", "DI": f"{_uart}_TXD", "RO": f"{_uart}_RXD",
-           "Y": f"TX{_p}_P", "Z": f"TX{_p}_N", "A": f"RX{_p}_P", "B": f"RX{_p}_N"},
-          (RSX, RSY + ROW_H * _i),
-          TODO="pinout 1 VCC 2 RO 3 DI 4 GND 5 Y 6 Z 7 B 8 A is the 75179 full-duplex assignment "
-               "(MaxLinear 265DSR00 Table 16, matching the Exar SP3490 SOIC-8 table). It is NOT the "
-               "half-duplex MAX485 order (VCC on 8, GND on 5) - confirm against the primary PDF")
-    cap("VDD_3V3", "100n", (RSX + 160, RSY + ROW_H * _i))
-    res("120R", f"RX{_p}_P", f"RX{_p}_N", (RSX + 172, RSY + ROW_H * _i))  # receive-pair termination
+    _y = RSY + 2 * ROW_H * _i
+    place(K["rs422"], uref(), "SP3485EN", rsn,                         # driver
+          {"VCC": "VDD_3V3", "GND": "GND", "DI": f"{_uart}_TXD", "DE": "VDD_3V3", "RE_N": "VDD_3V3",
+           "A": f"TX{_p}_P", "B": f"TX{_p}_N"}, (RSX, _y),
+          TODO="driver half: DE = /RE = 3V3. SOIC-8 1 RO 2 /RE 3 DE 4 DI 5 GND 6 A 7 B 8 VCC "
+               "(MaxLinear SP3485 pin table)")
+    place(K["rs422"], uref(), "SP3485EN", rsn,                         # receiver
+          {"VCC": "VDD_3V3", "GND": "GND", "RO": f"{_uart}_RXD", "DE": "GND", "RE_N": "GND",
+           "DI": "GND", "A": f"RX{_p}_P", "B": f"RX{_p}_N"}, (RSX, _y + ROW_H),
+          TODO="receiver half: DE = /RE = DI = GND. Fail-safe on open inputs only; the 4 x 1k5 "
+               "bias network makes the terminated idle pair read mark")
+    cap("VDD_3V3", "100n", (RSX + 160, _y))
+    cap("VDD_3V3", "100n", (RSX + 160, _y + ROW_H))
+    res("120R", f"RX{_p}_P", f"RX{_p}_N", (RSX + 172, _y))  # receive-pair termination
+    for _k in range(2):                                     # fail-safe bias, 750R each side
+        res("1k5", "VDD_3V3", f"RX{_p}_P", (RSX + 172 + 12 * _k, _y + ROW_H))
+        res("1k5", f"RX{_p}_N", "GND", (RSX + 196 + 12 * _k, _y + ROW_H))
     # PSM712: pin 3 = common, pins 1/2 = the two protected lines. One array per differential pair.
     place(K["pairtvs"], dref(), "PSM712", ptv,
-          {"IO1": f"TX{_p}_P", "IO2": f"TX{_p}_N", "COM": "GND"}, (RSX + 184, RSY + ROW_H * _i))
+          {"IO1": f"TX{_p}_P", "IO2": f"TX{_p}_N", "COM": "GND"}, (RSX + 184, _y))
     place(K["pairtvs"], dref(), "PSM712", ptv,
-          {"IO1": f"RX{_p}_P", "IO2": f"RX{_p}_N", "COM": "GND"}, (RSX + 200, RSY + ROW_H * _i))
+          {"IO1": f"RX{_p}_P", "IO2": f"RX{_p}_N", "COM": "GND"}, (RSX + 200, _y))
 
 # =============================================================== field I/O: 4-20 mA in and out
 # In:  field current -> AIn pin -> 120 R shunt -> GND, tapped through 120 R + 4u7 into an on-chip

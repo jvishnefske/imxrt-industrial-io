@@ -50,7 +50,7 @@ SCHOTTKY_VF = 0.30     # 1N5819WS at the ~1 mA the digital-input clamp ever sees
 PART_RATING = {
     "C14996": dict(mpn="SS210", vrrm=100.0, i_av=2.0, vf_at_2a=0.85),       # MDD, SMA Schottky
     "C191023": dict(mpn="1N5819WS", vrrm=40.0),                             # SOD-323 Schottky clamp
-    "C83325": dict(mpn="SMBJ33CA", vwm=33.0, vbr_min=36.7, vclamp=53.3),    # Littelfuse, 600 W
+    "C19077587": dict(mpn="SMBJ33CA", vwm=33.0, vbr_min=36.7, vclamp=53.3),  # hongjiacheng, 600 W
     "C7420347": dict(mpn="HL2310A", vds=60.0, id_25=3.0, id_100=2.4,        # SOT-23 logic-level N-FET
                      vgs_max=20.0, vgs_th_max=2.0),
     "C9864": dict(mpn="TPS5430DDAR", vin_max=36.0, vin_abs=40.0, vref=1.221, ton_min_ns=200.0),
@@ -228,12 +228,13 @@ def test_buck_feedback_divider_gives_3v3(m, by_ref):
     This variant makes 3.3 V in one stage from the backplane 24 V: the RT1062 needs no other rail
     (its core comes from the on-chip DCDC) and nothing else on the board wants 5 V."""
     vref = _rating([p for p in m.parts if p.lcsc == "C9864"][0])["vref"]
-    top = sum(resistors_between(m, "VDD_3V3", "BUCK_FB_T")
-              + resistors_between(m, "BUCK_FB_T", "BUCK_FB"))
-    bot = sum(resistors_between(m, "BUCK_FB", "BUCK_FB_B1")
-              + resistors_between(m, "BUCK_FB_B1", "BUCK_FB_B2")
-              + resistors_between(m, "BUCK_FB_B2", "GND"))
-    assert top and bot
+    # R1 = 1k5; R2 = 1k5 || 1k5 + 120R. The divider is TI's 10k / 5k9 ceramic-output network
+    # scaled down by 6.67 (design/buck_comp.py); R3 + C7 hang on the same node but carry no DC.
+    r1 = resistors_between(m, "VDD_3V3", "BUCK_FB")
+    par = resistors_between(m, "BUCK_FB", "BUCK_FB_B")
+    ser = resistors_between(m, "BUCK_FB_B", "GND")
+    assert len(r1) == 1 and len(par) == 2 and len(ser) == 1
+    top, bot = r1[0], 1 / sum(1 / r for r in par) + ser[0]
     vout = vref * (1 + top / bot)
     assert 3.25 <= vout <= 3.36, round(vout, 3)
     # must stay above the 3.0 V minimum of DCDC_IN / NVCC_GPIO even at -3 % (DS Table 10)
@@ -264,17 +265,23 @@ def test_buck_has_bootstrap_inductor_and_catch_diode(m):
     assert catch.lcsc == "C14996", "100 V, same line as the flyback (see the TVS-clamp test)"
 
 
-def test_buck_output_has_an_esr_cap(m):
-    """The TPS5430 is internally compensated: an all-ceramic output is unstable."""
-    assert any(p.value.startswith("220u") and set(p.nets.values()) == {"VDD_3V3", "GND"}
-               for p in m.parts)
+def test_buck_output_is_ceramic_with_the_datasheet_compensation(m):
+    """The TPS5430 is internally compensated for an ESR capacitor: an all-ceramic output is
+    unstable UNLESS the feedback divider carries TI's pole/zero network (SLVS632 Fig. 7-11). All
+    three parts of it must be there -- C6 across the top resistor, C7 + R3 in series to ground,
+    C4 on VSENSE; tests/test_economy.py checks where they put the pole and the zeros."""
+    assert not [p for p in m.parts if p.value.startswith("220u")], "the polymer can is gone"
+    assert {"VDD_3V3", "BUCK_FB"} in _two_pin_nets(m, "10n"), "C6 across R1"
+    assert {"BUCK_FB", "BUCK_FB_Z"} in _two_pin_nets(m, "220n"), "C7"
+    assert {"BUCK_FB_Z", "GND"} in _two_pin_nets(m, "120R"), "R3"
+    assert {"BUCK_FB", "GND"} in _two_pin_nets(m, "1n"), "C4"
 
 
 def test_24v_input_protection(m):
     block = _diode(m, {"1": "P24V", "2": "BP_24V"})       # series blocking, cathode inboard
     assert block.lcsc == "C14996", "100 V: BP_24V is the surge-exposed node"
     tvs = _diode(m, {"1": "P24V", "2": "GND"})
-    assert tvs.lcsc == "C83325", "SMBJ33CA TVS across the 24 V rail"
+    assert tvs.lcsc == "C19077587", "SMBJ33CA TVS across the 24 V rail"
     assert {"P24V", "P24V_FIELD"} in _two_pin_nets(m, "0R"), "F1 position"
 
 
@@ -704,14 +711,25 @@ def test_every_dac_has_its_own_ldac(m, core):
 
 # --------------------------------------------------------------- RS-422
 def test_two_full_duplex_rs422_ports(m):
-    tx = [p for p in m.parts if p.lcsc == "C916162"]
-    assert len(tx) == 2
-    for p, port, uart in zip(tx, "AB", ("RS422A", "RS422B")):
-        n = p.nets
-        assert n["3"] == f"{uart}_TXD" and n["2"] == f"{uart}_RXD"
-        assert {n["5"], n["6"]} == {f"TX{port}_P", f"TX{port}_N"}
-        assert {n["7"], n["8"]} == {f"RX{port}_P", f"RX{port}_N"}
-        assert n["1"] == NVCC_GPIO1, "3.3 V part on the 3.3 V UART bank"
+    """Each port is two SP3485EN (JLC basic, half duplex): one strapped as the driver, one as the
+    receiver. SOIC-8: 1 RO, 2 /RE, 3 DE, 4 DI, 5 GND, 6 A (non-inverting), 7 B, 8 VCC."""
+    chips = [p for p in m.parts if p.lcsc == "C8963"]
+    assert len(chips) == 4
+    assert not [p for p in m.parts if p.lcsc == "C916162"], "the extended SP3077EEN is gone"
+    for port, uart in zip("AB", ("RS422A", "RS422B")):
+        drv = [p for p in chips if p.nets["6"] == f"TX{port}_P"]
+        rcv = [p for p in chips if p.nets["6"] == f"RX{port}_P"]
+        assert len(drv) == 1 and len(rcv) == 1, port
+        d, r = drv[0].nets, rcv[0].nets
+        # driver: always enabled, its receiver switched off so RO is high-Z and left open
+        assert d["4"] == f"{uart}_TXD" and d["7"] == f"TX{port}_N"
+        assert d["3"] == NVCC_GPIO1 and d["2"] == NVCC_GPIO1, "DE high, /RE high"
+        assert d["1"] == "NC"
+        # receiver: always enabled, its driver switched off, DI tied off rather than floating
+        assert r["1"] == f"{uart}_RXD" and r["7"] == f"RX{port}_N"
+        assert r["3"] == "GND" and r["2"] == "GND" and r["4"] == "GND", "DE low, /RE low, DI low"
+        for n in (d, r):
+            assert n["8"] == NVCC_GPIO1 and n["5"] == "GND", "3.3 V part on the 3.3 V UART bank"
 
 
 def test_rs422_receive_pairs_are_terminated_and_protected(m):

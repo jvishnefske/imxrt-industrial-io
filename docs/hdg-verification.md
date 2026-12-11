@@ -36,7 +36,7 @@ all the following hardware design guide for MIMXRT1050 is applicable to MIMXRT10
 
 | HDG item | what the design does |
 |---|---|
-| **HDG Table 4 #2 / DS Table 3** 24 MHz fundamental crystal between XTALI and XTALO, typical 80 Ohm ESR, max drive 250 uW | C179634 24 MHz 3225, 2 x 15p loads |
+| **HDG Table 4 #2 / DS Table 3** 24 MHz fundamental crystal between XTALI and XTALO, typical 80 Ohm ESR, max drive 250 uW | C70590 24 MHz 3225-4P (YXC X322524MOB4SI, 50 Ohm ESR max, CL 12 pF, 200 uW max drive), 2 x 15p loads |
 | **HDG Table 4 #2** "Bias XTALI with a 2.2 M resistor to GND. Mount the resistor close to the XTALI ball" | **2 M** (C22976, the nearest value in the imx6 basic set) on `XTAL24_I`. This sets start-up time, not frequency; `gen.board.ANCHORS` aims the crystal next to the package. **[DEVIATION]** 2 M vs 2.2 M, -9 % |
 | **HDG Table 4 #1 / DS Table 3** 32.768 kHz between RTC_XTALI and RTC_XTALO, max ESR 100 kOhm, "follow the manufacturer's recommendation for the loading capacitance", **no external biasing resistor** (the bias is on-chip) | C32346 (Epson Q13FC1350000400, 12.5 pF load, 70 kOhm ESR), 2 x 15p, no bias resistor. **[DEVIATION]** 15p gives an effective load of about 10.5 pF against the crystal's 12.5 pF, so the RTC runs roughly +15 ppm (about 1.3 s/day) fast. 18p (C1549, also in the imx6 set) is the drop-in if that matters; the firmware syncs time over the network |
 | **HDG Table 4 #3 / DS Table 3** CCM_CLK1_P/N "for internal use only, please make CLK1_N/P pairs remain unconnected" | NC |
@@ -98,7 +98,8 @@ for 50 MHz RMII mode.
    in the prose of sec. 3 and includes "all the capacitors used on DCDC_OUT and VDD_SOC_IN". Adding
    one more 22u 0805 opposite the VDD_SOC_IN balls closes it at no new BOM line.
 5. **Crystal load capacitance.** 15p is used on both crystals because it is already a BOM line.
-   The 24 MHz part's own CL was never read (C179634's datasheet was not fetched), and the
+   The 24 MHz part is now C70590 (YXC X322524MOB4SI): CL 12 pF, ESR 50 Ohm max, drive 200 uW max
+   (YSX321SL datasheet). 2 x 15p plus ~4 pF of stray is 11.5 pF, on target. The
    32.768 kHz part wants about 19p for exactly 32.768 kHz. See the table above.
 6. **KSZ8081RNBCA exposed-pad size** is taken from the stock KiCad footprint
    (`QFN-32-1EP_5x5mm_P0.5mm_EP3.1x3.1mm`); the PHY datasheet's package drawing was not checked.

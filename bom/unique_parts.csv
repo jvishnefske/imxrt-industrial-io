@@ -1,48 +1,48 @@
-ref_class,value,footprint,lcsc,qty_est,reuse,orig_refs,rationale
-U,MIMXRT1062CVL5B,imx8nano:BGA-196_10x10mm_P0.65mm,C2990557,1,N,-,"i.MX RT1062 Cortex-M7 528 MHz, MAPBGA-196 10x10 0.65 mm, 1 MB OCRAM, no internal flash; LCSC verified (cached product record), footprint generated from data/rt1062_balls.csv"
-U,KSZ8081RNBCA-TR,Package_DFN_QFN:QFN-32-1EP_5x5mm_P0.5mm_EP3.1x3.1mm,C89763,1,N,-,"10/100 RMII PHY as on the MIMXRT1050-EVKB, which the owner's firmware already drives; 50 MHz REF_CLK mode so no PHY crystal. EP size assumed"
-U,W25Q128JVSIQ,Package_SO:SOIC-8_5.3x5.3mm_P1.27mm,C97521,1,N,-,128 Mbit QSPI NOR on FlexSPI A: the boot device (JLC basic; SOIC-8 208 mil)
-U,USBLC6-2SC6,Package_TO_SOT_SMD:SOT-23-6,C2827654,1,Y,USB ESD,USB D+/D- ESD
-Y,24MHz,Crystal:Crystal_SMD_3225-4Pin_3.2x2.5mm,C179634,1,Y,SoC main clock,XTALI/XTALO; SDK requires 24 MHz (HDG Table 4)
-Y,32.768kHz,Crystal:Crystal_SMD_3215-2Pin_3.2x1.5mm,C32346,1,N,-,"RTC_XTALI/XTALO; Epson Q13FC1350000400, 12.5 pF load, 70 kOhm ESR < the 100 kOhm max (HDG Table 4)"
-J,USB-C TYPE-C-31-M-12,Connector_USB:USB_C_Receptacle_HRO_TYPE-C-31-M-12,C165948,1,Y,USB,USB OTG1 device / serial downloader
-J,microSD 104031-0811,Connector_Card:microSD_HC_Molex_104031-0811,C585350,1,Y,SD,USDHC1 removable media
-J,SM04B-SRSS-TB,Connector_JST:JST_SH_SM04B-SRSS-TB_1x04-1MP_P1.00mm_Horizontal,C160404,1,Y,Qwiic,LPUART1 console
-L,10uH SWPA4030S,Inductor_SMD:L_Sunlord_SWPA4030S,C38117,1,N,-,"on-chip DCDC inductor: HDG wants 4.7-10 uH, Isat > 1 A, ESR < 0.2 Ohm (this part: 1.5 A, Isat 2.4 A, 130 mOhm)"
-D,LED KT-0603R,LED_SMD:LED_0603_1608Metric,C2286,1,Y,power LED,3V3 power-on indicator
-C,15p,Capacitor_SMD:C_0402_1005Metric,C1548,4,Y,18p/15p crystal loads,24 MHz and 32.768 kHz crystal loads
-C,100n,Capacitor_SMD:C_0402_1005Metric,C1525,46,Y,100n 0402,"NVCC_* bank decoupling (HDG Table 2) and IC bypass, 16 V"
-C,220n,Capacitor_SMD:C_0402_1005Metric,C16772,15,Y,imx6 220n,"the 0.22 uF the HDG Table 2 footnote asks for in 0402, on VDD_SOC_IN / DCDC_IN / VDD_*_CAP"
-C,1u,Capacitor_SMD:C_0402_1005Metric,C52923,6,Y,1u 0402,"VDDA_ADC_3P3, USB_OTG1_VBUS (must be >= 10 V rated), flash and PHY bypass"
-C,4u7,Capacitor_SMD:C_0402_1005Metric,C23733,28,Y,imx6 4u7,"the 4.7 uF the HDG Table 2 footnote asks for in 0402, one per rail next to its balls"
-C,22u/25V,Capacitor_SMD:C_0805_2012Metric,C45783,2,Y,22u 0805,HDG Table 2 bulk on VDD_SOC_IN and DCDC_IN
-R,0R,Resistor_SMD:R_0402_1005Metric,C17168,5,Y,0R,"F1 fuse position, card-present strap, boot-mode option"
-R,120R,Resistor_SMD:R_0402_1005Metric,C25079,67,Y,120R,"andon LED series, RS-422 termination, 4-20 mA shunt/sense, PHY REXT trim"
-R,1k5,Resistor_SMD:R_0402_1005Metric,C25867,42,Y,1k5,"power LED, PHY MDIO/INTRP pull-ups, PHYAD0 strap, REXT trim, buck feedback"
-R,4k7,Resistor_SMD:R_0402_1005Metric,C25900,12,Y,4k7,"I2C pull-ups, CC Rd, JTAG_MOD + BOOT_MODE1 straps, PHY CONFIG0/PHYAD1, REXT"
-R,10k,Resistor_SMD:R_0402_1005Metric,C25744,48,Y,10k,"12 BT_CFG straps, POR_B/ONOFF/WAKEUP, SD + flash pull-ups, DCDC_PSWITCH delay, buck feedback"
-R,100k,Resistor_SMD:R_0402_1005Metric,C25741,12,Y,100k,field digital-out gate pulldowns and digital-in dividers
-R,2M,Resistor_SMD:R_0603_1608Metric,C22976,1,Y,imx6 2M,XTALI bias to GND; HDG Table 4 asks for 2.2 M and 2 M is the nearest value in the imx6 set
-U,TPS5430DDAR,Package_SO:TI_SO-PowerPAD-8_ThermalVias,C9864,1,Y,imx6 4x TPS5430,24V backplane input -> 3.3V 3A buck (JLC basic)
-U,SP3077EEN-L/TR,Package_SO:SOIC-8_3.9x4.9mm_P1.27mm,C916162,2,N,-,"RS-422 full-duplex 3V3, true fail-safe (open/short/idle), no enables"
-U,MCP4728T-E/UN,Package_SO:MSOP-10_3x3mm_P0.5mm,C478093,2,N,-,quad 12-bit I2C DAC + 2.048V internal ref for the 4-20mA outputs
-U,TLV9302IDR,Package_SO:SOIC-8_3.9x4.9mm_P1.27mm,C882648,3,N,-,dual 40 V rail-to-rail-output op-amp on the 24 V field rail: 4-20mA current-sink loop driver. 3.3 V parts cannot make the gate drive (docs/field-io.md)
-J,86094327313755ELF DIN41612 C/2,imx8nano:DIN41612_C2_8609_Horizontal,C464622,1,N,-,backplane: 24V + GND + SMBus + 3-bit slot ID (docs/backplane.md)
-J,45048-99M111 RJ45 2x6,imx8nano:RJ45_Glgnet_45048-99M111_2x6_Shielded_THT,C2942265,1,N,-,"field I/O: one 12-port (2 x 6) shielded 8P8C block, 87.18 x 32.5 mm; footprint generated from drawing GLG-WL-209 (docs/field-io.md)"
-L,15uH SWPA6045S,Inductor_SMD:L_Sunlord_SWPA6045S,C83374,1,Y,imx6 15uH,buck inductor 24V->3V3 (docs/backplane.md)
-Q,HL2310A,Package_TO_SOT_SMD:SOT-23,C7420347,18,N,-,60V 3A logic-level N-FET: 3x low-side DO + 2x 4-20mA sink (JLC preferred)
-D,SS210,Diode_SMD:D_SMA,C14996,14,N,-,"100V/2A Schottky: 24V input block, buck catch diode, solenoid flyback (JLC basic)"
-D,SMBJ33CA,Diode_SMD:D_SMB,C83325,1,N,-,"24V input TVS, bidirectional, 600W, Vbr(min) 36.7V > 30V max rail"
-D,PSM712-LF-T7,Package_TO_SOT_SMD:SOT-23,C32677,6,Y,imx6 PSM712-LF-T7,RS-422 pair protection (12V/7V asymmetric array) (JLC basic)
-D,1N5819WS,Diode_SMD:D_SOD-323,C191023,50,Y,imx6 1N5819WS,digital- and analog-input clamps to 3V3 / GND
-D,LED NCD0805R1 red,LED_SMD:LED_0805_2012Metric,C84256,1,N,-,andon stack red (JLC basic)
-D,LED KT-0805Y yellow,LED_SMD:LED_0805_2012Metric,C2296,1,N,-,andon stack yellow (JLC basic)
-D,LED KT-0805G green,LED_SMD:LED_0805_2012Metric,C2297,1,N,-,andon stack green (JLC basic)
-D,LED KT-0805W white,LED_SMD:LED_0805_2012Metric,C34499,1,N,-,andon stack white / user LED; LCSC assumed from 'c3499' typo
-C,100n/50V,Capacitor_SMD:C_0402_1005Metric,C307331,4,Y,imx6 100n/50V,24V rail HF decoupling
-C,10u/50V,Capacitor_SMD:C_1206_3216Metric,C13585,2,Y,imx6 10u/50V x7,24V rail bulk (Samsung CL31A106KBHNNNE - JLC basic)
-C,10n,Capacitor_SMD:C_0402_1005Metric,C15195,1,Y,imx6 10n,TPS5430 BOOT-PH bootstrap (datasheet mandates 0.01uF)
-C,220u/10V polymer,Capacitor_SMD:C_Elec_6.3x5.8,C2939793,1,N,-,"TPS5430 output: internally compensated, needs 20-60 mOhm ESR"
-U,74HC14D 653,Package_SO:SOIC-14_3.9x8.7mm_P1.27mm,C5605,3,N,-,hex Schmitt-trigger inverter (JLC basic): six 24 V digital inputs per package at 3.3 V
-U,SN65HVD230DR,Package_SO:SOIC-8_3.9x4.9mm_P1.27mm,C12084,2,N,-,"3.3 V CAN transceiver with slope control (JLC preferred); bus pins abs max -4..+16 V; driven by native FlexCAN1/2, no SPI controller"
-R,4k7 1206,Resistor_SMD:R_1206_3216Metric,C17936,18,N,-,digital-input series resistor: 1206/250 mW because it burns 136 mW at 28.8 V (JLC basic)
+ref_class,value,footprint,lcsc,qty_est,reuse,orig_refs,jlc_class,rationale
+U,MIMXRT1062CVL5B,imx8nano:BGA-196_10x10mm_P0.65mm,C2990557,1,N,-,extended,"i.MX RT1062 Cortex-M7 528 MHz, MAPBGA-196 10x10 0.65 mm, 1 MB OCRAM, no internal flash; LCSC verified (cached product record), footprint generated from data/rt1062_balls.csv"
+U,KSZ8081RNBCA-TR,Package_DFN_QFN:QFN-32-1EP_5x5mm_P0.5mm_EP3.1x3.1mm,C89763,1,N,-,extended,"10/100 RMII PHY as on the MIMXRT1050-EVKB, which the owner's firmware already drives; 50 MHz REF_CLK mode so no PHY crystal. EP size assumed"
+U,W25Q128JVSIQ,Package_SO:SOIC-8_5.3x5.3mm_P1.27mm,C97521,1,N,-,basic,128 Mbit QSPI NOR on FlexSPI A: the boot device (JLC basic; SOIC-8 208 mil)
+U,SRV05-4,Package_TO_SOT_SMD:SOT-23-6,C7420376,1,N,-,preferred,"USB D+/D- ESD array, 4 x 5 V rail-clamp channels, 1 pF (hongjiacheng; JLC preferred = no loading fee). Replaces the extended USBLC6-2SC6: two channels in parallel per data line, pins 1+6 on D+, 3+4 on D-"
+Y,24MHz,Crystal:Crystal_SMD_3225-4Pin_3.2x2.5mm,C70590,1,N,-,extended,"XTALI/XTALO; SDK requires 24 MHz (HDG Table 4). YXC X322524MOB4SI, CL 12 pF, ESR 50 Ohm max, a real 3225-4P part (C179634 was a 6035-2P ABM7 on this 3225 footprint). No 24 MHz crystal in the JLC basic or preferred library"
+Y,32.768kHz,Crystal:Crystal_SMD_3215-2Pin_3.2x1.5mm,C32346,1,N,-,basic,"RTC_XTALI/XTALO; Epson Q13FC1350000400, 12.5 pF load, 70 kOhm ESR < the 100 kOhm max (HDG Table 4)"
+J,USB-C TYPE-C-31-M-12,Connector_USB:USB_C_Receptacle_HRO_TYPE-C-31-M-12,C165948,1,Y,USB,extended,USB OTG1 device / serial downloader
+J,microSD 104031-0811,Connector_Card:microSD_HC_Molex_104031-0811,C585350,1,Y,SD,extended,USDHC1 removable media
+J,SM04B-SRSS-TB,Connector_JST:JST_SH_SM04B-SRSS-TB_1x04-1MP_P1.00mm_Horizontal,C160404,1,Y,Qwiic,extended,LPUART1 console
+L,10uH SWPA4030S,Inductor_SMD:L_Sunlord_SWPA4030S,C38117,1,N,-,extended,"on-chip DCDC inductor: HDG wants 4.7-10 uH, Isat > 1 A, ESR < 0.2 Ohm (this part: 1.5 A, Isat 2.4 A, 130 mOhm)"
+D,LED KT-0603R,LED_SMD:LED_0603_1608Metric,C2286,1,Y,power LED,basic,3V3 power-on indicator
+C,15p,Capacitor_SMD:C_0402_1005Metric,C1548,4,Y,18p/15p crystal loads,basic,24 MHz and 32.768 kHz crystal loads
+C,100n,Capacitor_SMD:C_0402_1005Metric,C1525,46,Y,100n 0402,basic,"NVCC_* bank decoupling (HDG Table 2) and IC bypass, 16 V"
+C,220n,Capacitor_SMD:C_0402_1005Metric,C16772,15,Y,imx6 220n,basic,"the 0.22 uF the HDG Table 2 footnote asks for in 0402, on VDD_SOC_IN / DCDC_IN / VDD_*_CAP; 3 x as the buck compensation C7 (X7R)"
+C,1u,Capacitor_SMD:C_0402_1005Metric,C52923,6,Y,1u 0402,basic,"VDDA_ADC_3P3, USB_OTG1_VBUS (must be >= 10 V rated), flash and PHY bypass"
+C,4u7,Capacitor_SMD:C_0402_1005Metric,C23733,28,Y,imx6 4u7,basic,"the 4.7 uF the HDG Table 2 footnote asks for in 0402, one per rail next to its balls"
+C,22u/25V,Capacitor_SMD:C_0805_2012Metric,C45783,2,Y,22u 0805,basic,HDG Table 2 bulk on VDD_SOC_IN and DCDC_IN
+R,0R,Resistor_SMD:R_0402_1005Metric,C17168,5,Y,0R,basic,"F1 fuse position, card-present strap, boot-mode option"
+R,120R,Resistor_SMD:R_0402_1005Metric,C25079,67,Y,120R,basic,"andon LED series, RS-422 termination, 4-20 mA shunt/sense, PHY REXT trim"
+R,1k5,Resistor_SMD:R_0402_1005Metric,C25867,42,Y,1k5,basic,"power LED, PHY MDIO/INTRP pull-ups, PHYAD0 strap, REXT trim, buck feedback"
+R,4k7,Resistor_SMD:R_0402_1005Metric,C25900,12,Y,4k7,basic,"I2C pull-ups, CC Rd, JTAG_MOD + BOOT_MODE1 straps, PHY CONFIG0/PHYAD1, REXT"
+R,10k,Resistor_SMD:R_0402_1005Metric,C25744,48,Y,10k,basic,"12 BT_CFG straps, POR_B/ONOFF/WAKEUP, SD + flash pull-ups, DCDC_PSWITCH delay, buck feedback"
+R,100k,Resistor_SMD:R_0402_1005Metric,C25741,12,Y,100k,basic,field digital-out gate pulldowns and digital-in dividers
+R,2M,Resistor_SMD:R_0603_1608Metric,C22976,1,Y,imx6 2M,basic,XTALI bias to GND; HDG Table 4 asks for 2.2 M and 2 M is the nearest value in the imx6 set
+U,TPS5430DDAR,Package_SO:TI_SO-PowerPAD-8_ThermalVias,C9864,1,Y,imx6 4x TPS5430,basic,24V backplane input -> 3.3V 3A buck
+U,SP3485EN-L/TR,Package_SO:SOIC-8_3.9x4.9mm_P1.27mm,C8963,4,Y,imx6 SP3485EN,basic,"RS-422 on JLC basic: two half-duplex 3.3 V RS-485 transceivers per port, one strapped as the driver (DE = /RE = 3V3) and one as the receiver (DE = /RE = GND); 4 x 1k5 fail-safe bias per receive pair"
+U,MCP4728T-E/UN,Package_SO:MSOP-10_3x3mm_P0.5mm,C478093,2,N,-,extended,quad 12-bit I2C DAC + 2.048V internal ref for the 4-20mA outputs
+U,TLV9302IDR,Package_SO:SOIC-8_3.9x4.9mm_P1.27mm,C882648,3,N,-,extended,dual 40 V rail-to-rail-output op-amp on the 24 V field rail: 4-20mA current-sink loop driver. 3.3 V parts cannot make the gate drive (docs/field-io.md)
+J,86094327313755ELF DIN41612 C/2,imx8nano:DIN41612_C2_8609_Horizontal,C464622,1,N,-,extended,backplane: 24V + GND + SMBus + 3-bit slot ID (docs/backplane.md)
+J,45048-99M111 RJ45 2x6,imx8nano:RJ45_Glgnet_45048-99M111_2x6_Shielded_THT,C2942265,1,N,-,extended,"field I/O: one 12-port (2 x 6) shielded 8P8C block, 87.18 x 32.5 mm; footprint generated from drawing GLG-WL-209 (docs/field-io.md)"
+L,15uH SWPA6045S,Inductor_SMD:L_Sunlord_SWPA6045S,C83374,1,Y,imx6 15uH,extended,buck inductor 24V->3V3 (docs/backplane.md)
+Q,HL2310A,Package_TO_SOT_SMD:SOT-23,C7420347,18,N,-,preferred,60V 3A logic-level N-FET: 3x low-side DO + 2x 4-20mA sink
+D,SS210,Diode_SMD:D_SMA,C14996,14,N,-,basic,"100V/2A Schottky: 24V input block, buck catch diode, solenoid flyback"
+D,SMBJ33CA,Diode_SMD:D_SMB,C19077587,1,N,-,preferred,"24V input TVS, bidirectional, 600W, Vbr(min) 36.7V > 30V max rail, Vc 53.3 V at 11.26 A (hongjiacheng; JLC preferred = no loading fee; the basic library stops at 6.5 V standoff)"
+D,PSM712-LF-T7,Package_TO_SOT_SMD:SOT-23,C32677,6,Y,imx6 PSM712-LF-T7,basic,RS-422 pair protection (12V/7V asymmetric array)
+D,1N5819WS,Diode_SMD:D_SOD-323,C191023,50,Y,imx6 1N5819WS,basic,digital- and analog-input clamps to 3V3 / GND
+D,LED NCD0805R1 red,LED_SMD:LED_0805_2012Metric,C84256,1,N,-,basic,andon stack red
+D,LED KT-0805Y yellow,LED_SMD:LED_0805_2012Metric,C2296,1,N,-,basic,andon stack yellow
+D,LED KT-0805G green,LED_SMD:LED_0805_2012Metric,C2297,1,N,-,basic,andon stack green
+D,LED KT-0805W white,LED_SMD:LED_0805_2012Metric,C34499,1,N,-,basic,andon stack white / user LED; LCSC assumed from 'c3499' typo
+C,100n/50V,Capacitor_SMD:C_0402_1005Metric,C307331,4,Y,imx6 100n/50V,basic,24V rail HF decoupling
+C,10u/50V,Capacitor_SMD:C_1206_3216Metric,C13585,8,Y,imx6 10u/50V x7,basic,24V rail bulk AND the TPS5430 all-ceramic output filter (6 x on VDD_3V3: a 50 V part at 3.3 V keeps its capacitance). Samsung CL31A106KBHNNNE
+C,10n,Capacitor_SMD:C_0402_1005Metric,C15195,1,Y,imx6 10n,basic,TPS5430 BOOT-PH bootstrap (datasheet mandates 0.01uF) and the buck feed-forward C6 (X7R 50 V)
+C,1n,Capacitor_SMD:C_0402_1005Metric,C1523,1,N,-,basic,"TPS5430 VSENSE noise filter C4 of the all-ceramic compensation (TI SLVS632 Fig. 7-11, scaled); 50 V X7R"
+U,74HC14D 653,Package_SO:SOIC-14_3.9x8.7mm_P1.27mm,C5605,3,N,-,basic,hex Schmitt-trigger inverter: six 24 V digital inputs per package at 3.3 V
+U,SN65HVD230DR,Package_SO:SOIC-8_3.9x4.9mm_P1.27mm,C12084,2,N,-,preferred,"3.3 V CAN transceiver with slope control; bus pins abs max -4..+16 V; driven by native FlexCAN1/2, no SPI controller"
+R,4k7 1206,Resistor_SMD:R_1206_3216Metric,C17936,18,N,-,basic,digital-input series resistor: 1206/250 mW because it burns 136 mW at 28.8 V

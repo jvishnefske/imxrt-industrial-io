@@ -244,12 +244,12 @@ board, so it cannot drift into an estimate.
 | microSD + USB-C + console header | 3 | 349 | 3.5 |
 | 4 × M3 keep-out (8 mm square) | 4 | 256 | 2.6 |
 | **connectors and mounting** | | **4 642** | **46.4** |
-| everything else | 443 | 3 280 | 32.8 |
-| **total** | 452 | **7 922** | **79.2** |
+| everything else | 467 | 3 421 | 34.2 |
+| **total** | 476 | **8 063** | **80.6** |
 
 The block alone costs **29.7 %** of the board and the connectors with their keep-outs **46.4 %**,
-which leaves about 5 300 mm² for every IC, passive and discrete on the card. The design uses 3 280
-of it — 453 footprints, 452 of them on F.Cu, one (the processor) on B.Cu at 1.3 % of the outline.
+which leaves about 5 300 mm² for every IC, passive and discrete on the card. The design uses 3 421
+of it — 477 footprints, 476 of them on F.Cu, one (the processor) on B.Cu at 1.3 % of the outline.
 
 There is no "Ethernet magjack" row and no second JST row any more: J1 and J5 were dropped for DNP
 pads, which returned **393 mm² (3.9 % of the board)**, measured: the magjack's 429.0 mm² plus the
@@ -269,7 +269,8 @@ The i.MX 8M Nano build seated 24 channels on 6 ports. Three things freed area, i
 | native ADC | 2 × ADS1115 MSOP-10, 2 bypass caps |
 
 That paid for **28 more channels and 5 more ports**: 297 footprints at 72.5 % became 442 at 83.5 %.
-Dropping J1 and J5 afterwards took the same 52 channels down to **453 footprints at 79.2 %**.
+Dropping J1 and J5 afterwards took the same 52 channels down to **453 footprints at 79.2 %**, and the
+JLC-basic rework (docs/economy-bom.md) put 24 small parts back: **477 footprints at 80.6 %**.
 
 ### Where the ceiling is, measured
 
@@ -301,7 +302,7 @@ got under it.
 
 | DO | DI | AI | AO | mm² | % | ports | result |
 |---|---|---|---|---|---|---|---|
-| **12** | **18** | **16** | **6** | **7 922** | **79.2** | 11 | **built — unchanged** |
+| **12** | **18** | **16** | **6** | **7 922** | **79.2** | 11 | **built — unchanged** (8 063 / 80.6 after the JLC-basic rework; the rows below were not re-measured) |
 | 12 | 18 | 18 | 6 | 8 002 | 80.0 | 11 | placed, but 18 AI has no pads |
 | 18 | 12 | 12 | 8 | 8 013 | 80.1 | 11 | placed |
 | 12 | 18 | 16 | 8 | 8 059 | 80.6 | 11 | placed *(was board full)* |
@@ -364,13 +365,17 @@ area the analog inputs stop at 17 — that one is silicon.
 | 3 | RX+ (receiver A) | 3-6 |
 | 6 | RX− (receiver B) | 3-6 |
 
-* **U10 / U11 SP3077EEN-L/TR** (LCSC **C916162**, SOIC-8). 3.0–3.6 V, 16 Mbps, ±15 kV HBM, 1/8 unit
-  load, and **true fail-safe on open, shorted *and* idle-terminated inputs** — which is why no
-  fail-safe bias network is fitted. Pinout (MaxLinear 265DSR00 Table 16, independently confirmed
-  against the identical SP3490 SOIC-8 assignment): `1 VCC, 2 RO, 3 DI, 4 GND, 5 Y, 6 Z, 7 B, 8 A`.
-* **No DE / /RE pins** — the 8-pin full-duplex package has no pin budget for them, so driver and
-  receiver are permanently enabled. Correct for point-to-point 4-wire RS-422, and it means **the TX
-  pair cannot be shared on a multi-drop 4-wire bus**.
+* **U10–U13 SP3485EN-L/TR** (LCSC **C8963**, SOIC-8, **JLC basic**), two per port: U10/U12 are
+  the drivers (DE = /RE = 3V3), U11/U13 the receivers (DE = /RE = DI = GND). 3.3 V ±5 %, 10 Mbps,
+  ±200 mV receiver threshold over −7…+12 V. Pinout (MaxLinear SP3485 pin table):
+  `1 RO, 2 /RE, 3 DE, 4 DI, 5 GND, 6 A, 7 B, 8 VCC`; A is the non-inverting line in both roles.
+  They replace one full-duplex SP3077EEN per port, an extended part (docs/economy-bom.md).
+* **Fail-safe bias, 4 × 1k5 per receive pair** — RX+ to 3V3 and RX− to GND through 750 Ω each. The
+  SP3485 is fail-safe on *open* inputs only, and an unplugged port is not open: the 120 Ω
+  termination holds the pair at 0 V. The bias puts 244 mV across it (228 mV worst case), so an
+  idle port reads mark. The SP3077EEN did this internally.
+* **Driver and receiver are strapped permanently on.** Correct for point-to-point 4-wire RS-422,
+  and it means **the TX pair cannot be shared on a multi-drop 4-wire bus** as built.
 * **120 Ω across each receive pair** at this end; the TX pair is terminated by the far end.
 * **PSM712-LF-T7** (LCSC **C32677**, SOT-23, JLC basic) protects each differential pair: pin 3 =
   common/GND, pins 1 and 2 = the protected lines. 600 W/line 8/20 µs, asymmetric 12 V / 7 V standoff,

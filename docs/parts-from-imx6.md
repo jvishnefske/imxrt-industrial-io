@@ -32,8 +32,6 @@ re-verified against `data/imx6_parts.csv` on the `rt1062` branch:
 | 10k | R_0402 | C25744 | `10k` ×33 |
 | 100k | R_0402 | C25741 | `100k` ×13 |
 | LED KT-0603R | LED_0603 | C2286 | `KT-0603R` |
-| USBLC6-2SC6 | SOT-23-6 | C2827654 | `USBLC6-2SC6` ×2 |
-| 24MHz | Crystal_SMD_3225-4Pin | C179634 | `24MHz` (imx6 uses a local `rex:CRYSTAL` footprint) |
 | USB-C TYPE-C-31-M-12 | USB_C_Receptacle_HRO | C165948 | `TYPE-C-31-M-12` ×2 |
 | ~~HR911130A RJ45~~ | RJ45_Hanrun_HR911130A | C54408 | **no longer used** — J1 removed, MDI pairs on DNP pads |
 | microSD 104031-0811 | microSD_HC_Molex | C585350 | `104031-0811` |
@@ -106,14 +104,15 @@ C13585 is used because it is the basic one.
 | 45048-99M111 RJ45 2x6 | *(generated, see field-io.md)* | C2942265 | extended | imx6 has only magjacks, and nothing anywhere is a 12-port block |
 | HL2310A | SOT-23 | C7420347 | **preferred** | imx6's 2N7002BKW is 310 mA; nothing there is ≥60 V *and* ≥1 A *and* logic-level. HL2310A is the only such part in JLC basic ∪ preferred |
 | SS210 | D_SMA | C14996 | **basic** | imx6 tops out at 40 V (SS54), below the 53.3 V TVS clamp. One 100 V line covers the 24 V input block, the buck catch diode and the solenoid flyback; the cost is Vf 0.85 V vs 0.55 V, ≈0.3 W more in the catch diode |
-| SMBJ33CA | D_SMB | C83325 | extended | JLC's basic library has exactly 3 TVS parts, none above 12 V standoff; imx6's PSM712 is a 12 V data-line array |
-| SP3077EEN-L/TR | SOIC-8 | C916162 | extended | imx6's SP3485EN is half duplex and 5 V; every full-duplex 3.3 V part at JLC is extended |
+| SMBJ33CA | D_SMB | C19077587 | **preferred** | JLC's basic library has exactly 3 TVS parts, none above 12 V standoff; imx6's PSM712 is a 12 V data-line array. hongjiacheng's SMBJ33CA is preferred, Littelfuse's (C83325) extended |
+| SRV05-4 | SOT-23-6 | C7420376 | **preferred** | replaces imx6's USBLC6-2SC6 (C2827654), which is extended |
+| 24MHz | Crystal_SMD_3225-4Pin | C70590 | extended | imx6's C179634 is a 6035-2P ABM7 on a local `rex:CRYSTAL` footprint and never fitted the 3225 footprint here |
+| 1n | C_0402 | C1523 | **basic** | C4 of the TPS5430 ceramic-output compensation |
 | MCP4728T-E/UN | MSOP-10 | C478093 | extended | no DAC on the imx6 board |
 | TLV9302IDR | SOIC-8 | C882648 | extended | no op-amp on the imx6 board. 40 V, because the 4-20 mA loop driver has to run from the 24 V field rail: the 3.3 V TLV9002 cannot reach the FET gate drive (docs/field-io.md) |
 | 74HC14D,653 | SOIC-14 | C5605 | **basic** | imx6 has no logic at all; this is the digital-input Schmitt front end, six channels per package |
 | SN65HVD230DR | SOIC-8 | C12084 | **preferred** | 3.3 V CAN transceiver; imx6 has no CAN PHY. On this part it is the *whole* CAN circuit: FlexCAN1/FlexCAN2 drive it directly, so the i.MX 8M Nano build's MCP2518FD (C626758) and 40 MHz crystal (C368753) are both gone |
 | 4k7 1206 | R_1206_3216Metric | C17936 | **basic** | every imx6 resistor is 0402 (62.5 mW); an IEC 61131-2 Type 1 digital input burns ~150 mW at 30 V in its series resistor however it is divided up |
-| 220u/10V polymer | C_Elec_6.3x5.8 | C2939793 | extended | the TPS5430 is internally compensated and needs 20–60 mΩ of output ESR; no basic/preferred polymer or tantalum exists at JLC |
 | LED NCD0805R1 red | LED_0805 | C84256 | **basic** | imx6 has only 0603 red/white |
 | LED KT-0805Y yellow | LED_0805 | C2296 | **basic** | there is **no** basic yellow or green in 0603 anywhere at JLC |
 | LED KT-0805G green | LED_0805 | C2297 | **basic** | same |

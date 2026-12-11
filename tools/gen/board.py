@@ -187,7 +187,7 @@ def project_json(name="imx8nano"):
     for i, c in enumerate(classes):
         c["priority"] = 2147483647 if c["name"] == "Default" else i
     pats = ([("Power", p) for p in ("VDD_*", "NVCC_*", "P24V*", "BP_24V", "DCDC_LP")]
-            + [("Eth", "ETH_T*"), ("Eth", "ETH_R*"), ("USB", "USB_DP"), ("USB", "USB_DN")])
+            + [("Eth", "ETH_T*"), ("Eth", "ETH_R*"), ("USB", "USB_DP_SOC"), ("USB", "USB_DN_SOC")])
     return {"meta": {"filename": f"{name}.kicad_pro", "version": 1}, "sheets": [], "text_variables": {},
             "board": {"design_settings": {"rules": dict(RULES), "track_widths": [0.0, 0.1, 0.15, 0.3],
                                           "via_dimensions": [{"diameter": 0.0, "drill": 0.0}, {"diameter": 0.3, "drill": 0.15},
@@ -662,11 +662,23 @@ def flush_centre(bb, edge, target, datum=0.0):
 #          For rules with `keep` it is also the reservation radius.
 #   keep   reserve the +/- r box around the IC's pads of the shared nets against non-cluster
 #          parts, so the loop area still exists when the member seats
+#   toward for rules without `pads`: a net of the member whose far end (the nearest placed pad
+#          of that net on another part) decides which side of the window it is aimed at
 # Rule order is placement order AND anchor order: the spots against the IC are scarce, so the loop
 # parts claim them in loop priority -- catch diode, bootstrap, input caps -- and a rule that
 # anchors on another role (the output cap on the inductor) must come after it.
 # tests/test_pcb.py::test_the_buck_cluster_* assert the distances in mm; docs/stackup.md
 # "The buck cluster".
+# Relaxed limits of the buck cluster rules that changed when the output filter went all-ceramic.
+# Each is a measured figure, pinned by tests/test_pcb.py BUCK_LOOPS. The one polymer can held
+# 9 / 7 mm; six 1206 bodies cannot all stand that close to one inductor pad. The search was run at
+# 9/7, 11/9 and 12/10 and each left the fifth or sixth cap without a seat; at 14/12 the six measure
+# 2.8..13.4 mm to the inductor's output pad (three of them inside 5.5) and 5.9..11.8 mm to the
+# catch diode / IC ground. They are in parallel on a pour and return through the GND plane under
+# them, so the caps at the back add capacitance, not switching-loop area.
+COUT_VOUT_MM, COUT_GND_MM = 14.0, 12.0
+FB_WINDOW_MM = 6.0
+
 CLUSTERS = ({
     "ic": "TI_SO-PowerPAD-8",   # TPS5430, the 24 V -> 3.3 V buck
     "rules": (
@@ -696,26 +708,39 @@ CLUSTERS = ({
         # from any centre left. 6 keeps the PH island one compact corner.
         dict(role="ind", ref="L", net="BUCK_PH",
              pads=(("BUCK_PH", 4.0, 6.0, ("ic",)),)),
-        # Bulk output cap, anchored on the INDUCTOR's output pad and on the power ground it shares
-        # with the catch diode -- U6 has no VDD_3V3 pin, which is exactly the hole the old
-        # centre-to-IC rule fell through. 9/7 is what the 6.3 mm can's courtyard reaches once the
-        # loop parts above have their seats.
-        dict(role="cout", ref="C", net="VDD_3V3", also="GND", value="220u*",
-             pads=(("VDD_3V3", 5.0, 9.0, ("ind",)), ("GND", 5.0, 7.0, ("catch", "ic")))),
         # The entry Schottky (BP_24V -> P24V) is the one part with a pad on both 24 V pours, so
-        # wherever it drifts, BOTH rectangles follow. Seated right after the loop parts it takes
+        # wherever it drifts, BOTH rectangles follow. It seats BEFORE the output caps: six 1206s
+        # are a crowd of their own, and placed first they took the band behind J6 and left the
+        # Schottky 23.6 mm from its contact (tools/path_metric.py "24V" series, limit 12).
+        # Seated right after the loop parts it takes
         # the band between J6's tail field and the buck, which is the order the entry path wants
         # (tools/path_metric.py "24V") and what keeps the BP_24V pour against the header.
         # r=9, not 8: the loop parts now own the ring around U6, and the Schottky's seat on the
         # entry path -- the band between D8 and J6's tail -- starts 0.6 mm outside an 8 mm window.
-        dict(role="entry", ref="D", net="BP_24V", r=9.0),                 # entry Schottky
+        # toward="BP_24V": inside its window the Schottky takes the side facing J6's 24 V
+        # contacts. Aimed at the window centre it used to land there only because the polymer can
+        # held the nearer seats; with the can gone it sat on the far side of U6, 16.8 mm of
+        # surge-exposed BP_24V copper from the contact instead of 6.6.
+        dict(role="entry", ref="D", net="BP_24V", r=9.0, toward="BP_24V"),  # entry Schottky
         dict(role="fuse", ref="R", net="P24V", also="P24V_FIELD", r=8.0),  # F1 fuse-link position
+        # Output caps, anchored on the INDUCTOR's output pad and on the power ground they share
+        # with the catch diode -- U6 has no VDD_3V3 pin, which is exactly the hole the old
+        # centre-to-IC rule fell through. Six 10 uF 1206 ceramics now stand where the one 6.3 mm
+        # polymer can stood (docs/economy-bom.md "Buck output filter"); they are told apart from
+        # every other VDD_3V3 decoupler by value, and from the two input 10 uF by net (the `cin`
+        # rule above has already taken those).
+        dict(role="cout", ref="C", net="VDD_3V3", also="GND", value="10u*",
+             pads=(("VDD_3V3", 5.0, COUT_VOUT_MM, ("ind",)),
+                   ("GND", 5.0, COUT_GND_MM, ("catch", "ic")))),
         # Before the TVS: the divider is a loop element (the FB node is the noise-sensitive
         # input), so it outranks a part that is only here for the pour's shape -- measured, the
         # TVS otherwise took the south-west corner and pushed two of the five resistors past 5 mm
         # from the FB pin. Its window centres on U6's FB pad (the owner's pads matching the
         # rule's own net), not on U6's centre.
-        dict(role="fb", ref="R", net="BUCK_FB*", r=6.0),                  # feedback divider
+        dict(role="fb", ref="R", net="BUCK_FB*", r=FB_WINDOW_MM),         # feedback divider + R3
+        # The ceramic-output compensation capacitors (C6 across R1, C7 in series with R3, C4 on
+        # VSENSE) hang on the same node and share the divider's window.
+        dict(role="fbc", ref="C", net="BUCK_FB*", r=FB_WINDOW_MM),
         # Last of the cluster: the TVS clamps across the rail rather than carrying a loop, so it
         # takes whatever seat the loop and the divider leave. It still rides along so the P24V
         # pour stays one small rectangle: the pour is sized from its pads' bounding box, and a
@@ -752,7 +777,7 @@ CLUSTERS = ({
 #          hop inboard (a DI clamp lives on DI<i>, but its contact is J7's pad on DI<i>_FLD).
 #          Without `via` the matched net itself must be on the connector.
 GUARDS = (
-    dict(conn="J2", ref="U", net=r"USB_D[PN]"),                     # USB ESD array
+    dict(conn="J2", ref="U", net=r"USB_D[PN]_SOC"),                 # USB ESD array
     dict(conn="J7", ref="D", net=r"(?:TX|RX)[AB]_[PN]|CAN\d+_[HL]"),  # PSM712 pair arrays
     dict(conn="J7", ref="R", net=r"RX[AB]_[PN]|CAN\d+_[HL]"),       # 120R pair terminations
     dict(conn="J7", ref="D", net=r"DO\d+"),                         # DO flyback diodes
@@ -811,8 +836,8 @@ def guard_plan(comps, nets, taken=()):
         pat = re.compile(rule["net"])
         for r in sorted(comps):
             if (r in plan or r in taken or r in REF_ANCHOR or r == rule["conn"]
-                    or not r.startswith(rule["ref"])):
-                continue
+                    or not r.startswith(rule["ref"]) or is_bottom(comps[r]["fp"])):
+                continue    # (a bottom-side part is the processor: the far end, never a guard)
             for n in sorted(nets_of.get(r, ())):
                 m = pat.fullmatch(n)
                 if not m:
@@ -1216,7 +1241,17 @@ def place_all(comps, mods, nets):
                 place_pads_member(o, m, rule)
             else:
                 w = windows[m]
-                pos[m] = gf.place(((w[0] + w[2]) / 2, (w[1] + w[3]) / 2), bbs[m],
+                tgt = ((w[0] + w[2]) / 2, (w[1] + w[3]) / 2)
+                if rule.get("toward"):
+                    # Aim at the side of the window that faces the far end of the member's own
+                    # net: the nearest already-placed pad of `toward` on any other part, clamped
+                    # into the window.
+                    far = [p for r2 in sorted({r2 for r2, _ in nets.get(rule["toward"], ())})
+                           if r2 not in (m, o) and r2 in pos for p in pad_pts(r2, rule["toward"])]
+                    if far:
+                        fx, fy = min(far, key=lambda p: math.dist(p, tgt))
+                        tgt = (min(max(fx, w[0]), w[2]), min(max(fy, w[1]), w[3]))
+                pos[m] = gf.place(tgt, bbs[m],
                                   margin=Grid.MARGIN, edge=0.5, honour_reserved=False, inside=w)
             role_pads.setdefault(rule["role"], []).append(m)
             # No `slots` entry: members stay where the spiral put them. The spiral minimises

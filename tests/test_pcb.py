@@ -224,6 +224,11 @@ def test_bgas_keep_an_escape_routing_channel(tree):
 #   centre limit mm from the part's centre to the nearest U6 pad of the matched net (U6's centre
 #          when it has no pad on it) -- the entry parts ride along for the P24V pour's shape, not
 #          for a loop, so pad-level precision buys nothing there
+FB_CENTRE = 5.0
+# The capacitors seat after the seven resistors and take the ring outside them: measured 5.05 mm
+# for the outermost, which on a 1k5 / 870R divider (the node impedance is 80-550 R, not the 3k7
+# of the old 20k / 11k6 one) is a great deal less exposed than the old divider was at 5.0.
+FB_CAP_CENTRE = 5.5
 BUCK_LOOPS = (
     dict(role="catch diode", ref="D", net="BUCK_PH", also="GND", count=1, keep=5.0,
          pads=(("BUCK_PH", 3.5, ("ic",)), ("GND", 3.5, ("ic",)))),
@@ -242,13 +247,21 @@ BUCK_LOOPS = (
     # 10u the VIN/GND flank, no legal centre gets the 6.6 mm body's pad closer than ~5.6.
     dict(role="inductor", ref="L", net="BUCK_PH", count=1, keep=None,
          pads=(("BUCK_PH", 6.0, ("ic",)),)),
-    dict(role="bulk output cap", ref="C", net="VDD_3V3", also="GND", value="220u", count=1,
+    # Six 10 uF 1206 ceramics where the one polymer can stood (docs/economy-bom.md). The can held
+    # 9/7; six bodies cannot all stand that close to one inductor pad (gen.board.COUT_VOUT_MM has
+    # the search). They are in parallel on a pour, so the ones behind add capacitance, not loop
+    # area -- but at least three must still be hard against the inductor, checked below.
+    dict(role="bulk output cap", ref="C", net="VDD_3V3", also="GND", value="10u", count=6,
          keep=None,
-         pads=(("VDD_3V3", 9.0, ("inductor",)), ("GND", 7.0, ("catch diode", "ic")))),
+         pads=(("VDD_3V3", board.COUT_VOUT_MM, ("inductor",)),
+               ("GND", board.COUT_GND_MM, ("catch diode", "ic")))),
     # The 24 V entry rides along so the P24V pour stays one small rectangle (its box is sized
     # from its pads): 8 mm windows on the part centre, so up to 11.5 mm to the VIN pad on the
     # diagonal.
-    dict(role="entry TVS", ref="D", net="P24V", also="GND", count=1, keep=None, centre=11.5),
+    # 12.0, not the old 11.5: with the entry Schottky now aimed at J6 (gen.board `toward`), the TVS
+    # seats 11.59 mm from the VIN pad instead of ~11 -- and 13.7 mm from the backplane contact
+    # instead of 23.8 (PATH_LIMITS "24V" below), which is the distance a clamp is judged by.
+    dict(role="entry TVS", ref="D", net="P24V", also="GND", count=1, keep=None, centre=12.0),
     # The entry Schottky (BP_24V -> P24V) rides along for the same pour reason as the TVS: it is
     # the one part with a pad on both 24 V pours, so wherever it drifts, both rectangles follow.
     # U6 has no BP_24V pad, so the anchor falls back to U6 itself. 10, not the old 9: the loop
@@ -258,7 +271,11 @@ BUCK_LOOPS = (
          centre=10.0),
     dict(role="field fuse link", ref="R", net="P24V", also="P24V_FIELD", count=1, keep=None,
          centre=11.5),
-    dict(role="feedback divider", ref="R", net="BUCK_FB*", count=5, keep=None, centre=5.0),
+    # R1, R2 (three parts) and R3 (three parts), then the five compensation capacitors: twelve
+    # 0402s around one pin where five used to be.
+    dict(role="feedback divider", ref="R", net="BUCK_FB*", count=7, keep=None, centre=FB_CENTRE),
+    dict(role="compensation caps", ref="C", net="BUCK_FB*", count=5, keep=None,
+         centre=FB_CAP_CENTRE),
 )
 
 
@@ -343,6 +360,18 @@ def test_the_buck_cluster_is_tight(tree):
                   if fnmatch.fnmatchcase(n, row["net"]) for p in pts] or [(ux, uy)]
         d = min(math.dist((x, y), p) for p in anchor)
         assert d <= row["centre"], (row["role"], r, round(d, 2), row["centre"])
+
+
+def test_half_the_output_caps_stand_at_the_inductor(tree):
+    """The relaxed 14 mm limit is for the back of the bank. The front of it -- at least three of
+    the six 10 uF -- must have its VDD_3V3 pad within 5.5 mm of the inductor's output pad, or the
+    switching ripple current has nowhere close to go."""
+    fps = _footprint_nets(tree)
+    members = _buck_members(fps)
+    near = [r for r, dists in _buck_pad_dists(fps).items()
+            if members[r]["role"] == "bulk output cap"
+            and dict((n, d) for n, d, _l in dists)["VDD_3V3"] <= 5.5]
+    assert len(near) >= 3, near
 
 
 def test_one_input_10u_holds_the_tight_seat(tree):
@@ -833,7 +862,7 @@ def test_differential_pair_geometry_hits_its_target(w, g, target):
 def test_netclass_patterns_cover_the_differential_nets():
     pj = board.project_json()
     pats = {(p["netclass"], p["pattern"]) for p in pj["net_settings"]["netclass_patterns"]}
-    assert ("USB", "USB_DP") in pats and ("USB", "USB_DN") in pats
+    assert ("USB", "USB_DP_SOC") in pats and ("USB", "USB_DN_SOC") in pats
     assert ("Eth", "ETH_T*") in pats and ("Eth", "ETH_R*") in pats
     names = {c["name"] for c in pj["net_settings"]["classes"]}
     assert names == {"Default", "Power", "Eth", "USB"}, names
@@ -851,7 +880,7 @@ def test_drc_runs(tmp_path):
 # an estimate and they may not drift from the doc.
 AREA_BUDGET = {"the 12-port field block": 2973, "DIN 41612 backplane header": 1064,
                "microSD + USB-C + console header": 349}
-AREA_TOTAL_PCT = 79.2
+AREA_TOTAL_PCT = 80.6
 AREA_CONNECTORS_PCT = 46.4
 
 
@@ -1180,13 +1209,13 @@ def test_the_zones_fill_the_planes(tmp_path):
 # every row is far inside what the pre-GUARDS board measured (its figures on the right).
 PATH_LIMITS = {
     # group: (prot_max, series_max, detour_max)      # before GUARDS (same tool, old board):
-    "USB": (6.0, 6.0, 1.3),     # USBLC6 at J2        # 51.6 / 51.6 / 1.78
+    "USB": (6.0, 6.0, 1.3),     # SRV05-4 at J2       # 51.6 / 51.6 / 1.78
     "422": (14.0, 18.0, 1.6),   # PSM712 + 120R term  # 17.8 / 17.0 / 1.33
     "CAN": (14.0, 18.0, 1.9),   # PSM712 + 120R/0R    # 19.9 / 18.8 / 1.41
     "DI": (33.0, 30.0, 5.0),    # 1N5819WS + 4k7/750R # 63.6 / 23.2 / 7.50
     "AI": (43.0, 31.0, 4.6),    # 1N5819WS x2 + 120R  # 61.2 / 27.0 / 3.13
     "DO": (30.0, 43.0, 4.0),    # SS210 flyback + FET # 64.4 / 56.1 / 3.89
-    "24V": (24.0, 12.0, 3.0),   # SMBJ33CA + Schottky # 22.7 / 14.2 / 3.18
+    "24V": (16.0, 8.0, 2.5),    # SMBJ33CA + Schottky # 22.7 / 14.2 / 3.18  (now 13.7 / 6.1 / 2.1)
 }
 # How many channels the tool must find per group: silently measuring fewer than the board has
 # would let a regression hide behind a parse change.
@@ -1238,10 +1267,12 @@ def test_signal_paths_run_in_line(path_channels):
 
 def test_guards_cover_every_protection_part():
     """gen.board.GUARDS is matched by connectivity, so a renamed net or a new channel that no rule
-    covers silently falls back to the crowd. Pin the match count per rule class instead: the 225
-    guarded parts are the USB array, 6 PSM712s + 6 terminations, 12 flybacks + 12 FETs + 24 gate
-    resistors, 18+36 DI divider resistors + 18 clamps, 32 AI resistors + 32 clamps, and the 8
-    receiving ICs (4 transceivers, 3 Schmitt hex inverters, the USB array)."""
+    covers silently falls back to the crowd. Pin the match count per rule class instead: the 214
+    guarded parts are the USB array, 6 PSM712s + 6 terminations + 8 RS-422 fail-safe bias
+    resistors, 12 flybacks + 12 FETs + 24 gate resistors, 18+36 DI divider resistors + 18 clamps,
+    32 AI resistors + 32 clamps, and the 10 receiving ICs (4 SP3485 + 2 CAN transceivers, 3 Schmitt
+    hex inverters, the USB array). The processor shares the USB nets with the array now and must
+    NOT be in the plan: it is the far end of the channel, on the other side of the board."""
     comps, nets = board.read_netlist(ROOT / "build/imx8nano.net") if (ROOT / "build/imx8nano.net").exists() else (None, None)
     if comps is None:
         pytest.skip("build/imx8nano.net not generated")
@@ -1249,5 +1280,6 @@ def test_guards_cover_every_protection_part():
     by_ref = {}
     for r in plan:
         by_ref[r[0]] = by_ref.get(r[0], 0) + 1
-    assert by_ref == {"U": 8, "D": 68, "Q": 12, "R": 116}, by_ref
-    assert len(plan) == 204
+    assert "U1" not in plan
+    assert by_ref == {"U": 10, "D": 68, "Q": 12, "R": 124}, by_ref
+    assert len(plan) == 214

@@ -31,9 +31,9 @@ NEW_PARTS = {
     "C7420347": "HL2310A 60 V 3 A logic-level N-FET; the only JLC basic/preferred part that qualifies",
     "C14996": "SS210 100 V Schottky for the 24 V input block, the buck catch diode and the solenoid "
               "flyback; the imx6 set tops out at 40 V (SS54), which is below the 53.3 V TVS clamp",
-    "C83325": "SMBJ33CA 24 V-rail TVS; the JLC basic library has no TVS above 12 V standoff",
+    "C19077587": "SMBJ33CA 24 V-rail TVS (hongjiacheng, JLC preferred); the JLC basic library has "
+                 "no TVS above 12 V standoff",
     # --- field I/O silicon: no counterpart in the i.MX6 design ---
-    "C916162": "SP3077EEN RS-422 full duplex 3V3 (imx6 has only the half-duplex 5 V SP3485EN)",
     "C478093": "MCP4728 quad I2C DAC for 4-20 mA out",
     "C882648": "TLV9302 dual 40 V rail-to-rail-output op-amp: the 4-20 mA loop driver, which has "
                "to run from the 24 V field rail because 3.3 V cannot make the FET gate drive "
@@ -44,7 +44,11 @@ NEW_PARTS = {
     "C17936": "4k7 1206 digital-input series resistor. The imx6 set is 0402 only (62.5 mW) and "
               "this one burns 136 mW at 28.8 V, which is what buys the IEC 61131-2 Type 1 "
               "input current of 2.75 mA at 15 V (docs/field-io.md)",
-    "C2939793": "220 uF 30 mOhm polymer; the TPS5430 is internally compensated and needs ESR",
+    "C1523": "1 nF 0402 X7R: C4 of the TPS5430 all-ceramic compensation network, the one value "
+             "the network needs that the BOM did not already have (design/buck_comp.py)",
+    "C70590": "YXC X322524MOB4SI 24 MHz 3225-4P; the imx6 line C179634 is a 6035-2P Abracon ABM7 "
+              "and never fitted the 3225 footprint it was placed on",
+    "C7420376": "SRV05-4 USB ESD array (JLC preferred) in place of the extended USBLC6-2SC6",
     # --- andon stack: the only 0805 LEDs in the JLC basic library ---
     "C84256": "NCD0805R1 red 0805 (andon)",
     "C2296": "KT-0805Y yellow 0805 (andon)",

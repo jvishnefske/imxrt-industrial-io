@@ -451,17 +451,28 @@ def build(ctx):
         "GND_A1": "GND", "GND_A12": "GND", "GND_B1": "GND", "GND_B12": "GND",
         "SHIELD_1": "GND", "SHIELD_2": "GND", "SHIELD_3": "GND", "SHIELD_4": "GND",
         "VBUS_A4": "USB_VBUS", "VBUS_A9": "USB_VBUS", "VBUS_B4": "USB_VBUS", "VBUS_B9": "USB_VBUS",
-        "CC1": "USB_CC1", "CC2": "USB_CC2", "DP_A6": "USB_DP", "DP_B6": "USB_DP",
-        "DN_A7": "USB_DN", "DN_B7": "USB_DN",
+        "CC1": "USB_CC1", "CC2": "USB_CC2", "DP_A6": "USB_DP_SOC", "DP_B6": "USB_DP_SOC",
+        "DN_A7": "USB_DN_SOC", "DN_B7": "USB_DN_SOC",
     }, (UX, UY), TODO="pad numbering from third-party transcription of LCSC datasheet; verify")
     res("4k7", "USB_CC1", "GND", (UX + 60, UY))     # Rd: UFP. 5k1 is the spec value (field-io.md)
     res("4k7", "USB_CC2", "GND", (UX + 72, UY))
     cap("USB_VBUS", "1u", (UX + 84, UY))
-    esd = ic("USBLC6-2SC6", "U", ["1|IO1_A:passive", "2|GND:power_in", "3|IO2_A:passive",
-                                  "4|IO2_B:passive", "5|VBUS:power_in", "6|IO1_B:passive"])
-    place(K["esd"], "U5", "USBLC6-2SC6", esd,
-          {"IO1_A": "USB_DP", "IO1_B": "USB_DP_SOC", "IO2_A": "USB_DN", "IO2_B": "USB_DN_SOC",
-           "GND": "GND", "VBUS": "USB_VBUS"}, (UX + 120, UY))
+    # ESD array: SRV05-4 (JLC preferred, so no loading fee on Economic PCBA) in place of the
+    # extended USBLC6-2SC6. Same SOT-23-6 and the same pin roles -- 2 = GND, 5 = the clamp rail on
+    # VBUS, 1/3/4/6 = I/O -- with one difference that changes the nets: a USBLC6-2 joins pin 1 to
+    # pin 6 and pin 3 to pin 4 INSIDE the package, which is what let the old schematic run the pair
+    # "through" the part as USB_DP -> USB_DP_SOC. An SRV05-4's four I/O pins are four separate
+    # clamp channels (hongjiacheng SRV05-4 function diagram), so the connector side and the
+    # processor side are one net here -- it keeps the processor-side name, USB_DP_SOC / USB_DN_SOC,
+    # because kicad/kopt.toml's `usb` length group and its P_SOC/N_SOC pair suffix are written
+    # against that name -- and each data line lands on BOTH of its pads: the track
+    # still runs pad 1 -> pad 6 and pad 3 -> pad 4, in copper instead of in silicon, and the line
+    # gets two 1 pF channels in parallel rather than one.
+    esd = ic("SRV05-4", "U", ["1|IO1:passive", "2|GND:power_in", "3|IO2:passive",
+                              "4|IO3:passive", "5|VCC:power_in", "6|IO4:passive"])
+    place(K["esd"], "U5", "SRV05-4", esd,
+          {"IO1": "USB_DP_SOC", "IO4": "USB_DP_SOC", "IO2": "USB_DN_SOC", "IO3": "USB_DN_SOC",
+           "GND": "GND", "VCC": "USB_VBUS"}, (UX + 120, UY))
 
     # =============================================================== microSD (USDHC1)
     sd_spec = ["1|DAT2:bidirectional", "2|DAT3:bidirectional", "3|CMD:bidirectional",

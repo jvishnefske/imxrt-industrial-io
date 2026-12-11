@@ -1,0 +1,369 @@
+"""JLCPCB Economic-PCBA BOM invariants (docs/economy-bom.md).
+
+Economic PCBA loads *basic* parts and *preferred* extended parts free and charges a feeder fee
+per unique *extended* part. So: every passive and discrete is basic unless it is listed below with
+the reason no basic part can do the job, every non-basic line is listed at all, and the circuit
+changes that bought the basic parts -- the all-ceramic TPS5430 output filter, the two-chip RS-422
+port, the shunt USB ESD array -- are checked on the parts the design actually places.
+"""
+import csv
+import importlib.util
+import io
+import json
+import re
+import sys
+from pathlib import Path
+
+import pytest
+
+ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT / "tools"))
+sys.path.insert(0, str(ROOT / "design"))
+import buck_comp  # noqa: E402
+import jlc_class  # noqa: E402
+
+# Every BOM line that is not a JLC basic part: LCSC -> (class, why it stays). `class` is what
+# tools/jlc_class.py read from JLC's library; a line that changes class fails here until someone
+# has looked at it. Keep in step with docs/economy-bom.md "Remaining non-basic lines".
+NOT_BASIC = {
+    # --- preferred extended: no loading fee on Economic PCBA ---
+    "C7420347": ("preferred", "HL2310A 60 V 3 A N-FET. The basic N-FETs are the 2N7002 (115 mA) "
+                              "and the AO3400A (30 V, below the 53.3 V TVS clamp)"),
+    "C12084": ("preferred", "SN65HVD230 3.3 V CAN transceiver; the basic library has no CAN part"),
+    "C19077587": ("preferred", "SMBJ33CA 24 V rail TVS; the basic TVS parts stop at 6.5 V standoff"),
+    "C7420376": ("preferred", "SRV05-4 USB ESD array; the basic library has no low-capacitance "
+                              "array (PSM712 is 75 pF)"),
+    # --- extended, SMT: one loading fee each ---
+    "C2990557": ("extended", "MIMXRT1062CVL5B, the processor"),
+    "C89763": ("extended", "KSZ8081RNBCA RMII PHY; no Ethernet PHY is basic or preferred"),
+    "C70590": ("extended", "24 MHz 3225 crystal; the basic crystals are 8/12/16/25 MHz and "
+                           "32.768 kHz, the only preferred one 11.0592 MHz"),
+    "C165948": ("extended", "USB-C receptacle; JLC has no basic or preferred connector at all"),
+    "C585350": ("extended", "microSD socket; no basic or preferred connector"),
+    "C160404": ("extended", "JST-SH console header; no basic or preferred connector"),
+    "C38117": ("extended", "10 uH 1.5 A on-chip-DCDC inductor; the basic and preferred inductors "
+                           "are multilayer chips of 3-50 mA"),
+    "C83374": ("extended", "15 uH 2 A buck inductor; same: no power inductor is basic or preferred"),
+    "C478093": ("extended", "MCP4728 quad I2C DAC; no DAC is basic or preferred"),
+    "C882648": ("extended", "TLV9302 40 V op-amp on the 24 V field rail. The basic LM358 (0-70 C) "
+                            "and the preferred LM2904 are 32 V absolute maximum, below the 36.7 V "
+                            "where the rail's TVS starts to conduct"),
+    # --- extended, through-hole: hand-soldered, no feeder to load ---
+    "C464622": ("extended", "Amphenol DIN 41612 C/2 backplane header (THT)"),
+    "C2942265": ("extended", "Glgnet 12-port RJ45 block (THT)"),
+}
+PASSIVE = ("R", "C", "L", "D", "Y", "FB")
+# The passives and discretes that could not be made basic. Anything else in PASSIVE must be basic.
+PASSIVE_EXCEPTIONS = {"C19077587", "C70590", "C38117", "C83374"}
+
+
+def _bom():
+    return list(csv.DictReader(open(ROOT / "bom/unique_parts.csv", newline="")))
+
+
+@pytest.fixture(scope="module")
+def m():
+    spec = importlib.util.spec_from_file_location("imx8nano_design", ROOT / "design/imx8nano.py")
+    mod = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(mod)
+    return mod
+
+
+# --------------------------------------------------------------- the class column
+def test_every_bom_line_carries_a_verified_class():
+    for r in _bom():
+        assert r["jlc_class"] in jlc_class.CLASSES, (r["value"], r["jlc_class"])
+
+
+def test_no_rationale_claims_a_class_in_prose():
+    """The old BOM said '(JLC basic)' in the comment of parts that were extended and the reverse.
+    The class lives in its own column, where tools/jlc_class.py can check it."""
+    for r in _bom():
+        assert not re.search(r"\(JLC (basic|preferred|extended)\)", r["rationale"]), r["value"]
+
+
+def test_every_non_basic_line_is_declared_with_its_reason():
+    rows = {r["lcsc"]: r for r in _bom()}
+    non_basic = {code for code, r in rows.items() if r["jlc_class"] != "basic"}
+    assert non_basic == set(NOT_BASIC), non_basic ^ set(NOT_BASIC)
+    for lcsc, (cls, why) in NOT_BASIC.items():
+        assert rows[lcsc]["jlc_class"] == cls, (lcsc, rows[lcsc]["jlc_class"], cls)
+        assert len(why) > 20, lcsc
+
+
+def test_every_passive_is_basic_or_a_declared_exception():
+    for r in _bom():
+        if r["ref_class"] not in PASSIVE:
+            continue
+        if r["lcsc"] in PASSIVE_EXCEPTIONS:
+            assert r["jlc_class"] != "basic", f"{r['value']} is basic now: drop the exception"
+        else:
+            assert r["jlc_class"] == "basic", (r["value"], r["lcsc"], r["jlc_class"])
+    assert PASSIVE_EXCEPTIONS <= {r["lcsc"] for r in _bom()}
+
+
+def test_every_placed_part_is_a_classified_bom_line(m):
+    """The class column is about what gets built, so read it through the placed parts."""
+    cls = {r["lcsc"]: r["jlc_class"] for r in _bom()}
+    placed = {p.lcsc for p in m.parts if p.lcsc}
+    assert placed == set(cls), placed ^ set(cls)
+    for kind in ("R", "C"):
+        bad = {(p.ref, p.value) for p in m.parts
+               if p.ref.startswith(kind) and p.lcsc and cls[p.lcsc] != "basic"}
+        assert not bad, bad
+
+
+def test_the_economy_doc_lists_every_line_with_its_class():
+    text = (ROOT / "docs/economy-bom.md").read_text()
+    seen = {}
+    for line in text.splitlines():
+        cells = [c.strip() for c in line.strip().strip("|").split("|")]
+        if len(cells) >= 4 and re.fullmatch(r"C\d+", cells[1]) and cells[2] in jlc_class.CLASSES:
+            seen[cells[1]] = cells[2]
+    want = {r["lcsc"]: r["jlc_class"] for r in _bom()}
+    assert seen == want, {k: (seen.get(k), want.get(k)) for k in set(seen) | set(want)
+                          if seen.get(k) != want.get(k)}
+
+
+# --------------------------------------------------------------- tools/jlc_class.py
+def _hit(code, lib, pref=False, stock=100):
+    return dict(componentCode=code, componentLibraryType=lib, preferredComponentFlag=pref,
+                stockCount=stock)
+
+
+def test_classify_reads_the_library_type_and_the_preferred_flag():
+    assert jlc_class.classify(_hit("C1", "base")) == "basic"
+    assert jlc_class.classify(_hit("C1", "base", pref=True)) == "basic"
+    assert jlc_class.classify(_hit("C2", "expand", pref=True)) == "preferred"
+    assert jlc_class.classify(_hit("C3", "expand")) == "extended"
+    assert jlc_class.classify(dict(componentCode="C4", componentLibraryType="expand")) == "extended"
+
+
+def test_check_flags_a_wrong_class_and_an_unlisted_part():
+    rows = [dict(lcsc="C1", value="10k", jlc_class="basic"),
+            dict(lcsc="C2", value="tvs", jlc_class="basic"),
+            dict(lcsc="C3", value="gone", jlc_class="extended")]
+    live = {"C1": _hit("C1", "base", stock=7), "C2": _hit("C2", "expand", pref=True)}
+    result = jlc_class.check(rows, fetch_fn=live.get)
+    assert result[0] == ("C1", "10k", "basic", "basic", 7)
+    assert jlc_class.mismatches(result) == [("C2", "tvs", "basic", "preferred", 100),
+                                            ("C3", "gone", "extended", None, None)]
+
+
+def test_fetch_picks_the_exact_part_out_of_the_search_hits(monkeypatch):
+    """A search for C1234 also returns C12345; only the exact code counts. Retries on a socket
+    error, because the endpoint drops a TLS handshake now and then."""
+    calls = []
+
+    class Reply(io.BytesIO):
+        def __enter__(self):
+            return self
+
+        def __exit__(self, *a):
+            return False
+
+    def opener(req, timeout):
+        calls.append(req.data)
+        if len(calls) == 1:
+            raise OSError("handshake timed out")
+        hits = [_hit("C12345", "expand"), _hit("C1234", "base")]
+        return Reply(json.dumps({"data": {"componentPageInfo": {"list": hits}}}).encode())
+
+    monkeypatch.setattr(jlc_class.time, "sleep", lambda s: None)
+    assert jlc_class.fetch("C1234", opener=opener)["componentLibraryType"] == "base"
+    assert len(calls) == 2 and b'"C1234"' in calls[0]
+    assert jlc_class.fetch("C999", opener=opener) is None
+
+
+def test_main_writes_the_live_class_back(tmp_path, monkeypatch, capsys):
+    p = tmp_path / "bom.csv"
+    p.write_text("value,lcsc,jlc_class,rationale\n10k,C1,extended,\"a, b\"\ntvs,C2,basic,x\n")
+    live = {"C1": _hit("C1", "base"), "C2": _hit("C2", "expand", pref=True)}
+    monkeypatch.setattr(jlc_class, "fetch", live.get)
+    assert jlc_class.main(["--csv", str(p)]) == 1
+    assert "2 mismatch" in capsys.readouterr().out
+    assert jlc_class.main(["--csv", str(p), "--write"]) == 0
+    assert p.read_text() == ("value,lcsc,jlc_class,rationale\n10k,C1,basic,\"a, b\"\n"
+                             "tvs,C2,preferred,x\n")
+    assert jlc_class.main(["--csv", str(p)]) == 0
+
+
+# --------------------------------------------------------------- TPS5430, all-ceramic output
+def _between(m, kind, a, b):
+    return [p for p in m.parts if p.ref.startswith(kind) and len(p.nets) == 2
+            and set(p.nets.values()) == {a, b}]
+
+
+def _ohms(p):
+    v = p.value.split()[0]
+    for s, mul in (("R", 1.0), ("k", 1e3), ("M", 1e6)):
+        if s in v:
+            a, b = v.split(s)
+            return (float(a) + (float(b) / 10 ** len(b) if b else 0.0)) * mul
+    raise ValueError(p.value)
+
+
+def _r(m, a, b):
+    return [_ohms(p) for p in _between(m, "R", a, b)]
+
+
+def _c(m, a, b):
+    return sum(buck_comp.farads(p.value) for p in _between(m, "C", a, b))
+
+
+@pytest.fixture(scope="module")
+def loop(m):
+    """The compensation network and the output capacitance, read off the placed parts."""
+    r1 = _r(m, "VDD_3V3", "BUCK_FB")
+    assert len(r1) == 1
+    top, bot = _r(m, "BUCK_FB", "BUCK_FB_B"), _r(m, "BUCK_FB_B", "GND")
+    assert len(top) == 2 and len(bot) == 1
+    r2 = buck_comp.parallel(*top) + bot[0]
+    za, zb, zc = _r(m, "BUCK_FB_Z", "GND"), _r(m, "BUCK_FB_Z", "BUCK_FB_Y"), _r(m, "BUCK_FB_Y", "GND")
+    assert (len(za), len(zb), len(zc)) == (1, 1, 1)
+    r3 = buck_comp.parallel(za[0], zb[0] + zc[0])
+    rail = [(p.value, p.lcsc) for p in _between(m, "C", "VDD_3V3", "GND")]
+    return dict(r1=r1[0], r2=r2, r3=r3, c6=_c(m, "VDD_3V3", "BUCK_FB"),
+                c7=_c(m, "BUCK_FB", "BUCK_FB_Z"), c4=_c(m, "BUCK_FB", "GND"), rail=rail)
+
+
+def test_farads_parses_the_bom_values():
+    got = [buck_comp.farads(v) for v in ("10u/50V", "220n", "4u7", "15p", "22u/25V", "1n", "100n/50V")]
+    assert got == pytest.approx([1e-5, 2.2e-7, 4.7e-6, 1.5e-11, 2.2e-5, 1e-9, 1e-7])
+    with pytest.raises(ValueError):
+        buck_comp.farads("10k")
+
+
+def test_the_datasheet_example_reproduces():
+    """SLVS632 sec. 7.2.3.2: 15 uH and an effective 100 uF give F_LC = 4109 Hz, Fp1 = 401 Hz,
+    Fz1 = 2876 Hz, Fz2 = 10.3 kHz, and the minimum capacitor for 7 kHz is 34 uF. If these do not
+    come out, the equations here are not the datasheet's."""
+    assert buck_comp.co_min(15e-6) == pytest.approx(34e-6, rel=0.02)
+    flc = buck_comp.f_lc(100e-6, 15e-6)
+    assert flc == pytest.approx(4109, rel=0.001)
+    t = buck_comp.targets(3.3, flc)
+    assert (t["fp1"], t["fz1"], t["fz2"]) == pytest.approx((401, 2876, 10300), rel=0.005)
+    ti = buck_comp.network(r1=10e3, r2=5.9e3, r3=549, c6=1500e-12, c7=0.1e-6)
+    assert ti["v_out"] == pytest.approx(3.29, abs=0.01)
+    # what TI's own standard values make of those targets: the band this board is held to below
+    assert ti["fp1"] / t["fp1"] == pytest.approx(1.07, abs=0.01)
+    assert ti["fz1"] / flc == pytest.approx(0.705, abs=0.005)
+    assert ti["fz2"] / flc == pytest.approx(2.58, abs=0.01)
+
+
+def test_buck_output_is_ceramic_and_on_basic_parts(m):
+    """No polymer or electrolytic can anywhere: the 220 uF ESR capacitor is gone, and what is on
+    the 3.3 V rail is MLCC from the basic library."""
+    cls = {r["lcsc"]: r["jlc_class"] for r in _bom()}
+    assert not [p.ref for p in m.parts if "C_Elec" in p.footprint or "polymer" in p.value]
+    rail = _between(m, "C", "VDD_3V3", "GND")
+    assert all(cls[p.lcsc] == "basic" for p in rail)
+    bulk = [p for p in rail if p.value == "10u/50V"]
+    assert len(bulk) == buck_comp.N_COUT == 6
+    assert all(p.footprint.endswith("C_1206_3216Metric") for p in bulk)
+
+
+def test_buck_lc_resonance_is_inside_the_datasheet_limit(loop):
+    """F_LC <= 7 kHz, at the estimated DC-bias derating and with 40 % of it taken away again."""
+    nominal = buck_comp.effective_c(loop["rail"])
+    assert 90e-6 < nominal < 115e-6, nominal
+    assert buck_comp.f_lc(nominal) == pytest.approx(4100, rel=0.05)
+    for scale in (0.6, 1.0, 1.2):
+        c = buck_comp.effective_c(loop["rail"], scale)
+        assert c > buck_comp.co_min(), (scale, c)
+        assert buck_comp.f_lc(c) < buck_comp.F_LC_MAX, (scale, buck_comp.f_lc(c))
+    # the six caps at the inductor are enough on their own: the loop does not depend on the
+    # processor's decoupling being fitted
+    alone = buck_comp.effective_c([c for c in loop["rail"] if c[0] == "10u/50V"])
+    assert buck_comp.f_lc(alone) < buck_comp.F_LC_MAX
+
+
+def test_buck_compensation_poles_and_zeros_sit_where_the_datasheet_puts_them(loop):
+    flc = buck_comp.f_lc(buck_comp.effective_c(loop["rail"]))
+    want = buck_comp.targets(3.3, flc)
+    got = buck_comp.network(loop["r1"], loop["r2"], loop["r3"], loop["c6"], loop["c7"])
+    assert 2.3 <= got["fz2"] / flc <= 2.7, got["fz2"] / flc         # equation (20) and its band
+    assert 0.6 <= got["fz1"] / flc <= 0.8, got["fz1"] / flc         # equation (19): 0.7
+    assert 0.85 <= got["fp1"] / want["fp1"] <= 1.2, got["fp1"] / want["fp1"]   # TI's own: 1.07
+    assert 0 < loop["c4"] <= loop["c6"] / 10 + 1e-15, "C4 must be small against C6"
+    # it is TI's network scaled in impedance, so the three products are TI's
+    assert loop["r1"] * loop["c6"] == pytest.approx(10e3 * 1500e-12, rel=0.01)
+    assert loop["r3"] * loop["c7"] == pytest.approx(549 * 0.1e-6, rel=0.05)
+
+
+def test_buck_output_voltage(loop):
+    """3.3 V nominal within 1 %, and inside the 3.0-3.6 V every 3.3 V part on the board takes with
+    the reference at its limits (1.202-1.239 V, SLVS632) and both divider arms 1 % the wrong way."""
+    v = buck_comp.network(loop["r1"], loop["r2"], loop["r3"], loop["c6"], loop["c7"])["v_out"]
+    assert v == pytest.approx(3.3, rel=0.01), v
+    hi = 1.239 * (1 + loop["r1"] * 1.01 / (loop["r2"] * 0.99))
+    lo = 1.202 * (1 + loop["r1"] * 0.99 / (loop["r2"] * 1.01))
+    assert 3.2 < lo and hi < 3.42, (lo, hi)
+    assert 3.3 / (loop["r1"] + loop["r2"]) < 0.002, "divider current"
+
+
+def test_buck_output_ripple_with_ceramics(loop):
+    """Capacitive ripple at the worst input, dI / (8 f C): millivolts, where the polymer's 30 mOhm
+    made 11 mV of ESR ripple."""
+    vin, f = 30.0, 500e3
+    di = 3.3 * (1 - 3.3 / vin) / (buck_comp.L_OUT * f)
+    alone = buck_comp.effective_c([c for c in loop["rail"] if c[0] == "10u/50V"], 0.6)
+    assert di / (8 * f * alone) < 0.005, di / (8 * f * alone)
+
+
+# --------------------------------------------------------------- RS-422 on two SP3485
+# Datasheet figures of the substituted parts, keyed by LCSC so the checks read whatever part the
+# design places: swap the part and either the figure fails or the key is missing.
+RATING = {
+    # MaxLinear SP3485: 3.3 V +/-5 %, receiver threshold +/-0.2 V over -7..+12 V common mode,
+    # fail-safe on open inputs only, 10 Mbps
+    "C8963": dict(mpn="SP3485EN-L/TR", vth=0.2, vcc_min=3.135, mbps=10.0),
+    # hongjiacheng SRV05-4: VRWM 5.0 V, VBR >= 6.0 V at 1 mA, 1.0 pF I/O to GND per channel
+    "C7420376": dict(mpn="SRV05-4", vrwm=5.0, vbr_min=6.0, c_io_pf=1.0, channels=4),
+}
+
+
+def test_rs422_idle_pair_reads_mark_through_the_bias_network(m):
+    """The SP3485 is fail-safe on open inputs only. With the cable out, the 120 R termination holds
+    the pair together, so the bias network has to put more than the 200 mV threshold across it --
+    worst case: 3.3 V - 5 %, bias resistors 1 % high, termination 1 % low."""
+    for port in "AB":
+        rcv = [p for p in m.parts if p.ref.startswith("U") and p.nets.get("6") == f"RX{port}_P"]
+        assert len(rcv) == 1
+        part = RATING[rcv[0].lcsc]
+        up = _r(m, "VDD_3V3", f"RX{port}_P")
+        dn = _r(m, f"RX{port}_N", "GND")
+        term = _r(m, f"RX{port}_P", f"RX{port}_N")
+        assert len(up) == 2 and len(dn) == 2 and len(term) == 1, port
+        assert not _r(m, "VDD_3V3", f"RX{port}_N") and not _r(m, f"RX{port}_P", "GND"), \
+            "bias polarity: P up, N down = mark"
+        rup, rdn = buck_comp.parallel(*up), buck_comp.parallel(*dn)
+        nominal = 3.3 * term[0] / (rup + term[0] + rdn)
+        worst = part["vcc_min"] * term[0] * 0.99 / ((rup + rdn) * 1.01 + term[0] * 0.99)
+        assert nominal == pytest.approx(0.244, abs=0.002)
+        assert worst > part["vth"] * 1.1, worst
+
+
+def test_usb_esd_array_is_a_shunt_on_one_net_per_line(m):
+    """SRV05-4: four independent channels, not the USBLC6-2's two internally-linked pin pairs. So
+    there is no 'processor side' net any more -- receptacle, array and ball share one net per data
+    line, and each line uses two of the array's four channels."""
+    by = {}
+    for p in m.parts:
+        for pin, net in p.nets.items():
+            by.setdefault(net, set()).add(p.ref)
+    for net in ("USB_DP_SOC", "USB_DN_SOC"):
+        assert by[net] == {"J2", "U5", "U1"}, (net, by[net])
+    assert "USB_DP" not in by and "USB_DN" not in by
+    u5 = next(p for p in m.parts if p.ref == "U5")
+    assert u5.lcsc == "C7420376"
+    assert u5.nets["1"] == u5.nets["6"] == "USB_DP_SOC"
+    assert u5.nets["3"] == u5.nets["4"] == "USB_DN_SOC"
+    assert u5.nets["2"] == "GND" and u5.nets["5"] == "USB_VBUS"
+    part = RATING[u5.lcsc]
+    used = [pin for pin in "1346" if u5.nets[pin] != "NC"]
+    assert len(used) == part["channels"]
+    # pin 5 is the clamp rail and sits on VBUS: it must not break down at the 5.5 V a USB-C
+    # source may present, and two channels per line must stay under the 3.5 pF of the ST USBLC6-2
+    assert part["vbr_min"] > 5.5
+    assert 2 * part["c_io_pf"] <= 3.5

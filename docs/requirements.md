@@ -109,7 +109,7 @@ microSD on USDHC1 stays as removable media, not as a boot device (`BOOT_CFG` sel
 
 ## 6. Clocks
 
-* 24 MHz crystal on XTALI/XTALO (C179634), 2 x 15p, **2 M bias to GND on XTALI** [V: HDG Table 4 #2].
+* 24 MHz crystal on XTALI/XTALO (C70590, YXC X322524MOB4SI, CL 12 pF), 2 x 15p, **2 M bias to GND on XTALI** [V: HDG Table 4 #2].
   The SDK requires 24 MHz [V: HDG Table 4, DS Table 3].
 * 32.768 kHz crystal on RTC_XTALI/XTALO (C32346, Epson Q13FC1350000400, 70 kOhm ESR < the 100 kOhm
   maximum), 2 x 15p, no bias resistor [V: HDG Table 4 #1].
@@ -134,7 +134,7 @@ microSD on USDHC1 stays as removable media, not as a boot device (`BOOT_CFG` sel
   RT1050/RT1060 silicon defaults to SWD [V: HDG sec. 5]. No SWO — see docs/rt1062-pinmap.md gap 2.
 * **LPUART1 console** on a 4-pin JST-SH (SM04B-SRSS-TB): GND, 3V3, TXD, RXD. The same port the ROM
   serial downloader polls, with the 10k pull-ups HDG Table 8 #1 asks for.
-* **USB OTG1 device** on USB-C (TYPE-C-31-M-12) through a USBLC6-2SC6. `USB_OTG1_VBUS` feeds the
+* **USB OTG1 device** on USB-C (TYPE-C-31-M-12), shunted by an SRV05-4 ESD array. `USB_OTG1_VBUS` feeds the
   on-chip `LDO_USB` directly with 1 uF [V: HDG Table 2] — not a sense divider, which is what the
   i.MX 8M Nano needed. CC1/CC2 Rd = 4k7 (the spec value is 5k1; kept from the previous BOM).
 

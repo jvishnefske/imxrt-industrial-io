@@ -11,7 +11,8 @@ parts** (265 → 212 footprints); `bom/budget.txt` itemises the move line by lin
 
 - **Caps: one package family where it matters, 8 values.** `15p`, `100n`, `220n`, `1u`, `4u7`
   (all 0402), `22u/25V` 0805, plus the 24 V-rail parts (`100n/50V` 0402, `10u/50V` 1206, `10n`
-  0402) and the `220u/10V` polymer the TPS5430's internal compensation needs. The i.MX 8M Nano
+  0402), which now also make the TPS5430's all-ceramic output filter and compensation, plus `1n`
+  (docs/economy-bom.md; the `220u/10V` polymer is gone). The i.MX 8M Nano
   variant substituted `100n` for the HDG's 0.22 µF and `10u` 0603 for its 4.7 µF; this board does
   **not** — HDG Table 2's footnotes specify both values *in 0402*, and on a double-sided load the
   4.7 µF has to sit in 0402 directly opposite the BGA's power balls. That is worth two BOM lines.
@@ -57,6 +58,5 @@ Looked up for this branch (all as of 2026-12-05, all volatile):
 | SWPA4030S100MT 10 µH | **C38117** | 10 µH, 1.5 A, Isat 2.4 A, 130 mΩ | JLCPCB part page |
 
 Remaining plausibility concerns, carried over: `C52923`'s voltage rating must be ≥ 10 V
-(the `1u` on `USB_VBUS` sees 5 V and HDG Table 2 asks for a 10 V part); `C179634`'s load
-capacitance against the 15p loads was never read; `C34499` is an **assumption** for the requested
+(the `1u` on `USB_VBUS` sees 5 V and HDG Table 2 asks for a 10 V part); the 24 MHz crystal is now `C70590`, CL 12 pF against the 15p loads; `C34499` is an **assumption** for the requested
 `c3499` (docs/field-io.md open item 15).

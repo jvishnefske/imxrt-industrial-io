@@ -55,7 +55,7 @@ i.MX 8M Nano variant, whose `NVCC_I2C` bank had to stay at 1.8 V for the PMIC an
 | ONOFF | M6 | `ONOFF` | 10k pull-up + SWD header pin 5 |
 | WAKEUP | L6 | `WAKEUP` | 10k pull-up + SWD header pin 6 (GPIO5_IO00 if used as a GPIO) |
 | TEST_MODE | K6 | `TEST_MODE` | 4k7 to GND (HDG Table 10 #3 allows float or GND) |
-| USB_OTG1_DP / DN | L8 / M8 | `USB_DP_SOC` / `USB_DN_SOC` | through USBLC6-2SC6 to USB-C |
+| USB_OTG1_DP / DN | L8 / M8 | `USB_DP_SOC` / `USB_DN_SOC` | straight to USB-C; SRV05-4 ESD array shunts the pair at the receptacle |
 | USB_OTG1_VBUS | N6 | `USB_VBUS` | feeds the on-chip LDO_USB directly, 1 uF 10 V (HDG Table 2) |
 | USB_OTG1_CHD_B | N12 | NC | charger detect, unused |
 | USB_OTG2_DP / DN / VBUS | P7 / N7 / P6 | NC | second USB port unused |

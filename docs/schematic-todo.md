@@ -61,9 +61,10 @@ unverified items" and in the owning doc's "Open items".
 
 - **TPS5430DDAR** [TI SLVS632L Table 4-1]: 1 BOOT, 2/3 NC, 4 VSENSE, 5 ENA, 6 GND, 7 VIN, 8 PH,
   DAP = GND. ENA floating = always on. C_BOOT exactly 0.01 uF. Reference 1.221 V. Internally
-  compensated, so the output needs 20-60 mOhm of ESR (220 uF polymer fitted).
-- **SP3077EEN-L/TR** [MaxLinear 265DSR00 r2.0.0 Table 16]: 1 VCC, 2 RO, 3 DI, 4 GND, 5 Y, 6 Z,
-  7 B, 8 A. **No DE / /RE.**
+  compensated for an ESR capacitor; this board uses the datasheet's ceramic-output network instead
+  (SLVS632 Fig. 7-11, design/buck_comp.py) with 6 x 10u/50V. **Needs a load-step check on the bench.**
+- **SP3485EN-L/TR** [MaxLinear SP3485 pin table]: 1 RO, 2 /RE, 3 DE, 4 DI, 5 GND, 6 A, 7 B, 8 VCC.
+  Two per RS-422 port: driver (DE = /RE = 3V3) and receiver (DE = /RE = DI = GND).
 - **MCP4728T-E/UN** [Microchip DS22187E Table 3-1]: 1 VDD, 2 SCL, 3 SDA, 4 LDAC, 5 RDY/BSY,
   6-9 VOUT A-D, 10 VSS. Internal 2.048 V reference; LDAC must be GPIO-driven.
 - **TLV9302IDR** [TI SBOS941D Table 5-2, SOIC-8 dual]: 1 OUTA, 2 -INA, 3 +INA, 4 V-, 5 +INB,

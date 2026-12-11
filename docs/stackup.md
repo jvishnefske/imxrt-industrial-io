@@ -246,7 +246,8 @@ while the Ethernet magjack and the debug header were fitted; dropping both retur
 (docs/field-io.md "What fits in 100 x 100" has the measured table, and
 `tests/test_pcb.py::test_the_published_area_budget_is_the_measured_one` holds it to the board).
 
-As built: **453 footprints, 452 of them on F.Cu, 79.2 % of the outline consumed**. The one part on
+As built: **477 footprints, 476 of them on F.Cu, 80.6 % of the outline consumed** (453 / 452 / 79.2 %
+before the JLC-basic rework added 24 small parts, docs/economy-bom.md). The one part on
 B.Cu is the processor, at 1.3 %.
 
 The board used to be full in the literal sense: the ceiling measured about 84 %, and every

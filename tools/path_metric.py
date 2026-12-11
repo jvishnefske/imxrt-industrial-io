@@ -169,18 +169,22 @@ def channels(fps):
         tvs = one([d for d in refs_on(fps, a, "D") if b in nets_of[d]], ("pair tvs", a))
         trx = one([u for u in refs_on(fps, a, "U") if b in nets_of[u]], ("pair trx", a))
         sink = pt(fps, trx, a, b)
-        terms = [r for r in refs_on(fps, a, "R")]
+        # the pair termination, not the fail-safe bias: a resistor from a line to a rail is not
+        # an element of the signal path (the RS-422 receive pairs carry 4 x 1k5 of those)
+        terms = [r for r in refs_on(fps, a, "R") if not {"VDD_3V3", "GND"} & nets_of[r]]
         interior = [pt(fps, tvs, a, b)] + [pt(fps, r, a) for r in terms]
         out.append(_mk(grp, a[:-2], conn, sink, [pt(fps, tvs, a, b)],
                        [pt(fps, r, a) for r in terms] or None, interior))
 
-    # USB: J2 on USB_DP/DN -> USBLC6 (U5, series-through) -> U1 on USB_D[PN]_SOC
-    if "USB_DP" in nets_of.get("J2", set()):
-        conn = pt(fps, "J2", "USB_DP", "USB_DN")
-        esd = one([u for u in refs_on(fps, "USB_DP", "U") if "USB_DP_SOC" in nets_of[u]], "USB esd")
+    # USB: J2 -> SRV05-4 (U5) -> U1, one net per data line. The array is a shunt part with two
+    # pads on each line (design/rt1062_core.py), so the line passes over it rather than through
+    # it: its pads' centroid is the protection point and the only interior stage.
+    if "USB_DP_SOC" in nets_of.get("J2", set()):
+        conn = pt(fps, "J2", "USB_DP_SOC", "USB_DN_SOC")
+        esd = one([u for u in refs_on(fps, "USB_DP_SOC", "U") if u != "U1"], "USB esd")
         sink = pt(fps, "U1", "USB_DP_SOC", "USB_DN_SOC")
-        a, bpt = pt(fps, esd, "USB_DP", "USB_DN"), pt(fps, esd, "USB_DP_SOC", "USB_DN_SOC")
-        out.append(_mk("USB", "USB_D", conn, sink, [a], [a], [a, bpt]))
+        a = pt(fps, esd, "USB_DP_SOC", "USB_DN_SOC")
+        out.append(_mk("USB", "USB_D", conn, sink, [a], [a], [a]))
 
     # 24 V entry: J6 on BP_24V -> series Schottky -> P24V node (SMBJ33CA TVS) -> buck VIN
     j6 = nets_of.get("J6", set())

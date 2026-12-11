@@ -66,4 +66,19 @@
 #                              jack.  Shared line (REXT trim, andon stack), so no line change.
 # A test pad is copper, not a BOM line: in_bom no + dnp yes on the symbol, and the stock TestPoint
 # footprint carries (attr exclude_from_pos_files exclude_from_bom), so there is no CPL row either.
+#
+# JLCPCB economy rework (docs/economy-bom.md): the count stays at 47, but two lines changed places
+# and four changed part, so that every R and C is a JLC basic part and four fewer lines carry
+# Economic PCBA's per-line feeder fee (29/2/16 basic/preferred/extended -> 31/4/12):
+#   -1  220u/10V polymer       C2939793, extended.  The TPS5430 output is 6 x 10u/50V 1206 now --
+#                              a line the 24 V input already had -- with TI's ceramic-output
+#                              compensation network around the feedback divider.
+#   +1  1n 0402                C1523, basic.  C4 of that network; every other value in it (1k5,
+#                              120R, 10n, 220n) was already a line.
+#    0  SP3077EEN -> SP3485EN  extended -> basic.  Two per RS-422 port instead of one.
+#    0  USBLC6-2SC6 -> SRV05-4 extended -> preferred (no fee).
+#    0  SMBJ33CA               Littelfuse C83325 extended -> hongjiacheng C19077587 preferred.
+#    0  24MHz                  C179634 -> C70590: still extended, but a part that fits the footprint.
+# Not lowered: no line went away net.  Lowering it further is a list of owner decisions in
+# docs/economy-bom.md "Options not taken".
 47

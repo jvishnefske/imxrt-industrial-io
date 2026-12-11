@@ -190,7 +190,7 @@ field conductor on the card from one place. (It was a 4 A part when the card had
 ## USB-C after the change
 
 USB-C is **data / OTG-device only**. Its VBUS pins land on `USB_VBUS`, which feeds `USB_OTG1_VBUS` —
-the RT1062's on-chip `LDO_USB` input, 4.4–5.5 V (DS sec. 4.2.2.3) — plus the USBLC6 ESD array and a
+the RT1062's on-chip `LDO_USB` input, 4.4–5.5 V (DS sec. 4.2.2.3) — plus the SRV05-4 ESD array's clamp rail and a
 1 µF cap (HDG Table 2). The i.MX 8M Nano needed a 3 × 10k sense divider there instead; this part
 takes VBUS directly. The CC resistors stay as 2 × 4k7 pull-downs (UFP/sink).
 

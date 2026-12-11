@@ -417,11 +417,11 @@
       },
       {
         "netclass": "USB",
-        "pattern": "USB_DP"
+        "pattern": "USB_DP_SOC"
       },
       {
         "netclass": "USB",
-        "pattern": "USB_DN"
+        "pattern": "USB_DN_SOC"
       }
     ]
   },
