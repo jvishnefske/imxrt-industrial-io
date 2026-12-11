@@ -90,10 +90,14 @@ datasheet's package *drawing*, which `pdftotext` cannot read, so 0.30 mm is the 
 
 ## Fabrication
 ```
-nix develop -c just fab                                  # from kicad/imx8nano.routed.kicad_pcb
+nix develop -c just fab                                  # from kicad/imx8nano.routed.kicad_pcb (*)
 nix develop -c just fab board=kicad/imx8nano.kicad_pcb   # the unrouted generated board
 nix develop -c just fab strict=true                      # fail if any connection is unrouted
 ```
+(*) **There is no routed board on this branch at the moment.** The JLC-basic rework
+(docs/economy-bom.md) changed the netlist and the placement, so the old routed board was removed
+rather than left stale; run `tools/route.sh` first, or pass `board=kicad/imx8nano.kicad_pcb`.
+
 `tools/fab.py` writes a JLCPCB-ready package into `fab/` (gitignored): `imx8nano-gerbers.zip`
 (13 gerbers + PTH/NPTH Excellon drills — upload this zip to the JLC order form),
 `imx8nano-bom.csv` and `imx8nano-cpl.csv` (upload to the SMT-assembly step), and `MANIFEST.txt`
