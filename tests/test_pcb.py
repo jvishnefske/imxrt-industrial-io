@@ -2,6 +2,7 @@
 import fnmatch
 import json
 import math
+import sys
 import shutil
 import subprocess
 import pytest
@@ -75,7 +76,7 @@ def test_every_footprint_inside_board(tree):
         assert ox < float(at[1]) < ox + board.BOARD_X and oy < float(at[2]) < oy + board.BOARD_Y
 
 
-# ---------------------------------------------------------------- double-sided load
+# ---------------------------------------------------------------- single-sided load
 def _ref(f):
     return next(p[2] for p in sexp.find(f, "property") if p[1] == "Reference")
 
@@ -84,21 +85,21 @@ def _side(f):
     return sexp.find1(f, "layer")[1]
 
 
-BOTTOM_REFS = {"U1"}   # the RT1062 BGA, and nothing else; see docs/stackup.md
+BOTTOM_REFS = set()    # nothing: JLC Economic PCBA places one side (docs/economy-bom.md)
 
 
-def test_bottom_side_is_the_processor_only(tree):
-    """Only the processor may be on B.Cu: JLCPCB SMT assembles F.Cu, the bottom is a second pass.
+def test_every_part_is_on_the_top_side(tree):
+    """Every footprint on F.Cu, the processor included, and nothing of any of them on the back.
 
-    This is the owner's double-sided rule. On the i.MX 8M Nano board the LPDDR4 was down there too;
-    this variant has no DRAM, so U1 is the whole bottom-side load."""
+    Economic PCBA assembles one side only. Until this rework U1 was the one part on B.Cu (the
+    owner's double-sided rule: the BGA underneath, its decoupling opposite the balls); that put
+    the card on the Standard tier or made the BGA a second, separate reflow."""
     fps = sexp.find(tree, "footprint")
-    assert {_ref(f) for f in fps if _side(f) == "B.Cu"} == BOTTOM_REFS
+    assert {_ref(f) for f in fps if _side(f) != "F.Cu"} == BOTTOM_REFS == set()
+    assert not board.BOTTOM_FP
     for f in fps:
-        if _ref(f) in BOTTOM_REFS:
-            continue
-        for pad in sexp.find(f, "pad"):   # no stray bottom paste/mask openings on top-side parts
-            lays = sexp.find1(pad, "layers")[1:]
+        for pad in sexp.find(f, "pad"):   # no bottom paste/mask openings on a surface-mount pad
+            lays = sexp.find1(pad, "layers")[1:]   # (U6's thermal-via land is bare B.Cu copper)
             if pad[2] == "smd":
                 assert not {"B.Paste", "B.Mask"} & set(lays), (_ref(f), pad[1], lays)
         for g in ("fp_line", "fp_rect", "fp_circle", "fp_poly", "fp_arc", "fp_text"):
@@ -106,19 +107,40 @@ def test_bottom_side_is_the_processor_only(tree):
                 assert sexp.find1(item, "layer")[1] not in ("B.SilkS", "B.Paste", "B.Mask"), _ref(f)
 
 
-def test_bottom_bga_is_mirrored(tree):
-    """A flipped footprint must have its pad layers on the back and its local y negated."""
-    for f in sexp.find(tree, "footprint"):
-        if _ref(f) != "U1":
-            continue
-        pads = {p[1]: sexp.find1(p, "at") for p in sexp.find(f, "pad")}
-        assert len(pads) == 196
-        assert set(sexp.find1([x for x in sexp.find(f, "pad") if x[1] == "A1"][0], "layers")[1:]) \
-            == {"B.Cu", "B.Mask", "B.Paste"}
-        # footprint frame: A1 is the -x/-y corner on the front, so -x/+y once mirrored
-        assert (float(pads["A1"][1]), float(pads["A1"][2])) == pytest.approx((-4.225, 4.225))
-        assert (float(pads["P14"][1]), float(pads["P14"][2])) == pytest.approx((4.225, -4.225))
-        assert _side(f) == "B.Cu"
+def test_the_bga_is_on_top_and_turned_180(tree):
+    """U1 on F.Cu, unmirrored, at gen.board.BGA_ROT: ball A1 is the -x/-y corner of the footprint
+    and, rotated 180 degrees, the +x/+y corner on the board. design/fieldmap.py derives every ball
+    position from the same constant, so the channel-to-pad matching follows the package."""
+    ox, oy = board.ORIGIN
+    f = next(f for f in sexp.find(tree, "footprint") if _ref(f) == "U1")
+    at = sexp.find1(f, "at")
+    assert _side(f) == "F.Cu"
+    assert board.BGA_ROT == 180 and float(at[3]) == 180
+    pads = {p[1]: (sexp.find1(p, "at"), sexp.find1(p, "layers")[1:]) for p in sexp.find(f, "pad")}
+    assert len(pads) == 196
+    assert set(pads["A1"][1]) == {"F.Cu", "F.Mask", "F.Paste"}
+    # footprint frame is untouched by the placement: no y negation any more
+    assert (float(pads["A1"][0][1]), float(pads["A1"][0][2])) == pytest.approx((-4.225, -4.225))
+    assert (float(pads["P14"][0][1]), float(pads["P14"][0][2])) == pytest.approx((4.225, 4.225))
+    cx, cy = float(at[1]) - ox, float(at[2]) - oy
+    assert (cx, cy) == pytest.approx(board.ANCHORS["BGA-196"])
+    dx, dy = board.rotate_pt(float(pads["A1"][0][1]), float(pads["A1"][0][2]), 180)
+    assert (dx, dy) == pytest.approx((4.225, 4.225)), "A1 is the +x/+y corner on the board"
+    # ... and design/fieldmap.py, which matches channels to pads from ball positions before any
+    # board exists, puts every ball where the board has the pad of that ball's net.
+    sys.path.insert(0, str(ROOT / "design"))
+    import fieldmap
+    import rt1062_core
+    at_xy = {}
+    for net, pts in _footprint_nets(tree)["U1"][3].items():
+        for p in pts:
+            at_xy[(round(p[0], 3), round(p[1], 3))] = net
+    checked = 0
+    for pad, (net, _alt, _why) in rt1062_core.PINMAP.items():
+        x, y = fieldmap.BALL_XY[pad]
+        assert at_xy[(round(x, 3), round(y, 3))] == net, (pad, net)
+        checked += 1
+    assert checked > 60
 
 
 def _inside(tree, ref, hx, hy):
@@ -129,14 +151,98 @@ def _inside(tree, ref, hx, hy):
     return {r for r, (x, y, s) in fps.items() if s == "F.Cu" and abs(x - cx) < hx and abs(y - cy) < hy}
 
 
-def test_decoupling_sits_opposite_the_bga(tree):
-    """The point of the double-sided load: BGA decoupling on F.Cu inside the BGA outline.
+def _u1_rail_caps(tree):
+    """{ref: (net, value, pad-to-ball mm)} for every two-pad capacitor from a U1 rail to GND:
+    its pad on the rail to the nearest U1 ball of that rail."""
+    fps = _footprint_nets(tree)
+    balls = fps["U1"][3]
+    out = {}
+    for r, (_x, _y, val, nets) in fps.items():
+        if not r.startswith("C") or set(nets) - {"GND"} == set() or len(nets) != 2:
+            continue
+        net = next(n for n in nets if n != "GND")
+        if "GND" in nets and net in balls and sum(len(v) for v in nets.values()) == 2:
+            out[r] = (net, val, min(math.dist(a, b) for a in nets[net] for b in balls[net]))
+    return out
 
-    HDG Table 2 asks for the 0.22/4.7 uF parts to sit next to named balls, which on a double-sided
-    load means directly opposite them."""
-    soc = _inside(tree, "U1", 5.5, 5.5)
-    assert len(soc) >= 20, sorted(soc)
-    assert all(r.startswith(("C", "R")) for r in soc), sorted(soc)
+
+# The rails of U1 that are nothing but their capacitors: on-chip LDO outputs, where the capacitor
+# is the regulator's output filter and no plane stands behind it.
+LDO_RAILS = ("VDD_HIGH_CAP", "VDD_SNVS_CAP", "VDD_USB_CAP", "NVCC_PLL")
+
+
+def test_decoupling_stands_in_the_ring_beside_the_bga(tree):
+    """What the single-sided load costs, measured. HDG Table 2 asks for the 0.22 / 4.7 uF parts
+    next to named balls. On B.Cu-BGA boards that meant opposite them through the board: 0.2-4 mm
+    pad to ball on the last double-sided board. With U1 on F.Cu the nearest seat is beside the
+    package, and the power balls are in the middle of a 10 mm ball field, so a pad cannot get
+    closer than ~2.3 mm and most are 4-8.
+
+    Limits are the generated board's worst case per group plus ~10 % (measured: LDO rails
+    2.3-6.4 mm, VDD_SOC 6.5-8.8, the 21 HDG parts on the 3V3 balls 3.8-8.7 with a median of
+    6.3). The LDO-output capacitors go first and are held tightest because nothing else filters
+    those rails; the 3V3 parts have the In3 plane under the package."""
+    caps = _u1_rail_caps(tree)
+    ldo = {r: v for r, v in caps.items() if v[0] in LDO_RAILS}
+    assert len(ldo) == 8, sorted(ldo)
+    for r, (net, _val, d) in sorted(ldo.items()):
+        assert d <= 7.0, (r, net, round(d, 2))
+    assert min(v[2] for v in ldo.values()) < 3.0, "at least one in the first rank, hard on the edge"
+    soc = {r: v for r, v in caps.items() if v[0] == "VDD_SOC"}
+    assert len(soc) == 7, sorted(soc)
+    for r, (_net, _val, d) in sorted(soc.items()):
+        assert d <= 9.5, (r, round(d, 2))
+    # the HDG Table 2 decoupling on the 3.3 V balls: C8..C28 in source order
+    hdg = {r: v for r, v in caps.items() if v[0] == "VDD_3V3" and 8 <= int(r[1:]) <= 28}
+    assert len(hdg) == 21, sorted(hdg)
+    for r, (_net, _val, d) in sorted(hdg.items()):
+        assert d <= 9.5, (r, round(d, 2))
+    assert sorted(v[2] for v in hdg.values())[len(hdg) // 2] <= 7.0, "median"
+
+
+def test_the_ring_holds_decoupling_and_the_dcdc_inductor_only(tree):
+    """gen.board.DECAP_RING is reserved: the only parts whose courtyard may come inside it are
+    two-terminal ones -- U1's decoupling and straps, and L1, the on-chip DCDC's inductor, which
+    the DCDC cluster seats against its balls. It is also the processor's escape channel, so a
+    multi-pin part parked in it would close a side of the ball field."""
+    spans = _spans(tree)
+    b = spans["U1"]
+    inside = {}
+    for ref, o in spans.items():
+        if ref == "U1":
+            continue
+        gap = max(b[0] - o[2], o[0] - b[2], b[1] - o[3], o[1] - b[3])
+        if gap < board.DECAP_RING - board.Grid.R:
+            inside[ref] = (round(gap, 2), o[5])
+    assert len(inside) >= 30, sorted(inside)
+    assert all(n <= board.DECAP_MAX_PADS for _g, n in inside.values()), \
+        sorted(r for r, (_g, n) in inside.items() if n > board.DECAP_MAX_PADS)
+    assert {r[0] for r in inside} <= {"C", "R", "L"}, sorted(inside)
+    assert [r for r in inside if r.startswith("L")] == ["L1"]
+    assert all(g >= 0 for g, _n in inside.values()), "and nothing overlaps the package"
+
+
+def test_the_on_chip_dcdc_is_one_compact_cluster(tree):
+    """DCDC_LP balls -> L1 -> VDD_SOC -> C1..C7 -> VDD_SOC_IN balls, seated by gen.board.CLUSTERS.
+
+    HDG sec. 3 wants the inductor at the DCDC_LP balls: 3.2 mm pad to ball here, against 15.1 mm
+    on the last double-sided board, where no rule seated it. And the eight parts stay on one side
+    of the package, because the VDD_SOC island on In3 is the rectangle round their pads: spread
+    over three sides (the first single-sided attempt) it was 342 mm2 and took the 3V3 plane under
+    its fill floor."""
+    fps = _footprint_nets(tree)
+    balls = fps["U1"][3]
+    l1 = fps["L1"][3]
+    assert set(l1) == {"DCDC_LP", "VDD_SOC"}
+    d_lp = min(math.dist(a, b) for a in l1["DCDC_LP"] for b in balls["DCDC_LP"])
+    d_soc = min(math.dist(a, b) for a in l1["VDD_SOC"] for b in balls["VDD_SOC"])
+    assert d_lp <= 4.0, round(d_lp, 2)
+    assert d_soc <= 12.0, round(d_soc, 2)
+    pts = [p for _r, (_x, _y, _v, nets) in fps.items() for p in nets.get("VDD_SOC", ())]
+    w = max(p[0] for p in pts) - min(p[0] for p in pts)
+    h = max(p[1] for p in pts) - min(p[1] for p in pts)
+    assert len(pts) == len(balls["VDD_SOC"]) + 7 + 1, len(pts)
+    assert (w + 2) * (h + 2) < 230, (round(w, 1), round(h, 1))
 
 
 def test_edge_anchored_refs_are_all_placed(tree):
@@ -165,25 +271,8 @@ def test_flip_mod_mirrors_layers_and_y():
     assert "mirror" in sexp.find1(sexp.find1(prop, "effects"), "justify")
 
 
-def test_bga_shadow_reserve_is_honoured_by_every_front_part(tree):
-    """Only two-terminal parts may sit in the F.Cu area opposite a bottom BGA."""
-    fps = {_ref(f): (float(sexp.find1(f, "at")[1]), float(sexp.find1(f, "at")[2]), _side(f), f)
-           for f in sexp.find(tree, "footprint")}
-    for bga, (hx, hy) in (("U1", (5.5, 5.5)),):
-        cx, cy, _, _ = fps[bga]
-        for ref, (x, y, side, f) in fps.items():
-            if side != "F.Cu" or abs(x - cx) >= hx or abs(y - cy) >= hy:
-                continue
-            pads = {p[1] for p in sexp.find(f, "pad")}
-            assert len(pads) <= board.DECAP_MAX_PADS, (bga, ref, sorted(pads))
-
-
-def test_bgas_keep_an_escape_routing_channel(tree):
-    """A 0.5 mm-pitch BGA needs room to fan out. board.BGA_CHANNEL reserves a ring around each bottom
-    BGA's F.Cu shadow that only two-terminal decoupling may enter; check it actually holds in mm.
-
-    The tolerance is the 0.5 mm occupancy-grid quantisation: a part may land up to half a cell closer
-    than the nominal channel."""
+def _spans(tree):
+    """{ref: (x0, y0, x1, y1, side, pad count)} of every courtyard, board mm."""
     ox, oy = board.ORIGIN
     spans = {}
     for f in sexp.find(tree, "footprint"):
@@ -195,14 +284,23 @@ def test_bgas_keep_an_escape_routing_channel(tree):
             spans[_ref(f)] = (X + min(x for x, _ in pts), Y + min(y for _, y in pts),
                               X + max(x for x, _ in pts), Y + max(y for _, y in pts),
                               _side(f), len(sexp.find(f, "pad")))
-    floor = board.BGA_CHANNEL - board.Grid.R
-    for bga in BOTTOM_REFS:
-        b = spans[bga]
-        for ref, o in spans.items():
-            if ref == bga or o[4] != "F.Cu" or o[5] <= board.DECAP_MAX_PADS:
-                continue
-            gap = max(b[0] - o[2], o[0] - b[2], b[1] - o[3], o[1] - b[3])
-            assert gap >= floor, (bga, ref, round(gap, 2), floor)
+    return spans
+
+
+def test_the_bga_keeps_an_escape_routing_channel(tree):
+    """A 0.65 mm-pitch BGA needs room to fan out. Every multi-pin part keeps board.DECAP_RING
+    clear of the package courtyard; check it in mm.
+
+    The tolerance is the occupancy-grid quantisation: a part may land up to one cell closer
+    than the nominal ring."""
+    spans = _spans(tree)
+    floor = board.DECAP_RING - board.Grid.R
+    b = spans["U1"]
+    for ref, o in spans.items():
+        if ref == "U1" or o[5] <= board.DECAP_MAX_PADS:
+            continue
+        gap = max(b[0] - o[2], o[0] - b[2], b[1] - o[3], o[1] - b[3])
+        assert gap >= floor, (ref, round(gap, 2), floor)
 
 
 # ---------------------------------------------------------------- the buck converter cluster
@@ -224,11 +322,16 @@ def test_bgas_keep_an_escape_routing_channel(tree):
 #   centre limit mm from the part's centre to the nearest U6 pad of the matched net (U6's centre
 #          when it has no pad on it) -- the entry parts ride along for the P24V pour's shape, not
 #          for a loop, so pad-level precision buys nothing there
-FB_CENTRE = 5.0
-# The capacitors seat after the seven resistors and take the ring outside them: measured 5.05 mm
-# for the outermost, which on a 1k5 / 870R divider (the node impedance is 80-550 R, not the 3k7
-# of the old 20k / 11k6 one) is a great deal less exposed than the old divider was at 5.0.
-FB_CAP_CENTRE = 5.5
+# 5.5, not the 5.0 it was while the divider was seven resistors: it is nine now (R1 and R2 are
+# built from more parts to hit the 10 uH network's values with lines the BOM already has) and the
+# ninth measures 5.05 mm from the VSENSE pad.
+FB_CENTRE = 5.5
+# The capacitors seat after the nine resistors and take the ring outside them; on a 1k4 / 810R
+# divider (the node impedance is 60-510 R, not the 3k7 of the old 20k / 11k6 one) the outermost
+# is a great deal less exposed than the old divider was at 5.0. 6.0, not the 5.5 it was with
+# twelve parts round the pin: with fifteen the outermost capacitor measures 5.83 mm, which is
+# also the edge of the placer's own window (gen.board.FB_WINDOW_MM).
+FB_CAP_CENTRE = 6.0
 BUCK_LOOPS = (
     dict(role="catch diode", ref="D", net="BUCK_PH", also="GND", count=1, keep=5.0,
          pads=(("BUCK_PH", 3.5, ("ic",)), ("GND", 3.5, ("ic",)))),
@@ -247,11 +350,12 @@ BUCK_LOOPS = (
     # 10u the VIN/GND flank, no legal centre gets the 6.6 mm body's pad closer than ~5.6.
     dict(role="inductor", ref="L", net="BUCK_PH", count=1, keep=None,
          pads=(("BUCK_PH", 6.0, ("ic",)),)),
-    # Six 10 uF 1206 ceramics where the one polymer can stood (docs/economy-bom.md). The can held
-    # 9/7; six bodies cannot all stand that close to one inductor pad (gen.board.COUT_VOUT_MM has
-    # the search). They are in parallel on a pour, so the ones behind add capacitance, not loop
-    # area -- but at least three must still be hard against the inductor, checked below.
-    dict(role="bulk output cap", ref="C", net="VDD_3V3", also="GND", value="10u", count=6,
+    # Eight 10 uF 1206 ceramics where the one polymer can stood (docs/economy-bom.md; six behind
+    # the 15 uH, eight behind the 10 uH). The can held
+    # 9/7; eight bodies cannot all stand that close to one inductor pad (gen.board.COUT_VOUT_MM
+    # has the search). They are in parallel on a pour, so the ones behind add capacitance, not
+    # loop area -- but at least three must still be hard against the inductor, checked below.
+    dict(role="bulk output cap", ref="C", net="VDD_3V3", also="GND", value="10u", count=8,
          keep=None,
          pads=(("VDD_3V3", board.COUT_VOUT_MM, ("inductor",)),
                ("GND", board.COUT_GND_MM, ("catch diode", "ic")))),
@@ -271,10 +375,10 @@ BUCK_LOOPS = (
          centre=10.0),
     dict(role="field fuse link", ref="R", net="P24V", also="P24V_FIELD", count=1, keep=None,
          centre=11.5),
-    # R1, R2 (three parts) and R3 (three parts), then the five compensation capacitors: twelve
+    # R1 (three parts), R2 (four) and R3 (two), then the six compensation capacitors: fifteen
     # 0402s around one pin where five used to be.
-    dict(role="feedback divider", ref="R", net="BUCK_FB*", count=7, keep=None, centre=FB_CENTRE),
-    dict(role="compensation caps", ref="C", net="BUCK_FB*", count=5, keep=None,
+    dict(role="feedback divider", ref="R", net="BUCK_FB*", count=9, keep=None, centre=FB_CENTRE),
+    dict(role="compensation caps", ref="C", net="BUCK_FB*", count=6, keep=None,
          centre=FB_CAP_CENTRE),
 )
 
@@ -364,7 +468,7 @@ def test_the_buck_cluster_is_tight(tree):
 
 def test_half_the_output_caps_stand_at_the_inductor(tree):
     """The relaxed 14 mm limit is for the back of the bank. The front of it -- at least three of
-    the six 10 uF -- must have its VDD_3V3 pad within 5.5 mm of the inductor's output pad, or the
+    the eight 10 uF -- must have its VDD_3V3 pad within 5.5 mm of the inductor's output pad, or the
     switching ripple current has nowhere close to go."""
     fps = _footprint_nets(tree)
     members = _buck_members(fps)
@@ -423,7 +527,12 @@ def test_the_buck_loop_windows_hold_only_the_cluster(tree):
             assert not overlap, (ref, b, w)
 
 
-def test_is_bottom():
+def test_is_bottom(monkeypatch):
+    """Nothing is on the bottom of this card; the predicate still works for a variant that is."""
+    assert not board.is_bottom("imx8nano:BGA-196_10x10mm_P0.65mm")
+    assert board.is_bga("imx8nano:BGA-196_10x10mm_P0.65mm")
+    assert not board.is_bga("Package_SO:SOIC-8_5.3x5.3mm_P1.27mm")
+    monkeypatch.setattr(board, "BOTTOM_FP", ("BGA-196",))
     assert board.is_bottom("imx8nano:BGA-196_10x10mm_P0.65mm")
     assert not board.is_bottom("Capacitor_SMD:C_0402_1005Metric")
     assert not board.is_bottom("Package_DFN_QFN:QFN-32-1EP_5x5mm_P0.5mm_EP3.1x3.1mm")
@@ -503,7 +612,8 @@ def test_edge_connectors_reach_their_board_edge(tree):
                         "left": px - w / 2, "right": board.BOARD_X - (px + w / 2)}[want[2]]
                 assert dist >= clr, (ref, pd[1], round(dist, 3))
         checked += 1
-    assert checked == 3, f"expected the DIN header + the 12-port field block + USB-C, checked {checked}"
+    assert checked == 4, \
+        f"expected the DIN header + the 12-port field block + USB-C + microSD, checked {checked}"
 
 
 def test_j6_housing_overhangs_the_rear_edge_on_the_card_edge_datum(tree):
@@ -680,7 +790,7 @@ def test_every_flush_connector_is_actually_flush(tree):
 
 # ---------------------------------------------------------------- DNP pad clusters
 def test_dnp_pad_clusters_land_on_their_anchors(tree):
-    """TP1..TP15 replace the Ethernet magjack and the SWD header. They are only worth anything if
+    """TP1..TP17 replace the Ethernet magjack, the SWD header and the console header. They are only worth anything if
     they are where the design says: the MDI breakout beside the PHY, the debug pads in a block a
     probe can reach. Anchored placement, so assert the anchor, the pitch and the side."""
     ox, oy = board.ORIGIN
@@ -694,7 +804,7 @@ def test_dnp_pad_clusters_land_on_their_anchors(tree):
                     len(sexp.find(f, "pad")), f)
     want = board.tp_anchors()
     assert set(tps) == set(want), sorted(set(tps) ^ set(want))
-    assert len(tps) == 15
+    assert len(tps) == 17
     for ref, (x, y, side, npads, f) in tps.items():
         assert (x, y) == pytest.approx(want[ref][0]), (ref, (x, y), want[ref][0])
         assert side == "F.Cu", ref
@@ -728,11 +838,16 @@ def test_the_mdi_pads_are_close_enough_to_the_phy_to_be_a_breakout(tree):
 
 
 def test_the_removed_connectors_are_not_on_the_board(tree):
-    """J1 (HR911130A magjack) and J5 (SM07B JST-SH SWD header) are gone -- footprint and all."""
+    """J1 (HR911130A magjack), J5 (SM07B JST-SH SWD header) and J4 (SM04B JST-SH console header)
+    are gone -- footprint and all. So are the MCP4728 (MSOP-10) and the three TLV9302."""
     refs = {_ref(f) for f in sexp.find(tree, "footprint")}
-    assert "J1" not in refs and "J5" not in refs, sorted(refs & {"J1", "J5"})
+    assert not refs & {"J1", "J4", "J5"}, sorted(refs & {"J1", "J4", "J5"})
     names = {f[1] for f in sexp.find(tree, "footprint")}
-    assert not [n for n in names if "HR911130A" in n or "SM07B" in n], sorted(names)
+    assert not [n for n in names if "HR911130A" in n or "JST_SH" in n or "MSOP-10" in n], \
+        sorted(names)
+    values = {next(p[2] for p in sexp.find(f, "property") if p[1] == "Value")
+              for f in sexp.find(tree, "footprint")}
+    assert not [v for v in values if "MCP4728" in v or "TLV9302" in v or "SWPA" in v], sorted(values)
     assert not board.STUB_SIZE, "the magjack was the last footprint needing a placeholder"
 
 
@@ -827,7 +942,7 @@ def test_edge_connector_courtyards_do_not_collide(tree):
         if pts:
             spans[ref] = (X + min(x for x, _ in pts), Y + min(y for _, y in pts),
                           X + max(x for x, _ in pts), Y + max(y for _, y in pts))
-    assert set(spans) == {"J2", "J6", "J7"}, sorted(spans)
+    assert set(spans) == {"J2", "J3", "J6", "J7"}, sorted(spans)
     for a, ba in spans.items():
         for b, bb in spans.items():
             if a >= b:
@@ -879,9 +994,9 @@ def test_drc_runs(tmp_path):
 # them off the generated board. They are the argument for the port allocation, so they may not be
 # an estimate and they may not drift from the doc.
 AREA_BUDGET = {"the 12-port field block": 2973, "DIN 41612 backplane header": 1064,
-               "microSD + USB-C + console header": 349}
-AREA_TOTAL_PCT = 80.6
-AREA_CONNECTORS_PCT = 46.4
+               "microSD + USB-C": 293}
+AREA_TOTAL_PCT = 78.3
+AREA_CONNECTORS_PCT = 45.9
 
 
 def test_the_published_area_budget_is_the_measured_one():
@@ -895,17 +1010,19 @@ def test_the_published_area_budget_is_the_measured_one():
     pct = m["total"] / m["outline"] * 100
     assert abs(pct - AREA_TOTAL_PCT) < 1.0, round(pct, 2)
     assert abs(m["connectors"] / m["outline"] * 100 - AREA_CONNECTORS_PCT) < 1.0
-    # The connectors and their keep-outs are still the single biggest claim on the board: 46.8 %,
+    # The connectors and their keep-outs are still the single biggest claim on the board: 45.9 %,
     # just under half. It was 51.8 % while the Ethernet magjack was fitted; dropping J1 and J5 for
-    # DNP pads handed 393 mm2 (3.9 % of the board) back, which is why the two figures above moved
-    # and why "the next port does not fit" is no longer asserted here -- it was argued from 83.5 %
-    # occupancy and that argument has to be re-measured before it can be made again
-    # (docs/field-io.md "What fits in 100 x 100", Open items).
+    # DNP pads handed 393 mm2 back and the console header another 56.
     assert m["connectors"] > 0.45 * m["outline"]
-    assert pct > 79.0, round(pct, 2)
+    # And the whole load is on this one side now: U1's 10.6 x 10.6 mm courtyard came up from
+    # B.Cu (+124 mm2 with the placer margin) and the card is still less full than it was double-
+    # sided (80.6 %), because the six 4-20 mA outputs took 50 parts with them.
+    assert m["n_back"] == 0 and m["back_area"] == 0
+    assert m["n_front"] == m["footprints"]
+    assert 77.0 < pct < 80.6, round(pct, 2)
 
 
-def test_only_the_processor_is_on_the_bottom_side():
+def test_the_router_may_put_nothing_on_the_bottom_side():
     """kicad/kopt.toml `bottom_allow` says the same thing to the router; the two cannot drift."""
     import tomllib
     cfg = tomllib.loads((ROOT / "kicad/kopt.toml").read_text())
@@ -1186,7 +1303,7 @@ def test_the_zones_fill_the_planes(tmp_path):
     errors = [v for v in report["violations"] if v["severity"] == "error"]
     assert errors == [], errors[:5]
     # Isolated copper is the unrouted state of the two In3 nets, and only of those two: VDD_3V3 and
-    # VDD_SOC have no through-hole pad anywhere on the board (136 and 18 pads, all SMD), so until a
+    # VDD_SOC have no through-hole pad anywhere on the board (149 and 19 pads, all SMD), so until a
     # router drops a via there is nothing for their fill to connect to. GND has 80 THT pads and
     # P24V_FIELD 12, so those zones are connected as generated. docs/stackup.md "Plane roles".
     iso = {i["description"] for v in report["violations"] if v["type"] == "isolated_copper"

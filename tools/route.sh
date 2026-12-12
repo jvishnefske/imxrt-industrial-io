@@ -173,7 +173,7 @@ say "wrote $OUT"
 python3 tools/route_report.py "$OUT" "$BOARD"
 
 # ---------------------------------------------------------------- 7. gate it
-# Only U1 on the bottom, through vias only, the board reloads in pcbnew, no new DRC error against
+# Nothing on the bottom (kopt.toml bottom_allow = []), through vias only, the board reloads in pcbnew, no new DRC error against
 # the generated board, the unrouted count, the length groups and the power rails. `power` rasterises
 # a min-cut per rail and takes minutes a rail, which is why --no-check exists.
 if [ "$CHECK" = 1 ]; then

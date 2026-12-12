@@ -21,8 +21,10 @@ NEW_PARTS = {
               "the imx6 design boots from SD and has only a 2 Mbit SST25 for U-Boot",
     "C32346": "Epson Q13FC1350000400 32.768 kHz crystal for RTC_XTALI/XTALO; the imx6 design has "
               "no 32 kHz crystal (its PMIC generates the RTC clock)",
-    "C38117": "SWPA4030S 10 uH: the on-chip DCDC inductor must be 4.7-10 uH with Isat > 1 A and "
-              "ESR < 0.2 Ohm (HDG sec.3); the imx6 set's 10 uH parts have no stock KiCad footprint",
+    "C2849537": "DMBJ PNLS6045-100M 10 uH 4.5 A, the one inductor of both converters: the on-chip "
+                "DCDC wants 4.7-10 uH, Isat > 1 A, ESR < 0.2 Ohm (HDG sec.3) and the TPS5430 "
+                "takes 10 uH at 3.3 V out (design/buck_comp.py). The imx6 set's 15 uH and 10 uH "
+                "Sunlord lines (C83374, C38117) are no longer in JLC's library",
     # --- connectors the i.MX6 board does not have (docs/backplane.md, docs/field-io.md) ---
     "C464622": "Amphenol 86094327313755ELF DIN 41612 C/2 backplane header",
     "C2942265": "Glgnet 45048-99M111, the 12-port (2 x 6) shielded 8P8C block the field I/O is "
@@ -34,10 +36,6 @@ NEW_PARTS = {
     "C19077587": "SMBJ33CA 24 V-rail TVS (hongjiacheng, JLC preferred); the JLC basic library has "
                  "no TVS above 12 V standoff",
     # --- field I/O silicon: no counterpart in the i.MX6 design ---
-    "C478093": "MCP4728 quad I2C DAC for 4-20 mA out",
-    "C882648": "TLV9302 dual 40 V rail-to-rail-output op-amp: the 4-20 mA loop driver, which has "
-               "to run from the 24 V field rail because 3.3 V cannot make the FET gate drive "
-               "(docs/field-io.md). The imx6 set has no op-amp at all",
     "C5605": "74HC14D hex Schmitt inverter: the digital-input front end, six channels per package",
     "C12084": "SN65HVD230 3.3 V CAN transceiver (JLC preferred); the imx6 set has no CAN PHY, and "
               "on this part it is the whole CAN circuit -- FlexCAN1/2 drive it directly",

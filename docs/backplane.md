@@ -20,7 +20,7 @@ Class 2 is also the better part for a plant: 200 operations + 4 days SO₂ indus
 200 operations, against class 3's 50 operations with no SO₂ exposure. It is the better-stocked one
 too — LCSC **C464622** has 64 in the extended library where C464658 has 0.
 
-Unique BOM lines unchanged at 47/47.
+The swap left the unique BOM line count unchanged (the count itself is 43 today, `bom/unique_parts.csv`).
 
 Footprint: **generated from the part's own EDA model** — DigiKey
 <https://www.digikey.com/en/models/1525750>, the Ultra Librarian `CONN_86094327313755ELF_AMP`,
@@ -72,7 +72,7 @@ Totals: **6 × +24 V, 16 × GND, 10 signals** (3 SMBus, 3 slot ID, PRESENT#, 3 r
 
 Rationale:
 
-* **+24 V on 6 contacts** = 9 A of contact rating against a 4.24 A worst case (below), and the pins sit
+* **+24 V on 6 contacts** = 9 A of contact rating against a 4.12 A worst case (below), and the pins sit
   at both ends of the connector so insertion force and current are spread.
 * **16 GND returns**, i.e. more ground than power, with **one GND in row c facing every row-a signal**
   (c5…c14). Every signal therefore has an adjacent return for its whole length through the connector.
@@ -93,7 +93,8 @@ instances shared one `NVCC_I2C` supply, which had to stay at 1.8 V for the PCA94
 was bit-banged on 3.3 V GPIO with the Linux `i2c-gpio` driver (~100 kHz, no DMA). The RT1062 has four
 LPI2Cs spread across pad banks that are all in the single 3.3 V `NVCC_GPIO`/`NVCC_EMC` domain, so the
 bus is a real peripheral again: 400 kHz, DMA, clock stretching, SMBus timeout. No level translator is
-needed and none is missing. Same for the field analog bus on LPI2C1 — see `docs/field-io.md` "I²C".
+needed and none is missing. It is the only I²C bus on the card now: the field analog bus on LPI2C1
+(`FIO_SCL`/`FIO_SDA`) went with the MCP4728 DACs it served, and `GPIO_SD_B1_04/05` are spare pads.
 
 ### Slot / board ID
 
@@ -107,7 +108,7 @@ The board is powered **from the backplane 24 V**, not from USB-C.
 
 ```
 BP_24V ──┤D6 SS210├── P24V ──┬── D8 SMBJ33CA (TVS to GND)
-   a1,a2,a16         (100 V    ├── TPS5430 (U6) ── L ── VDD_3V3 ── the whole board
+   a1,a2,a16         (100 V    ├── TPS5430 (U6) ── L2 ── VDD_3V3 ── the whole board
    c1,c2,c16         series    ├── 2 × 10u/50V + 100n/50V
                      Schottky, └── 0R (F1 position) ── P24V_FIELD → contact 7 of all 12 ports
                      reverse-
@@ -124,17 +125,60 @@ along with the PMIC. See docs/requirements.md sec. 2.
   imx6 reference design uses four of. 5.5–36 V in, 3 A, 500 kHz internal high-side FET, external catch
   diode. `EN` is left floating = always enabled (internal pull-up current source); it must **not** be
   tied to the 24 V rail.
-* **L = 15 µH** (Sunlord SWPA6045S150MT, LCSC **C83374**, 2.05 A rated / 2.7 A saturation). At 3.3 V
-  out the ripple is `Vout·(1−D)/(L·f) = 3.3 × 0.8625 / (15 µ × 500 k) = 0.38 A` p-p, *lower* than the
-  0.53 A it had on the 5 V rail, and Ipeak at the 0.7 A design point is about 0.89 A against 2.7 A
-  saturation.
-* **Minimum on-time** is the tightest spec on this converter now: `D = 3.3226/24 = 13.75 %`, so
-  **275 ns** at 500 kHz against the TPS5430's roughly 200 ns minimum controllable on-time.
+* **L2 = 10 µH** (DMBJ PNLS6045-100M, LCSC **C2849537**: 10 µH ±20 %, DCR 57 mΩ ±30 % = 74 mΩ max,
+  Isat 4.5 A at ≤ 30 % inductance drop, shielded, 6.0 × 6.0 × 4.5 mm on the stock
+  `L_Sunlord_SWPA6045S` land). It is **the same part as L1 on the RT1062's on-chip DCDC** — one
+  inductor line for both converters. It replaces the 15 µH SWPA6045S (C83374), which JLCPCB no
+  longer lists. The datasheet says *"inductor values for use with the TPS5430 are in the range of
+  10 µH to 100 µH"*, so 10 µH is the **bottom of the range**: SLVS632L eq. 4 at 28.8 V in, 3.3 V
+  out, 3 A, 500 kHz gives L_MIN = 9.74 µH for K_IND = 0.2 and 6.49 µH for K_IND = 0.3
+  (`design/buck_comp.py`).
+  * Ripple is `Vout·(1−D)/(L·f) = 3.3 × 0.8625 / (10 µ × 500 k) = 0.57 A` p-p at 24 V in and
+    0.58 A at 28.8 V. It was 0.38 A with 15 µH; the higher ripple is the price of the single
+    inductor line.
+  * At the **0.7 A design point** (the board's own load is about 0.49 A typical) the peak is
+    1.07 A by eq. 6, and the converter stays in continuous conduction above about 0.29 A of load.
+    The part dissipates 28–36 mW there (57–74 mΩ).
+  * At the regulator's **full 3 A**: I_PK = 3.365 A (eq. 6), I_RMS = 3.007 A (eq. 5); the worst
+    corner (L −20 %, f_sw 400 kHz) is 3.57 A peak. Isat 4.5 A is 26 % above that.
+  * **Limits of that margin, stated plainly.** The TPS5430's high-side current limit is
+    4.0 / 5.0 / 6.0 A min/typ/max, so on a dead short the inductor saturates *inside* the
+    current-limit window — as the 15 µH part did (2.5–2.7 A Isat). No 6 × 6 mm 10 µH part at JLC
+    clears 6 A; the ones that do are 12 × 12 mm (e.g. SXN SMDRI127-100MT, C9904, 9 A). And the
+    PNLS6045 datasheet publishes **no temperature-rise (Irms) current**, only Isat, so continuous
+    3 A (0.51–0.67 W in the part) is **unverified thermally**.
+* **Minimum on-time** is the tightest spec on this converter now: `D ≈ 3.3/24 = 13.75 %`, so
+  **275 ns** at 500 kHz against the TPS5430's roughly 200 ns minimum controllable on-time. It
+  depends on Vin and Vout only, so the inductor change did not move it.
   `tests/test_industrial.py::test_buck_minimum_on_time_has_margin` pins it.
-* **Feedback**: VSENSE reference is 1.221 V. `2 × 10k` over `(120R + 1k5 + 10k)` →
-  `1.221 × (1 + 20/11.62) = 3.3226 V` (+0.68 %). Built from existing BOM lines rather than adding a
-  divider pair, and centred slightly high so that −1.5 % of reference tolerance still clears the
-  3.0 V minimum of `DCDC_IN` and `NVCC_GPIO` (DS Table 10).
+* **Output filter: 8 × 10u/50V 1206, all ceramic** — no polymer or electrolytic can. The datasheet
+  wants the LC resonance at or below 7 kHz, i.e. at least 51.7 µF with 10 µH and 64.6 µF with the
+  inductor at −20 % (8 µH); the eight are 77.6 µF derated (six, as fitted behind the 15 µH, were
+  58.2 µF). With the decoupling that is on `VDD_3V3` anyway the effective Co is 117.6 µF, so
+  F_LC = 4.64 kHz, and it stays under 7 kHz (6.70 kHz) with 40 % of the estimated capacitance
+  removed *and* L at −20 %. Capacitive output ripple is under 5 mV.
+* **Feedback and compensation** (SLVS632L sec. 7.2.3 "Circuit Using Ceramic Output Filter
+  Capacitors", eq. 16–23, re-run for this LC in `design/buck_comp.py`; every value is an existing
+  basic BOM line). VSENSE reference is 1.221 V.
+
+  | element | built from | nets |
+  |---|---|---|
+  | R1 = 1395 Ω | 1k5 ∥ (10k + 10k) | `VDD_3V3` – `BUCK_FB`, the series pair via `BUCK_FB_A` |
+  | R2 = 810 Ω | (1k5 ∥ 1k5) + (120R ∥ 120R) | `BUCK_FB` – `BUCK_FB_B` – GND |
+  | R3 = 60 Ω | 120R ∥ 120R | `BUCK_FB_Z` – GND |
+  | C6 = 10 nF | 10n | across R1 |
+  | C7 = 880 nF | 4 × 220n | `BUCK_FB` – `BUCK_FB_Z` |
+  | C4 = 1 nF | 1n | `BUCK_FB` – GND |
+
+  `Vout = 1.221 × (1 + 1395.3/810) = 3.324 V` (+0.7 %), 3.23–3.42 V at the reference limits with
+  1 % resistors, comfortably above the 3.0 V minimum of `DCDC_IN` and `NVCC_GPIO` (DS Table 10);
+  divider current 1.5 mA. Fz2 = 11.41 kHz = 2.46 × F_LC (target 2.5, band 2.3–2.7), Fz1 = 3.01 kHz
+  = 0.65 × F_LC (target 0.7), Fp1 = 353 Hz against a 356 Hz target. `tests/test_economy.py` runs
+  the equations against the placed parts and
+  `tests/test_industrial.py::test_buck_feedback_divider_gives_3v3` recomputes Vout from the
+  placed divider. **The loop has not been simulated or measured: a load-step check on the first
+  board is required.** This is also no longer TI's exact Figure 7-11 operating point (15 µH); it
+  is the same procedure at 10 µH.
 * **Catch diode D7: SS210** (LCSC **C14996**, SMA, JLC basic), the same 100 V part as the series input
   block and the field flyback — one BOM line for all three. TI's reference design uses a 40 V part
   (B340A), but the input TVS clamps at 53.3 V, so a 40 V diode would avalanche inside its own
@@ -152,21 +196,23 @@ along with the PMIC. See docs/requirements.md sec. 2.
 |---|---|---|---|
 | MCU + PHY + flash + microSD + logic | 3.3 V | 0.7 A (2.3 W) | 0.113 A (85 % buck η) |
 | **12** × discrete output, at the per-channel budget | 24 V field | 12 × **0.3 A** | 3.600 A |
-| **16** × 4-20 mA in + **6** × 4-20 mA out | 24 V field | 22 × 20 mA | 0.440 A |
+| **16** × 4-20 mA in | 24 V field | 16 × 20 mA | 0.320 A |
 | **18** × digital input, IEC Type 1 load | 24 V field | 18 × 4.40 mA | 0.079 A |
 | andon LEDs + indicators | 3.3 V | 30 mA | 0.010 A |
-| | | | **4.24 A** |
+| | | | **4.12 A** |
 
-6 contacts × 1.5 A = **9 A**, so **2.12× margin** on a worst case where all twelve outputs are on,
-all twenty-two loops are at 20 mA and all eighteen inputs are energised. That margin is what sets
-the per-channel output budget — see below.
+6 contacts × 1.5 A = **9 A**, so **2.18× margin** on a worst case where all twelve outputs are on,
+all sixteen input loops are at 20 mA and all eighteen inputs are energised. That margin is what sets
+the per-channel output budget — see below. (The total was 4.24 A while the card had six 4-20 mA
+*outputs*; they were removed with their DAC and op-amp, and their 6 × 20 mA = 0.12 A went with
+them.)
 `tests/test_industrial.py::test_backplane_24v_contacts_cover_the_current_budget` recomputes the whole
-total from `N_DO` / `N_DI` / `N_AI` / `N_AO` and fails if the contact count stops covering 2× it.
+total from `N_DO` / `N_DI` / `N_AI` and fails if the contact count stops covering 2× it.
 
 **0.3 A per discrete output is a backplane number, not a FET number.** The HL2310A would do 2.4 A at
 100 °C and the SOT-23 package ~1.0 A thermally; what caps a channel is its share of the 4.5 A the
 six contacts allow at the 2× rule. 12 × 0.3 A = 3.6 A of that 4.5 A, with the loops, the inputs and
-the logic taking 0.64 A more. **One** channel may still be loaded to 1.0 A as long as the card
+the logic taking 0.52 A more. **One** channel may still be loaded to 1.0 A as long as the card
 total stays under budget — `test_the_do_channel_budget_is_what_the_contacts_allow` checks that the
 headroom is actually there.
 
@@ -179,11 +225,11 @@ populated or not.
 |---|---|---|
 | per 8P8C contact | **1.5 A** *(assumed — the drawing gives no rating)* | usual 8P8C figure |
 | per port, as built | ≤ 1.8 A (six discrete-output channels at 0.3 A) | the DO budget above |
-| whole card, worst case | **4.24 A** | the table above |
+| whole card, worst case | **4.12 A** | the table above |
 | F1 position | 0 Ω link, **no fuse fitted** | see *Open items* |
 
 A **5 A PTC or a 6.3 A slow-blow** in the F1 position between `P24V` and `P24V_FIELD` is the right
-part: above the 4.24 A worst case, below the 9 A the contacts can carry, and it protects every
+part: above the 4.12 A worst case, below the 9 A the contacts can carry, and it protects every
 field conductor on the card from one place. (It was a 4 A part when the card had six outputs; 12 ×
 0.3 A moved it up a size.) The 0 Ω is what ships today.
 
@@ -214,11 +260,15 @@ edge belongs entirely to the field I/O block; the other three carry everything e
   apart), 54.5 mm of courtyard, placed at x 22.75…77.25, on its **card-edge datum**: the datum is
   on the edge at 0.0000 mm and 7.44 mm of the housing overhangs the laminate. See *Placement
   datum* below;
-* **left edge** (x = 0): the LPUART1 console JST, USB-C (rotated 270° so its opening faces −x) and
-  the microSD, all between the rear M3 keep-out (y ≤ 8) and the relocated front one (y 63.5…71.5);
+* **left edge** (x = 0): USB-C J2 (rotated 270° so its opening faces −x) and the microSD J3
+  (anchored on the edge, rotated 90°, slot facing −x; an inserted card overhangs the edge by
+  3.2 mm), both between the rear M3 keep-out (y ≤ 8) and the relocated front one (y 63.5…71.5).
+  The LPUART1 console JST-SH header J4 that used to sit here is gone — the console is on pads
+  TP16/TP17 in the debug cluster on the right edge;
 * **right edge** (x = 100): the two **DNP pad clusters** — TP1…TP8 (PHY MDI breakout, centre taps
-  and LED outputs) at x 85…94, y 27…30, and TP9…TP15 (SWD, reset, ONOFF/WAKEUP, VREF/3V3, GND) at
-  x 85…94, y 38…41 — plus the andon LED stack beside the field block at x ≈ 97, y 71…83. This strip
+  and LED outputs) at x 85…94, y 27…30, and TP9…TP17 (SWD, reset, ONOFF/WAKEUP, VREF/3V3, GND,
+  and the LPUART1 console on TP16 = TXD / TP17 = RXD; nine pads in rows of 4 + 4 + 1 at 3 mm
+  pitch from (85, 38)) — plus the andon LED stack beside the field block at x ≈ 97, y 71…83. This strip
   held the Ethernet magjack until J1 was removed; the pads inherited its area.
 
 ### The mounting holes had to move
@@ -288,10 +338,14 @@ that same strip. The PHY, its straps and the whole RMII + MDIO bus stay, so a la
 terminate them without touching the processor side. This build has **no working Ethernet port** —
 see docs/field-io.md open item 18.
 
-Interior: the one BGA — the RT1062, the only part on B.Cu — sits at (52, 42), and
-`board.BGA_CHANNEL` keeps multi-pin parts 2 mm clear of its shadow for the fan-out
-(docs/stackup.md). With the field block in place the F.Cu grid runs at ~80 % occupancy, which is why
-`Grid.R` dropped to 0.25 mm and `Grid.MARGIN` to 0.15 mm — see docs/stackup.md "Placement density".
+Interior: the one BGA — the RT1062 — sits at (52, 42) **on F.Cu**, rotated 180°
+(`board.BGA_ROT`). Every assembled part is on the top side now; B.Cu carries copper only
+(`board.BOTTOM_FP` is empty). `board.DECAP_RING` reserves a 3.75 mm ring around the package
+courtyard for its decoupling (two-terminal parts and L1 only); every multi-pin part stays 3.75 mm
+clear, which is also the BGA's escape channel (it was a 2 mm `BGA_CHANNEL` around the shadow of a
+bottom-side BGA). `tools/area_budget.py` puts F.Cu at **78.3 %** booked (433 parts, 7 831 mm² of
+the 100 × 100 mm board, of which connectors and mounting are 45.9 %), which is why
+`Grid.R` is 0.25 mm and `Grid.MARGIN` 0.15 mm — see docs/stackup.md "Placement density".
 
 4 × M3 grounded mounting holes stay 4 mm in from each corner (`board.hole_centres()`).
 

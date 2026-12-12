@@ -72,22 +72,22 @@ RT1052 the crate documents (HDG sec.1), so its pad/GPIO/ALT rules carry over unc
 
 | signal (net) | ball | pad | ALT / function | note |
 |---|---|---|---|---|
-| `AI0_S` | K10 | `GPIO_AD_B1_07` | ALT5 GPIO1_IO23 | 4-20 mA input 0 shunt tap, ADC1_IN12 |
-| `AI10_S` | M13 | `GPIO_AD_B1_09` | ALT5 GPIO1_IO25 | 4-20 mA input 10 shunt tap, ADC1_IN14 |
-| `AI11_S` | H13 | `GPIO_AD_B1_08` | ALT5 GPIO1_IO24 | 4-20 mA input 11 shunt tap, ADC1_IN13 |
-| `AI12_S` | J13 | `GPIO_AD_B1_11` | ALT5 GPIO1_IO27 | 4-20 mA input 12 shunt tap, ADC2_IN0 |
-| `AI13_S` | K11 | `GPIO_AD_B1_01` | ALT5 GPIO1_IO17 | 4-20 mA input 13 shunt tap, ADC1_IN6 |
-| `AI14_S` | L11 | `GPIO_AD_B1_02` | ALT5 GPIO1_IO18 | 4-20 mA input 14 shunt tap, ADC1_IN7 |
-| `AI15_S` | L13 | `GPIO_AD_B1_10` | ALT5 GPIO1_IO26 | 4-20 mA input 15 shunt tap, ADC1_IN15 |
-| `AI1_S` | H11 | `GPIO_AD_B1_13` | ALT5 GPIO1_IO29 | 4-20 mA input 1 shunt tap, ADC2_IN2 |
-| `AI2_S` | G12 | `GPIO_AD_B1_14` | ALT5 GPIO1_IO30 | 4-20 mA input 2 shunt tap, ADC2_IN3 |
-| `AI3_S` | J11 | `GPIO_AD_B1_00` | ALT5 GPIO1_IO16 | 4-20 mA input 3 shunt tap, ADC1_IN5 |
-| `AI4_S` | M12 | `GPIO_AD_B1_03` | ALT5 GPIO1_IO19 | 4-20 mA input 4 shunt tap, ADC1_IN8 |
-| `AI5_S` | K12 | `GPIO_AD_B1_05` | ALT5 GPIO1_IO21 | 4-20 mA input 5 shunt tap, ADC1_IN10 |
-| `AI6_S` | L12 | `GPIO_AD_B1_04` | ALT5 GPIO1_IO20 | 4-20 mA input 6 shunt tap, ADC1_IN9 |
-| `AI7_S` | J14 | `GPIO_AD_B1_15` | ALT5 GPIO1_IO31 | 4-20 mA input 7 shunt tap, ADC2_IN4 |
-| `AI8_S` | H12 | `GPIO_AD_B1_12` | ALT5 GPIO1_IO28 | 4-20 mA input 8 shunt tap, ADC2_IN1 |
-| `AI9_S` | J12 | `GPIO_AD_B1_06` | ALT5 GPIO1_IO22 | 4-20 mA input 9 shunt tap, ADC1_IN11 |
+| `AI0_S` | J14 | `GPIO_AD_B1_15` | ALT5 GPIO1_IO31 | 4-20 mA input 0 shunt tap, ADC2_IN4 |
+| `AI10_S` | K10 | `GPIO_AD_B1_07` | ALT5 GPIO1_IO23 | 4-20 mA input 10 shunt tap, ADC1_IN12 |
+| `AI11_S` | L13 | `GPIO_AD_B1_10` | ALT5 GPIO1_IO26 | 4-20 mA input 11 shunt tap, ADC1_IN15 |
+| `AI12_S` | H12 | `GPIO_AD_B1_12` | ALT5 GPIO1_IO28 | 4-20 mA input 12 shunt tap, ADC2_IN1 |
+| `AI13_S` | M13 | `GPIO_AD_B1_09` | ALT5 GPIO1_IO25 | 4-20 mA input 13 shunt tap, ADC1_IN14 |
+| `AI14_S` | M12 | `GPIO_AD_B1_03` | ALT5 GPIO1_IO19 | 4-20 mA input 14 shunt tap, ADC1_IN8 |
+| `AI15_S` | J11 | `GPIO_AD_B1_00` | ALT5 GPIO1_IO16 | 4-20 mA input 15 shunt tap, ADC1_IN5 |
+| `AI1_S` | K11 | `GPIO_AD_B1_01` | ALT5 GPIO1_IO17 | 4-20 mA input 1 shunt tap, ADC1_IN6 |
+| `AI2_S` | L12 | `GPIO_AD_B1_04` | ALT5 GPIO1_IO20 | 4-20 mA input 2 shunt tap, ADC1_IN9 |
+| `AI3_S` | L11 | `GPIO_AD_B1_02` | ALT5 GPIO1_IO18 | 4-20 mA input 3 shunt tap, ADC1_IN7 |
+| `AI4_S` | K12 | `GPIO_AD_B1_05` | ALT5 GPIO1_IO21 | 4-20 mA input 4 shunt tap, ADC1_IN10 |
+| `AI5_S` | G12 | `GPIO_AD_B1_14` | ALT5 GPIO1_IO30 | 4-20 mA input 5 shunt tap, ADC2_IN3 |
+| `AI6_S` | H13 | `GPIO_AD_B1_08` | ALT5 GPIO1_IO24 | 4-20 mA input 6 shunt tap, ADC1_IN13 |
+| `AI7_S` | J12 | `GPIO_AD_B1_06` | ALT5 GPIO1_IO22 | 4-20 mA input 7 shunt tap, ADC1_IN11 |
+| `AI8_S` | H11 | `GPIO_AD_B1_13` | ALT5 GPIO1_IO29 | 4-20 mA input 8 shunt tap, ADC2_IN2 |
+| `AI9_S` | J13 | `GPIO_AD_B1_11` | ALT5 GPIO1_IO27 | 4-20 mA input 9 shunt tap, ADC2_IN0 |
 | `ANDON_G` | C11 | `GPIO_B1_02` | ALT5 GPIO2_IO18 | andon green |
 | `ANDON_R` | D7 | `GPIO_B0_00` | ALT5 GPIO2_IO00 | andon red, active low |
 | `ANDON_W` | D11 | `GPIO_B1_03` | ALT5 GPIO2_IO19 | andon white / user |
@@ -99,40 +99,36 @@ RT1052 the crate documents (HDG sec.1), so its pad/GPIO/ALT rules carry over unc
 | `CAN1_TX` | E8 | `GPIO_B0_02` | ALT2 FLEXCAN1_TX | field CAN bus 1 transmit (port 1) |
 | `CAN2_RX` | G11 | `GPIO_AD_B0_03` | ALT0 FLEXCAN2_RX | field CAN bus 2 receive |
 | `CAN2_TX` | M11 | `GPIO_AD_B0_02` | ALT0 FLEXCAN2_TX | field CAN bus 2 transmit (port 2) |
-| `DAC_LDAC0` | M14 | `GPIO_AD_B0_00` | ALT5 GPIO1_IO00 | MCP4728 #0 LDAC |
-| `DAC_LDAC1` | H10 | `GPIO_AD_B0_01` | ALT5 GPIO1_IO01 | MCP4728 #1 LDAC |
-| `DI0_N` | B1 | `GPIO_EMC_15` | ALT5 GPIO4_IO15 | field digital in 0 |
-| `DI10_N` | B6 | `GPIO_EMC_14` | ALT5 GPIO4_IO14 | field digital in 10 |
-| `DI11_N` | A5 | `GPIO_EMC_16` | ALT5 GPIO4_IO16 | field digital in 11 |
-| `DI12_N` | C6 | `GPIO_EMC_30` | ALT5 GPIO4_IO30 | field digital in 12 |
-| `DI13_N` | C5 | `GPIO_EMC_31` | ALT5 GPIO4_IO31 | field digital in 13 |
-| `DI14_N` | B2 | `GPIO_EMC_18` | ALT5 GPIO4_IO18 | field digital in 14 |
-| `DI15_N` | D2 | `GPIO_EMC_25` | ALT5 GPIO4_IO25 | field digital in 15 |
-| `DI16_N` | B3 | `GPIO_EMC_26` | ALT5 GPIO4_IO26 | field digital in 16 |
+| `DI0_N` | B6 | `GPIO_EMC_14` | ALT5 GPIO4_IO14 | field digital in 0 |
+| `DI10_N` | B1 | `GPIO_EMC_15` | ALT5 GPIO4_IO15 | field digital in 10 |
+| `DI11_N` | A3 | `GPIO_EMC_20` | ALT5 GPIO4_IO20 | field digital in 11 |
+| `DI12_N` | D3 | `GPIO_EMC_24` | ALT5 GPIO4_IO24 | field digital in 12 |
+| `DI13_N` | B3 | `GPIO_EMC_26` | ALT5 GPIO4_IO26 | field digital in 13 |
+| `DI14_N` | D1 | `GPIO_EMC_28` | ALT5 GPIO4_IO28 | field digital in 14 |
+| `DI15_N` | E1 | `GPIO_EMC_29` | ALT5 GPIO4_IO29 | field digital in 15 |
+| `DI16_N` | D2 | `GPIO_EMC_25` | ALT5 GPIO4_IO25 | field digital in 16 |
 | `DI17_N` | A2 | `GPIO_EMC_27` | ALT5 GPIO4_IO27 | field digital in 17 |
-| `DI1_N` | C1 | `GPIO_EMC_21` | ALT5 GPIO4_IO21 | field digital in 1 |
-| `DI2_N` | D1 | `GPIO_EMC_28` | ALT5 GPIO4_IO28 | field digital in 2 |
-| `DI3_N` | E1 | `GPIO_EMC_29` | ALT5 GPIO4_IO29 | field digital in 3 |
-| `DI4_N` | F1 | `GPIO_EMC_22` | ALT5 GPIO4_IO22 | field digital in 4 |
-| `DI5_N` | G2 | `GPIO_EMC_23` | ALT5 GPIO4_IO23 | field digital in 5 |
-| `DI6_N` | D3 | `GPIO_EMC_24` | ALT5 GPIO4_IO24 | field digital in 6 |
-| `DI7_N` | A3 | `GPIO_EMC_20` | ALT5 GPIO4_IO20 | field digital in 7 |
-| `DI8_N` | A4 | `GPIO_EMC_17` | ALT5 GPIO4_IO17 | field digital in 8 |
-| `DI9_N` | B4 | `GPIO_EMC_19` | ALT5 GPIO4_IO19 | field digital in 9 |
-| `DO0_G` | H5 | `GPIO_EMC_06` | ALT5 GPIO4_IO06 | field digital out 0 gate |
-| `DO10_G` | F4 | `GPIO_EMC_02` | ALT5 GPIO4_IO02 | field digital out 10 gate |
-| `DO11_G` | E3 | `GPIO_EMC_00` | ALT5 GPIO4_IO00 | field digital out 11 gate |
-| `DO1_G` | C2 | `GPIO_EMC_09` | ALT5 GPIO4_IO09 | field digital out 1 gate |
-| `DO2_G` | G1 | `GPIO_EMC_10` | ALT5 GPIO4_IO10 | field digital out 2 gate |
-| `DO3_G` | H4 | `GPIO_EMC_07` | ALT5 GPIO4_IO07 | field digital out 3 gate |
-| `DO4_G` | H3 | `GPIO_EMC_08` | ALT5 GPIO4_IO08 | field digital out 4 gate |
-| `DO5_G` | A6 | `GPIO_EMC_13` | ALT5 GPIO4_IO13 | field digital out 5 gate |
-| `DO6_G` | G5 | `GPIO_EMC_05` | ALT5 GPIO4_IO05 | field digital out 6 gate |
-| `DO7_G` | G4 | `GPIO_EMC_03` | ALT5 GPIO4_IO03 | field digital out 7 gate |
-| `DO8_G` | F2 | `GPIO_EMC_04` | ALT5 GPIO4_IO04 | field digital out 8 gate |
-| `DO9_G` | F3 | `GPIO_EMC_01` | ALT5 GPIO4_IO01 | field digital out 9 gate |
-| `FIO_SCL` | P2 | `GPIO_SD_B1_04` | ALT2 LPI2C1_SCL | field analog bus (MCP4728 DACs) |
-| `FIO_SDA` | N3 | `GPIO_SD_B1_05` | ALT2 LPI2C1_SDA | field analog bus |
+| `DI1_N` | B4 | `GPIO_EMC_19` | ALT5 GPIO4_IO19 | field digital in 1 |
+| `DI2_N` | A5 | `GPIO_EMC_16` | ALT5 GPIO4_IO16 | field digital in 2 |
+| `DI3_N` | C6 | `GPIO_EMC_30` | ALT5 GPIO4_IO30 | field digital in 3 |
+| `DI4_N` | A4 | `GPIO_EMC_17` | ALT5 GPIO4_IO17 | field digital in 4 |
+| `DI5_N` | C5 | `GPIO_EMC_31` | ALT5 GPIO4_IO31 | field digital in 5 |
+| `DI6_N` | F1 | `GPIO_EMC_22` | ALT5 GPIO4_IO22 | field digital in 6 |
+| `DI7_N` | C1 | `GPIO_EMC_21` | ALT5 GPIO4_IO21 | field digital in 7 |
+| `DI8_N` | G2 | `GPIO_EMC_23` | ALT5 GPIO4_IO23 | field digital in 8 |
+| `DI9_N` | B2 | `GPIO_EMC_18` | ALT5 GPIO4_IO18 | field digital in 9 |
+| `DO0_G` | A6 | `GPIO_EMC_13` | ALT5 GPIO4_IO13 | field digital out 0 gate |
+| `DO10_G` | G5 | `GPIO_EMC_05` | ALT5 GPIO4_IO05 | field digital out 10 gate |
+| `DO11_G` | G1 | `GPIO_EMC_10` | ALT5 GPIO4_IO10 | field digital out 11 gate |
+| `DO1_G` | H5 | `GPIO_EMC_06` | ALT5 GPIO4_IO06 | field digital out 1 gate |
+| `DO2_G` | E3 | `GPIO_EMC_00` | ALT5 GPIO4_IO00 | field digital out 2 gate |
+| `DO3_G` | F3 | `GPIO_EMC_01` | ALT5 GPIO4_IO01 | field digital out 3 gate |
+| `DO4_G` | G4 | `GPIO_EMC_03` | ALT5 GPIO4_IO03 | field digital out 4 gate |
+| `DO5_G` | F2 | `GPIO_EMC_04` | ALT5 GPIO4_IO04 | field digital out 5 gate |
+| `DO6_G` | H4 | `GPIO_EMC_07` | ALT5 GPIO4_IO07 | field digital out 6 gate |
+| `DO7_G` | F4 | `GPIO_EMC_02` | ALT5 GPIO4_IO02 | field digital out 7 gate |
+| `DO8_G` | C2 | `GPIO_EMC_09` | ALT5 GPIO4_IO09 | field digital out 8 gate |
+| `DO9_G` | H3 | `GPIO_EMC_08` | ALT5 GPIO4_IO08 | field digital out 9 gate |
 | `RS422A_RXD` | B11 | `GPIO_B1_01` | ALT2 LPUART4_RX | RS-422 port A receiver output |
 | `RS422A_TXD` | A11 | `GPIO_B1_00` | ALT2 LPUART4_TX | RS-422 port A driver input |
 | `RS422B_RXD` | D14 | `GPIO_B1_13` | ALT1 LPUART5_RX | RS-422 port B receiver output |
@@ -227,13 +223,14 @@ field digital I/O, so they fan out towards the field-I/O area of the board.
 
 ## Spare pads
 
-10 of the 124 IOMUXC pads are unused and unconnected:
+14 of the 124 IOMUXC pads are unused and unconnected:
 
 | bank | spare pads |
 |---|---|
 | EMC | `GPIO_EMC_32` (D5), `GPIO_EMC_33` (C4), `GPIO_EMC_34` (D4), `GPIO_EMC_35` (E5), `GPIO_EMC_38` (D6), `GPIO_EMC_39` (B7) |
-| AD_B0 | `GPIO_AD_B0_11` (G10), `GPIO_AD_B0_15` (L10) |
+| AD_B0 | `GPIO_AD_B0_00` (M14), `GPIO_AD_B0_01` (H10), `GPIO_AD_B0_11` (G10), `GPIO_AD_B0_15` (L10) |
 | B1 | `GPIO_B1_14` (C14), `GPIO_B1_15` (B14) |
+| SD_B1 | `GPIO_SD_B1_04` (P2), `GPIO_SD_B1_05` (N3) |
 
 ## Known gaps
 

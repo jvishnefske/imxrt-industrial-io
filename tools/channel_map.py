@@ -11,17 +11,17 @@ takes inside its group -- is solved exactly at import time by `fieldmap.assign`.
     channel_map.py --ports         the port map (what docs/field-io.md "Port allocation" prints)
 
 Objective: total ball-to-contact Manhattan distance, summed over every channel of the three groups
-that have an MCU pad each (DO, DI, AI). The 4-20 mA OUTPUTS are not in it -- an AO channel's MCU
-end is an MCP4728 DAC on the I2C bus, not a pad, so its port placement is free.
+that have an MCU pad each (DO, DI, AI). (The 4-20 mA outputs, when the card had them, were never
+in it -- an AO channel's MCU end was a DAC on the I2C bus, not a pad.)
 
 Ports 1 and 2 are held for the two bus ports (RS-422 A/B and CAN 1/2) and are not searched: they
 are upper-row jacks, they are what docs/field-io.md specifies, and their transceivers are placed
 rather than fixed, so moving them saves nothing.
 
 Every candidate keeps each group on CONSECUTIVE ports. The field harness is labelled per port, so
-a group scattered across the block is a wiring error waiting to happen; the unconstrained optimum
-is 2 233 mm against the 2 257 mm of the best contiguous layout, i.e. 25 mm -- 1 % of the subtotal
--- for a connector map no one can read (it wants DO on ports 3 and 10, DI on 8, 9 and 11).
+a group scattered across the block is a wiring error waiting to happen. (Measured while U1 was on
+B.Cu, the unconstrained optimum was 2 233 mm against 2 257 mm for the best contiguous layout --
+25 mm, 1 % of the subtotal, for a connector map no one can read. Not re-measured since.)
 """
 import argparse
 import itertools
@@ -40,12 +40,12 @@ NATURAL = {
     "DI": [f"GPIO_EMC_{i}" for i in range(14, 32)],
     "AI": [f"GPIO_AD_B1_{i:02d}" for i in range(16)],
 }
-SIZE = {"DO": rc.N_DO, "DI": rc.N_DI, "AI": rc.N_AI, "AO": rc.N_AO}
+SIZE = {"DO": rc.N_DO, "DI": rc.N_DI, "AI": rc.N_AI}
 BUS_PORTS = (1, 2)
 NPORTS = 12
 # The layout the generated board had before this search: groups in the brief's priority order,
 # starting at port 3 and running through the block.
-AS_GENERATED = {"DO": (3, 4), "DI": (5, 6, 7), "AI": (8, 9, 10), "AO": (11,)}
+AS_GENERATED = {"DO": (3, 4), "DI": (5, 6, 7), "AI": (8, 9, 10)}
 
 
 def cost(group, ports, pads=None, assign=True):
@@ -75,7 +75,7 @@ def runs(n, avail):
 
 def search(assign=True):
     """[(cost, {group: ports})] over every contiguous layout, best first."""
-    need = {g: -(-SIZE[g] // fieldmap.CONTACTS) for g in ("DO", "DI", "AI", "AO")}
+    need = {g: -(-SIZE[g] // fieldmap.CONTACTS) for g in ("DO", "DI", "AI")}
     free = set(range(3, NPORTS + 1))
     # cost(group, ports) does not depend on the other groups, so cache it per (group, ports)
     c = {(g, p): cost(g, p, assign=assign) for g in ("DO", "DI", "AI")
@@ -86,10 +86,8 @@ def search(assign=True):
         for di in runs(need["DI"], f1):
             f2 = f1 - set(di)
             for ai in runs(need["AI"], f2):
-                f3 = f2 - set(ai)
                 tot = c[("DO", do)] + c[("DI", di)] + c[("AI", ai)]
-                for ao in runs(need["AO"], f3):
-                    out.append((tot, {"DO": do, "DI": di, "AI": ai, "AO": ao}))
+                out.append((tot, {"DO": do, "DI": di, "AI": ai}))
     out.sort(key=lambda t: (round(t[0], 6), sorted(t[1].items())))
     return out
 
@@ -97,7 +95,7 @@ def search(assign=True):
 def port_table():
     lines = ["| port | row | carries | contacts 1..6 |", "|---|---|---|---|"]
     fn = {}
-    for g, fmt in (("DO", "DO{}"), ("DI", "DI{}"), ("AI", "AI{}"), ("AO", "AO{}")):
+    for g, fmt in (("DO", "DO{}"), ("DI", "DI{}"), ("AI", "AI{}")):
         for ch, (p, cn) in enumerate(fieldmap.slots(g, SIZE[g])):
             fn.setdefault(p, {})[cn] = fmt.format(ch)
     fn[1] = {1: "TXA_P", 2: "TXA_N", 3: "RXA_P", 4: "CAN1_H", 5: "CAN1_L", 6: "RXA_N"}
@@ -124,7 +122,7 @@ if __name__ == "__main__":
         res = search()
         print(f"{len(res)} contiguous layouts; best {a.top} (bus on ports {BUS_PORTS}):")
         for tot, lay in res[:a.top]:
-            print(f"  {tot:8.1f} mm  " + "  ".join(f"{g}{lay[g]}" for g in ("DO", "DI", "AI", "AO")))
+            print(f"  {tot:8.1f} mm  " + "  ".join(f"{g}{lay[g]}" for g in ("DO", "DI", "AI")))
         print()
     chosen = {g: tuple(p) for g, p in fieldmap.GROUP_PORTS.items() if g != "bus"}
     print(f"{'layout':<44}{'DO':>9}{'DI':>9}{'AI':>9}{'total':>10}")

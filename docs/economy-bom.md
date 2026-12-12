@@ -2,9 +2,13 @@
 
 What it takes to build this card on JLCPCB's **Economic PCBA** tier, what was changed to get
 there, and what still stands in the way. Every part class below was read from JLCPCB's own parts
-library on 2026-12-11 (`tools/jlc_class.py`, the endpoint the jlcpcb.com/parts page calls); the
-class is now a column of `bom/unique_parts.csv`, and `tests/test_economy.py` holds this document,
-that column and the design to each other.
+library (`tools/jlc_class.py`, the endpoint the jlcpcb.com/parts page calls), first on 2026-12-11
+and again on 2026-12-12; the class is a column of `bom/unique_parts.csv`, and
+`tests/test_economy.py` holds this document, that column and the design to each other.
+
+Two passes got here. The first (commit 46232b0) put every resistor and capacitor on a basic part
+and took the extended SMT lines from 14 to 10. The second, this one, takes them from 10 to **6**
+and moves the processor to the top side, so that **every assembled part is on F.Cu**.
 
 ## The rules being designed to
 
@@ -25,67 +29,75 @@ October 2026):
 | through-hole | $3.58 per order + $0.0164 per joint, no feeder fee | same |
 
 So on Economic the money is in the number of *extended* lines, and on Standard it is in the
-number of lines of any kind. This rework lowers the first and holds the second at 47.
+number of lines of any kind.
 
 ## Result
 
-| | before (f956d88) | after |
+| | before (f956d88) | first pass (46232b0) | now |
+|---|---|---|---|
+| unique BOM lines | 47 | 47 | **43** |
+| basic | 29 | 31 | 31 |
+| preferred extended (free on Economic) | 2 | 4 | 4 |
+| extended, SMT (fee each) | 14 | 10 | **6** |
+| extended, through-hole (hand-fitted, not on the JLC BOM) | 2 | 2 | 2 |
+| Economic feeder fees, SMT lines × $3.07 | $42.98 | $30.70 | **$18.42** |
+| ... if the two THT connectors were put on the JLC order and charged | $49.12 | $36.84 | $24.56 |
+| Standard feeder fees, SMT lines × $1.53 | $68.85 (45) | $68.85 (45) | $62.73 (41) |
+| assembly sides | 2 (U1 on B.Cu) | 2 (U1 on B.Cu) | **1** |
+| placed footprints / F.Cu occupancy | 453 / 79.2 % | 477 / 80.6 % | 433 / **78.3 %** |
+
+**The target was half of ten, i.e. five, and it is not reached: six is the floor under the
+owner's keep list.** Four lines have no substitute at all (processor, Ethernet PHY, 24 MHz
+crystal, a power inductor), and the owner decided to keep USB-C and microSD as they are. Six
+lines is what that leaves. Getting to five means giving up one of the last two — see "Options
+not taken".
+
+**Every resistor and every capacitor on the card is a basic part.** Of the other passives
+and discretes, three are not, each because the basic library has nothing that does the job:
+the one power inductor and the 24 MHz crystal (extended), and the 33 V TVS (preferred, so free).
+
+What the second pass cost in function, in one place:
+
+| removed | LCSC | what the card loses |
 |---|---|---|
-| unique BOM lines | 47 | 47 |
-| basic | 29 | **31** |
-| preferred extended (free on Economic) | 2 | **4** |
-| extended, SMT (fee each) | 14 | **10** |
-| extended, through-hole (hand-fitted, not on the JLC BOM) | 2 | 2 |
-| Economic feeder fees, SMT lines × $3.07 | $42.98 | **$30.70** |
-| ... if the two THT connectors were put on the JLC order and charged | $49.12 | $36.84 |
-| Standard feeder fees, 45 SMT lines × $1.53 | $68.85 | $68.85 |
-| parts changed, per board at 1-off prices | $2.88 | $1.60 |
-| placed footprints / F.Cu occupancy | 453 / 79.2 % | 477 / 80.6 % |
-
-The "before" classes are the live ones, not the old BOM's flags: that file's Y/N column was the
-*reused-from-the-imx6-board* flag, and its "(JLC basic)" remarks were wrong in both directions —
-W25Q128JVSIQ, the 32.768 kHz crystal, SS210, the four 0805 LEDs, 74HC14D and the 4k7 1206 are
-basic; USBLC6-2SC6 (TECH PUBLIC), the 24 MHz crystal, USB-C, microSD, the JST header and the
-15 µH inductor are extended.
-
-**Every resistor and every capacitor on the card is now a basic part.** Of the other passives
-and discretes, four are not, each because the basic library has nothing that does the job:
-the two power inductors and the 24 MHz crystal (extended), and the 33 V TVS (preferred, so free).
+| MCP4728 DAC + TLV9302 op-amp | C478093, C882648 | **the six 4-20 mA outputs.** Port 6 of the field block is spare; 46 field channels instead of 52 |
+| JST-SH console header J4 | C160404 | the plug-in console. LPUART1 is on two DNP pads (TP16/TP17) beside GND and 3V3 |
+| 15 µH buck inductor | C83374 | TI's exact Figure 7-11 operating point: the TPS5430 runs on 10 µH, the bottom of its datasheet range, with 0.58 A of ripple instead of 0.39 A |
+| 10 µH 4030 DCDC inductor | C38117 | nothing electrical; L1 grows from 4 × 4 to 6 × 6 mm |
+| U1 on B.Cu | — | decoupling directly opposite the power balls: it is 2.3–8.8 mm to the side now (docs/stackup.md "Single-sided load") |
 
 ## Does the board qualify for Economic PCBA?
 
-**Not as designed, for one reason: it is double-sided.** The processor (U1, MAPBGA-196) is the
-only part on B.Cu and the other 476 are on F.Cu; Economic places one side.
+**On placement side, yes now: all 433 footprints are on F.Cu and B.Cu carries none.** That was
+the one check that blocked. `tests/test_pcb.py::test_every_part_is_on_the_top_side` holds it,
+`kicad/kopt.toml` forbids the router any bottom-side part, and `tools/fab.py` reads the side of
+every part off the board it packages and writes "SINGLE-SIDED" or a warning into the manifest.
 
 | check | this board | |
 |---|---|---|
-| one placement side | U1 on B.Cu, everything else on F.Cu | **blocks** |
+| one placement side | every part on F.Cu, U1 included | ok |
 | layers, thickness | 6, 1.6 mm | ok |
 | stack-up | JLC06161H-3313, a JLC catalogue stack-up | ok (assumed "standard"; confirm on the order page) |
 | outline | 100 × 100 mm; J6 and J7 housings overhang two edges | ok for size; the overhang is not something the page speaks to |
-| smallest package / pitch | 0402; 0.5 mm (QFN-32, MSOP-10, USB-C) | ok |
+| smallest package / pitch | 0402; 0.5 mm (QFN-32, USB-C) | ok |
 | BGA pitch | 0.65 mm | ok (≥ 0.5) |
 | through-hole | J6 DIN 41612 and J7 12-port block, both inserted from the top side | ok |
 | gold fingers, castellations, edge plating | none | ok |
 | quantity | — | 2–50 |
 | surface finish / colour for Economic | not read: the page's "PCB Specs for Economic PCBA" table did not load | open |
 
-Three ways forward, cheapest first:
+What is still open before an order:
 
-1. **Economic, top side only; fit U1 separately.** All 476 top-side parts and both connectors go
-   through Economic at the fees above. The BGA is then a second operation — a reflow of one
-   bottom-side part — which is what the standing rule for this board family has been ("JLC SMT is
-   top-only; BGAs are 2nd-side assembled"). U1's $3.07 drops out of the JLC order with it.
-2. **Standard PCBA, both sides at JLC.** $51.12 + $16.42 setup and stencil, and $1.53 for each of
-   45 SMT lines = $68.85, class irrelevant. The basic/extended work here saves nothing on that
-   path; only fewer *lines* would.
-3. **Move U1 to the top side.** That makes the card single-sided in principle, but its decoupling
-   sits on F.Cu directly opposite the power balls and would have to move to the bottom or beside
-   the package, and F.Cu is 80.6 % full. Not attempted.
+* **The board is unrouted** (see "Routing status"). Nothing here says the single-sided placement
+  routes; it says it fits and measures better than the double-sided one did.
+* Not verified: that every extended part is offered on the Economic tier at all (JLC marks some
+  parts Standard-only), and stock — **C464622 (DIN header) and C2942265 (12-port block) each
+  show 64 in stock**, C2990557 (the MCU) 553, C2849537 (the inductor) 9 905.
+* Economic's BGA handling (X-ray inspection is an option on the order page) was not read.
 
-Also not verified: that every extended part is offered on the Economic tier at all (JLC marks
-some parts Standard-only), and stock — **C464622 (DIN header) and C2942265 (12-port block) each
-show 64 in stock**, C2990557 (the MCU) 553.
+What moving U1 to the top did to the layout is in docs/stackup.md "Single-sided load"; the
+short form is that F.Cu is *less* full than it was (78.3 % against 80.6 %), because the 4-20 mA
+outputs and the console header took 51 parts off it, and that the decoupling is further from the balls than it was.
 
 ## Every BOM line
 
@@ -99,14 +111,13 @@ Class as read from JLCPCB on 2026-12-11.
 | SRV05-4 | C7420376 | preferred | replaced | was USBLC6-2SC6 C2827654 (extended). Same SOT-23-6, same GND/VBUS pins; the four I/O are separate clamps, so each data line lands on two pads and the connector-side and SoC-side nets became one (see below) |
 | 24MHz | C70590 | extended | replaced | was C179634 (extended), an Abracon ABM7 in a 6.0 x 3.5 mm 2-pad package that never fitted the 3225-4P footprint. YXC X322524MOB4SI: 3225-4P, pads 1/3 crystal, 2/4 GND, CL 12 pF, ESR 50 Ω max. Still extended: no 24 MHz crystal is basic or preferred |
 | 32.768kHz | C32346 | basic | kept | basic |
-| USB-C TYPE-C-31-M-12 | C165948 | extended | kept | JLC has no basic or preferred connector of any kind |
-| microSD 104031-0811 | C585350 | extended | kept | no basic or preferred connector |
-| SM04B-SRSS-TB | C160404 | extended | kept | no basic or preferred connector |
-| 10uH SWPA4030S | C38117 | extended | kept | exception: the basic/preferred inductors are multilayer chips rated 3–50 mA; HDG needs 4.7–10 µH, Isat > 1 A, < 0.2 Ω |
+| USB-C TYPE-C-31-M-12 | C165948 | extended | kept | owner's decision. JLC has no basic or preferred connector of any kind |
+| microSD 104031-0811 | C585350 | extended | kept | owner's decision. No basic or preferred connector |
+| 10uH PNLS6045-100M | C2849537 | extended | replaced | was two lines: 10uH SWPA4030S C38117 and 15uH SWPA6045S C83374, neither still listed by JLC. One part on both converters (see "One inductor"). Exception: the basic/preferred inductors are multilayer chips rated 3–50 mA |
 | LED KT-0603R | C2286 | basic | kept | basic |
 | 15p | C1548 | basic | kept | basic |
 | 100n | C1525 | basic | kept | basic |
-| 220n | C16772 | basic | kept, +3 placed | also C7 of the buck compensation (3 × 220n = 660n) |
+| 220n | C16772 | basic | kept | also C7 of the buck compensation (4 × 220n = 880n) |
 | 1u | C52923 | basic | kept | basic |
 | 4u7 | C23733 | basic | kept | basic |
 | 22u/25V | C45783 | basic | kept | basic |
@@ -114,16 +125,13 @@ Class as read from JLCPCB on 2026-12-11.
 | 120R | C25079 | basic | kept | R2/R3 of the buck network use it too |
 | 1k5 | C25867 | basic | kept | R1/R2 of the buck divider and the RS-422 fail-safe bias use it too |
 | 4k7 | C25900 | basic | kept | basic |
-| 10k | C25744 | basic | kept | basic |
+| 10k | C25744 | basic | kept | R1 of the buck divider uses two |
 | 100k | C25741 | basic | kept | basic |
 | 2M | C22976 | basic | kept | basic |
 | TPS5430DDAR | C9864 | basic | kept | basic |
 | SP3485EN-L/TR | C8963 | basic | replaced | was SP3077EEN C916162 (extended), 2 placed. Now 4 placed: one SP3485 per direction per port, plus 4 × 1k5 fail-safe bias per receive pair (see below) |
-| MCP4728T-E/UN | C478093 | extended | kept | no DAC is basic or preferred; the RT1062 has none on chip |
-| TLV9302IDR | C882648 | extended | kept | exception: LM358 (basic, 0–70 °C) and LM2904 (preferred) are 32 V abs max; the field rail runs to 30 V and its TVS does not conduct below 36.7 V (see below) |
 | 86094327313755ELF DIN41612 C/2 | C464622 | extended | kept | THT, hand-soldered: no feeder fee. JLC stock 64 |
 | 45048-99M111 RJ45 2x6 | C2942265 | extended | kept | THT, hand-soldered: no feeder fee. JLC stock 64 |
-| 15uH SWPA6045S | C83374 | extended | kept | exception: same — no power inductor is basic or preferred; a 24 V → 3.3 V buck cannot do without one |
 | HL2310A | C7420347 | preferred | kept | preferred = free. Basic N-FETs: 2N7002 (115 mA), AO3400A (30 V Vds, under the 53.3 V clamp) |
 | SS210 | C14996 | basic | kept | basic; 100 V on every 24 V node |
 | SMBJ33CA | C19077587 | preferred | replaced | was Littelfuse SMBJ33CA C83325 (extended). Same part number from hongjiacheng, same SMB, same table row: VRWM 33 V, VBR 36.7–40.6 V, VC 53.3 V at 11.26 A, 600 W. No basic TVS above 6.5 V standoff exists |
@@ -134,35 +142,36 @@ Class as read from JLCPCB on 2026-12-11.
 | LED KT-0805G green | C2297 | basic | kept | basic |
 | LED KT-0805W white | C34499 | basic | kept | basic |
 | 100n/50V | C307331 | basic | kept | basic |
-| 10u/50V | C13585 | basic | kept, +6 placed | also the TPS5430 output filter now, 6 × on VDD_3V3, in place of the 220 µF polymer can |
+| 10u/50V | C13585 | basic | kept | also the TPS5430 output filter, 8 × on VDD_3V3, in place of the 220 µF polymer can |
 | 10n | C15195 | basic | kept, +1 placed | also C6 of the buck compensation |
 | 1n | C1523 | basic | added | C4 of the buck compensation network; the one value the network needs that the BOM did not have |
 | 74HC14D 653 | C5605 | basic | kept | basic |
 | SN65HVD230DR | C12084 | preferred | kept | preferred = free. No CAN transceiver is basic |
 | 4k7 1206 | C17936 | basic | kept | basic; 250 mW for the 136 mW it burns at 28.8 V |
 
-Removed: **220u/10V polymer, C2939793, extended** — the TPS5430 output capacitor, replaced by
-6 × 10u/50V (an existing basic line) and a compensation network of existing values plus `1n`.
+Removed in the first pass: **220u/10V polymer, C2939793, extended** — the TPS5430 output
+capacitor, replaced by 10u/50V (an existing basic line) and a compensation network of existing
+values plus `1n`.
+
+Removed in the second pass: **SM04B-SRSS-TB C160404**, **MCP4728T-E/UN C478093**,
+**TLV9302IDR C882648**, and the two Sunlord inductors **C38117** and **C83374**, which became
+the one C2849537. `tests/test_economy.py::REMOVED` keeps all five off the BOM.
 
 ## Remaining non-basic lines
 
 Preferred (no fee on Economic): HL2310A C7420347, SN65HVD230DR C12084, SMBJ33CA C19077587,
 SRV05-4 C7420376.
 
-Extended, SMT, $3.07 each on Economic — 10 lines, $30.70:
+Extended, SMT, $3.07 each on Economic — 6 lines, $18.42:
 
 | LCSC | part | why it stays |
 |---|---|---|
 | C2990557 | MIMXRT1062CVL5B | the processor |
 | C89763 | KSZ8081RNBCA | no Ethernet PHY is basic or preferred; the firmware's PHY driver is for this one |
 | C70590 | 24 MHz crystal | basic crystals are 8, 12, 16, 25 MHz and 32.768 kHz; the RT1062 ROM and SDK need 24 MHz |
-| C165948 | USB-C receptacle | JLC has no basic or preferred connector of any kind |
-| C585350 | microSD socket | same |
-| C160404 | JST-SH console header | same |
-| C38117 | 10 µH SWPA4030S | the only basic/preferred inductors are multilayer chips of 3–50 mA |
-| C83374 | 15 µH SWPA6045S | same |
-| C478093 | MCP4728 | no DAC is basic or preferred, and the RT1062 has none |
-| C882648 | TLV9302IDR | see "The op-amp" below |
+| C165948 | USB-C receptacle | kept by the owner's decision; JLC has no basic or preferred connector of any kind |
+| C585350 | microSD socket | kept by the owner's decision; same |
+| C2849537 | 10 µH PNLS6045-100M | the only basic/preferred inductors are multilayer chips of 3–50 mA; both converters need a power inductor |
 
 Extended, through-hole: C464622 (DIN 41612), C2942265 (12-port RJ45 block). `tools/fab.py` already
 keeps both out of the JLC BOM and CPL (`imx8nano-bom-manual.csv`): they overhang the board edge
@@ -170,7 +179,56 @@ and are fitted by hand, so they cost no JLC fee either way.
 
 ## What changed in the circuit
 
-### Buck output filter: polymer can → ceramics + TI's compensation network
+### One inductor: PNLS6045-100M on both converters
+
+The owner's instruction was "use the same inductor part for all switching". The card has two
+switching converters: the RT1062's on-chip DCDC (L1, `DCDC_LP` → `VDD_SOC`) and the TPS5430
+(L2, `BUCK_PH` → `VDD_3V3`). They had a 10 µH SWPA4030S (C38117) and a 15 µH SWPA6045S (C83374).
+
+**Neither of those is in JLC's library any more** — `tools/jlc_class.py` returned "NOT LISTED"
+for both on 2026-12-12, where the first pass had recorded them as extended the day before — so
+both had to be replaced whatever the instruction. The Sunlord SWPA family as a whole is listed
+only as "AP"-prefixed clones with 0–444 in stock (SWPA6045S100: 0).
+
+The part: **DMBJ PNLS6045-100M, LCSC C2849537.** 10 µH ± 20 % at 100 kHz, DCR 57 mΩ ± 30 %
+(74 mΩ max), saturation current 4.5 A (inductance down ≤ 30 %), magnetically shielded,
+6.0 × 6.0 × 4.5 mm, −40…+85 °C, 9 905 in stock at JLC. From the manufacturer's datasheet
+(Dongguan Zhenbaojia, the PDF JLC serves for the part) and JLC's listing, which agree.
+
+| requirement | source | needs | this part |
+|---|---|---|---|
+| on-chip DCDC inductance | HDG sec. 3 | 4.7–10 µH | 10 µH (8–12 with tolerance) |
+| on-chip DCDC saturation | HDG sec. 3 | > 1 A | 4.5 A |
+| on-chip DCDC ESR | HDG sec. 3 | < 0.2 Ω | 0.074 Ω max |
+| TPS5430 minimum inductance | SLVS632 eq. (4), 28.8 V in, 3.3 V, 3 A, 500 kHz | 9.74 µH at K_IND = 0.2; 6.49 µH at K_IND = 0.3 | 10 µH nominal, 8 µH at −20 % |
+| TPS5430 inductor range | SLVS632 sec. 7.2.1.2.4.1 | "10 µH to 100 µH" | 10 µH — the bottom of it |
+| TPS5430 peak current | SLVS632 eq. (6) | 3.37 A at 3 A out; 3.57 A with L −20 % and f_sw at its 400 kHz minimum | 4.5 A saturation, 26 % above the worst corner |
+| TPS5430 RMS current | SLVS632 eq. (5) | 3.01 A at 3 A out | **not published** (see below) |
+
+`design/buck_comp.py` holds equations (4)–(6); `tests/test_economy.py` reproduces the
+datasheet's own example with them (12.5 µH, 3.31 A) and then runs them on this part.
+
+**What this part does not do, stated because the margin above could be read as more than it is.**
+
+* The TPS5430's cycle-by-cycle current limit is 4.0 / 5.0 / 6.0 A (min / typ / max). The
+  inductor saturates at 4.5 A, inside that window, so into a dead short it can saturate before
+  the limit trips. The datasheet does not ask for more — its own example is a 3.4 A part on the
+  same 3 A design — and the 15 µH this replaces saturated at 2.5–2.7 A. Nothing 6 × 6 mm at JLC
+  clears 6 A at 10 µH; the parts that do are 12 × 12 mm (SXN SMDRI127-100MT, C9904, 9 A).
+* **The datasheet gives no temperature-rise current.** At the full 3 A the part dissipates
+  0.51–0.67 W, and whether a 6 × 6 mm body takes that continuously is unverified. The card does
+  not ask it to: the 3.3 V rail's design point is 0.7 A (docs/requirements.md), where the
+  inductor carries a 1.07 A peak and dissipates 28–36 mW. **This is a 0.7 A design on a 3 A
+  regulator, not a 3 A supply**, and it was before: the 15 µH part was rated 2.05 A.
+* −40…+85 °C, "consumer grade" in JLC's listing.
+
+The footprint is unchanged: the stock `Inductor_SMD:L_Sunlord_SWPA6045S` (pads 1.7 × 5.7 mm at
+± 2.25). The part's own EasyEDA land is 2.2 × 5.72 mm at ± 2.5 — the same inner edge and the
+same length, 0.5 mm more toe — and the datasheet's terminal is ≤ 1.65 × ≤ 5.0 mm, which the
+stock pad covers. L1 uses the same footprint now, so the on-chip DCDC's inductor grew from
+4 × 4 to 6 × 6 mm.
+
+### Buck output filter: ceramics + TI's compensation network, re-derived for 10 µH
 
 The TPS5430 is internally compensated for an output capacitor with 20–60 mΩ of ESR. JLC's basic
 library has no such capacitor: its only non-ceramic capacitors are two tantalums at 1.7 Ω and
@@ -178,48 +236,55 @@ library has no such capacitor: its only non-ceramic capacitors are two tantalums
 considered and dropped: it needs 220 µF of MLCC, and the 40 mΩ has to be built from 100 mΩ
 parts, the smallest value the basic library has.
 
-TI's datasheet has the answer for exactly this operating point (SLVS632 sec. 7.2.3, Figure 7-11:
-3.3 V, 15 µH, 100 µF ceramic): a pole and two zeros around the feedback divider.
-`design/buck_comp.py` holds equations (16)–(23); `tests/test_economy.py` reproduces the
-datasheet's own example with them and then runs them on the placed parts.
+TI's datasheet has the answer (SLVS632 sec. 7.2.3, Figure 7-11): a pole and two zeros around
+the feedback divider, placed from the LC resonance of the output filter. TI's example is 3.3 V,
+**15 µH**, 100 µF, and the first pass used it scaled in impedance. With the shared 10 µH
+inductor the resonance moves, so the network is now the datasheet's *procedure* run for this
+board rather than its example scaled. `design/buck_comp.py` holds equations (16)–(23);
+`tests/test_economy.py` reproduces the datasheet's own example with them and then runs them on
+the placed parts.
 
-| | TI example | this board (TI ÷ 6.67) | made from |
-|---|---|---|---|
-| R1 | 10k | 1k5 | 1k5 |
-| R2 | 5k9 | 870R | 1k5 ‖ 1k5 + 120R |
-| R3 | 549R | 80R | 120R ‖ (120R + 120R) |
-| C6 (across R1) | 1500 pF | 10n | 10n (X7R 50 V) |
-| C7 (in series with R3) | 0.1 µF | 660n | 3 × 220n (X7R) |
-| C4 (VSENSE to GND) | 150 pF | 1n | 1n — the one new line |
-| Co | 100 µF | ≈ 100 µF effective | 6 × 10u/50V 1206 + the rail's own decoupling |
+| | TI example (15 µH) | first pass (15 µH) | now (10 µH) | made from |
+|---|---|---|---|---|
+| R1 | 10k | 1k5 | 1395R | 1k5 ‖ (10k + 10k) |
+| R2 | 5k9 | 870R | 810R | 1k5 ‖ 1k5 + 120R ‖ 120R |
+| R3 | 549R | 80R | 60R | 120R ‖ 120R |
+| C6 (across R1) | 1500 pF | 10n | 10n | 10n (X7R 50 V) |
+| C7 (in series with R3) | 0.1 µF | 660n | 880n | 4 × 220n (X7R) |
+| C4 (VSENSE to GND) | 150 pF | 1n | 1n | 1n |
+| Co | 100 µF | ≈ 100 µF | ≈ 118 µF effective | 8 × 10u/50V 1206 + the rail's own decoupling |
 
-Scaling every impedance by the same factor leaves the pole and zeros where they were and lets
-every value but one come from lines the BOM already had. Numbers, from the placed parts:
+Every value comes from a line the BOM already had. Numbers, from the placed parts:
 
-* Co: 6 × 10 µF × 0.97 = 58.2 µF at the inductor, plus 42.0 µF of decoupling already on
-  `VDD_3V3` (22 µF, 6 × 4u7, 5 × 1u, 22 × 100n, 6 × 220n, each derated for 3.3 V bias) = 100.2 µF.
-* F_LC = 1 / (2π √(15 µH × 100 µF)) ≈ 4.1 kHz. The datasheet limit is 7 kHz, i.e. ≥ 34 µF; the
-  six bulk caps alone give 5.4 kHz.
-* Fz2 = 1 / (2π · 1k5 · 10n) = 10.6 kHz = 2.6 × F_LC (datasheet: 2.5, "2.3 to 2.7 work well").
-* Fz1 = 1 / (2π · 80 · 660n) = 3.0 kHz = 0.73 × F_LC (datasheet: 0.7; TI's own values give 0.705).
-* Fp1 = 1 / (2π · 660n · 551) = 438 Hz against 500 000 · 3.3 / F_LC = 402 Hz, +9 % (TI's own: +7 %).
-* Vout = 1.221 × (1 + 1500 / 870) = 3.326 V (+0.8 %); 3.23–3.42 V with the reference at its
-  limits and both divider arms 1 % the wrong way. Divider current 1.39 mA.
-* Ripple: ΔI = 0.39 A, capacitive ripple under 3 mV; the polymer's 30 mΩ made 11 mV.
+* Co: 8 × 10 µF × 0.97 = 77.6 µF at the inductor, plus 40.0 µF of decoupling already on
+  `VDD_3V3` (22 µF, 6 × 4u7, 3 × 1u, 20 × 100n, 6 × 220n, each derated for 3.3 V bias) = 117.6 µF.
+* **Eight output capacitors, not six.** The datasheet limit is F_LC ≤ 7 kHz. With 10 µH that
+  needs ≥ 51.7 µF, and ≥ 64.6 µF with the inductor at −20 %. Six derated 10 µF are 58.2 µF:
+  enough behind 15 µH (≥ 34 µF), not enough behind a 10 µH part at the bottom of its tolerance.
+* F_LC = 1 / (2π √(10 µH × 117.6 µF)) = 4.64 kHz; 5.7 kHz on the eight bulk caps alone; 6.7 kHz
+  with 40 % of the estimated capacitance removed *and* the inductor at −20 % (tested).
+* Fz2 = 1 / (2π · 1395 · 10n) = 11.4 kHz = 2.46 × F_LC (datasheet: 2.5, "2.3 to 2.7 work well").
+* Fz1 = 1 / (2π · 60 · 880n) = 3.0 kHz = 0.65 × F_LC (datasheet: 0.7; TI's own values give 0.705).
+* Fp1 = 1 / (2π · 880n · 512.5) = 353 Hz against 500 000 · 3.3 / F_LC = 356 Hz, −0.7 % (TI's own: +7 %).
+* Vout = 1.221 × (1 + 1395.3 / 810) = 3.324 V (+0.7 %); 3.23–3.42 V with the reference at its
+  limits and both divider arms 1 % the wrong way. Divider current 1.5 mA.
+* Ripple: ΔI = 0.57 A at 24 V in, 0.58 A at 28.8 V (0.39 A with 15 µH); capacitive ripple under
+  5 mV. Continuous conduction above about 0.29 A of load; the board draws 0.49 A typical.
+* Minimum on-time is unchanged — it depends on Vin and Vout only: 275 ns against 200 ns.
 
 **Assumptions, stated because they carry the result.** The DC-bias factors in
 `buck_comp.DC_BIAS_3V3` are estimates from case size and voltage rating, not read off Samsung's
-curves. The 7 kHz limit holds with 40 % of the estimated capacitance removed (5.3 kHz, tested). The zero
-placement is less forgiving: F_LC moves as √C, so a 20 % error in Co moves the ratios by 10 %,
-about the width of TI's 2.3–2.7 band. **The loop has not been simulated or measured; a
-load-step on the first board is required before this is trusted.** If it rings, C6 is the part to
-change (its value sets Fz2 alone).
+curves. The zero placement is less forgiving than the 7 kHz limit: F_LC moves as √(LC), so a
+20 % error in Co or in L moves the ratios by 10 %, about the width of TI's 2.3–2.7 band — and
+the inductor alone is a ± 20 % part. **The loop has not been simulated or measured; a load-step
+on the first board is required before this is trusted.** If it rings, C6 is the part to change
+(its value sets Fz2 alone). And 10 µH is the smallest inductor the datasheet says the part is
+used with; the first pass sat at TI's own example and this one does not.
 
-Placement: the six caps cannot all stand as close to the inductor as one can did. Three are
-within 5.5 mm of its output pad; the farthest is 13.4 mm (`gen.board.COUT_VOUT_MM` = 14, was 9).
-They are in parallel on a pour. With the can gone the entry Schottky also had to be aimed at the
-backplane header explicitly (`toward=` in `gen.board.CLUSTERS`); it now sits 6.1 mm from its
-contact (6.6 before).
+Placement: the eight caps cannot all stand as close to the inductor as one can did. At least
+three are within 5.5 mm of its output pad (tested); the limit for the rest is
+`gen.board.COUT_VOUT_MM` = 14. They are in parallel on a pour. The fifteen 0402s of the network
+stand within 6 mm of the VSENSE pin.
 
 ### RS-422: one SP3077EEN → two SP3485EN per port
 
@@ -266,41 +331,91 @@ replaces. A 5.25–5.5 V VBUS is above standoff and below breakdown — leakage,
   against 2 × 15p + stray ≈ 11.5 pF; ESR 50 Ω max; **drive level 200 µW max**, where NXP's table
   allows the oscillator up to 250 µW — not checked further.
 
-### The op-amp: not swapped
+### What was removed: the 4-20 mA outputs
 
-LM358DR2G (basic, 0–70 °C) and LM2904DR2G (preferred, −40…+105 °C) are pin-compatible and
-either would close the 4–20 mA loop; the LM2904 would also be free on Economic. Neither is fitted,
-because neither is an equivalent *on this rail*: onsemi specifies both at VCC = 30 V with an
-absolute maximum of 32 V. `P24V_FIELD` runs to 30 V in normal service (IEC 61131-2) and its TVS
-does not start to conduct until 36.7 V, so there is a 32–36.7 V band in which nothing protects
-them, and no TVS fits between a 30 V working rail and a 32 V limit. The TLV9302 is rated 40 V
-(42 V abs), above the point where the TVS takes over. Fitting an LM2904 properly means giving the
-three op-amps their own ~12 V shunt-regulated rail (CJ431 is basic) — a new circuit, not a
-substitution — and its 7 mV offset is 0.7 % of span through the 60 Ω sense against the TLV9302's
-0.29 %.
+The six current outputs were an MCP4728 (quad 12-bit I²C DAC; the RT1062 has no DAC) setting a
+TLV9302 (40 V op-amp on the 24 V field rail) that drove an HL2310A as a ground-referenced
+current sink. Two extended lines, and JLC has nothing free that does either job:
+
+* **DAC.** No DAC of any kind is basic or preferred.
+* **Op-amp.** LM358DR2G (basic, 0–70 °C) and LM2904DR2G (preferred, −40…+105 °C) are
+  pin-compatible, but onsemi specifies both at VCC = 30 V with an absolute maximum of 32 V.
+  `P24V_FIELD` runs to 30 V in normal service (IEC 61131-2) and its TVS does not start to conduct
+  until 36.7 V, so there is a 32–36.7 V band in which nothing protects them, and no TVS fits
+  between a 30 V working rail and a 32 V limit. The TLV9302 is rated 40 V (42 V abs).
+
+A substitute that "truly meets the electrical need" therefore does not exist as a part swap, and
+a DNP footprint for a 10-lead MSOP and three SOIC-8s — with 40 fitted passives around them doing
+nothing — is not a breakout pad. So the feature is deleted, not hidden: no DAC, no op-amp, no
+sink FETs, no setpoint nets, and `tests/test_industrial.py::test_there_are_no_4_20ma_outputs`
+pins that. What is left behind for a later revision: port 6 (spare, still carrying +24 V and
+GND on contacts 7/8), the LPI2C1 pads `GPIO_SD_B1_04/05`, and `GPIO_AD_B0_00/01`.
+
+Bringing the outputs back without an extended line is a new circuit, not a substitution: a PWM
+pad and an RC filter as the setpoint instead of the DAC, and an LM2904 on its own ~12 V
+shunt-regulated rail (CJ431 is basic) instead of the TLV9302 — about 7 mV of offset (0.7 % of
+span through the 60 Ω sense, against 0.29 %), PWM ripple to filter, and a rail to verify. Nobody
+has designed or tested it. Bringing them back *with* two extended lines is `git revert` and
+$6.14 per order.
+
+### What was removed: the console header
+
+J4 (SM04B-SRSS-TB) carried GND, 3V3 and the LPUART1 console. It went the way the debug header
+(J5) and the magjack (J1) went: the two signals come out on unpopulated pads, TP16 (TX) and TP17
+(RX), in the debug cluster next to TP9 (3V3) and TP15 (GND) — `in_bom no` + `dnp yes`, no BOM
+line and no CPL row. The 10k pull-ups stay, because LPUART1 is also the ROM's serial-download
+UART. Cost: a console needs two soldered wires or pogo pins instead of a plug.
+
+### U1 on the top side
+
+Economic PCBA places one side. The processor was the one part on B.Cu; it is on F.Cu now, turned
+180°, and its decoupling stands in a 3.75 mm ring beside the package instead of opposite the
+balls. docs/stackup.md "Single-sided load" has the measurements. In short:
+
+| | double-sided (46232b0) | single-sided (now) |
+|---|---|---|
+| F.Cu occupancy | 80.6 % (477 parts on two sides) | 78.3 % (433 parts, one side) |
+| LDO-output caps, pad to ball | 3.7–7.9 mm | 2.3–6.4 mm |
+| VDD_SOC caps, pad to ball | 0.5–2.4 mm | 6.5–8.8 mm |
+| HDG 3V3 decoupling (21 parts), pad to ball | 0.2–4.2 mm | 3.8–8.7 mm, median 6.3 |
+| DCDC inductor, pad to `DCDC_LP` ball | 15.1 mm | 3.2 mm |
+| 24 MHz crystal, pad to ball | 11.0 / 13.9 mm | 6.9 / 8.6 mm |
+| placement wirelength (HPWL) | 10 180 mm | 8 463 mm |
+| busiest side of U1's escape | 1.09 × capacity | 0.91 × |
+
+The two rows that got worse are the price: the VDD_SOC and 3V3 decoupling is further
+from the balls than it was through the board (about 6 mm on VDD_SOC, 4 mm on 3V3). The In1 ground plane is 0.1 mm under those parts
+and the In3 3V3 plane feeds the balls directly, but HDG Table 2's "next to the balls" is met
+less well than it was, and nobody has measured the rails. **There was room**: the area budget
+did not force any feature out (`tools/area_budget.py`: 7 831 mm² of 10 000).
 
 ## Options not taken (each is a decision for the owner)
 
 | option | saves | costs |
 |---|---|---|
-| 12 V CJ431 rail + LM2904 (preferred) for the 4–20 mA drivers | 1 extended line, $2.30/board | ~6 parts, 7 mV offset instead of 2.75 mV, a new rail to verify |
-| DNP the KSZ8081 PHY (this card has no Ethernet jack) | 1 extended line, $1.33/board | Ethernet cannot be added by fitting a jack alone |
-| console header J4 → DNP pads, like the debug header | 1 extended line | no plug-in console |
-| one 10 µH 6045 inductor for both converters | 1 extended line | 10 µH is the bottom of the TPS5430's range; L1 grows from 4 × 4 to 6 × 6 mm |
+| **5 extended lines:** microSD socket → DNP pads | 1 extended line, the last one to "half" | no removable media; USDHC1 on eight pads. The owner said keep it |
+| **5 extended lines:** USB-C → DNP pads | 1 extended line | **no USB serial download** — the only way to program a blank card without a debug probe. Not recommended |
+| DNP the KSZ8081 PHY (this card has no Ethernet jack) | 1 extended line, $1.33/board | Ethernet cannot be added by fitting a jack alone. Would also reach 5 |
+| a larger inductor (SXN SMDRI127-100MT, 12 × 12 mm, 9 A) | saturation above the TPS5430's 6 A limit | 150 mm² instead of 44, on both converters |
+| 4-20 mA outputs back on PWM + LM2904 + a 12 V CJ431 rail | the six outputs, at 0 extended lines | a new, unverified circuit (above) |
 | `100n` and `100n/50V` on one 50 V line | 1 line (Standard only) | $0.30/board |
 
 ## Routing status
 
-**The board is unrouted.** `kicad/imx8nano.kicad_pcb` is regenerated: 477 footprints, 360 nets,
-and the placement moved wherever the 24 added parts pushed it. The routed board that was
-committed (`kicad/imx8nano.routed.kicad_pcb`, 453 footprints, the old nets) no longer matches
-the netlist or the placement and was removed from this branch rather than left looking valid;
-it is at `git show f956d88:kicad/imx8nano.routed.kicad_pcb`. `tools/route.sh` has to be run again
-(about two hours) before `just fab` has a board to package. `kicad/kopt.toml` was not edited.
+**The board is unrouted, as it was before this change.** `kicad/imx8nano.kicad_pcb` is
+regenerated: 433 footprints, 332 nets, every part placed by `tools/gen/board.py`. The last
+routed board (`git show f956d88:kicad/imx8nano.routed.kicad_pcb`, 453 footprints, U1 on the
+bottom) matches neither the netlist nor the placement. `tools/route.sh` has to be run (about
+two hours) before `just fab` has a board to package; it was not run for this change.
+`kicad/kopt.toml` changed in one setting: `bottom_allow = []`.
 
-Refdes moved: the RS-422 block is now U10–U13, so the DACs are U14/U15, the op-amps U16–U18 and
-the CAN transceivers U19/U20; C and R numbers after the buck section shifted too. Refdes quoted
-in docs/field-io.md and docs/backplane.md outside the sections edited here predate this.
+The port map of the field block changed with the processor's orientation (docs/field-io.md):
+digital inputs stay on ports 3–5, the 4-20 mA inputs move to 7–9, the discrete outputs to
+10–11, and ports 6 and 12 — one column of the block — are spare.
+
+Refdes moved: the DACs and op-amps are gone, so the CAN transceivers are U14/U15; L1 is the
+on-chip DCDC's inductor and L2 the buck's; Q1–Q12 are the output FETs; C and R numbers after
+the buck section shifted.
 
 ## Keeping it true
 

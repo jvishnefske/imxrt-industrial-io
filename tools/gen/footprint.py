@@ -313,8 +313,8 @@ DIN41612_C2_8609["dk_graphics"] = dict(
     silk_w=0.1524, fab_w=0.0254,
     pin1_fab=(0.0, -1.905),          # open circle beside a1 on F.Fab
     pin1_silk=(-8.7122, 0.0),        # open circle beside a1 (the model also prints it on B.SilkS;
-    pin1_r=0.381, pin1_w=0.508,      #  dropped -- this board keeps its back empty but for the BGA,
-)                                    #  tests/test_pcb.py::test_bottom_side_is_the_processor_only)
+    pin1_r=0.381, pin1_w=0.508,      #  dropped -- this board keeps its back empty,
+)                                    #  tests/test_pcb.py::test_every_part_is_on_the_top_side)
 
 
 def din41612_pads(S=DIN41612_C2_8609):

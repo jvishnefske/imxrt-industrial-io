@@ -125,7 +125,8 @@ def jlc_cpl(pos_rows, rules, refs):
     Only `refs` (the JLC-assembled set) are kept. kicad-cli already emits the position file in
     Gerber space (y-up, so PosY is the negated board y), which is the frame the Gerbers and
     drills are plotted in (all three default to the absolute page origin; no aux origin is set
-    on this board). Mid X / Mid Y pass through unchanged for BOTH sides: JLC reads bottom
+    on this board). Nothing on this card is on the bottom any more, but the bottom-side math
+    stays, tested, for a board that has: Mid X / Mid Y pass through unchanged for BOTH sides: JLC reads bottom
     coordinates as seen from the top, un-mirrored. Rotation: JLC wants bottom parts "as viewed
     from above the component", i.e. (180 - rot); the per-package offset from jlc_rotations.csv
     is added after that inversion. Both conventions follow bennymeg/Fabrication-Toolkit
@@ -276,7 +277,8 @@ def main(argv=None):
                         bom_lines=len(rows), parts=len(refs), manual=manual_rows,
                         cpl_rows=len(cpl_rows), pth=pth_hits, npth=npth_hits,
                         gerbers=len(gfiles), errors=errors, warnings=warnings,
-                        unconnected=unconnected, unmatched=unmatched)
+                        unconnected=unconnected, unmatched=unmatched,
+                        bottom=[r["Designator"] for r in cpl_rows if r["Layer"] == "Bottom"])
     (out / "MANIFEST.txt").write_text(man)
     print(f"\nwrote {zpath} ({len(gfiles)} files), {bom_csv.name} ({len(rows)} lines), "
           f"{man_csv.name} ({len(manual_rows)} lines), {cpl_csv.name} ({len(cpl_rows)} rows), "
@@ -284,8 +286,25 @@ def main(argv=None):
     return 0
 
 
+def assembly_note(bottom):
+    """The assembly lines of the manifest, from the CPL's own Layer column.
+
+    The card is designed as a single-sided load -- every part on F.Cu, the BGA included
+    (docs/stackup.md "Single-sided load") -- which is what JLCPCB's Economic PCBA places. That is
+    read off the board being packaged rather than assumed: a board with anything on the bottom
+    (the double-sided boards up to f956d88 had U1 there) gets the other note, loudly."""
+    if not bottom:
+        return ["assembly: SINGLE-SIDED, top. Every JLC-assembled part is on the top side, the",
+                "  BGA-196 (U1) included -> order single-sided (top) assembly; the card is laid",
+                "  out for Economic PCBA (docs/economy-bom.md 'Does the board qualify')."]
+    return [f"assembly: *** DOUBLE-SIDED: {', '.join(bottom)} on the BOTTOM side ***, everything",
+            "  else on top. This board is not the single-sided design docs/economy-bom.md",
+            "  describes: Economic PCBA places one side only, so this is a Standard PCBA order",
+            "  or a second-side operation for the bottom parts."]
+
+
 def manifest_text(*, board, commit, dirty, stamp, files, bom_lines, parts, manual, cpl_rows,
-                  pth, npth, gerbers, errors, warnings, unconnected, unmatched):
+                  pth, npth, gerbers, errors, warnings, unconnected, unmatched, bottom=()):
     manual_names = ", ".join(r["Designator"] + " " + r["Comment"] for r in manual) or "none"
     lines = [
         f"# {NAME} JLCPCB fabrication package",
@@ -315,11 +334,7 @@ def manifest_text(*, board, commit, dirty, stamp, files, bom_lines, parts, manua
         "copper: outer 1 oz, inner 0.5 oz; surface finish: ENIG",
         "vias: through only, 0.3 mm dia / 0.15 mm drill min (no blind/buried)",
         "min track/space used: 0.1/0.1 mm; copper-to-edge 0.2 mm; hole-to-hole 0.25 mm",
-        "assembly: U1 (BGA-196) is alone on the BOTTOM side, everything else on top ->",
-        "  order DOUBLE-SIDED assembly (both Economic and Standard PCBA take it now,",
-        "  jlcpcb.com/capabilities/pcb-assembly-capabilities) and expect it to cost more than",
-        "  single-sided; the alternative is single-side top SMT + hand/rework placement of U1",
-        "  (docs/stackup.md 'Double-sided load').",
+        *assembly_note(list(bottom)),
         f"hand-assembled after delivery: {manual_names}",
     ]
     if unmatched:

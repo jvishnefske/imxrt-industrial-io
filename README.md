@@ -15,11 +15,27 @@ field-I/O rebuild was replayed on top. The names were kept so that the fork and 
 rework could combine without a rename conflict — see **design.md** "Naming".
 
 The board is a **rack I/O controller**: powered from a DIN 41612 C/2 backplane at 24 V, with **one
-12-port RJ45 field block** (Glgnet 45048-99M111, C2942265) carrying **52 channels on 11 of its 12
+12-port RJ45 field block** (Glgnet 45048-99M111, C2942265) carrying **46 channels on 10 of its 12
 ports** — 2 × RS-422 full duplex, 2 × CAN on native FlexCAN, 12 discrete outputs, 18 discrete
-inputs, 16 × 4-20 mA in on the on-chip ADCs and 6 × 4-20 mA out — plus an andon LED stack, microSD,
-USB-C and a double-sided load (the processor alone on B.Cu, so its decoupling sits on F.Cu directly
-opposite the power balls). 47 unique BOM lines, 453 footprints, 79.6 % of a 100 × 100 mm outline.
+inputs and 16 × 4-20 mA in on the on-chip ADCs — plus an andon LED stack, microSD and USB-C. There
+are **no 4-20 mA outputs**: the six that were on port 6 went with the MCP4728 DAC and the TLV9302
+op-amp, two JLC extended lines with no basic or preferred substitute. Ports 6 and 12 are spare.
+
+| port | row | carries |
+|---|---|---|
+| 1, 2 | upper | RS-422 A / B + CAN1 / CAN2 |
+| 3, 4, 5 | upper | DI0…DI17 |
+| 6 | upper | spare |
+| 7, 8, 9 | lower | AI0…AI15 (port 9 carries four) |
+| 10, 11 | lower | DO0…DO11 |
+| 12 | lower | spare |
+
+The card is a **single-sided load**: every part is on F.Cu, the processor included (U1 at (52, 42),
+rotated 180°), which is what JLCPCB's Economic PCBA places. Its decoupling stands in a reserved
+3.75 mm ring beside the package rather than opposite the power balls — docs/stackup.md
+"Single-sided load" has the measured cost. 43 unique BOM lines (31 basic, 4 preferred, 6 extended
+SMT, 2 extended through-hole), 433 footprints, 78.3 % of a 100 × 100 mm outline. Both switching
+converters use one inductor part, the DMBJ PNLS6045-100M (C2849537, 10 µH).
 
 **Ethernet: a PHY and no port.** The KSZ8081RNBCA, its straps and the whole RMII + MDIO bus are on
 the card, but the HR911130A magjack is not: the MDI pairs, the two centre taps and the PHY's two LED
@@ -29,7 +45,9 @@ board is deliberately still open.
 
 **Debug: DNP pads, not a connector.** SWD comes out on TP9…TP15 — 3V3, SWDIO, SWCLK, POR_B, ONOFF,
 WAKEUP, GND, in the order the deleted 7-pin JST-SH had them. VREF is **3.3 V** (`NVCC_GPIO`; the
-i.MX 8M Nano's was 1.8 V). No SWO. Flashing is unchanged: ROM serial downloader over USB-C.
+i.MX 8M Nano's was 1.8 V). No SWO. The LPUART1 console is on two more DNP pads in the same cluster,
+TP16 (TX) and TP17 (RX); the JST-SH console header is gone. Flashing is unchanged: ROM serial
+downloader over USB-C.
 
 **The backplane header overhangs the card edge.** J6 is placed on its card-edge datum per FCI
 drawing C-8609-2003 rev G, so 7.44 mm of its 11.1 mm housing hangs off the rear edge and only the
@@ -71,7 +89,8 @@ s-expressions directly (`tools/gen/sexp.py`) and do not need it. `easyeda2kicad`
   set that `tests/test_parts_from_imx6.py` gates every commodity BOM line against
 * `tools/examples/demo.py` end-to-end sample into `build/demo/`
 * `tools/check.sh` pytest + BOM budget + ERC + PCB + DRC summary (the pre-push gate)
-* `kicad/kopt.toml` router config for `kopt` (bottom-side allow list, netclass rules, through vias)
+* `kicad/kopt.toml` router config for `kopt` (bottom-side allow list — empty, the load is
+  single-sided — netclass rules, through vias)
 
 ## Usage
 ```
@@ -96,7 +115,7 @@ nix develop -c just fab strict=true                      # fail if any connectio
 ```
 (*) **There is no routed board on this branch at the moment.** The JLC-basic rework
 (docs/economy-bom.md) changed the netlist and the placement, so the old routed board was removed
-rather than left stale; run `nix develop -c just kopt` first (about 2 h; it is `tools/route.sh`, and
+rather than left stale, and the move to a single-sided load has changed both again; run `nix develop -c just kopt` first (about 2 h; it is `tools/route.sh`, and
 `just kopt --quick --no-check` is a shorter smoke run), or pass `board=kicad/imx8nano.kicad_pcb`.
 The router is found as `$KOPT`, then `kopt` on PATH, then a build at `../kopt/result/bin/kopt`.
 
@@ -106,9 +125,23 @@ The router is found as `$KOPT`, then `kopt` on PATH, then a build at `../kopt/re
 (sha256s, counts, DRC summary and the order settings: 6 layers, 100 × 100 mm, JLC06161H-3313
 impedance stackup, ENIG). `imx8nano-bom-manual.csv` holds the two hand-assembled connectors
 (J6 DIN 41612, J7 RJ45 block — both overhang the board edge), which are kept out of the JLC
-BOM/CPL. **U1 is alone on the bottom side, so order double-sided assembly** (costs more than
-single-sided; the alternative is hand-placing the one BGA — docs/stackup.md "Double-sided
-load"). DRC errors fail the run; the committed routed board's ~75 open connections only warn
-(and are recorded in the manifest) unless `strict=true`. CPL rotations follow
+BOM/CPL. **Every assembled part is on the top side, so this is a single-sided assembly order**
+(docs/stackup.md "Single-sided load"). DRC errors fail the run; open connections only warn (and
+are recorded in the manifest) unless `strict=true`. CPL rotations follow
 `tools/jlc_rotations.csv`; packages without a rule are printed — check them in JLC's pre-order
 3D preview, along with everything JLC's own DFM check flags (it cannot be run from here).
+
+### What stands between this card and JLCPCB Economic PCBA
+
+* **Placement side: no longer a blocker.** Nothing is on B.Cu
+  (`tests/test_pcb.py::test_every_part_is_on_the_top_side`).
+* **Board conditions: met as generated.** 6 layers, 1.6 mm, JLC06161H-3313, 100 × 100 mm, 0402 the
+  smallest part, BGA pitch 0.65 mm.
+* **Extended lines: 6 SMT**, $3.07 each = $18.42 per order on Economic — the MIMXRT1062CVL5B
+  (C2990557), KSZ8081RNBCA (C89763), the 24 MHz crystal (C70590), USB-C (C165948), microSD
+  (C585350) and the PNLS6045-100M inductor (C2849537). It was 10. The two through-hole connectors
+  (C464622, C2942265) are extended too and are hand-fitted.
+* **Routing: not done.** The board is unrouted; `tools/route.sh` (about 2 h) has not been run on
+  the single-sided placement, and the double-sided board it was last run on did not reach zero open
+  connections (design.md item 37b).
+* **JLC's own DFM check** cannot be run from here.

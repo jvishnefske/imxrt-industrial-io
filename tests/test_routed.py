@@ -66,10 +66,10 @@ def test_the_router_moved_nothing(routed, generated):
         assert a[ref][1:] == pytest.approx(b[ref][1:], abs=1e-6), ref
 
 
-def test_only_the_processor_is_on_the_bottom(routed):
-    """The owner's double-sided rule, re-checked on the hand-off: U1 alone on B.Cu."""
+def test_nothing_is_on_the_bottom(routed):
+    """The single-sided load, re-checked on the hand-off: no footprint on B.Cu, U1 included."""
     bottom = sorted(r for r, (layer, *_xyr) in _footprints(routed).items() if layer.startswith("B."))
-    assert bottom == ["U1"]
+    assert bottom == []
 
 
 def test_every_via_is_a_through_via(routed):

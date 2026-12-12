@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Measure the F.Cu / B.Cu area budget of kicad/imx8nano.kicad_pcb.
+"""Measure the F.Cu area budget of kicad/imx8nano.kicad_pcb (and prove B.Cu carries no part).
 
 docs/field-io.md "What fits in 100 x 100" publishes this table, and
 tests/test_pcb.py::test_the_published_area_budget_is_the_measured_one checks the two agree, so the
@@ -21,17 +21,17 @@ from gen import board, sexp  # noqa: E402
 
 # refdes -> the row it is reported on. Everything unlisted is "everything else".
 # No Ethernet magjack row: J1 is gone and its MDI pairs end on DNP pads, which are 1.5 mm of copper
-# each and belong in "everything else" like any other small part. J5 went the same way, so the
-# remaining-connectors row is the microSD, USB-C and the one console header.
+# each and belong in "everything else" like any other small part. J5 (debug) and J4 (console) went
+# the same way, so the remaining-connectors row is the microSD and USB-C.
 CONNECTORS = {
     "J7": "the 12-port field block",
     "J6": "DIN 41612 backplane header",
-    "J3": "microSD", "J2": "USB-C", "J4": "console header",
+    "J3": "microSD", "J2": "USB-C",
 }
 GROUPS = [
     ("the 12-port field block", ("J7",)),
     ("DIN 41612 backplane header", ("J6",)),
-    ("microSD + USB-C + console header", ("J3", "J2", "J4")),
+    ("microSD + USB-C", ("J3", "J2")),
 ]
 
 

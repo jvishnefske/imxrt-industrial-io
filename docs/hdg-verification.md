@@ -16,11 +16,12 @@ all the following hardware design guide for MIMXRT1050 is applicable to MIMXRT10
 
 | HDG / DS item | what the design does |
 |---|---|
-| **HDG Table 1**: DCDC_IN 3.0-3.6 V, VDD_HIGH_IN 2.8-3.6 V, VDD_SNVS_IN 2.4-3.6 V, NVCC_GPIO 3.0-3.6 V, NVCC_EMC/SD0/SD1 3.0-3.6 V in 3.3 V mode | one 3.3 V rail feeds all of them. The buck is set to **3.3226 V** (`tests/test_industrial.py::test_buck_feedback_divider_gives_3v3` computes it from the placed divider and asserts -3 % stays above 3.0 V and +3 % below 3.6 V) |
+| **HDG Table 1**: DCDC_IN 3.0-3.6 V, VDD_HIGH_IN 2.8-3.6 V, VDD_SNVS_IN 2.4-3.6 V, NVCC_GPIO 3.0-3.6 V, NVCC_EMC/SD0/SD1 3.0-3.6 V in 3.3 V mode | one 3.3 V rail feeds all of them. The buck is set to **3.324 V** = 1.221 x (1 + 1395.3/810), 3.23-3.42 V at the reference limits with 1 % resistors (`tests/test_industrial.py::test_buck_feedback_divider_gives_3v3` computes it from the placed divider and asserts -3 % stays above 3.0 V and +3 % below 3.6 V) |
 | **HDG Table 2** decoupling, min qty | implemented verbatim, 0.22 uF as `220n` and 4.7 uF as `4u7`, both 0402 as the table's footnotes require, 22 uF in 0805 (the footnote allows 0603/0805/1206). `tests/test_rt1062.py::test_decoupling_meets_the_hdg_minimum` counts the placed caps per net against the table |
+| **HDG Table 2** placement: the capacitors go "next to" the balls they serve | **met less well than before.** U1 is on the top side (F.Cu) now, so every assembled part is on one side and no capacitor can sit opposite the balls through the board. The decoupling stands in a reserved ring 3.75 mm wide around the package courtyard (`gen.board.DECAP_RING`), LDO-output rails seated first. Measured cap-pad to nearest ball of the same rail: **LDO rails** (VDD_HIGH_CAP, VDD_SNVS_CAP, VDD_USB_CAP, NVCC_PLL) **2.3-6.4 mm** (3.7-7.9 mm on the double-sided board; these were never under the package); **VDD_SOC 6.5-8.8 mm** (was 0.5-2.4); the **21 HDG 3V3 decouplers C8..C28 3.8-8.7 mm, median 6.3** (was 0.2-4.2). What mitigates it: the In1 GND plane is 0.0994 mm under F.Cu and the In3 3V3 plane serves the balls directly. **[DEVIATION]** from "next to the balls", accepted as the cost of a single-sided load; not simulated or measured |
 | **DS sec. 4.2.1.1** VDD_SNVS_IN must be on before every other supply **or shorted to VDD_HIGH_IN** | shorted: both on `VDD_3V3`. No coin cell, so no RTC across a power cycle and no charge-limiting resistor (HDG Table 3 #4, DS sec. 4.2.4.2) |
 | **DS sec. 4.2.1.1 / HDG sec. 3** DCDC_PSWITCH must rise >= 1 ms after DCDC_IN, and DCDC_IN must reach 3.0 V within 0.2 x RC | 10k from `VDD_3V3` + 100n to GND = **1.0 ms**, so DCDC_IN has 200 us to come up. The TPS5430 soft-starts far faster than that |
-| **HDG sec. 3** DCDC external inductor 4.7-10 uH, Isat > 1 A, ESR < 0.2 Ohm | **SWPA4030S 10 uH** (C38117): 1.5 A rated, Isat 2.4 A, 130 mOhm. The i.MX 8M Nano board's 2.2 uH PMIC inductor would have been below the range |
+| **HDG sec. 3** DCDC external inductor 4.7-10 uH, Isat > 1 A, ESR < 0.2 Ohm | **L1 = DMBJ PNLS6045-100M 10 uH** (C2849537): 10 uH +/-20 %, Isat 4.5 A, DCR 57 mOhm +/-30 % = 74 mOhm max -- all three met. It is the same part as the TPS5430's L2 (one inductor line on the board); the SWPA4030S (C38117) it replaces is no longer listed by JLCPCB. Its datasheet publishes no temperature-rise (Irms) current, only Isat. L1 sits in the DCDC placement cluster with its DCDC_LP pad **3.2 mm** from the DCDC_LP balls (15.1 mm on the double-sided board). The i.MX 8M Nano board's 2.2 uH PMIC inductor would have been below the range |
 | **HDG sec. 3** total external buck capacitance about 33 uF across DCDC_LP and VDD_SOC_IN | 22u + 4u7 + 5 x 220n = **27.8 uF** on VDD_SOC_IN, plus the DCDC_IN group. **[DEVIATION]** about 5 uF under the guide's "about 33 uF"; see *Open items* |
 | **DS sec. 4.2.2** "all the supply pins named `*_CAP` must be connected to external capacitors … should not be powered externally" | `VDD_HIGH_CAP`, `VDD_SNVS_CAP`, `VDD_USB_CAP` and `NVCC_PLL` are typed `power_out` in the ball CSV, carry caps only, and `tests/test_rt1062.py::test_internal_ldo_outputs_are_never_driven` fails if anything but a capacitor touches them |
 | **DS sec. 4.2.1.1** POR_B low through the whole power-up; **HDG Table 10 #1** an external POR_B pull-up must go to VDD_SNVS_IN | 10k to `VDD_3V3`, which *is* VDD_SNVS_IN here, so no SNVS leakage path. No external reset IC — see *Open items* |
@@ -30,15 +31,15 @@ all the following hardware design guide for MIMXRT1050 is applicable to MIMXRT10
 | **DS Table 55** 12-bit ENOB **10.1 bits min / 10.7 typ** with AVGE=1 AVGS=11 (32-sample hardware average); accuracy specified only with calibration enabled | the published 4-20 mA resolution is the ENOB figure, not the code width: **25.1 uA worst case** (0.157 % of span), not the 6.71 uA an LSB would suggest. VREFH = VDDA = the buck output, so gain error tracks the rail and the channels need per-board calibration (docs/field-io.md "Resolution, honestly, in mA") |
 | **HDG Table 10 #4 / DS Table 3** GPANAIO must be a no-connect | NC, enforced by `test_signals_that_must_float_are_not_connected` |
 | **HDG Table 10 #3** TEST_MODE: float or tie to GND | 4k7 to GND, reinforcing the on-chip pull-down |
-| **HDG Table 10 #2** ONOFF may be a no-connect; a 4.7k-10k series resistor if quiescent current matters | 10k pull-up and a pin on the debug header |
+| **HDG Table 10 #2** ONOFF may be a no-connect; a 4.7k-10k series resistor if quiescent current matters | 10k pull-up and DNP pad TP13 in the debug pad cluster |
 
 ## Applied: clocks
 
 | HDG item | what the design does |
 |---|---|
 | **HDG Table 4 #2 / DS Table 3** 24 MHz fundamental crystal between XTALI and XTALO, typical 80 Ohm ESR, max drive 250 uW | C70590 24 MHz 3225-4P (YXC X322524MOB4SI, 50 Ohm ESR max, CL 12 pF, 200 uW max drive), 2 x 15p loads |
-| **HDG Table 4 #2** "Bias XTALI with a 2.2 M resistor to GND. Mount the resistor close to the XTALI ball" | **2 M** (C22976, the nearest value in the imx6 basic set) on `XTAL24_I`. This sets start-up time, not frequency; `gen.board.ANCHORS` aims the crystal next to the package. **[DEVIATION]** 2 M vs 2.2 M, -9 % |
-| **HDG Table 4 #1 / DS Table 3** 32.768 kHz between RTC_XTALI and RTC_XTALO, max ESR 100 kOhm, "follow the manufacturer's recommendation for the loading capacitance", **no external biasing resistor** (the bias is on-chip) | C32346 (Epson Q13FC1350000400, 12.5 pF load, 70 kOhm ESR), 2 x 15p, no bias resistor. **[DEVIATION]** 15p gives an effective load of about 10.5 pF against the crystal's 12.5 pF, so the RTC runs roughly +15 ppm (about 1.3 s/day) fast. 18p (C1549, also in the imx6 set) is the drop-in if that matters; the firmware syncs time over the network |
+| **HDG Table 4 #2** "Bias XTALI with a 2.2 M resistor to GND. Mount the resistor close to the XTALI ball" | **2 M** (C22976, the nearest value in the imx6 basic set) on `XTAL24_I`. This sets start-up time, not frequency; `gen.board.ANCHORS` aims the crystal next to the package: with U1 on the top side the 24 MHz crystal's pads are 6.9 / 8.6 mm from the XTALI / XTALO balls (11.0 / 13.9 before). **[DEVIATION]** 2 M vs 2.2 M, -9 % |
+| **HDG Table 4 #1 / DS Table 3** 32.768 kHz between RTC_XTALI and RTC_XTALO, max ESR 100 kOhm, "follow the manufacturer's recommendation for the loading capacitance", **no external biasing resistor** (the bias is on-chip) | C32346 (Epson Q13FC1350000400, 12.5 pF load, 70 kOhm ESR), 2 x 15p, no bias resistor. Its pads are 11.4 / 11.5 mm from the RTC_XTALI / RTC_XTALO balls, further than the 7.1 / 5.2 mm of the double-sided board. **[DEVIATION]** 15p gives an effective load of about 10.5 pF against the crystal's 12.5 pF, so the RTC runs roughly +15 ppm (about 1.3 s/day) fast. 18p (C1549, also in the imx6 set) is the drop-in if that matters; the firmware syncs time over the network |
 | **HDG Table 4 #3 / DS Table 3** CCM_CLK1_P/N "for internal use only, please make CLK1_N/P pairs remain unconnected" | NC |
 | **DS sec. 4.2.4.2** if a precision RTC is not needed, tie RTC_XTALI to GND and float RTC_XTALO to use the on-chip ~40 kHz ring oscillator | not taken: the crystal is fitted, because the board timestamps field I/O |
 
@@ -53,7 +54,7 @@ all the following hardware design guide for MIMXRT1050 is applicable to MIMXRT10
 | **HDG Table 9 #2** BOOT_MODE logic 1 through 10k, "a value of 4.7 k is preferred for high-noise environments" | 4k7 to 3V3 on BOOT_MODE1, 10k to GND on BOOT_MODE0 -> `0b10`, internal boot. This board lives in a 24 V cabinet, so 4k7 |
 | **HDG Table 9 #1 / Figure 4** BT_CFG[] must not float before the fuses are set | all 12 pads (`GPIO_B0_04`..`15`) pulled to GND through 10k, i.e. `BOOT_CFG1 = BOOT_CFG2 = 0x00` -> FlexSPI serial NOR. DS Table 83 confirms these pads reset to "Keeper", not to a pull-down, so the straps are mandatory |
 | **HDG Table 8 #1** "Add a 10-k pull up resistor to the TXD1/RXD1 pins to avoid an invalid trigger of the UART port in the serial download mode" | 10k to 3V3 on both LPUART1 pads |
-| **HDG Table 8** at least one serial-downloader port must be reachable | both: LPUART1 on the console header and USB OTG1 on the USB-C |
+| **HDG Table 8** at least one serial-downloader port must be reachable | both: LPUART1 on DNP pads TP16 (TXD) / TP17 (RXD) -- the JST-SH console header J4 is no longer fitted, so the UART path needs fly leads or pogo pins -- and USB OTG1 on the USB-C |
 | **HDG Table 11** FlexSPI NOR primary pinout `GPIO_SD_B1_06`..`11` (SS0_B, SCLK, DATA0-3) ALT1 | exactly those six pads; checked against **MUX** by `test_every_alt_function_in_the_pin_map_is_real` |
 | **HDG Table 11** note: "ROM always seeks a valid Flash Configuration Block from the FLEXSPI_A port and then re-configures the FLEXSPI controller using the valid parameters in the block" | the straps only have to name the device; the FCB in the flash carries the timing. That is why `BOOT_CFG = 0x00` is enough and why the firmware's A/B bootloader can own the FCB |
 | **HDG Table 11** USDHC1 `GPIO_SD_B0_00`..`05` (CMD, CLK, DATA0-3) ALT0 | exactly those six pads |
@@ -86,7 +87,7 @@ for 50 MHz RMII mode.
    reset threshold must be higher than 2.6 V, then the whole chip is reset before the internal DCDC
    module reset to guarantee the chip safety during power down."* This board relies on the internal
    POR module instead (DS sec. 4.2.1.1 allows it: *"In the absence of an external reset feeding the
-   POR_B input, the internal POR module takes control"*) and brings POR_B out to the debug header.
+   POR_B input, the internal POR module takes control"*) and brings POR_B out to DNP pad TP12.
    A 2.93 V-class SOT-23-3 supervisor is the right part for a board that can brown out on a 24 V
    backplane; it was not added because no JLC basic/preferred candidate was verified. **Fit one
    before production.**
@@ -96,7 +97,8 @@ for 50 MHz RMII mode.
 4. **About 5 uF short of the DCDC's "about 33 uF"** of external capacitance (27.8 uF on
    VDD_SOC_IN). HDG Table 2's per-rail minimum (5 x 0.22 + 4.7 + 22) *is* met; the 33 uF figure is
    in the prose of sec. 3 and includes "all the capacitors used on DCDC_OUT and VDD_SOC_IN". Adding
-   one more 22u 0805 opposite the VDD_SOC_IN balls closes it at no new BOM line.
+   one more 22u 0805 on the VDD_SOC island beside the package closes it at no new BOM line (it can
+   no longer go opposite the balls: nothing is assembled on B.Cu).
 5. **Crystal load capacitance.** 15p is used on both crystals because it is already a BOM line.
    The 24 MHz part is now C70590 (YXC X322524MOB4SI): CL 12 pF, ESR 50 Ohm max, drive 200 uW max
    (YSX321SL datasheet). 2 x 15p plus ~4 pF of stray is 11.5 pF, on target. The
@@ -109,6 +111,12 @@ for 50 MHz RMII mode.
    (docs/pin-data.md gap 5).
 9. **BGA land pattern** (0.30 mm NSMD) is a convention, not a datasheet number
    (docs/pin-data.md gap 1).
+9a. **Decoupling distance after the move to a single-sided load.** HDG's "next to the balls" is met
+   less well than on the double-sided board: 2.3-6.4 mm on the LDO rails, 6.5-8.8 mm on VDD_SOC,
+   3.8-8.7 mm (median 6.3) on the 21 3V3 decouplers, where the double-sided board had 0.5-2.4 mm
+   and 0.2-4.2 mm for the last two. The effect on the on-chip DCDC's ripple and on I/O-bank
+   bounce has **not been simulated or measured**; the board is also still unrouted. Check
+   VDD_SOC ripple on the first board.
 10. **ADC channel numbers** are from NuttX's RT106x pad header, not from an NXP table. Three
     independent sources agree (NuttX, six channels the MCUXpresso SDK examples pin down, and the
     owner's `board-pins` crate) and it affects firmware rather than the netlist -- any

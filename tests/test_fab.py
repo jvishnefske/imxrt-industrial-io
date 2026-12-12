@@ -147,9 +147,21 @@ def test_manifest_records_the_unrouted_state_and_the_order_settings():
         cpl_rows=431, pth=1665, npth=6, gerbers=16, errors=0, warnings=400, unconnected=75,
         unmatched=["BGA-196_10x10mm_P0.65mm"])
     for needle in ("DIRTY TREE", "NOT FULLY ROUTED", "unconnected items: 75",
-                   "JLC06161H-3313", "100 x 100 mm", "DOUBLE-SIDED", "1665 PTH, 6 NPTH",
+                   "JLC06161H-3313", "100 x 100 mm", "SINGLE-SIDED", "1665 PTH, 6 NPTH",
                    "J6 DIN41612", "BGA-196_10x10mm_P0.65mm", "ENIG"):
         assert needle in txt, needle
+    assert "DOUBLE-SIDED" not in txt and "BOTTOM" not in txt
+
+
+def test_manifest_shouts_if_the_board_has_bottom_side_parts():
+    """The single-sided claim is read off the CPL, not assumed: package a board with a part on
+    the bottom (every board up to f956d88 had U1 there) and the manifest must say so."""
+    kw = dict(board="b.kicad_pcb", commit="abc", dirty=False, stamp="s", files=[], bom_lines=1,
+              parts=1, manual=[], cpl_rows=1, pth=0, npth=0, gerbers=1, errors=0, warnings=0,
+              unconnected=0, unmatched=[])
+    txt = fab.manifest_text(**kw, bottom=["U1"])
+    assert "DOUBLE-SIDED: U1 on the BOTTOM side" in txt and "SINGLE-SIDED" not in txt
+    assert fab.assembly_note([])[0].startswith("assembly: SINGLE-SIDED, top")
 
 
 # ---------------------------------------------------------------- the real board
@@ -193,8 +205,8 @@ def test_fab_package_on_the_committed_routed_board(tmp_path):
 
     cpl_lines = (tmp_path / "imx8nano-cpl.csv").read_text().splitlines()
     assert cpl_lines[0] == "Designator,Mid X,Mid Y,Layer,Rotation"
-    bottoms = [ln for ln in cpl_lines if ",Bottom," in ln]
-    assert len(bottoms) == 1 and bottoms[0].startswith("U1,")            # the BGA, alone
+    assert not [ln for ln in cpl_lines if ",Bottom," in ln]              # single-sided load
+    assert any(ln.startswith("U1,") and ",Top," in ln for ln in cpl_lines)
     assert not any(ln.startswith(("J6,", "J7,", "TP", "H")) for ln in cpl_lines[1:])
     # every JLC-assembled BOM designator appears in the CPL exactly once, and nothing else does
     import csv
@@ -224,10 +236,9 @@ def test_fab_strict_fails_on_the_unrouted_connections(tmp_path):
 def test_measured_rules_cover_every_package_but_the_mismatched_crystal():
     rules = fab.load_rotations()
     names = ["D_SOD-323", "D_SMA", "D_SMB", "LED_0603_1608Metric", "LED_0805_2012Metric",
-             "L_Sunlord_SWPA4030S", "L_Sunlord_SWPA6045S", "Crystal_SMD_3215-2Pin_3.2x1.5mm",
-             "JST_SH_SM04B-SRSS-TB_1x04-1MP_P1.00mm_Horizontal", "BGA-196_10x10mm_P0.65mm",
-             "microSD_HC_Molex_104031-0811"]
+             "L_Sunlord_SWPA6045S", "Crystal_SMD_3215-2Pin_3.2x1.5mm",
+             "BGA-196_10x10mm_P0.65mm", "microSD_HC_Molex_104031-0811"]
     rows, unmatched = fab.jlc_cpl([_pos(f"X{i}", n, 0, 0, 0, "top") for i, n in enumerate(names)],
                                   rules, {f"X{i}" for i in range(len(names))})
     assert unmatched == []
-    assert {r["Designator"]: r["Rotation"] for r in rows}["X10"] == "180"   # microSD
+    assert {r["Designator"]: r["Rotation"] for r in rows}["X8"] == "180"   # microSD

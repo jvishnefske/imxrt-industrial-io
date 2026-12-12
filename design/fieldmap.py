@@ -13,16 +13,17 @@ Both ends of a field channel are free to permute and neither affects what the ch
 What the permutation buys is copper. A channel's route is MCU ball -> its stage -> its port
 contact, and the stages are placed by `gen.board.refine` at the pads they connect, so the ball and
 the contact decide the length. Matching them by hand is what the generated board used to do (channel
-i on pad i on contact i) and it cost 2 531 mm of ball-to-contact Manhattan distance against the
-2 257 mm of the layout below -- 274 mm of copper, 11 % of the subtotal, on nets that are a third
+i on pad i on contact i) and it cost 2 444 mm of ball-to-contact Manhattan distance against the
+2 308 mm of the layout below -- 136 mm of copper, 6 % of the subtotal, on nets that are a third
 of everything the router has to fit. `tools/channel_map.py` is the search that produced
 GROUP_PORTS and prints the table docs/field-io.md publishes; `assign` below does the within-group
 matching at import time, so it cannot go stale against the footprints.
 
 Geometry, all of it from the footprints and from the two placement anchors, never from a placed
 board (the schematic is generated before the board is):
-  * U1 is the 196-ball MAPBGA on B.Cu at gen.board.ANCHORS, so a ball's board y is the package
-    centre MINUS its footprint y -- `flip_mod` negates y on a bottom-side footprint.
+  * U1 is the 196-ball MAPBGA on F.Cu at gen.board.ANCHORS, turned gen.board.BGA_ROT, so a
+    ball's board position is the package centre plus its rotated footprint (x, y). (It was on B.Cu until the
+    JLC-economy rework, and this took the y of a flipped footprint, i.e. minus.)
   * J7 is the 12-port block flush on the front edge, so its footprint origin (the peg row) is
     `face_to_peg` behind that edge.
 """
@@ -40,14 +41,26 @@ from gen.footprint import RJ45_2X6, rj45_2x6_pads  # noqa: E402
 # layout that keeps each group on consecutive ports -- the harness is labelled per port, so a group
 # scattered across the block is a wiring error waiting to happen. tools/channel_map.py --search.
 #
-#   best contiguous   DI 3-5, AO 6, DO 8-9, AI 10-12   2 257 mm
-#   as generated      DO 3-4, DI 5-7, AI 8-10, AO 11   2 531 mm
+#   best contiguous   DI 3-5, AI 8-10, DO 11-12   2 288 mm
+#   chosen            DI 3-5, AI 7-9,  DO 10-11   2 308 mm   (second best)
+#   as generated      DO 3-4, DI 5-7, AI 8-10     2 444 mm
 #
-# The eighteen digital inputs win the upper row because they are the biggest group and their pads
-# are the EMC bank, left of centre under the package; the sixteen 4-20 mA inputs take the lower
-# right because every ADC-capable pad on this part is on U1's right-hand columns (ADC_PADS).
-GROUP_PORTS = {"bus": (1, 2), "DI": (3, 4, 5), "AO": (6,), "DO": (8, 9), "AI": (10, 11, 12)}
-SPARE_PORTS = (7,)
+# The eighteen digital inputs win the upper row because they are the biggest group. This is the
+# layout for U1 on F.Cu at gen.board.BGA_ROT = 180. While U1 was on B.Cu (ball map mirrored in y)
+# the best was DI 3-5, DO 8-9, AI 10-12 at 2 257 mm; kept under the new orientation that layout
+# costs 2 371 mm, so the two lower-row groups swapped ends: the ADC-capable pads (ADC_PADS) are
+# on the package's left-hand columns now, and the 4-20 mA inputs follow them.
+#
+# Second best rather than best, for 20 mm (0.9 %): it leaves ports 6 and 12 spare, and those two
+# are ONE COLUMN of the block -- port 6 sits directly over port 12. An upper and a lower port in
+# the same column share one guard lane behind the connector (gen.board.GUARD_LANE), which is what
+# sets the floor on how close a protection part can stand to its contact; with the end column
+# empty, and the andon stack and the front M3 keep-out beside it, nothing has to queue there.
+# Measured on the generated board (tools/path_metric.py, contact to protection part, worst
+# channel): DO 26.0 mm against 30.0 for the 2 288 mm layout, AI 33.9 against 36.3.
+# Port 6 carried the six 4-20 mA outputs until they were removed (docs/economy-bom.md).
+GROUP_PORTS = {"bus": (1, 2), "DI": (3, 4, 5), "AI": (7, 8, 9), "DO": (10, 11)}
+SPARE_PORTS = (6, 12)
 CONTACTS = 6             # signal contacts per port; 7 and 8 are the common +24 V / GND pair
 
 
@@ -57,7 +70,8 @@ def _ball_xy():
     out = {}
     for r in B.load_balls():
         x, y = B.ball_xy(r["ball"])
-        out[r["name"]] = (cx + x, cy - y)      # B.Cu: flip_mod negates y
+        dx, dy = board.rotate_pt(x, y, board.BGA_ROT)
+        out[r["name"]] = (cx + dx, cy + dy)
     return out
 
 
