@@ -12,12 +12,18 @@
 #   tools/route.sh --quick              shorter passes: a smoke test, NOT the committed board
 #   tools/route.sh --no-check           skip the closing gate (`kopt check ... power` is slow)
 #
-# Needs `kopt` on PATH (or $KOPT) and a kicad-cli that kopt can find; run it inside `nix develop`.
+#   just kopt [the same arguments]      the same thing from the justfile
+#
+# Needs `kopt` on PATH (or $KOPT, or a build at ../kopt/result) and a kicad-cli that kopt can find; run it inside `nix develop`.
 # kopt 0.2.0 made the committed board. docs/stackup.md "Routing" has the result and the reasoning.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
 KOPT=${KOPT:-kopt}
+# No kopt on PATH: a build in a sibling checkout (`nix build .#kopt` in ../kopt) will do.
+if ! command -v "$KOPT" >/dev/null && [ -x ../kopt/result/bin/kopt ]; then
+  KOPT=$(realpath ../kopt/result/bin/kopt)
+fi
 BOARD=kicad/imx8nano.kicad_pcb
 OUT=kicad/imx8nano.routed.kicad_pcb
 WORK=
