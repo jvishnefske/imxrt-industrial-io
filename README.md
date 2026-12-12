@@ -91,13 +91,15 @@ datasheet's package *drawing*, which `pdftotext` cannot read, so 0.30 mm is the 
 ## Fabrication
 ```
 nix develop -c just fab                                  # from kicad/imx8nano.routed.kicad_pcb (*)
-nix develop -c just fab board=kicad/imx8nano.kicad_pcb   # the unrouted generated board
-nix develop -c just fab strict=true                      # fail if any connection is unrouted
+nix develop -c just fab kicad/imx8nano.kicad_pcb         # the unrouted generated board
+nix develop -c just fab kicad/imx8nano.routed.kicad_pcb true   # strict: fail if any connection is unrouted
 ```
+(`just` recipe parameters are positional: `just fab <board> <strict>`; `just fab strict=true` would
+pass the string `strict=true` as the board.)
 (*) **There is no routed board on this branch at the moment.** The JLC-basic rework
 (docs/economy-bom.md) changed the netlist and the placement, so the old routed board was removed
 rather than left stale; run `nix develop -c just kopt` first (about 2 h; it is `tools/route.sh`, and
-`just kopt --quick --no-check` is a shorter smoke run), or pass `board=kicad/imx8nano.kicad_pcb`.
+`just kopt --quick --no-check` is a shorter smoke run), or pass the generated board as the first argument.
 The router is found as `$KOPT`, then `kopt` on PATH, then a build at `../kopt/result/bin/kopt`.
 
 `tools/fab.py` writes a JLCPCB-ready package into `fab/` (gitignored): `imx8nano-gerbers.zip`
@@ -109,6 +111,22 @@ impedance stackup, ENIG). `imx8nano-bom-manual.csv` holds the two hand-assembled
 BOM/CPL. **U1 is alone on the bottom side, so order double-sided assembly** (costs more than
 single-sided; the alternative is hand-placing the one BGA — docs/stackup.md "Double-sided
 load"). DRC errors fail the run; the committed routed board's ~75 open connections only warn
-(and are recorded in the manifest) unless `strict=true`. CPL rotations follow
+(and are recorded in the manifest) unless strict is `true`. CPL rotations follow
 `tools/jlc_rotations.csv`; packages without a rule are printed — check them in JLC's pre-order
 3D preview, along with everything JLC's own DFM check flags (it cannot be run from here).
+
+## Release
+`.github/workflows/release.yml` runs on a pushed `v*` tag (a published release) or by hand
+(`gh workflow run release.yml`, a **draft** `dev-<run>-<sha>` release plus a workflow artifact).
+`nix develop -c just release <tag>` builds the same package locally into `dist/`. Assets are
+numbered in priority order, the ones a browser opens straight from the link first:
+`01-03` 3D renders (PNG), `04-05` top/bottom layer SVGs, `06` schematic PDF, `07` pin map (Markdown),
+`08-10` BOM / CPL / hand-assembly BOM (CSV), `11` DRC report (JSON), `12` MANIFEST, `13` the JLCPCB
+gerbers zip.
+
+**The gerbers zip (and MANIFEST) are attached only when `tools/fab.py --strict true` passes**: zero
+DRC errors and zero unconnected (unrouted) items. Otherwise the release is still produced, its title
+and body say `⚠️ review only` with the counts, it is marked a prerelease, and the zip is withheld
+(BOM/CPL still ship when there are no DRC errors: they come from the schematic and the placement,
+not the routing). With DRC errors the BOM/CPL are withheld too. There is no routed board committed
+yet, so today's releases are review-only until `just kopt` produces one.
