@@ -40,21 +40,26 @@ NOT_BASIC = {
                            "32.768 kHz, the only preferred one 11.0592 MHz"),
     "C165948": ("extended", "USB-C receptacle; JLC has no basic or preferred connector at all"),
     "C585350": ("extended", "microSD socket; no basic or preferred connector"),
-    "C160404": ("extended", "JST-SH console header; no basic or preferred connector"),
-    "C38117": ("extended", "10 uH 1.5 A on-chip-DCDC inductor; the basic and preferred inductors "
-                           "are multilayer chips of 3-50 mA"),
-    "C83374": ("extended", "15 uH 2 A buck inductor; same: no power inductor is basic or preferred"),
-    "C478093": ("extended", "MCP4728 quad I2C DAC; no DAC is basic or preferred"),
-    "C882648": ("extended", "TLV9302 40 V op-amp on the 24 V field rail. The basic LM358 (0-70 C) "
-                            "and the preferred LM2904 are 32 V absolute maximum, below the 36.7 V "
-                            "where the rail's TVS starts to conduct"),
+    "C2849537": ("extended", "PNLS6045-100M 10 uH 4.5 A, the one inductor of both converters; the "
+                             "basic and preferred inductors are multilayer chips of 3-50 mA"),
     # --- extended, through-hole: hand-soldered, no feeder to load ---
     "C464622": ("extended", "Amphenol DIN 41612 C/2 backplane header (THT)"),
     "C2942265": ("extended", "Glgnet 12-port RJ45 block (THT)"),
 }
 PASSIVE = ("R", "C", "L", "D", "Y", "FB")
 # The passives and discretes that could not be made basic. Anything else in PASSIVE must be basic.
-PASSIVE_EXCEPTIONS = {"C19077587", "C70590", "C38117", "C83374"}
+PASSIVE_EXCEPTIONS = {"C19077587", "C70590", "C2849537"}
+# What the card pays a feeder fee for on Economic PCBA: the extended lines that go through the
+# pick-and-place. The two through-hole connectors are extended too, but hand-fitted
+# (tools/fab.py MANUAL_REFS), so they load no feeder.
+EXTENDED_THT = {"C464622", "C2942265"}
+EXTENDED_SMT_MAX = 6
+# Lines this rework removed. None may come back as a BOM line without the count above moving.
+REMOVED = {"C160404": "SM04B-SRSS-TB console header -> DNP pads TP16/TP17",
+           "C478093": "MCP4728 DAC, with the six 4-20 mA outputs",
+           "C882648": "TLV9302 op-amp, with the six 4-20 mA outputs",
+           "C38117": "SWPA4030S 10 uH -> the shared PNLS6045-100M (and no longer listed by JLC)",
+           "C83374": "SWPA6045S 15 uH -> the shared PNLS6045-100M (and no longer listed by JLC)"}
 
 
 def _bom():
@@ -89,6 +94,61 @@ def test_every_non_basic_line_is_declared_with_its_reason():
     for lcsc, (cls, why) in NOT_BASIC.items():
         assert rows[lcsc]["jlc_class"] == cls, (lcsc, rows[lcsc]["jlc_class"], cls)
         assert len(why) > 20, lcsc
+
+
+def test_the_extended_smt_lines_are_the_six_that_are_left():
+    """The number Economic PCBA bills: 6 lines x $3.07. MCU, PHY, 24 MHz crystal, USB-C, microSD
+    and the one inductor."""
+    ext = {c for c, (cls, _why) in NOT_BASIC.items() if cls == "extended"} - EXTENDED_THT
+    assert ext == {"C2990557", "C89763", "C70590", "C165948", "C585350", "C2849537"}
+    assert len(ext) == EXTENDED_SMT_MAX
+    rows = {r["lcsc"] for r in _bom()}
+    assert not rows & set(REMOVED), rows & set(REMOVED)
+
+
+def test_one_inductor_part_serves_both_converters(m):
+    """Owner's rule: the same inductor part on every switching converter. One BOM line, two placed,
+    one on the RT1062's on-chip DCDC and one on the TPS5430."""
+    rows = [r for r in _bom() if r["ref_class"] == "L"]
+    assert len(rows) == 1 and rows[0]["lcsc"] == "C2849537", rows
+    ls = [p for p in m.parts if p.ref.startswith("L")]
+    assert {p.lcsc for p in ls} == {"C2849537"}
+    assert sorted(frozenset(p.nets.values()) for p in ls) == sorted(
+        [frozenset({"DCDC_LP", "VDD_SOC"}), frozenset({"BUCK_PH", "VDD_3V3"})])
+    # HDG sec. 3 for the on-chip DCDC: 4.7-10 uH, Isat > 1 A, ESR < 0.2 Ohm
+    assert 4.7e-6 <= buck_comp.L_OUT <= 10e-6
+    assert buck_comp.L_ISAT > 1.0 and buck_comp.L_DCR_MAX < 0.2
+
+
+def test_the_inductor_is_inside_the_tps5430_selection_rules():
+    """SLVS632 sec. 7.2.1.2.4.1, at the worst input (28.8 V, 24 V + 20 %) and the regulator's full
+    3 A -- four times what the board draws.
+
+    Reproduces the datasheet's own example first (12.5 uH, 3.003 A, 3.31 A), so the equations are
+    the datasheet's; then: 10 uH is above L_MIN for K_IND = 0.2 at nominal and for K_IND = 0.3 at
+    the bottom of its tolerance; it is inside the 10-100 uH the datasheet says the part is used
+    with; and its saturation current is above the peak at 3 A with the inductance at -20 % and
+    the oscillator at its 400 kHz minimum."""
+    assert buck_comp.l_min(19.8, 5.0, 0.2) == pytest.approx(12.5e-6, rel=0.01)
+    # (equation (5) as printed gives 3.0054 A for the datasheet's own numbers; it prints 3.003)
+    assert buck_comp.i_rms(19.8, 5.0, l_out=15e-6) == pytest.approx(3.003, abs=0.003)
+    assert buck_comp.i_peak(19.8, 5.0, l_out=15e-6) == pytest.approx(3.31, abs=0.005)
+    vin, vout = 28.8, 3.3
+    low = buck_comp.L_OUT * (1 - buck_comp.L_TOL)
+    assert buck_comp.l_min(vin, vout, 0.2) <= buck_comp.L_OUT, buck_comp.l_min(vin, vout, 0.2)
+    assert buck_comp.l_min(vin, vout, 0.3) <= low, buck_comp.l_min(vin, vout, 0.3)
+    assert 10e-6 <= buck_comp.L_OUT <= 100e-6
+    assert buck_comp.i_peak(vin, vout) == pytest.approx(3.365, abs=0.005)
+    assert buck_comp.i_rms(vin, vout) == pytest.approx(3.007, abs=0.005)
+    worst = buck_comp.i_peak(vin, vout, l_out=low, f_sw=400e3)
+    assert worst == pytest.approx(3.57, abs=0.01)
+    assert buck_comp.L_ISAT > 1.2 * worst, "20 % of saturation margin at the worst corner"
+    # ... and what it does NOT do, stated so nobody reads the margin as more than it is: the
+    # part saturates inside the TPS5430's 4-6 A current-limit window, like the 15 uH it replaces
+    # (2.5 A). A dead short takes the inductor past Isat before the cycle-by-cycle limit trips.
+    assert buck_comp.I_LIMIT[0] < buck_comp.L_ISAT < buck_comp.I_LIMIT[1]
+    # the board's own load: CCM above ~0.3 A, and 1.07 A peak at the 0.7 A design point
+    assert buck_comp.i_peak(vin, vout, i_out=0.7) < 0.25 * buck_comp.L_ISAT
 
 
 def test_every_passive_is_basic_or_a_declared_exception():
@@ -214,16 +274,21 @@ def _c(m, a, b):
 @pytest.fixture(scope="module")
 def loop(m):
     """The compensation network and the output capacitance, read off the placed parts."""
-    r1 = _r(m, "VDD_3V3", "BUCK_FB")
-    assert len(r1) == 1
+    # R1 = 1k5 || (10k + 10k)
+    ra, rb, rc = _r(m, "VDD_3V3", "BUCK_FB"), _r(m, "VDD_3V3", "BUCK_FB_A"), _r(m, "BUCK_FB_A", "BUCK_FB")
+    assert (len(ra), len(rb), len(rc)) == (1, 1, 1)
+    r1 = buck_comp.parallel(ra[0], rb[0] + rc[0])
+    # R2 = 1k5 || 1k5 + 120R || 120R
     top, bot = _r(m, "BUCK_FB", "BUCK_FB_B"), _r(m, "BUCK_FB_B", "GND")
-    assert len(top) == 2 and len(bot) == 1
-    r2 = buck_comp.parallel(*top) + bot[0]
-    za, zb, zc = _r(m, "BUCK_FB_Z", "GND"), _r(m, "BUCK_FB_Z", "BUCK_FB_Y"), _r(m, "BUCK_FB_Y", "GND")
-    assert (len(za), len(zb), len(zc)) == (1, 1, 1)
-    r3 = buck_comp.parallel(za[0], zb[0] + zc[0])
+    assert len(top) == 2 and len(bot) == 2
+    assert not _r(m, "BUCK_FB", "GND"), "nothing else may load VSENSE to ground"
+    r2 = buck_comp.parallel(*top) + buck_comp.parallel(*bot)
+    # R3 = 120R || 120R
+    za = _r(m, "BUCK_FB_Z", "GND")
+    assert len(za) == 2
+    r3 = buck_comp.parallel(*za)
     rail = [(p.value, p.lcsc) for p in _between(m, "C", "VDD_3V3", "GND")]
-    return dict(r1=r1[0], r2=r2, r3=r3, c6=_c(m, "VDD_3V3", "BUCK_FB"),
+    return dict(r1=r1, r2=r2, r3=r3, c6=_c(m, "VDD_3V3", "BUCK_FB"),
                 c7=_c(m, "BUCK_FB", "BUCK_FB_Z"), c4=_c(m, "BUCK_FB", "GND"), rail=rail)
 
 
@@ -259,23 +324,30 @@ def test_buck_output_is_ceramic_and_on_basic_parts(m):
     rail = _between(m, "C", "VDD_3V3", "GND")
     assert all(cls[p.lcsc] == "basic" for p in rail)
     bulk = [p for p in rail if p.value == "10u/50V"]
-    assert len(bulk) == buck_comp.N_COUT == 6
+    assert len(bulk) == buck_comp.N_COUT == 8
     assert all(p.footprint.endswith("C_1206_3216Metric") for p in bulk)
 
 
 def test_buck_lc_resonance_is_inside_the_datasheet_limit(loop):
-    """F_LC <= 7 kHz, at the estimated DC-bias derating and with 40 % of it taken away again."""
+    """F_LC <= 7 kHz -- at the estimated DC-bias derating, with 40 % of it taken away again, and
+    with the inductor at the bottom of its +/-20 % at the same time. The last is what the eight
+    output capacitors are for: six were enough behind 15 uH and are not behind 10 uH (6.6 kHz
+    nominal, 7.4 kHz at -20 % L)."""
     nominal = buck_comp.effective_c(loop["rail"])
-    assert 90e-6 < nominal < 115e-6, nominal
-    assert buck_comp.f_lc(nominal) == pytest.approx(4100, rel=0.05)
+    assert 105e-6 < nominal < 130e-6, nominal
+    assert buck_comp.f_lc(nominal) == pytest.approx(4650, rel=0.05)
+    low = buck_comp.L_OUT * (1 - buck_comp.L_TOL)
     for scale in (0.6, 1.0, 1.2):
         c = buck_comp.effective_c(loop["rail"], scale)
-        assert c > buck_comp.co_min(), (scale, c)
-        assert buck_comp.f_lc(c) < buck_comp.F_LC_MAX, (scale, buck_comp.f_lc(c))
-    # the six caps at the inductor are enough on their own: the loop does not depend on the
-    # processor's decoupling being fitted
+        for l_out in (low, buck_comp.L_OUT, buck_comp.L_OUT * (1 + buck_comp.L_TOL)):
+            assert c > buck_comp.co_min(l_out), (scale, l_out, c)
+            assert buck_comp.f_lc(c, l_out) < buck_comp.F_LC_MAX, (scale, l_out)
+    # the eight caps at the inductor are enough on their own, at either end of the inductor's
+    # tolerance: the loop does not depend on the processor's decoupling being fitted
     alone = buck_comp.effective_c([c for c in loop["rail"] if c[0] == "10u/50V"])
-    assert buck_comp.f_lc(alone) < buck_comp.F_LC_MAX
+    assert buck_comp.f_lc(alone, low) < buck_comp.F_LC_MAX
+    six = alone * 6 / 8
+    assert buck_comp.f_lc(six, low) > buck_comp.F_LC_MAX, "six would do: drop two"
 
 
 def test_buck_compensation_poles_and_zeros_sit_where_the_datasheet_puts_them(loop):
@@ -286,9 +358,13 @@ def test_buck_compensation_poles_and_zeros_sit_where_the_datasheet_puts_them(loo
     assert 0.6 <= got["fz1"] / flc <= 0.8, got["fz1"] / flc         # equation (19): 0.7
     assert 0.85 <= got["fp1"] / want["fp1"] <= 1.2, got["fp1"] / want["fp1"]   # TI's own: 1.07
     assert 0 < loop["c4"] <= loop["c6"] / 10 + 1e-15, "C4 must be small against C6"
-    # it is TI's network scaled in impedance, so the three products are TI's
-    assert loop["r1"] * loop["c6"] == pytest.approx(10e3 * 1500e-12, rel=0.01)
-    assert loop["r3"] * loop["c7"] == pytest.approx(549 * 0.1e-6, rel=0.05)
+    # Not TI's example scaled any more (that was for 15 uH): the values are equations (21)-(23)
+    # solved for this board's F_LC, each within the tolerance of a 10 % capacitor of the exact
+    # answer except R3, which is the nearest value three 120R can make.
+    r12 = buck_comp.parallel(loop["r1"], loop["r2"])
+    assert loop["c7"] == pytest.approx(1 / (2 * 3.141592653589793 * want["fp1"] * r12), rel=0.10)
+    assert loop["c6"] == pytest.approx(1 / (2 * 3.141592653589793 * want["fz2"] * loop["r1"]), rel=0.10)
+    assert loop["r3"] == pytest.approx(1 / (2 * 3.141592653589793 * want["fz1"] * loop["c7"]), rel=0.10)
 
 
 def test_buck_output_voltage(loop):

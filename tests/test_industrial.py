@@ -16,7 +16,6 @@ ADC_BITS = 12
 ADC_ENOB_MIN, ADC_ENOB_TYP = 10.1, 10.7   # Table 55, 12-bit mode, AVGE=1 AVGS=11 (32 samples)
 ADC_RAS_MAX = 1000.0    # Table 54: analog source resistance, 12-bit, Tsamp = 150 ns (fastest)
 ADC_CADIN = 2e-12       # Table 54 input capacitance, max
-VREF_DAC = 2.048        # MCP4728 internal reference, gain 1
 V24_MAX = 30.0          # IEC 61131-2 upper bound for a nominal 24 V rail
 V3V3 = 3.3
 V3V3_MAX = 3.42         # buck output 3.3226 V nominal, +3 % worst case (reference + divider)
@@ -24,7 +23,7 @@ V3V3_MAX = 3.42         # buck output 3.3226 V nominal, +3 % worst case (referen
 # by the backplane's six 24 V contacts, not by the FET: a single channel may carry DO_PEAK_A.
 DO_CHANNEL_A = 0.3
 DO_PEAK_A = 1.0
-LOOP_A = 0.020          # full-scale 4-20 mA loop current, in and out
+LOOP_A = 0.020          # full-scale 4-20 mA loop current
 BOARD_3V3_A = 0.7       # worst-case board draw on the 3.3 V rail (docs/backplane.md)
 BUCK_EFF = 0.85
 NVCC_GPIO1 = "VDD_3V3"   # this variant has a single 3.3 V I/O domain (docs/rt1062-pinmap.md)
@@ -38,9 +37,6 @@ HC14_VTP_TYP = 1.18 + (3.3 - 2.0) / 2.5 * (2.38 - 1.18)
 HC14_VTN_TYP = 0.52 + (3.3 - 2.0) / 2.5 * (1.4 - 0.52)
 R_TOL = 0.01            # every resistor on this board is 1 %
 V24_MIN = 19.2          # IEC 61131-2 lower bound for a nominal 24 V rail
-AO_LOOP_R = 500.0       # the loop resistance the 4-20 mA outputs must drive to full scale
-AO_SENSE_R = 120.0 / 2  # two 120R in parallel
-AO_GATE_DIV = 0.5       # 2 x 10k from the op-amp output to GND, gate on the midpoint
 DI_R_TOP, DI_R_BOT = 4700.0, 750.0      # 4k7 1206 over two 1k5 0402 in parallel
 SCHOTTKY_VF = 0.30     # 1N5819WS at the ~1 mA the digital-input clamp ever sees
 
@@ -54,12 +50,6 @@ PART_RATING = {
     "C7420347": dict(mpn="HL2310A", vds=60.0, id_25=3.0, id_100=2.4,        # SOT-23 logic-level N-FET
                      vgs_max=20.0, vgs_th_max=2.0),
     "C9864": dict(mpn="TPS5430DDAR", vin_max=36.0, vin_abs=40.0, vref=1.221, ton_min_ns=200.0),
-    # TI SBOS941D: 40 V dual, rail-to-rail OUTPUT (the input common mode stops 2 V short of V+,
-    # which this circuit never approaches -- both inputs sit within 1.2 V of GND).
-    "C882648": dict(mpn="TLV9302IDR", vs_min=4.5, vs_max=40.0, vs_abs=42.0,
-                    vos_max=0.00275,              # over -40..125 C
-                    voh_drop=0.075,               # swing from the rail, RL = 10k (we load 20k)
-                    vcm_min_rel=-0.2, vcm_max_rel=-2.0, isc=0.060),
     "C32677": dict(mpn="PSM712-LF-T7", vwm_pos=12.0, vwm_neg=7.0),          # RS-422 / CAN pair array
     "C12084": dict(mpn="SN65HVD230", vcc_min=3.0, vcc_max=3.6,              # 3.3 V CAN transceiver
                    vbus_abs_min=-4.0, vbus_abs_max=16.0),
@@ -160,7 +150,7 @@ def field_24v_budget(m):
     di_a = m.N_DI * 24.0 / (DI_R_TOP + DI_R_BOT)     # the Type 1 wetting current is real load now
     return (V3V3 * BOARD_3V3_A / BUCK_EFF / 24.0      # MCU + PHY + logic through the buck
             + m.N_DO * DO_CHANNEL_A                  # discrete outputs, all on
-            + (m.N_AI + m.N_AO) * LOOP_A             # every 4-20 mA loop is fed from +24V_FIELD
+            + m.N_AI * LOOP_A                        # every 4-20 mA transmitter is fed from +24V_FIELD
             + di_a + 0.01)                           # digital inputs + the 3V3 indicators
 
 
@@ -170,7 +160,7 @@ def test_backplane_24v_contacts_cover_the_current_budget(m):
     The logic side is smaller than on the i.MX 8M Nano board: one 3.3 V rail at ~0.7 A instead of a
     5 V rail feeding a PMIC and LPDDR4, which is what buys the extra field channels."""
     budget_a = field_24v_budget(m)
-    assert 4.2 < budget_a < 4.3, round(budget_a, 3)
+    assert 4.1 < budget_a < 4.2, round(budget_a, 3)
     n = sum(1 for v in m.BP_PINOUT.values() if v == "BP_24V")
     assert n * 1.5 >= 2 * budget_a, (n, round(budget_a, 3))
 
@@ -228,13 +218,17 @@ def test_buck_feedback_divider_gives_3v3(m, by_ref):
     This variant makes 3.3 V in one stage from the backplane 24 V: the RT1062 needs no other rail
     (its core comes from the on-chip DCDC) and nothing else on the board wants 5 V."""
     vref = _rating([p for p in m.parts if p.lcsc == "C9864"][0])["vref"]
-    # R1 = 1k5; R2 = 1k5 || 1k5 + 120R. The divider is TI's 10k / 5k9 ceramic-output network
-    # scaled down by 6.67 (design/buck_comp.py); R3 + C7 hang on the same node but carry no DC.
+    # R1 = 1k5 || (10k + 10k); R2 = 1k5 || 1k5 + 120R || 120R. The divider of the ceramic-output
+    # network, solved for the 10 uH inductor (design/buck_comp.py); R3 + C7 hang on the same node
+    # but carry no DC.
     r1 = resistors_between(m, "VDD_3V3", "BUCK_FB")
+    r1s = resistors_between(m, "VDD_3V3", "BUCK_FB_A") + resistors_between(m, "BUCK_FB_A", "BUCK_FB")
     par = resistors_between(m, "BUCK_FB", "BUCK_FB_B")
     ser = resistors_between(m, "BUCK_FB_B", "GND")
-    assert len(r1) == 1 and len(par) == 2 and len(ser) == 1
-    top, bot = r1[0], 1 / sum(1 / r for r in par) + ser[0]
+    assert len(r1) == 1 and len(r1s) == 2 and len(par) == 2 and len(ser) == 2
+    assert not resistors_between(m, "BUCK_FB", "GND")
+    top = 1 / (1 / r1[0] + 1 / sum(r1s))
+    bot = 1 / sum(1 / r for r in par) + 1 / sum(1 / r for r in ser)
     vout = vref * (1 + top / bot)
     assert 3.25 <= vout <= 3.36, round(vout, 3)
     # must stay above the 3.0 V minimum of DCDC_IN / NVCC_GPIO even at -3 % (DS Table 10)
@@ -400,10 +394,10 @@ def test_nothing_can_overdrive_the_fet_gates(m, by_ref):
     for i in range(m.N_DO):
         assert resistors_between(m, f"DO{i}_G", f"DO{i}_GR") == [120.0], i
     assert V24_MAX > vgs_max, "which is why the loop driver's gate is divided, not direct"
-    opa = [p for p in m.parts if p.lcsc == "C882648"]
-    assert opa and all("P24V_FIELD" in o.nets.values() for o in opa)
-    for i in range(m.N_AO):
-        assert (V24_MAX - PART_RATING["C882648"]["voh_drop"]) * AO_GATE_DIV < vgs_max, i
+    # (the 4-20 mA loop driver that did -- a TLV9302 on the field rail, through a 2 x 10k
+    # divider -- is gone with the outputs; every FET gate on the card is a 3.3 V GPIO now)
+    gates = {p.nets["1"] for p in m.parts if p.lcsc == "C7420347"}
+    assert gates == {f"DO{i}_GR" for i in range(m.N_DO)}, sorted(gates)
 
 
 # --------------------------------------------------------------- discrete inputs
@@ -606,107 +600,27 @@ def test_the_twelve_bit_resolution_is_stated_in_milliamps(m):
     assert VREF_ADC / 2 ** ADC_ENOB_MIN / 120 * 1e6 / ads_ua > 20, "~24x coarser, stated as such"
 
 
-def test_analog_output_sink_fits_the_dac_range(m):
-    assert m.N_AO == 6, "one full six-contact port of current outputs"
-    rs = AO_SENSE_R
-    assert LOOP_A * rs <= VREF_DAC, "20 mA setpoint must be reachable from the DAC"
-    for i in range(m.N_AO):
-        q = [p for p in m.parts if p.nets == {"1": f"AO{i}_GR", "2": f"AO{i}_SNS", "3": f"AO{i}"}]
-        assert len(q) == 1 and q[0].lcsc == "C7420347", f"AO{i} sink FET"
-        assert _two_pin_nets(m, "120R").count({f"AO{i}_SNS", "GND"}) == 2, "2 x 120R = 60R sense"
-
-
-def test_the_loop_driver_is_on_the_field_rail_not_on_3v3(m):
-    """3.3 V could not make the gate drive. The source sits at 1.20 V at 20 mA and the HL2310A
-    needs up to 2.0 V of Vgs, so the op-amp output has to reach >= 3.20 V against an RRIO swing
-    that stops short of the rail -- zero or negative headroom. A 40 V part on P24V_FIELD fixes it
-    (docs/field-io.md "Outputs")."""
-    opa = [p for p in m.parts if p.lcsc == "C882648"]
-    assert len(opa) == (m.N_AO + 1) // 2, "one dual op-amp per two current outputs"
-    assert not [p for p in m.parts if p.lcsc == "C398360"], "the 5.5 V TLV9002 is gone"
-    o = PART_RATING["C882648"]
-    for part in opa:
-        assert "P24V_FIELD" in part.nets.values(), "V+ on the field rail"
-        assert "GND" in part.nets.values()
-        assert "VDD_3V3" not in part.nets.values()
-        assert part.nets["4"] == "GND" and part.nets["8"] == "P24V_FIELD", "pin 4 V-, pin 8 V+"
-    # the rail is inside the part's operating range at both IEC 61131-2 corners
-    assert o["vs_min"] <= V24_MIN and V24_MAX <= o["vs_max"], (V24_MIN, V24_MAX)
-    # why 3.3 V could not do it, kept as arithmetic
-    v_sense_fs = LOOP_A * AO_SENSE_R
-    need_at_gate = v_sense_fs + PART_RATING["C7420347"]["vgs_th_max"]
-    assert round(need_at_gate, 2) == 3.20
-    assert need_at_gate > V3V3 - 0.1, "no 3.3 V RRIO part has this much headroom"
-    # and what the field rail gives instead, at the worst-case low rail
-    need_at_output = need_at_gate / AO_GATE_DIV
-    assert round(need_at_output, 2) == 6.40
-    available = V24_MIN - o["voh_drop"]
-    assert available - need_at_output > 10.0, (round(available - need_at_output, 2), "V of margin")
-
-
-def test_the_gate_divider_keeps_vgs_inside_the_fet_rating(m):
-    """A 24 V supply would slam the gate to the rail whenever the loop is open -- a routine 4-20 mA
-    fault -- and the HL2310A's Vgs limit is +/-20 V. Two 10k from the output to GND halve it. The
-    divider returns to GND, not to the sense node, so its current never passes through the 60 R."""
-    for i in range(m.N_AO):
-        top = resistors_between(m, f"AO{i}_GATE", f"AO{i}_GR")
-        bot = resistors_between(m, f"AO{i}_GR", "GND")
-        assert top == [10000.0] and bot == [10000.0], (i, top, bot)
-        assert not resistors_between(m, f"AO{i}_GR", f"AO{i}_SNS"), \
-            "the divider must not return through the sense resistor"
-        assert abs(bot[0] / (top[0] + bot[0]) - AO_GATE_DIV) < 1e-9
-        # the FET gate is on the midpoint, its source on the sense node
-        q = [p for p in m.parts if p.nets == {"1": f"AO{i}_GR", "2": f"AO{i}_SNS", "3": f"AO{i}"}]
-        assert len(q) == 1 and q[0].lcsc == "C7420347", i
-    o, fet = PART_RATING["C882648"], PART_RATING["C7420347"]
-    # worst case: loop open, so the source is at 0 V and the output saturates at the top rail
-    vgs_worst = (V24_MAX - o["voh_drop"]) * AO_GATE_DIV
-    assert round(vgs_worst, 2) == 14.96
-    assert vgs_worst < fet["vgs_max"], (vgs_worst, fet["vgs_max"])
-    assert fet["vgs_max"] - vgs_worst > 5.0, "at least 5 V of margin on Vgs"
-    # the divider current at full scale, which must not reach the sense resistor
-    i_div = (LOOP_A * AO_SENSE_R + fet["vgs_th_max"]) / AO_GATE_DIV / 20000.0
-    assert i_div < 400e-6, round(i_div * 1e6, 1)
-
-
-def test_the_output_loop_reaches_20ma_into_500_ohms_with_margin(m):
-    """The compliance question the merge left open. It was never the drain: at 20 mA into 500 R the
-    FET still has volts of Vds even at the IEC 61131-2 minimum rail. Stated as the maximum loop
-    resistance the sink can drive to full scale."""
-    v_sense_fs = LOOP_A * AO_SENSE_R                      # 1.20 V across the 60 R sense
-    v_load = LOOP_A * AO_LOOP_R                           # 10.0 V across a 500 R loop
-    fet = PART_RATING["C7420347"]
-    # keep the FET in saturation: Vds > Vgs - Vgs(th) is the pinch-off condition; be pessimistic
-    vds_min = 0.5
-    for rail, want_min_margin in ((V24_MIN, 7.0), (24.0, 12.0)):
-        vds = rail - v_load - v_sense_fs
-        assert vds > vds_min, (rail, vds)
-        assert vds >= want_min_margin, (rail, round(vds, 2))
-        assert vds < fet["vds"], "and inside the FET's 60 V rating"
-    # maximum loop the sink drives to full scale, at both rail corners
-    r_max_min_rail = (V24_MIN - v_sense_fs - vds_min) / LOOP_A
-    r_max_nominal = (24.0 - v_sense_fs - vds_min) / LOOP_A
-    assert round(r_max_min_rail) == 875 and round(r_max_nominal) == 1115
-    assert r_max_min_rail / AO_LOOP_R > 1.7, "1.75x the 500 R requirement at the worst-case rail"
-    # worst-case FET dissipation: a shorted loop at the top of the rail range
-    p_fet = (V24_MAX - v_sense_fs) * LOOP_A
-    assert round(p_fet, 3) == 0.576, "0.58 W in a SOT-23 -- recorded in docs/field-io.md"
-
-
-def test_every_dac_has_its_own_ldac(m, core):
-    """Every MCP4728 ships at 0x60 and the only way to re-address one is the general-call
-    address-write, which uses LDAC as the device-select qualifier. Two DACs therefore need two
-    GPIO-driven LDAC lines, or they can never be told apart."""
-    dacs = [p for p in m.parts if p.lcsc == "C478093"]
-    assert len(dacs) == -(-m.N_AO // 4), "four channels per MCP4728"
-    ldacs = {d.nets["4"] for d in dacs}                   # pin 4 = LDAC
-    assert len(ldacs) == len(dacs), ldacs
-    alt = {n: a for _p, (n, a, _w) in core.PINMAP.items()}
-    for n in ldacs:
-        assert n.startswith("DAC_LDAC") and alt[n].startswith("ALT5 GPIO"), (n, alt.get(n))
-    # every output's setpoint comes from exactly one DAC channel
-    setpoints = [n for d in dacs for k, n in d.nets.items() if n.startswith("AO")]
-    assert sorted(setpoints) == sorted(f"AO{i}_SET" for i in range(m.N_AO))
+def test_there_are_no_4_20ma_outputs(m, core):
+    """The six 4-20 mA outputs are gone, on purpose (docs/economy-bom.md "What was removed"):
+    they needed an MCP4728 DAC -- the RT1062 has none -- and a TLV9302, a 40 V op-amp on the 24 V
+    field rail, and JLC has neither a basic nor a preferred part for either job. This pins the
+    removal as a whole: no DAC, no op-amp, no sink stage, no setpoint net, no I2C bus that only
+    served the DACs, and the pads all of it used handed back as spares. If the outputs come back,
+    delete this test deliberately and restore the ones it replaced from git history
+    (test_analog_output_sink_fits_the_dac_range and the four after it, at 52faf8e)."""
+    assert not hasattr(m, "N_AO") and not hasattr(core, "N_AO")
+    for lcsc in ("C478093", "C882648"):
+        assert not [p.ref for p in m.parts if p.lcsc == lcsc], lcsc
+    nets = {n for p in m.parts for n in p.nets.values()}
+    assert not sorted(n for n in nets if n.startswith(("AO", "DAC_", "FIO_"))), "no AO net left"
+    # every HL2310A that is left is a discrete output
+    assert len([p for p in m.parts if p.lcsc == "C7420347"]) == m.N_DO
+    # nothing but the 4-20 mA inputs, the DO flybacks and the port contacts on the field rail
+    on_field = sorted({p.ref[0] for p in m.parts if "P24V_FIELD" in p.nets.values()})
+    assert on_field == ["#", "D", "J", "R"] or on_field == ["D", "J", "R"], on_field
+    # the pads: LPI2C1 on GPIO_SD_B1_04/05 and the two LDAC GPIOs are unassigned again
+    for pad in ("GPIO_SD_B1_04", "GPIO_SD_B1_05", "GPIO_AD_B0_00", "GPIO_AD_B0_01"):
+        assert pad not in core.PINMAP, (pad, core.PINMAP.get(pad))
 
 
 # --------------------------------------------------------------- RS-422
@@ -828,7 +742,7 @@ def test_one_twelve_port_block_replaces_the_four_single_jacks(m, by_ref):
     # 96 signal pads + 24 LED pads + 4 shield tabs
     assert len(j7.nets) == 96 + 24 + 4
     # 24 LED pins + every signal contact no channel landed on
-    spare = 12 * 6 - (m.N_DO + m.N_DI + m.N_AI + m.N_AO + 2 * 6)
+    spare = 12 * 6 - (m.N_DO + m.N_DI + m.N_AI + 2 * 6)
     assert sum(1 for v in j7.nets.values() if v == "NC") == 24 + spare, "LEDs + unused contacts"
 
 
@@ -875,14 +789,14 @@ def test_the_two_bus_ports_put_each_bus_on_its_own_twisted_pair(m):
 # group takes is design/fieldmap.GROUP_PORTS -- searched for the shortest total ball-to-contact
 # distance (tools/channel_map.py), not assigned in brief order -- so this test reads it from there
 # rather than repeating it, and pins down the properties that must hold whatever the search says.
-PORT_GROUPS = [("DO", 12), ("DI", 18), ("AI", 16), ("AO", 6)]
+PORT_GROUPS = [("DO", 12), ("DI", 18), ("AI", 16)]
 
 
 def test_the_channel_ports_carry_whole_channel_groups(m):
     """Each group owns whole ports and fills contacts 1..6 of them in reading order, so port n
     contact c is always one known channel. No port mixes two functions, and no group is split
     across non-consecutive ports (a scattered group is a field-wiring error waiting to happen)."""
-    counts = {"DO": m.N_DO, "DI": m.N_DI, "AI": m.N_AI, "AO": m.N_AO}
+    counts = {"DO": m.N_DO, "DI": m.N_DI, "AI": m.N_AI}
     seen = {}
     for fn, n in PORT_GROUPS:
         assert counts[fn] == n, (fn, counts[fn], n)
@@ -934,12 +848,12 @@ def test_the_shield_is_grounded_and_the_led_pins_are_not_connected(m, by_ref):
 def test_populated_channel_counts_match_the_published_allocation(m):
     """The brief allows fewer channels than contacts if 100 x 100 mm will not hold them; this pins
     what was actually built so docs/field-io.md cannot drift from it."""
-    assert (m.N_DO, m.N_DI, m.N_AI, m.N_AO, m.N_CAN) == (12, 18, 16, 6, 2)
+    assert (m.N_DO, m.N_DI, m.N_AI, m.N_CAN) == (12, 18, 16, 2)
     populated = sum(1 for p in range(1, m.RJ_PORTS + 1)
                     if any(_port(m, p)[n] != "NC" for n in range(1, 7)))
-    assert populated == 11, "11 of 12; the 12th does not fit (docs/field-io.md)"
+    assert populated == 10, "10 of 12: ports 6 and 12 are spare (docs/field-io.md)"
     signal_contacts = sum(1 for (p, n), v in m.RJ_PINOUT.items() if n <= 6 and v != "NC")
-    assert signal_contacts == 64 == 2 * 6 + 12 + 18 + 16 + 6
+    assert signal_contacts == 58 == 2 * 6 + 12 + 18 + 16
 
 
 
@@ -965,9 +879,24 @@ def test_the_magjack_and_the_jtag_header_are_gone(m, by_ref):
     rows = list(csv.DictReader(open(ROOT / "bom/unique_parts.csv", newline="")))
     assert not [r for r in rows if r["lcsc"] in ("C54408", "C160406")], \
         "and not left as a dead row in bom/unique_parts.csv either"
-    # the remaining connectors: USB-C, microSD, the UART console header, the DIN header, the block
+    # the remaining connectors: USB-C, microSD, the DIN header, the block
     conns = sorted(p.ref for p in m.parts if p.ref.startswith("J"))
-    assert conns == ["J2", "J3", "J4", "J6", "J7"], conns
+    assert conns == ["J2", "J3", "J6", "J7"], conns
+
+
+def test_the_console_header_is_two_dnp_pads(m, by_ref, core):
+    """J4 (SM04B-SRSS-TB, C160404, a JLC extended part) went the way of the debug header: LPUART1
+    comes out on TP16 / TP17, next to the 3V3 and GND pads the debug cluster already has. The
+    pads keep the 10k pull-ups, because LPUART1 is also the ROM's serial-download UART (HDG
+    Table 8) and a floating RX reads as a start bit."""
+    assert "J4" not in by_ref
+    assert not [p for p in m.parts if p.lcsc == "C160404"]
+    pads = {p.ref: p.nets["1"] for p in _pads(m)}
+    assert pads["TP16"] == "CONSOLE_TXD" and pads["TP17"] == "CONSOLE_RXD"
+    assert pads["TP9"] == "VDD_3V3" and pads["TP15"] == "GND", "the header's other two pins"
+    for net, fn in (("CONSOLE_TXD", "LPUART1_TX"), ("CONSOLE_RXD", "LPUART1_RX")):
+        assert fn in core.PINMAP[pads_for(core, net)[0]][1], net
+        assert {net, NVCC_GPIO1} in _two_pin_nets(m, "10k"), net
 
 
 def test_the_phy_and_everything_that_serves_it_survived(m, by_ref, core):
@@ -1002,7 +931,7 @@ def test_every_dnp_pad_is_off_the_bom_and_off_the_cpl(m):
     """A test pad is copper, not a part. in_bom no AND dnp yes, so neither spelling of 'skip this'
     can be the only thing keeping it off the BOM, and no LCSC is needed or implied."""
     pads = _pads(m)
-    assert len(pads) == 15, sorted(p.ref for p in pads)
+    assert len(pads) == 17, sorted(p.ref for p in pads)
     for p in pads:
         assert p.in_bom is False, p.ref
         assert p.dnp is True, p.ref
@@ -1078,15 +1007,15 @@ def test_every_io_bank_is_at_3v3(m, core):
     assert "VDD_1P8" not in set(core.POWER_NET.values()), "no 1.8 V rail exists on this variant"
 
 
-def test_field_and_backplane_buses_are_native_i2c(m, core):
-    """The i.MX 8M Nano had to bit-bang both 3.3 V buses because its single NVCC_I2C bank stayed at
-    1.8 V for the PMIC. The RT1062 has four LPI2Cs on the 3.3 V banks, so both are hardware buses."""
-    for net, want in (("FIO_SCL", "LPI2C1_SCL"), ("FIO_SDA", "LPI2C1_SDA"),
-                      ("SMBCLK", "LPI2C4_SCL"), ("SMBDAT", "LPI2C4_SDA")):
+def test_the_backplane_bus_is_native_i2c(m, core):
+    """The i.MX 8M Nano had to bit-bang its 3.3 V buses because its single NVCC_I2C bank stayed at
+    1.8 V for the PMIC. The RT1062 has four LPI2Cs on the 3.3 V banks, so the backplane SMBus is a
+    hardware bus. (The field analog bus, LPI2C1 to the MCP4728 DACs, went with the 4-20 mA
+    outputs.)"""
+    for net, want in (("SMBCLK", "LPI2C4_SCL"), ("SMBDAT", "LPI2C4_SDA")):
         pads = pads_for(core, net)
         assert len(pads) == 1, (net, pads)
         assert want in core.PINMAP[pads[0]][1], (net, core.PINMAP[pads[0]][1])
-    for net in ("FIO_SCL", "FIO_SDA"):
         assert {net, NVCC_GPIO1} in _two_pin_nets(m, "4k7"), net
 
 
@@ -1095,9 +1024,8 @@ def test_field_io_pin_allocation_is_complete_and_unique(m, core):
     want = ({f"DO{i}_G" for i in range(m.N_DO)} | {f"DI{i}_N" for i in range(m.N_DI)}
             | {"BID0", "BID1", "BID2"}
             | {f"AI{i}_S" for i in range(m.N_AI)}
-            | {f"DAC_LDAC{k}" for k in range(-(-m.N_AO // 4))}
             | {"ANDON_R", "ANDON_Y", "ANDON_G", "ANDON_W"}
-            | {"SMBCLK", "SMBDAT", "SMBALERT_N", "FIO_SCL", "FIO_SDA"}
+            | {"SMBCLK", "SMBDAT", "SMBALERT_N"}
             | {f"CAN{b}_TX" for b in (1, 2)} | {f"CAN{b}_RX" for b in (1, 2)}
             | {"RS422A_TXD", "RS422A_RXD", "RS422B_TXD", "RS422B_RXD"})
     got = {n for _pad, (n, _a, _w) in core.PINMAP.items()}

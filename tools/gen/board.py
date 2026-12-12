@@ -5,9 +5,11 @@ Flow: kicad-cli netlist (from the generated schematic) -> footprints from KiCad 
 emitted unfilled and KiCad fills them, see zone_rect).
 Net names have the sheet-root '/' prefix stripped (schematic uses local labels).
 
-Double-sided load: on this variant only the RT1062 BGA is flipped onto B.Cu (there is no DRAM), and
-its decoupling is targeted at F.Cu directly opposite the matching power balls; front and back have
-independent placement grids.
+Single-sided load: EVERY assembled part is on F.Cu, the RT1062 BGA included, which is what JLCPCB's
+Economic PCBA places (docs/economy-bom.md). The BGA used to be the one part on B.Cu with its
+decoupling on F.Cu directly opposite the power balls; now that decoupling stands in a ring beside
+the package (DECAP_RING) and B.Cu carries copper only. The flip machinery (is_bottom, flip_mod,
+the second placement grid) is kept and tested, with nothing assigned to it.
 """
 import fnmatch
 import math
@@ -38,16 +40,42 @@ HOLE_INSET = 4.0              # rear hole centres 4 mm from each edge
 HOLE_FRONT_Y = 67.5
 HOLE_FP = "MountingHole:MountingHole_3.2mm_M3_Pad_Via"
 
-# Double-sided load: only this footprint goes on B.Cu (the RT1062 BGA), so its decoupling can sit on
-# F.Cu directly opposite the power balls. Everything else stays on F.Cu, which is the single side
-# JLCPCB assembles; the bottom BGA is hand/second-pass work (docs/stackup.md). The owner's standard is
-# "only the processor (and DRAM, of which this variant has none) on B.Cu".
-BOTTOM_FP = ("BGA-196",)
+# Footprints that go on B.Cu. EMPTY: the card is a single-sided load. Until the JLC-economy rework
+# this held "BGA-196" -- the RT1062 was flipped onto the back so its decoupling could sit on F.Cu
+# directly opposite the power balls, the owner's standard for a BGA. Economic PCBA places one side
+# only and a second-side BGA is a separate operation on a different (Standard) price list, so U1
+# came to the top and its decoupling moved beside it (DECAP_RING below, docs/stackup.md
+# "Single-sided load"). tests/test_pcb.py::test_every_part_is_on_the_top_side holds the rule.
+BOTTOM_FP = ()
+
+# The BGAs, wherever they are: the parts whose decoupling gets the ring around them.
+BGA_FP = ("BGA-196",)
+
+
+# Orientation of the BGA on F.Cu. On B.Cu the package was mirrored in y, which put the oscillator
+# and FlexSPI balls on its north side, towards the open board behind the backplane header; the
+# south side faces the field block and belongs to the connector guards. Unmirrored on F.Cu those
+# balls face south at rotation 0 and the crystals have nowhere to stand. All four rotations were
+# generated and measured (tools/place_metric.py; 24 MHz crystal pad to its ball):
+#
+#   rotation          0       90      180      270
+#   HPWL mm       8 713    8 738    8 615    8 626
+#   congestion     6.79     7.06     5.90     7.04   (peak)
+#   escape worst   1.20     1.13     1.00     1.04   (busiest side / its capacity)
+#   24 MHz xtal    15.3     12.9     12.6     20.6   mm
+#   32 kHz xtal    13.0      9.8      7.5      7.0   mm
+#
+# 180 wins or ties every row but the last. design/fieldmap.py reads this for the ball positions.
+BGA_ROT = 180
+
+
+def is_bga(fpid):
+    return fpid.split(":", 1)[-1].startswith(BGA_FP)
 
 
 def is_bottom(fpid):
     name = fpid.split(":", 1)[-1]
-    return name.startswith(BOTTOM_FP)
+    return bool(BOTTOM_FP) and name.startswith(BOTTOM_FP)
 
 
 LAYER_FLIP = {f"{a}.{s}": f"{b}.{s}" for s in ("Cu", "SilkS", "Mask", "Paste", "CrtYd", "Fab", "Adhes")
@@ -57,7 +85,8 @@ LAYER_FLIP = {f"{a}.{s}": f"{b}.{s}" for s in ("Cu", "SilkS", "Mask", "Paste", "
 def flip_mod(node):
     """Mirror a library footprint onto the back, the way KiCad writes a flipped footprint: swap F/B layer
     names, negate every child y coordinate, and mirror text. Must run before the footprint-level (at ...)
-    is inserted. Exact for our rotation-0 bottom BGAs (circular pads, no rotated graphics)."""
+    is inserted. Exact for a rotation-0 bottom BGA (circular pads, no rotated graphics). Nothing on
+    this board is flipped any more (BOTTOM_FP is empty); kept for the next double-sided variant."""
     for lay in sexp.walk(node, "layer"):
         lay[1] = LAYER_FLIP.get(lay[1], lay[1])
     for lays in sexp.walk(node, "layers"):
@@ -109,9 +138,17 @@ COPPER = ["F.Cu", "In1.Cu", "In2.Cu", "In3.Cu", "In4.Cu", "B.Cu"]
 
 # ---- copper planes (zones). In1/In4 are GND and In3 is the +3V3 plane, which leaves In2 as the only
 # inner signal layer: 0.1088 mm from the 3V3 plane above it and 0.55 mm from the In1 GND plane below.
-# In3 rather than In2 for the 3V3 plane because U1, the only footprint on B.Cu, reaches In3 through
-# one prepreg and one core from the back -- the shortest via stub its power balls can have to a plane
-# that is not GND -- while In2 would be a second core further away. docs/stackup.md "Plane roles".
+# In3 rather than In2 for the 3V3 plane was decided when U1 stood on B.Cu: from the back its power
+# balls reached In3 through one prepreg and one core, and In2 was a second core further away. U1
+# is on F.Cu now and that argument has turned round -- In2 is the nearer of the two from the top,
+# by one 0.1088 mm prepreg out of a 0.67 mm barrel (0.65 mm to In2, 0.76 mm to In3). The roles stay
+# as they are anyway: every via is a through via, so the barrel is the same 1.6 mm either way and
+# only the current-carrying part of it changes, by that 0.11 mm; the stack is symmetric about its
+# centre, so swapping the two layers changes no impedance; and the swap would move the one inner
+# signal layer that kicad/kopt.toml, the netclass widths and the routed-board tests are written
+# against. What the top-side load does gain is unconditional: every decoupling capacitor now
+# stands 0.0994 mm above the In1 GND plane, on the same side as the balls it serves.
+# docs/stackup.md "Plane roles".
 PLANE_NET = {"In1.Cu": "GND", "In3.Cu": "VDD_3V3", "In4.Cu": "GND"}
 ZONE_EDGE = 0.25          # zone outline inset from Edge.Cuts; RULES min_copper_edge_clearance is 0.2
 ZONE_CLEARANCE = 0.2      # zone to foreign copper (netclass clearance is 0.1 Default / 0.15 Power)
@@ -390,8 +427,8 @@ class Grid:
 
     `_cells` rounds a footprint's bbox outwards to whole cells, so the cell size sets how much
     space a part really consumes: at R = 0.5 a 1.82 x 0.92 mm 0402 courtyard booked 3.0 x 2.0 mm
-    and only 15 of them fitted in the processor's 11 x 11 mm shadow. R = 0.25 books 2.5 x 1.5 mm
-    and fits 23. The cost is the `offs` spiral, which is O((2 * BOARD / R)^2) to build."""
+    and only 15 of them fitted in the 11 x 11 mm opposite the (then bottom-side) processor.
+    R = 0.25 books 2.5 x 1.5 mm and fitted 23; the same arithmetic now sizes the decoupling ring. The cost is the `offs` spiral, which is O((2 * BOARD / R)^2) to build."""
     R = 0.25
     # Gap left between two placed courtyards. A KiCad courtyard already carries the assembly
     # clearance, so this is pure extra; 0.15 mm (was 0.25) is what the 12-port field block leaves
@@ -456,10 +493,9 @@ class Grid:
               fits=None):
         """First free centre for bbox `bb` nearest `target` (board coords).
 
-        `inside` confines the whole footprint bbox to a rectangle. It is how the BGA shadow gets
-        filled before the ring around it: without it the spiral from a ball centroid near the
-        package edge spills half its decoupling outside the shadow, which is the one place the
-        double-sided load exists to use.
+        `inside` confines the whole footprint bbox to a rectangle. It is how the BGA's decoupling
+        ring gets filled before the board around it, and how a connector guard stays in its lane.
+        When the rectangle is full the search runs again without it.
 
         `fits(cx, cy) -> bool` accepts or rejects a candidate CENTRE on top of the occupancy test.
         It is how a buck-cluster member is seated by its pad geometry -- centre-to-anchor distance
@@ -484,12 +520,12 @@ class Grid:
                 self._mark(*b)
                 return cx, cy
         if inside and fits is None:
-            return self.place(target, bb, margin, edge, honour_reserved)   # shadow full: spill out
+            return self.place(target, bb, margin, edge, honour_reserved)   # box full: spill out
         raise RuntimeError(f"board full placing bbox {bb}")
 
 
 ANCHORS = {  # footprint-name prefix -> target centre (board mm); everything else clusters around its main IC
-    "BGA-196": (52, 42),                            # RT1062, the only part on B.Cu
+    "BGA-196": (52, 42),                            # RT1062, on F.Cu like everything else
     "QFN-32": (76, 34),                             # Ethernet PHY, inboard of its DNP MDI pads
     "SOIC-8_5.3x5.3": (52, 60),                     # QSPI boot flash, close to the MCU's SD_B1 balls
     # The 12-port field block owns the whole front edge and everything from y 73.35 forward, so
@@ -497,8 +533,6 @@ ANCHORS = {  # footprint-name prefix -> target centre (board mm); everything els
     # relocated front one (y 63.5..71.5). Nothing is anchored into the block's courtyard.
     # The right edge is no longer a magjack: J1 is gone and that 16 x 21.5 mm is where the two DNP
     # pad clusters sit (TP_CLUSTERS below), with the rest re-flowed into what is left.
-    "microSD": (8.5, 45),
-    "JST_SH_SM04": (5.5, 21),
     "TI_SO-PowerPAD-8": (28, 26),                   # 24 V -> 3.3 V buck, next to the backplane header
     "Crystal_SMD_3225": (40, 60), "Crystal_SMD_3215": (62, 56),   # 24 MHz and 32.768 kHz
 }
@@ -518,11 +552,12 @@ ANCHORS = {  # footprint-name prefix -> target centre (board mm); everything els
 # Both sit on the right-edge strip the HR911130A magjack used to occupy, between the rear M3
 # keep-out (y <= 8) and the relocated front one (y 63.5..71.5).
 #   TP1..TP8   PHY MDI breakout + centre taps + the two LED outputs, 4 x 2, outboard of the QFN-32
-#   TP9..TP15  SWD + nRESET + ONOFF/WAKEUP + VREF/3V3 + GND, 4 x 2, in the header's own pin order
+#   TP9..TP17  SWD + nRESET + ONOFF/WAKEUP + VREF/3V3 + GND in the old debug header's pin order,
+#              then the LPUART1 console TX/RX that the JST-SH header J4 used to carry; 4 + 4 + 1
 # Mirrors ETH_PADS / DEBUG_PADS in design/rt1062_core.py; tests/test_pcb.py asserts both clusters
 # are placed, are on F.Cu and keep their pitch.
 TP_PITCH = 3.0
-TP_CLUSTERS = {"eth": (1, 8, 4, (85.0, 27.0)), "debug": (9, 7, 4, (85.0, 38.0))}
+TP_CLUSTERS = {"eth": (1, 8, 4, (85.0, 27.0)), "debug": (9, 9, 4, (85.0, 38.0))}
 
 
 def tp_anchors():
@@ -547,6 +582,12 @@ REF_ANCHOR = {
     "D4": ((97.3, 79.0), 0, None), "D5": ((97.3, 83.0), 0, None),            # green / white, F.Cu
     # USB-C: same courtyard asymmetry as an RJ45 (opening at +y), so rotation 270 aims it at -x.
     "J2": ((5.3, 30.0), 270, "left"),
+    # microSD: the card goes in from the footprint's -y side (its outline on F.Fab runs to
+    # y = -9.7, past the contact row), so rotation 90 aims the slot at -x and the inserted card
+    # hangs 3.2 mm off the left edge. Anchored by refdes like the USB-C jack: as a footprint-
+    # anchored part it was free for `refine` to move, and with the processor on F.Cu the pull of
+    # the six SD nets walked it to mid-board, slot facing the backplane header.
+    "J3": ((7.2, 47.0), 90, "left"),
     **tp_anchors(),
 }
 EDGE_TOL = 2.0          # mm: how far a mating face may sit inside its board edge
@@ -748,7 +789,27 @@ CLUSTERS = ({
         # the smallest-pour-wins priority order).
         dict(role="tvs", ref="D", net="P24V", also="GND", r=9.0),         # entry TVS
     ),
-},)
+}, {
+    # The RT1062's on-chip DCDC: DCDC_LP balls -> L1 -> VDD_SOC -> C1..C7 -> VDD_SOC_IN balls.
+    # While the package was on B.Cu this needed no rule -- the seven capacitors stood opposite the
+    # balls and the VDD_SOC island on In3 was the 14 x 11 mm around them. On F.Cu nothing can
+    # stand there, and left to the ring and the crowd the eight parts spread over three sides of
+    # the package: the island's rectangle grew from 152 to 342 mm2 and took the In3 3V3 plane
+    # under its 89 % fill floor (tests/test_pcb.py::test_the_zones_fill_the_planes). So the
+    # converter is seated as a cluster, the way the TPS5430's loop is, and before the ring fills:
+    #   L1    switch-node pad on the DCDC_LP balls (HDG sec. 3: next to the balls). 4 mm is two
+    #         ball rows plus the courtyard gap, with the inductor inside the ring; its other pad
+    #         is then a body length further out, hence 12.
+    #   C1..7 VDD_SOC pad between the inductor's output pad and the VDD_SOC_IN balls, which
+    #         keeps all eight parts on one side of the package and the island one compact box.
+    "ic": "BGA-196",
+    "rules": (
+        dict(role="lsoc", ref="L", net="DCDC_LP",
+             pads=(("DCDC_LP", 4.0, 6.0, ("ic",)), ("VDD_SOC", 12.0, 14.0, ("ic",)))),
+        dict(role="csoc", ref="C", net="VDD_SOC", also="GND",
+             pads=(("VDD_SOC", 6.0, 9.0, ("lsoc",)), ("VDD_SOC", 7.0, 10.0, ("ic",)))),
+    ),
+})
 
 
 # ---- connector guards
@@ -836,8 +897,8 @@ def guard_plan(comps, nets, taken=()):
         pat = re.compile(rule["net"])
         for r in sorted(comps):
             if (r in plan or r in taken or r in REF_ANCHOR or r == rule["conn"]
-                    or not r.startswith(rule["ref"]) or is_bottom(comps[r]["fp"])):
-                continue    # (a bottom-side part is the processor: the far end, never a guard)
+                    or not r.startswith(rule["ref"]) or is_bga(comps[r]["fp"])):
+                continue    # (the processor is the far end of a channel, never a guard)
             for n in sorted(nets_of.get(r, ())):
                 m = pat.fullmatch(n)
                 if not m:
@@ -885,15 +946,28 @@ def cluster_plan(comps, nets):
     return plan
 
 
-# A part may sit in the F.Cu area opposite a bottom BGA only if it is a two-terminal part this small:
-# that area exists for the BGA's decoupling, not for the next IC the placer happens to pull inwards.
+# The decoupling ring. With the BGA on F.Cu its own courtyard owns the cells its decoupling used
+# to stand on (directly opposite the power balls, through the board), so the HDG Table 2 parts go
+# to the next-nearest place there is: a ring DECAP_RING wide around the package, each part aimed at
+# the centroid of its rail's balls and landing on the nearest free cell of the ring, turned so its
+# long axis points at the package when that is the closer seat. The ring is RESERVED: only a
+# two-terminal part this small may enter it, and only for a rail of that BGA (place_all
+# `ring_target`) -- it exists for the decoupling, not for the next IC the placer pulls inwards.
+#
+# The ring is also the escape channel. Multi-pin parts are kept DECAP_RING away from the package,
+# which is more than the 2 mm channel the bottom-side BGA had, and it has to be: the 0402s in it
+# stand on F.Cu, so the ball field's F.Cu fan-out now leaves between them (two outer ball rows) or
+# drops to In2 / B.Cu on dog-bone vias and leaves underneath -- B.Cu carries no part at all now.
+#
+# 3.75 mm is sized from the part, not chosen: the package's 0.25 mm booking margin, one 0402
+# standing end-on (2.25 mm booked) and one lying along the edge behind it (1.25 mm). Narrower and
+# the second rank does not fit; wider and the crystals and the flash stand further from their
+# balls for nothing. It does not hold everything that qualifies -- on the generated board 39
+# capacitors, 2 straps and L1 stand in it -- so what does not fit spills outwards in priority
+# order: LDO-output capacitors, then the HDG Table 2 decoupling in source order, then the straps.
+# tests/test_pcb.py::test_decoupling_stands_in_the_ring_beside_the_bga measures the result.
 DECAP_MAX_PADS, DECAP_MAX_AREA = 2, 10.0    # mm^2 of courtyard; admits 0402..0805 and SOD-323
-
-# Escape-routing channel kept clear of multi-pin parts around each bottom BGA's F.Cu shadow. At
-# 100x100 the board is dense enough that the placer otherwise parks a SOIC-8 flush against the shadow
-# (measured 0.0 mm before this), leaving the 0.5 mm-pitch BGA fan-out nowhere to come out. Decoupling
-# still goes inside the shadow -- the ring is only reserved, and decaps ignore reservations.
-BGA_CHANNEL = 2.0
+DECAP_RING = 3.75
 
 
 def pad_centroid(mod, pad_names):
@@ -907,7 +981,7 @@ def pad_centroid(mod, pad_names):
 
 # ---- refinement
 # Every net a zone serves rather than a track: the three planes and the four ISLANDS rails. Used by
-# the BGA-shadow test below and by tools/place_metric.py, which must not count a pour's pad bounding
+# the decoupling-ring test below and by tools/place_metric.py, which must not count a pour's pad bounding
 # box as wire length.
 ZONE_NETS = frozenset(PLANE_NET.values()) | {net for _l, net, _m, _p in ISLANDS}
 # Nets that must not pull on `refine`, which is NOT the same set. What disqualifies a net from the
@@ -936,6 +1010,7 @@ PULL_WEIGHT = ((r"XTAL\d+_[IO]", 8.0),            # load caps and bias R tight t
 # the connector it protects instead of halfway to the processor -- the PSM712 arrays on the RS-422
 # and CAN pairs, the USB ESD array, the 4k7/750R field-input dividers and their clamp diodes. It is
 # also the rule that aims each field-I/O channel at the J7 port contact that channel serves.
+HOT_PULL = 8.0     # the tier of PULL_WEIGHT that places before the big parts (place_all)
 EDGE_CONNECTORS = ("J2", "J6", "J7")
 CONNECTOR_PULL = 3.0
 
@@ -987,8 +1062,8 @@ def refine(pos, slots, nets, net_refs, pad_local, origin_of, rounds=REFINE_ROUND
 
     `slots[ref]` is how the part was booked -- (grid, bb, margin, edge, honour_reserved, inside) --
     so a part re-placed here obeys exactly the constraints it was first placed under: a decoupling
-    cap aimed into a BGA shadow stays confined to that shadow, and a part that had to honour the
-    escape channel still honours it.
+    cap aimed into a BGA's decoupling ring stays confined to that ring, and a part that had to
+    keep out of it still keeps out.
     """
     def pad_board(r, n):
         ox, oy = origin_of(r)
@@ -1048,16 +1123,17 @@ def box_of(centre, bb, margin):
 def place_all(comps, mods, nets):
     """First-fit starting placement. Returns {ref: (x, y, rotation)} footprint origins in board mm.
 
-    Front and back get independent occupancy grids, so the F.Cu decoupling may sit on top of the
-    B.Cu BGAs. A part whose strongest shared net belongs to a bottom BGA is aimed at the centroid of
-    that BGA's balls on that net, i.e. directly opposite them -- the point of the double-sided load."""
+    Everything is on F.Cu (BOTTOM_FP is empty; the back grid exists and stays empty). A two-pad
+    part whose strongest shared net is a rail of the BGA is aimed at the centroid of the BGA's
+    balls on that net and lands in the ring reserved around the package (DECAP_RING)."""
     pins_of, pads_on = {}, {}
     for n, nodes in nets.items():
         for r, pad in nodes:
             pads_on.setdefault((r, n), set()).add(pad)
             if n.lower() != "gnd":
                 pins_of.setdefault(r, []).append((n, len(nodes)))
-    rot = {r: REF_ANCHOR[r][1] if r in REF_ANCHOR else 0 for r in comps}
+    rot = {r: REF_ANCHOR[r][1] if r in REF_ANCHOR else BGA_ROT if is_bga(comps[r]["fp"]) else 0
+           for r in comps}
     bbs = {r: rot_bbox(bbox(mods[r]), rot[r]) for r in comps}
     area = {r: (b[2] - b[0]) * (b[3] - b[1]) for r, b in bbs.items()}
     big = [r for r in comps if area[r] > 30 and not r.startswith("H")]
@@ -1070,7 +1146,7 @@ def place_all(comps, mods, nets):
     gf, gb, pos = Grid(), Grid(), {}
     # How each part was booked, for `refine` to re-place it under exactly the same constraints:
     # ref -> (grid, bbox, margin, edge, honour_reserved, inside). Only parts in here may move, so
-    # the mounting holes, the two card-edge connectors, the bottom-side BGA and everything anchored
+    # the mounting holes, the two card-edge connectors, the BGA and everything anchored
     # by refdes (the andon stack, the DNP probe clusters, the USB-C jack) stay where they are put.
     slots = {}
 
@@ -1079,14 +1155,16 @@ def place_all(comps, mods, nets):
 
     for r, c in zip(sorted(r for r in comps if r.startswith("H")), hole_centres()):
         pos[r] = c
-    # Bottom BGAs first, then reserve their F.Cu shadow, so no front-side IC can take the area the
-    # decoupling needs; only then place the rest of the big parts.
+    # The BGA first, then reserve the ring around it, so no other IC can take the area its
+    # decoupling and its fan-out need; only then place the rest of the big parts.
+    rings = {}
     for r in sorted(big, key=lambda r: -area[r]):
-        if is_bottom(comps[r]["fp"]):
-            pos[r] = gb.place(anchor[r], bbs[r], margin=0.25)
-            b, c = bbs[r], BGA_CHANNEL
-            gf.reserve((pos[r][0] + b[0] - c, pos[r][1] + b[1] - c,
-                        pos[r][0] + b[2] + c, pos[r][1] + b[3] + c))
+        if is_bga(comps[r]["fp"]):
+            pos[r] = grid(r).place(anchor[r], bbs[r], margin=0.25)
+            b, c = bbs[r], DECAP_RING
+            rings[r] = (pos[r][0] + b[0] - c, pos[r][1] + b[1] - c,
+                        pos[r][0] + b[2] + c, pos[r][1] + b[3] + c)
+            gf.reserve(rings[r])
     # Converter owners before the rest of the big parts: each cluster IC takes its anchor first,
     # and its `keep` loop windows are reserved so the space the loops need still exists once the
     # other big parts and the crowd have been placed. The members themselves follow the
@@ -1112,7 +1190,8 @@ def place_all(comps, mods, nets):
             name = comps[o]["fp"].split(":")[1]
             anchor[o] = next((v for k, v in ANCHORS.items() if name.startswith(k) or k in name),
                              centre)
-        pos[o] = gf.place(anchor[o], bbs[o], margin=0.25, edge=0.5, honour_reserved=True)
+        if o not in pos:    # (the BGA owns a cluster too, and already stands)
+            pos[o] = gf.place(anchor[o], bbs[o], margin=0.25, edge=0.5, honour_reserved=True)
         for m, (anets, rule, _i) in sorted(members.items()):
             pads = set().union(*(pads_on[(o, n)] for n in anets)) if anets else set()
             if not pads:
@@ -1262,7 +1341,7 @@ def place_all(comps, mods, nets):
     # takes the row nearest its contact), then by channel net so adjacent channels interleave
     # deterministically. Aimed at the connector's own pad of the channel net; the spiral lands them
     # on the nearest legal cells behind the connector's courtyard. honour_reserved=True: a guard
-    # may not eat a BGA escape channel or a buck loop window. No `slots` entry, like the cluster
+    # may not eat the BGA's decoupling ring or a buck loop window. No `slots` entry, like the cluster
     # members: `refine` would trade the contact seat for wire length, which is backwards here.
     guards = guard_plan(comps, nets, taken=in_cluster)
     for g, (conn, cnet, _i) in sorted(guards.items(), key=lambda kv: (kv[1][2], kv[1][1], kv[0])):
@@ -1293,10 +1372,10 @@ def place_all(comps, mods, nets):
         `b`'s own is a two-pad part whose other pad is ground?
 
         This is the structural test for "decoupling for that part", and it is what decides who may
-        sit in the F.Cu area opposite a bottom BGA. Being a small two-pin C or R is not enough: a
+        stand in the ring around the BGA. Being a small two-pin C or R is not enough: a
         4-20 mA input's 4u7 anti-alias cap is a two-pad part to ground on a net that touches an ADC
         ball, structurally identical to the 220n on VDD_HIGH_CAP, and before this test it competed
-        for the shadow with the HDG Table 2 decoupling that the shadow exists for. The ADC net
+        for those seats with the HDG Table 2 decoupling that they exist for. The ADC net
         fails here because it also carries the 120 R series resistor and the two clamp diodes."""
         for r2, _pad in nets[n]:
             if r2 == b:
@@ -1305,8 +1384,8 @@ def place_all(comps, mods, nets):
                 return False
         return True
 
-    def shadow_target(r):
-        """(big part, net, is_shadow) the crowd part `r` should be aimed at, or None."""
+    def ring_target(r):
+        """(big part, net, in_ring) the crowd part `r` should be aimed at, or None."""
         decap = (len(npads.get(r, ())) <= DECAP_MAX_PADS and area[r] <= DECAP_MAX_AREA
                  and r[0] in "CR")
         score = {}
@@ -1314,28 +1393,34 @@ def place_all(comps, mods, nets):
             for b in big:
                 if n in nets_of.get(b, ()):
                     # weight by how many pads the big part has on that net: a BGA rail outranks the
-                    # two-pin regulator that feeds it, so decoupling lands on the BGA
-                    score[(b, n)] = score.get((b, n), 0) + len(pads_on[(b, n)]) / size
+                    # two-pin regulator that feeds it, so decoupling lands on the BGA. A net in
+                    # PULL_WEIGHT's top tier counts that many times over: L1 has one pad on
+                    # DCDC_LP (two balls) and one on VDD_SOC (eleven), and aimed at the rail it
+                    # stood 18.9 mm from the switch-node balls HDG sec. 3 wants it next to.
+                    # Only the top tier: applied to every weighted net it re-aimed the RMII
+                    # series parts at U1 and they dragged the PHY off its MDI pads (measured).
+                    hot = next((k for pat, k in PULL_WEIGHT
+                                if k >= HOT_PULL and re.fullmatch(pat, n)), 1.0)
+                    score[(b, n)] = score.get((b, n), 0) + hot * len(pads_on[(b, n)]) / size
         if not score:
             return None
         b, n = max(score, key=lambda k: (score[k], len(pads_on[k])))
-        # Only a two-terminal passive may be aimed into a BGA shadow, and only for a rail of that
-        # BGA: a zone net (the plane serves the current, the shadow is only about the decoupling
+        # Only a two-terminal passive may be aimed into a BGA's ring, and only for a rail of that
+        # BGA: a zone net (the plane serves the current, the ring is only about the decoupling
         # being at the ball) or a net that nothing but bypass elements touches. A crystal is small
-        # enough to pass the pad and area tests but has no business sitting under the processor.
-        shadow = (decap and is_bottom(comps[b]["fp"])
-                  and (n in ZONE_NETS or is_bypass(b, n)))
-        return b, n, shadow
+        # enough to pass the pad and area tests but has no business hard against the processor.
+        ring = (decap and b in rings and (n in ZONE_NETS or is_bypass(b, n)))
+        return b, n, ring
 
-    aim = {r: shadow_target(r) for r in comps if r not in pos}
+    aim = {r: ring_target(r) for r in comps if r not in pos}
     # Order of the first-fit crowd. Two phases, because the two groups want opposite things:
     #
-    #   1. the parts aimed into a bottom BGA's shadow, in refdes order. The shadow is 11 x 11 mm and
-    #      the HDG Table 2 decoupling is most of what fits; refdes order is source order, which puts
-    #      that decoupling first and leaves the boot straps to take what is left (still opposite
-    #      their own balls, just outside the package).
+    #   1. the parts aimed into the BGA's decoupling ring, in refdes order. The ring holds fewer
+    #      parts than qualify for it; refdes order is source order, which puts the HDG Table 2
+    #      decoupling first and leaves the boot straps to take what is left (still on the side of
+    #      the package their own balls are on, just one rank further out).
     #   2. everything else, strongest pull first (`pull_weight`). This is the fix for the one thing
-    #      a single greedy pass cannot undo: the ring around the processor is the most valuable
+    #      a single greedy pass cannot undo: the ground around the processor is the most valuable
     #      space on the board and in refdes order it went to whichever passive happened to be
     #      called C40. With the crystals, the DCDC inductor and the FlexSPI flash's parts asking
     #      first, `refine` starts from a placement that is already close to right -- the 24 MHz
@@ -1343,14 +1428,30 @@ def place_all(comps, mods, nets):
     pull_of = {r: sum(pull_weight(n, nets[n]) for n in nets_of.get(r, ()) if n not in NO_PULL)
                for r in aim}
     refdes = {r: (re.sub(r"\d+", "", r), int(re.sub(r"\D", "", r) or 0)) for r in aim}
-    in_shadow = [r for r in aim if aim[r] and aim[r][2]]
-    rest = [r for r in aim if r not in set(in_shadow)]
-    order = sorted(in_shadow, key=refdes.get) + sorted(rest, key=lambda r: (-pull_of[r], refdes[r]))
+    in_ring = [r for r in aim if aim[r] and aim[r][2]]
+    rest = [r for r in aim if r not in set(in_ring)]
+    # Inside phase 1 the rails that are nothing but their capacitors go first: VDD_HIGH_CAP,
+    # VDD_SNVS_CAP, VDD_USB_CAP and NVCC_PLL are the outputs of on-chip LDOs, the capacitor IS the
+    # regulator's output filter, and no plane stands behind it -- where a VDD_3V3 part that loses
+    # its seat still has In3 under it. In source order they are C29..C36 and came after 28 plane
+    # decouplers; measured that way, NVCC_PLL's 220n stood 19.8 mm from its ball.
+    # Capacitors only, and every capacitor before any resistor: a boot strap is "a rail nothing
+    # but a two-pad part to ground touches" too, and ranked with the LDO capacitors the fifteen
+    # straps took ring seats that thirteen of the HDG 3V3 decouplers then did not get (measured:
+    # those stood 4.4-12.5 mm from their balls, median 9.3; 3.8-8.7 and 6.3 in this order).
+    # A strap is DC; it can stand anywhere.
+    def ring_rank(r):
+        if not r.startswith("C"):
+            return 2
+        return 0 if aim[r][1] not in ZONE_NETS else 1
+
+    order = (sorted(in_ring, key=lambda r: (ring_rank(r), refdes[r]))
+             + sorted(rest, key=lambda r: (-pull_of[r], refdes[r])))
 
     def place_crowd(r):
-        tgt, inside, shadow = centre, None, False
+        tgt, inside, ring = centre, None, False
         if aim[r]:
-            b, n, shadow = aim[r]
+            b, n, ring = aim[r]
             # Aim at the *pads* of the strongest net on that big part, not at the part's anchor.
             # The anchor is one point per IC, so aiming at it put all twelve output FETs in a heap
             # at the centre of the field block instead of each one behind the port contact it
@@ -1359,26 +1460,38 @@ def place_all(comps, mods, nets):
             # stored coordinate is in the footprint frame and KiCad applies the orientation.
             c = pad_centroid(mods[b], pads_on[(b, n)])
             if c is None:
-                tgt, shadow = anchor[b], False
+                tgt, ring = anchor[b], False
             else:
                 ox, oy = origin_of(b)
                 dx, dy = rotate_pt(c[0], c[1], rot[b])
                 tgt = (ox + dx, oy + dy)
-            if shadow:
-                # Confined to the shadow, because the spiral from a ball centroid near the package
-                # edge otherwise spills half the decoupling outside the one place the double-sided
-                # load exists to use.
-                bb = bbs[b]
-                inside = (pos[b][0] + bb[0], pos[b][1] + bb[1],
-                          pos[b][0] + bb[2], pos[b][1] + bb[3])
-        # Decoupling aimed into a BGA shadow gets a placement margin tighter still than Grid.MARGIN:
-        # these are the most closely coupled parts on the board, and the default is what otherwise
-        # pushes a third of them out of the 11 x 11 mm shadow (the courtyard-overlap test is the
-        # real gate, and it is checked exactly).
-        m = 0.125 if shadow else Grid.MARGIN
-        pos[r] = grid(r).place(tgt, bbs[r], margin=m, edge=0.5,
-                               honour_reserved=not shadow, inside=inside)
-        slots[r] = (grid(r), bbs[r], m, 0.5, not shadow, inside)
+            if ring:
+                # Confined to the ring: the ball centroid is under the package, so the spiral
+                # walks out of the courtyard and takes the first free seat beside it.
+                inside = rings[b]
+        if not ring:
+            pos[r] = grid(r).place(tgt, bbs[r], margin=Grid.MARGIN, edge=0.5,
+                                   honour_reserved=True, inside=inside)
+            slots[r] = (grid(r), bbs[r], Grid.MARGIN, 0.5, True, inside)
+            return
+        # Decoupling aimed into the ring gets a placement margin tighter still than Grid.MARGIN:
+        # these are the most closely coupled parts on the board (the courtyard-overlap test is the
+        # real gate, and it is checked exactly). And it may turn: an 0402 lying along the package
+        # edge takes 2.1 mm of it, one standing end-on takes 1.2 mm and has a pad 0.5 mm nearer
+        # the balls. Both orientations are tried and the seat nearer the ball centroid is kept
+        # (ties go to rotation 0, so the result does not depend on float noise).
+        m, mbb, best = 0.125, bbox(mods[r]), None
+        for ang in (0, 90):
+            bb = rot_bbox(mbb, ang)
+            c = gf.place(tgt, bb, margin=m, edge=0.5, honour_reserved=False, inside=inside)
+            gf.release(box_of(c, bb, m))
+            d = round(math.dist(c, tgt), 6)
+            if best is None or d < best[0]:
+                best = (d, ang, bb, c)
+        _d, ang, bb, c = best
+        gf.place_at(c, bb, margin=m)
+        rot[r], bbs[r], pos[r] = ang, bb, c
+        slots[r] = (gf, bb, m, 0.5, False, inside)
 
     # The crowd's hottest pull tier -- the crystal networks and the on-chip DCDC's L1, the nets
     # PULL_WEIGHT prices at 8.0 -- claims its seats before the still-unplaced big parts. Those big
@@ -1386,11 +1499,22 @@ def place_all(comps, mods, nets):
     # flash's mid-board (52, 60)) sends its part hunting: measured, the flash landed on U1's north
     # edge and took the one legal seat L1 had, pushing the inductor from 4.4 mm off its ball to
     # 19.5 and stretching the VDD_SOC island until the In3 plane lost its 89 % fill floor.
-    HOT_PULL = 8.0
-    for r in order:
+    #
+    # "Hottest tier" is asked of the NET, not of the part's summed pull: pull_weight divides by
+    # the net's node count, and DCDC_LP has two balls on U1, so L1 summed to 4.0 and was never
+    # early at all -- it stood 15 mm from its balls on the last double-sided board and 18.9 mm on
+    # the first single-sided one.
+    def top_tier(r):
+        return any(k >= HOT_PULL and re.fullmatch(pat, n)
+                   for n in nets_of.get(r, ()) for pat, k in PULL_WEIGHT)
+
+    # The inductor before the crystals' own passives: it is the one 6.6 mm body in the tier and
+    # needs a seat that size, where an 0402 load capacitor fits whatever is left.
+    for r in sorted(order, key=lambda r: -area[r]):
         # Only a part whose aim IC already stands can place early: two Eth-class nets also sum to
         # 8.0, and those parts aim at the PHY, which is itself still waiting in the big-part pass.
-        if r not in in_shadow and pull_of[r] >= HOT_PULL and aim[r] and aim[r][0] in pos:
+        if (r not in in_ring and (pull_of[r] >= HOT_PULL or top_tier(r))
+                and aim[r] and aim[r][0] in pos):
             place_crowd(r)
     # ... then the rest of the big parts, so a mid-board IC can take neither a guard's seat nor a
     # hot part's ...

@@ -5,8 +5,12 @@ Status legend: **[V]** verified from a primary document committed or cited in th
 
 This is the `rt1062` branch: the same industrial rack I/O controller as the i.MX 8M Nano board
 (tag `imx8mn-100x100-v1`), with the application processor replaced by a microcontroller. The
-backplane, field I/O and andon sections are unchanged in function; see docs/backplane.md and
-docs/field-io.md. The processor-side decisions are below.
+backplane and andon sections are unchanged in function; see docs/backplane.md and
+docs/field-io.md. The field I/O is 12 DO, 18 DI, 16 4-20 mA inputs, 2 CAN and 2 RS-422 — 46 field
+channels. **The six 4-20 mA outputs are gone**: the MCP4728 DAC and TLV9302 op-amp that made them
+were removed (JLC's basic and preferred libraries hold no DAC and no op-amp that tolerates the
+24 V rail's 36.7 V), and with them the field I2C bus on LPI2C1 (`FIO_SCL`/`FIO_SDA`) and the two
+`DAC_LDAC` GPIOs; those four pads are spare. The processor-side decisions are below.
 
 ## 1. Processor
 
@@ -23,7 +27,7 @@ docs/field-io.md. The processor-side decisions are below.
 | price | USD 10.74 at 1 off, USD 6.71 on the flash-sale tier; stock 817 [V: LCSC, 2026-12-05] |
 
 **Why a microcontroller at all.** The board's job is deterministic field I/O on a 24 V backplane:
-RS-422, digital in/out, 4-20 mA, SMBus, Ethernet. Nothing on it needs a Linux-class SoC. Replacing
+RS-422, CAN, digital in/out, 4-20 mA inputs, SMBus, Ethernet. Nothing on it needs a Linux-class SoC. Replacing
 the i.MX 8M Nano removes the PMIC, the LPDDR4 and every rail below 3.3 V, which is 53 fewer placed
 parts (265 -> 212 footprints) and the whole DDR length-matching problem. It also lands on the
 hardware the owner's firmware already targets: `~/src/middleware/firmware-imxrt` is an i.MX RT
@@ -38,23 +42,41 @@ One switching stage and the processor's own DCDC. There is **no 5 V rail** on th
 
 | rail | V | A | source | notes |
 |---|---|---|---|---|
-| `BP_24V` / `P24V` | 19.2-30 | 3.2 budget | DIN 41612 backplane, 6 contacts | input Schottky + SMBJ33CA TVS (docs/backplane.md) |
-| `VDD_3V3` | 3.3226 nominal | 0.7 [E] | TPS5430 buck from P24V | DCDC_IN, VDD_HIGH_IN, VDD_SNVS_IN, VDDA_ADC_3P3, NVCC_EMC/GPIO/SD0/SD1, PHY, flash, field I/O |
-| `VDD_SOC` | 1.15 at 528 MHz [V: DS Table 10] | 0.11 [V: DS Table 12, "DCDC_IN max power for chip at 95 C"] | on-chip DCDC + 10 uH | DCDC_LP -> L -> VDD_SOC_IN, DCDC_SENSE feeds back |
+| `BP_24V` / `P24V` | 19.2-30 | 4.12 worst case (docs/backplane.md) | DIN 41612 backplane, 6 contacts | input Schottky + SMBJ33CA TVS (docs/backplane.md) |
+| `VDD_3V3` | 3.324 nominal | 0.7 [E] | TPS5430 buck from P24V | DCDC_IN, VDD_HIGH_IN, VDD_SNVS_IN, VDDA_ADC_3P3, NVCC_EMC/GPIO/SD0/SD1, PHY, flash, field I/O |
+| `VDD_SOC` | 1.15 at 528 MHz [V: DS Table 10] | 0.11 [V: DS Table 12, "DCDC_IN max power for chip at 95 C"] | on-chip DCDC + 10 uH (L1, PNLS6045-100M C2849537, the same part as the buck's L2) | DCDC_LP -> L1 -> VDD_SOC_IN, DCDC_SENSE feeds back |
 | `VDD_HIGH_CAP` 2.5, `VDD_SNVS_CAP` 1.1, `VDD_USB_CAP` 3.0, `NVCC_PLL` 1.1 | — | — | on-chip LDOs | **capacitors only, never driven** [V: DS sec. 4.2.2] |
 
 3.3 V budget [E]: MCU 0.15 (DCDC_IN 0.11 + VDD_HIGH_IN), PHY 0.07, QSPI flash 0.02, microSD 0.10
-peak, 4 andon LEDs + power LED 0.055, 2 magjack LEDs 0.022 (**not fitted — see sec. 8**), 2 x RS-422 0.03, ADC/DAC/op-amp 0.01,
+peak, 4 andon LEDs + power LED 0.055, 2 magjack LEDs 0.022 (**not fitted — see sec. 8**), 2 x RS-422 0.03, ADC 0.01 (**this term still includes the DAC and op-amp that are no longer fitted; not re-estimated**),
 pull-ups and straps 0.02, field-input dividers 0.01 => about 0.49 A typical, 0.7 A design point.
 The TPS5430 is a 3 A part.
 
 **Single-stage 24 V -> 3.3 V.** Duty cycle 13.75 %, i.e. a 275 ns on-time at 500 kHz against the
 TPS5430's roughly 200 ns minimum — the tightest spec on the converter, pinned by
-`tests/test_industrial.py::test_buck_minimum_on_time_has_margin`. Inductor ripple with the 15 uH
-SWPA6045S is 0.38 A p-p (down from 0.53 A on the 5 V rail), Ipeak about 0.89 A against 2.7 A
-saturation. The catch diode now dissipates about 0.37 W instead of 0.9 W, because the output
-current is lower. The 220 uF / 30 mOhm polymer output cap still provides the 20-60 mOhm of ESR the
-internally-compensated TPS5430 needs.
+`tests/test_industrial.py::test_buck_minimum_on_time_has_margin`. The catch diode dissipates about
+0.37 W instead of the 0.9 W it did on the 5 V rail, because the output current is lower.
+
+The inductor is **L2 = 10 uH, DMBJ PNLS6045-100M (LCSC C2849537)**: 10 uH +/-20 %, DCR 57 mOhm
++/-30 % (74 mOhm max), Isat 4.5 A, 6.0 x 6.0 x 4.5 mm — the same part as L1 on the on-chip DCDC,
+so the board has one inductor line. It replaces the 15 uH SWPA6045S (C83374), which JLCPCB no
+longer lists. 10 uH is the bottom of the datasheet's 10-100 uH range (SLVS632L eq. 4: L_MIN
+9.74 uH for K_IND 0.2 at 28.8 V in, 3 A). Ripple is 0.57 A p-p at 24 V in and 0.58 A at 28.8 V
+(0.38 A with the 15 uH). At the 0.7 A design point the peak is 1.07 A; at the regulator's full 3 A
+it is 3.365 A, 3.57 A at the worst corner (L -20 %, 400 kHz), and Isat is 26 % above that.
+**Not met / not verified**: the TPS5430 current limit is 4.0 / 5.0 / 6.0 A min/typ/max, so the
+inductor saturates inside the current-limit window on a dead short (as the 15 uH did), and the
+part's datasheet gives no temperature-rise current, so continuous 3 A is unverified thermally.
+
+The output filter is **8 x 10u/50V 1206, all ceramic** (77.6 uF derated; about 117.6 uF effective
+with the rail's decoupling, F_LC = 4.64 kHz against the datasheet's 7 kHz limit). There is no
+polymer can any more: the internally-compensated TPS5430 wants 20-60 mOhm of output ESR, and that
+is replaced by the datasheet's ceramic-output compensation network around the feedback divider
+(SLVS632L sec. 7.2.3; `design/buck_comp.py`): R1 = 1k5 || (10k + 10k) = 1395 R, R2 = (1k5 || 1k5) +
+(120R || 120R) = 810 R, R3 = 120R || 120R = 60 R, C6 = 10n, C7 = 4 x 220n, C4 = 1n. Vout =
+1.221 x (1 + 1395.3/810) = **3.324 V** (+0.7 %), 3.23-3.42 V at the reference limits with 1 %
+resistors. The loop is **not simulated or measured**; a load-step check on the first board is
+required. Detail in docs/backplane.md "Power".
 
 **Consequence**: USB-C can no longer bench-power the board. On the i.MX 8M Nano variant a DNP 0 R
 linked USB VBUS to the 5 V rail; 5 V cannot feed a buck whose minimum Vin is 5.5 V, so that option
@@ -103,7 +125,7 @@ not have to change for a different flash: the FCB does. `crate::layout`'s flash 
 move from the HyperFlash geometry to 16 MB of 4 kB-sector NOR.
 
 Recovery: ROM serial downloader with `BOOT_MODE = 0b01`, over USB OTG1 (HID) or LPUART1
-[V: HDG Table 8]. Both are on connectors.
+[V: HDG Table 8]. USB is on the USB-C connector; LPUART1 is on DNP pads TP16/TP17 (sec. 7).
 
 microSD on USDHC1 stays as removable media, not as a boot device (`BOOT_CFG` selects FlexSPI).
 
@@ -129,10 +151,17 @@ microSD on USDHC1 stays as removable media, not as a boot device (`BOOT_CFG` sel
 > the 1.8 V bank, which is why that build needed a separate 1.8 V VREF pad.)
 >
 > Never probed — see design.md assumption 18f.
+>
+> **The 4-pin console JST-SH (J4, SM04B-SRSS-TB, C160404) is no longer fitted either.** LPUART1
+> comes out on DNP pads **TP16 (CONSOLE_TXD) and TP17 (CONSOLE_RXD)** in the same debug cluster
+> (TP9…TP17, nine pads); the header's other two pins were GND and 3V3, which TP15 and TP9 already
+> are. The 10k pull-ups stay, because LPUART1 is also the ROM serial-download UART. The board has
+> 17 DNP pads in total (TP1…TP17). What is lost is the plug-in connector: the console is two pads.
 
 * **SWD** on a 7-pin JST-SH (SM07B-SRSS-TB): 3V3, SWDIO, SWCLK, POR_B, ONOFF, WAKEUP, GND.
   RT1050/RT1060 silicon defaults to SWD [V: HDG sec. 5]. No SWO — see docs/rt1062-pinmap.md gap 2.
-* **LPUART1 console** on a 4-pin JST-SH (SM04B-SRSS-TB): GND, 3V3, TXD, RXD. The same port the ROM
+* **LPUART1 console**, originally on a 4-pin JST-SH (SM04B-SRSS-TB: GND, 3V3, TXD, RXD), now on
+  DNP pads TP16/TP17 (above). The same port the ROM
   serial downloader polls, with the 10k pull-ups HDG Table 8 #1 asks for.
 * **USB OTG1 device** on USB-C (TYPE-C-31-M-12), shunted by an SRV05-4 ESD array. `USB_OTG1_VBUS` feeds the
   on-chip `LDO_USB` directly with 1 uF [V: HDG Table 2] — not a sense divider, which is what the
@@ -175,7 +204,8 @@ the design places against the guide's minimum quantities, so this is not a budge
 * NXP MCUXpresso SDK `devices/MIMXRT1062/drivers/fsl_iomuxc.h` — every pad's ALT functions
 * Microchip KSZ8081MNX/KSZ8081RNB Rev.1.4 19-Aug-2015
   (`ww1.microchip.com/downloads/en/devicedoc/ksz8081mnx-rnb.pdf`) — PHY pins and straps
-* LCSC product records for C2990557, C89763, C97521, C32346, C38117
+* LCSC product records for C2990557, C89763, C97521, C32346; JLCPCB / datasheet record for
+  C2849537 (PNLS6045-100M, 2026-12-12)
 * `~/src/middleware/firmware-imxrt` and `~/src/middleware/board-pins` — the firmware this board
   must run, read-only
 * **Not read**: IMXRT1060IEC (the industrial datasheet), IMXRT1060RM (the reference manual's IOMUXC

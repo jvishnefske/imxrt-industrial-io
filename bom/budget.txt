@@ -81,4 +81,24 @@
 #    0  24MHz                  C179634 -> C70590: still extended, but a part that fits the footprint.
 # Not lowered: no line went away net.  Lowering it further is a list of owner decisions in
 # docs/economy-bom.md "Options not taken".
-47
+#
+# Half the extended lines, and everything on the top side (docs/economy-bom.md), 47 -> 43.
+# Extended SMT lines -- the ones Economic PCBA charges a feeder fee for -- 10 -> 6:
+#   -1  SM04B-SRSS-TB          C160404, extended.  The LPUART1 console comes out on DNP pads
+#                              TP16/TP17 next to the debug pads (GND and 3V3 were there already).
+#   -1  MCP4728                C478093, extended.  The six 4-20 mA OUTPUTS are gone: the RT1062
+#   -1  TLV9302                C882648, extended.  has no DAC, and no JLC basic or preferred op-amp
+#                              survives the 30 V field rail.  Port 6 is spare; so are the two
+#                              LPI2C1 pads and the two LDAC GPIOs.  6 HL2310A, 12 x 10k, 12 x 120R
+#                              and 9 capacitors went with them (shared lines, no line change).
+#   -1  10uH SWPA4030S + 15uH SWPA6045S -> ONE 10uH PNLS6045-100M, C2849537, extended.  The same
+#                              inductor on the RT1062's on-chip DCDC and on the TPS5430 (owner:
+#                              "use the same inductor part for all switching").  Neither Sunlord
+#                              number is in JLC's library any more, so both had to change anyway.
+#                              The TPS5430 compensation is re-derived for 10 uH: 8 x 10u/50V out
+#                              instead of 6, R1/R2/R3/C7 rebuilt from 1k5, 10k, 120R and 220n --
+#                              all existing lines.
+# 5 extended lines -- half of 10 -- is not reached: the owner keeps USB-C, microSD and an extended
+# inductor, which with the MCU, the PHY and the 24 MHz crystal is six.
+# Lowered, because four lines really went away.
+43

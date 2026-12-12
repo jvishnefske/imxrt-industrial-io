@@ -35,7 +35,7 @@ re-verified against `data/imx6_parts.csv` on the `rt1062` branch:
 | USB-C TYPE-C-31-M-12 | USB_C_Receptacle_HRO | C165948 | `TYPE-C-31-M-12` ×2 |
 | ~~HR911130A RJ45~~ | RJ45_Hanrun_HR911130A | C54408 | **no longer used** — J1 removed, MDI pairs on DNP pads |
 | microSD 104031-0811 | microSD_HC_Molex | C585350 | `104031-0811` |
-| SM04B-SRSS-TB | JST_SH_SM04B | C160404 | `Qwiic SM04B-SRSS-TB` |
+| ~~SM04B-SRSS-TB~~ | JST_SH_SM04B | C160404 | **no longer used** — J4 removed, LPUART1 console on DNP pads TP16/TP17 |
 | ~~SM07B-SRSS-TB~~ | JST_SH_SM07B | C160406 | **no longer used** — J5 removed, SWD on DNP pads |
 
 Dropped from that list on the `rt1062` branch: `10u` C_0603 (C19702, nothing uses it any more),
@@ -48,8 +48,8 @@ Dropped from that list on the `rt1062` branch: `10u` C_0603 (C19702, nothing use
 | was | now | why |
 |---|---|---|
 | `510k` R_0402, LCSC **unverified**, built as 5 × 100k in series | **gone** | the 510 k across `24M_XTALI`/`24M_XTALO` was an i.MX 8M Nano requirement. The RT1062 wants a **2.2 M bias from XTALI to GND** instead (HDG Table 4 #2), which is one part |
-| `100n` substituted for the HDG's 0.22 µF | **`220n` (C16772)**, 15 placements | HDG Table 2 names 0.22 µF *in 0402* on `VDD_SOC_IN`, `DCDC_IN` and every `*_CAP` rail. Substituting 100n halves the capacitance; the i.MX 8M Nano board did, this one does not |
-| `10u` 0603 substituted for the HDG's 4.7 µF | **`4u7` (C23733)**, 12 placements | same table, same footnote: *"For the 4.7-µF capacitors, use the 0402 package"*. On a double-sided load these sit on F.Cu directly opposite the BGA's power balls, where a 0603 is measurably worse |
+| `100n` substituted for the HDG's 0.22 µF | **`220n` (C16772)**, 19 placements (15 HDG decouplers + 4 as the buck's C7) | HDG Table 2 names 0.22 µF *in 0402* on `VDD_SOC_IN`, `DCDC_IN` and every `*_CAP` rail. Substituting 100n halves the capacitance; the i.MX 8M Nano board did, this one does not |
+| `10u` 0603 substituted for the HDG's 4.7 µF | **`4u7` (C23733)**, 28 placements | same table, same footnote: *"For the 4.7-µF capacitors, use the 0402 package"*. The load is single-sided now (U1 on F.Cu), so these stand in the 3.75 mm ring beside the package rather than opposite its power balls; 0402 is what fits one radial rank there |
 
 ## New lines for the processor core (`rt1062` branch)
 
@@ -69,29 +69,33 @@ Dropped from that list on the `rt1062` branch: `10u` C_0603 (C19702, nothing use
 | KSZ8081RNBCA-TR | QFN-32-1EP 5x5 | C89763 | extended | imx6 uses an RTL8211E gigabit PHY. The KSZ8081 is the PHY `~/src/middleware/firmware-imxrt` already drives on the MIMXRT1050-EVKB, so the board needs no new PHY driver |
 | W25Q128JVSIQ | SOIC-8 5.3x5.3 | C97521 | **basic** | the RT1062 has no internal flash and boots from FlexSPI; imx6 boots from SD and carries only a 2 Mbit SST25 for U-Boot |
 | 32.768kHz Q13FC1350000400 | Crystal_SMD_3215-2Pin | C32346 | **basic** | imx6 has no 32 kHz crystal (its PMIC generates the RTC clock) |
-| 10uH SWPA4030S | L_Sunlord_SWPA4030S | C38117 | **basic** | the on-chip DCDC needs 4.7–10 µH, Isat > 1 A, ESR < 0.2 Ω (HDG sec. 3). The imx6 set's two 10 µH parts (C5189958, C136244) use local `rex:` footprints with no KiCad stock equivalent; the SWPA4030S land *is* in stock |
+| 10uH PNLS6045-100M (DMBJ) | L_Sunlord_SWPA6045S | C2849537 | extended | **the one inductor of both converters** (2 placed): L1 on the on-chip DCDC, which needs 4.7–10 µH, Isat > 1 A, ESR < 0.2 Ω (HDG sec. 3) and gets 10 µH, 4.5 A, 74 mΩ max; L2 on the TPS5430, which takes 10 µH at 3.3 V out (`design/buck_comp.py`). It replaces the 10 µH SWPA4030S (C38117) and the imx6 set's 15 µH SWPA6045S (C83374), **neither of which JLCPCB lists any more**. The imx6 set's two other 10 µH parts (C5189958, C136244) use local `rex:` footprints with no KiCad stock equivalent |
 
-Note on the inductor footprint: `L_Sunlord_SWPA4030S` and `L_Sunlord_SWPA4020S` are the same
-4.0 × 4.0 mm land; only the height differs (3.0 vs 2.0 mm). The SWPA4030S footprint is used because
-it is the part that is fitted.
+Note on the inductor footprint: the PNLS6045-100M is not a Sunlord part but is fitted on the stock
+KiCad `Inductor_SMD:L_Sunlord_SWPA6045S` land (pads 1.7 × 5.7 mm at ±2.25 mm). The part's EasyEDA
+land is 2.2 × 5.72 mm at ±2.5 mm — same inner edge, same length — and the datasheet's terminal is
+≤ 1.65 mm wide × ≤ 5.0 mm long, so the stock land covers it. Body 6.0 × 6.0 × 4.5 mm. This is the
+one `L` line on the board and the one commodity line that is not an imx6-set part; it is declared
+in `NEW_PARTS` for that reason.
 
 ## New lines added for the industrial features
 
-21 lines (itemised in `bom/budget.txt`). **Seven come straight out of the imx6 set**;
-the other 14 are declared in `tests/test_parts_from_imx6.py::NEW_PARTS` with the reason, which is the
-authoritative list. JLC class is as researched on 2026-12-05 and is volatile — re-check at order time.
+The rows of the two tables below. **Those in the first come straight out of the imx6 set**;
+those in the second are declared in `tests/test_parts_from_imx6.py::NEW_PARTS` with the reason, which
+is the authoritative list. JLC class follows the `jlc_class` column of `bom/unique_parts.csv` and is
+volatile — re-check at order time.
 
 ### Taken from the imx6 reference design
 
 | value | footprint | LCSC | JLC class | imx6 origin | use here |
 |---|---|---|---|---|---|
 | TPS5430DDAR | TI_SO-PowerPAD-8_ThermalVias | C9864 | **basic** | 4 × TPS5430 power stage | 24 V → 3.3 V buck |
-| 15uH SWPA6045S | L_Sunlord_SWPA6045S | C83374 | extended | `15uH` | buck inductor |
+| SP3485EN-L/TR | SOIC-8 | C8963 | **basic** | `SP3485EN-L/TR` | RS-422: two per port, one strapped as driver, one as receiver |
 | PSM712-LF-T7 | SOT-23 | C32677 | **basic** | USB/data-line protection | RS-422 pair protection |
-| 1N5819WS | D_SOD-323 | C191023 | extended | `1N5819WS` ×2 | DI and AI clamps |
-| 100n/50V | C_0402 | C307331 | extended | `100n/50V` ×2 | 24 V HF decoupling |
-| 10u/50V | C_1206 | C13585 | **basic** | `10u/50V` ×7 | 24 V bulk |
-| 10n | C_0402 | C15195 | **basic** | `10n` ×7 | TPS5430 bootstrap |
+| 1N5819WS | D_SOD-323 | C191023 | **basic** | `1N5819WS` ×2 | DI and AI clamps |
+| 100n/50V | C_0402 | C307331 | **basic** | `100n/50V` ×2 | 24 V HF decoupling at the TPS5430 input (1 placed) |
+| 10u/50V | C_1206 | C13585 | **basic** | `10u/50V` ×7 | 24 V bulk (2) and the TPS5430's all-ceramic output filter (8) |
+| 10n | C_0402 | C15195 | **basic** | `10n` ×7 | TPS5430 bootstrap and the feed-forward C6 of its compensation |
 
 Note `10u/50V`: imx6 stocks this value twice — C13585 (1206, **basic**) and C440198 (0805, extended).
 C13585 is used because it is the basic one.
@@ -102,14 +106,12 @@ C13585 is used because it is the basic one.
 |---|---|---|---|---|
 | 86094327313755ELF | *(generated from the DigiKey EDA model, see backplane.md)* | C464622 | extended | imx6 has no backplane header |
 | 45048-99M111 RJ45 2x6 | *(generated, see field-io.md)* | C2942265 | extended | imx6 has only magjacks, and nothing anywhere is a 12-port block |
-| HL2310A | SOT-23 | C7420347 | **preferred** | imx6's 2N7002BKW is 310 mA; nothing there is ≥60 V *and* ≥1 A *and* logic-level. HL2310A is the only such part in JLC basic ∪ preferred |
+| HL2310A | SOT-23 | C7420347 | **preferred** | 12 placed, all discrete outputs. imx6's 2N7002BKW is 310 mA; nothing there is ≥60 V *and* ≥1 A *and* logic-level. HL2310A is the only such part in JLC basic ∪ preferred |
 | SS210 | D_SMA | C14996 | **basic** | imx6 tops out at 40 V (SS54), below the 53.3 V TVS clamp. One 100 V line covers the 24 V input block, the buck catch diode and the solenoid flyback; the cost is Vf 0.85 V vs 0.55 V, ≈0.3 W more in the catch diode |
 | SMBJ33CA | D_SMB | C19077587 | **preferred** | JLC's basic library has exactly 3 TVS parts, none above 12 V standoff; imx6's PSM712 is a 12 V data-line array. hongjiacheng's SMBJ33CA is preferred, Littelfuse's (C83325) extended |
 | SRV05-4 | SOT-23-6 | C7420376 | **preferred** | replaces imx6's USBLC6-2SC6 (C2827654), which is extended |
 | 24MHz | Crystal_SMD_3225-4Pin | C70590 | extended | imx6's C179634 is a 6035-2P ABM7 on a local `rex:CRYSTAL` footprint and never fitted the 3225 footprint here |
 | 1n | C_0402 | C1523 | **basic** | C4 of the TPS5430 ceramic-output compensation |
-| MCP4728T-E/UN | MSOP-10 | C478093 | extended | no DAC on the imx6 board |
-| TLV9302IDR | SOIC-8 | C882648 | extended | no op-amp on the imx6 board. 40 V, because the 4-20 mA loop driver has to run from the 24 V field rail: the 3.3 V TLV9002 cannot reach the FET gate drive (docs/field-io.md) |
 | 74HC14D,653 | SOIC-14 | C5605 | **basic** | imx6 has no logic at all; this is the digital-input Schmitt front end, six channels per package |
 | SN65HVD230DR | SOIC-8 | C12084 | **preferred** | 3.3 V CAN transceiver; imx6 has no CAN PHY. On this part it is the *whole* CAN circuit: FlexCAN1/FlexCAN2 drive it directly, so the i.MX 8M Nano build's MCP2518FD (C626758) and 40 MHz crystal (C368753) are both gone |
 | 4k7 1206 | R_1206_3216Metric | C17936 | **basic** | every imx6 resistor is 0402 (62.5 mW); an IEC 61131-2 Type 1 digital input burns ~150 mW at 30 V in its series resistor however it is divided up |
@@ -117,6 +119,11 @@ C13585 is used because it is the basic one.
 | LED KT-0805Y yellow | LED_0805 | C2296 | **basic** | there is **no** basic yellow or green in 0603 anywhere at JLC |
 | LED KT-0805G green | LED_0805 | C2297 | **basic** | same |
 | LED KT-0805W white | LED_0805 | C34499 | **basic** | same; **LCSC number assumed** from the requested `c3499` |
+
+Removed from these tables: the 15 µH SWPA6045S buck inductor (C83374, imx6's `15uH`; replaced by
+the shared PNLS6045-100M in the processor-core table above), and the MCP4728T-E/UN DAC (C478093)
+and TLV9302IDR op-amp (C882648), both extended, which went with the six 4-20 mA outputs. None of
+the three is in `bom/unique_parts.csv` any more.
 
 ### Lines the new features deliberately did *not* add
 
@@ -127,14 +134,14 @@ Realised from values already on the BOM instead, to keep the line count down:
 | KSZ8081 REXT 6.49 kΩ 1 % | 4k7 + 1k5 + 2 × 120R = 6.44 k | −0.8 % |
 | PHY MDIO / INTRP pull-up 1.0 kΩ | 1k5 | +50 %, MDC ≤ 2.5 MHz so the RC has margin |
 | XTALI bias 2.2 MΩ | 2 M (C22976) | −9 %, start-up time only |
-| buck feedback for 3.3 V | 2 × 10k over (120R + 1k5 + 10k) | +0.68 % |
+| buck feedback for 3.3 V | R1 = 1k5 ∥ (10k + 10k) = 1395 Ω over R2 = (1k5 ∥ 1k5) + (120R ∥ 120R) = 810 Ω → 3.324 V | +0.7 % |
+| buck compensation R3 60 Ω, C7 880 nF | 120R ∥ 120R; 4 × 220n | Fz1 = 3.01 kHz = 0.65 × F_LC against a 0.7 target |
 | ~~magjack LED series resistor~~ | 120R | **not fitted** — the LEDs lived in the jack; TP7/TP8 bring LED0/LED1 out instead |
 | DI divider 68 k / 10 k (MS1) | 100k over (10k + 4k7) | 24 V → 3.08 V |
-| 4-20 mA shunt 100 Ω / 150 Ω | single 120R, ADC PGA at ±4.096 V | 20 mA → 2.40 V |
-| 4-20 mA sink sense 100 Ω | 2 × 120R in parallel = 60 Ω | 20 mA → 1.20 V, inside the DAC ref |
+| 4-20 mA shunt 100 Ω / 150 Ω | single 120R into the on-chip ADC | 20 mA → 2.40 V |
 | DO gate resistor 180 Ω (MS1) | 120R | faster slew, same function |
-| 1 kΩ ADC series resistor | 4k7 | ADC input is high-Z; slower anti-alias RC |
-| two I²C level translators | **not needed**: one 3.3 V I/O domain, both buses on hardware LPI2C | — |
+| 1 kΩ ADC series resistor | 120R | inside the on-chip ADC's RAS ≤ 1 kΩ limit (docs/hdg-verification.md) |
+| two I²C level translators | **not needed**: one 3.3 V I/O domain; the one remaining bus (backplane SMBus) is on hardware LPI2C4. The field I²C bus on LPI2C1 went with the DACs | — |
 
 ## Open items
 
@@ -148,6 +155,7 @@ Realised from values already on the BOM instead, to keep the line count down:
   **unverified** for `Crystal_SMD_3225-4Pin` (24 MHz). The `RJ45_Hanrun_HR911130A` case is closed by
   deletion — the magjack is off the card, `gen.board.STUB_SIZE` is empty and `just pcb` no longer
   prints `WARNING placeholder footprints`.
-* Two lines above are struck through: C54408 (magjack) and C160406 (7-pin JST). Neither is in
+* Three lines above are struck through: C54408 (magjack), C160406 (7-pin JST) and C160404 (4-pin
+  console JST). None is in
   `bom/unique_parts.csv` any more; the rows are kept here because this file is the imx6-reuse audit
   trail, and "we reused it, then stopped" is part of that record.

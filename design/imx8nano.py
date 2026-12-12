@@ -47,14 +47,15 @@ def bom_key(prefix):
 
 K = dict(mcu=bom_key("MIMXRT1062"), phy=bom_key("KSZ8081"), flash=bom_key("W25Q128"),
          esd=bom_key("SRV05-4"), x24="24MHz", x32="32.768kHz", usbc=bom_key("USB-C"),
-         sd=bom_key("microSD"), j4=bom_key("SM04B"),
-         lsoc=bom_key("10uH"), led=bom_key("LED KT-0603R"),
+         sd=bom_key("microSD"),
+         # ONE inductor line for both converters: L1 on the RT1062's on-chip DCDC (rt1062_core)
+         # and L2 on the TPS5430 below (docs/economy-bom.md "One inductor")
+         ind=bom_key("10uH"), led=bom_key("LED KT-0603R"),
          # industrial I/O (docs/backplane.md, docs/field-io.md)
          buck=bom_key("TPS5430"), din=bom_key("86094327313755ELF"), rjf=bom_key("45048-99M111"),
-         ind15=bom_key("15uH"), fet=bom_key("HL2310A"), fly=bom_key("SS210"),
+         fet=bom_key("HL2310A"), fly=bom_key("SS210"),
          tvs=bom_key("SMBJ33CA"), clamp=bom_key("1N5819WS"),
          rs422=bom_key("SP3485EN"), pairtvs=bom_key("PSM712"),
-         dac=bom_key("MCP4728"), opa=bom_key("TLV9302"),
          ledr=bom_key("LED NCD0805R1"), ledy=bom_key("LED KT-0805Y"),
          ledg=bom_key("LED KT-0805G"), ledw=bom_key("LED KT-0805W"),
          # 12-port field block (docs/field-io.md): Schmitt digital in, native-FlexCAN transceiver
@@ -274,7 +275,7 @@ place(K["buck"], uref(), "TPS5430DDAR", bkn,
            "rail. At 3.3 V out from 24 V in the duty cycle is 13.75 %, i.e. 275 ns on-time at "
            "500 kHz against a ~200 ns minimum -- the tightest spec on this converter")
 cap("BUCK_BOOT", "10n", (PWX + 140, PWY), net2="BUCK_PH")
-inductor(K["ind15"], "BUCK_PH", "VDD_3V3", (PWX + 152, PWY))
+inductor(K["ind"], "BUCK_PH", "VDD_3V3", (PWX + 152, PWY))
 # Catch diode. TI's reference uses a 40 V part (B340A), but the 24 V entry TVS clamps at 53.3 V, so a
 # 40 V diode would avalanche inside its own protection envelope. Same 100 V SS210 as the field flyback:
 # one BOM line, no 40 V part anywhere. At 3.3 V out it dissipates ~0.37 W at the 0.5 A design point,
@@ -285,36 +286,43 @@ add(K["fly"], dref(), "D", {"1": "BUCK_PH", "2": "GND"}, (PWX + 164, PWY))
 # why this board used to carry a 220 uF polymer can -- an extended part, and JLC's basic library
 # has no capacitor in that ESR window (its two tantalums are 1.7 and 3 Ohm). TI's datasheet has a
 # second, documented way to close the loop: SLVS632 sec. 7.2.3 "Circuit Using Ceramic Output Filter
-# Capacitors" (Figure 7-11), at exactly this operating point -- 3.3 V out, 15 uH, 100 uF -- with a
-# pole/zero network around the feedback divider. design/buck_comp.py holds the equations (17)-(23)
-# and tests/test_economy.py runs them against the parts placed here.
+# Capacitors" (Figure 7-11), a pole/zero network around the feedback divider whose three
+# frequencies hang off the output filter's LC resonance. design/buck_comp.py holds the equations
+# (16)-(23) and tests/test_economy.py runs them against the parts placed here.
 #
-#   Co    6 x 10u/50V 1206 at the inductor (a 50 V part at 3.3 V has lost ~3 % to DC bias) plus
-#         the ~40 uF of decoupling that is on VDD_3V3 anyway: ~100 uF effective, F_LC ~ 4.1 kHz
-#         (the datasheet wants <= 7 kHz, i.e. >= 34 uF with 15 uH)
-#   R1    1k5            VDD_3V3 - VSENSE       TI's 10k network scaled by 1/6.67 so that every
-#   C6    10n            across R1              value is one this BOM already carries:
-#   R2    1k5 || 1k5 + 120R = 870R  to GND      Fz2 = 1/(2 pi R1 C6)        = 10.6 kHz (2.6 F_LC)
-#   C7    3 x 220n = 660n  VSENSE - FB_Z        Fp1 = 1/(2 pi C7 (R1||R2))  = 438 Hz
-#   R3    120R || 240R = 80R  FB_Z - GND        Fz1 = 1/(2 pi R3 C7)        = 3.0 kHz (0.73 F_LC)
-#   C4    1n             VSENSE - GND           C6 / 10, as the datasheet asks
-# VSENSE = 1.221 V -> 1.221 * (1 + 1500/870) = 3.326 V (+0.8 %); divider current 1.39 mA.
+# The inductor is 10 uH, not the 15 uH of TI's example: it is the same part as the on-chip DCDC's
+# (one extended BOM line instead of two). So the network is TI's procedure run again for this LC
+# rather than TI's example values scaled:
+#
+#   Co    8 x 10u/50V 1206 at the inductor (a 50 V part at 3.3 V has lost ~3 % to DC bias) plus
+#         the ~40 uF of decoupling that is on VDD_3V3 anyway: ~118 uF effective, F_LC ~ 4.6 kHz.
+#         The datasheet wants <= 7 kHz, i.e. >= 51.7 uF with 10 uH and >= 64.6 uF with the
+#         inductor at -20 %; the eight alone are 77.6 uF. Six, as behind the 15 uH, were 58 uF.
+#   R1    1k5 || (10k + 10k) = 1395R  VDD_3V3 - VSENSE   every value is one the BOM already has:
+#   C6    10n            across R1                Fz2 = 1/(2 pi R1 C6)        = 11.4 kHz (2.46 F_LC)
+#   R2    1k5 || 1k5 + 120R || 120R = 810R        Fp1 = 1/(2 pi C7 (R1||R2))  = 353 Hz
+#   C7    4 x 220n = 880n  VSENSE - FB_Z          Fz1 = 1/(2 pi R3 C7)        = 3.0 kHz (0.65 F_LC)
+#   R3    120R || 120R = 60R  FB_Z - GND
+#   C4    1n             VSENSE - GND             C6 / 10, as the datasheet asks
+# VSENSE = 1.221 V -> 1.221 * (1 + 1395.3/810) = 3.324 V (+0.7 %); divider current 1.5 mA.
 for _i in range(buck_comp.N_COUT):
     cap("VDD_3V3", "10u/50V", (PWX + 176 + 10 * _i, PWY + 14))
 cap("VDD_3V3", "100n", (PWX + 188, PWY))
-res("1k5", "VDD_3V3", "BUCK_FB", (PWX + 200, PWY))                     # R1
+res("1k5", "VDD_3V3", "BUCK_FB", (PWX + 200, PWY))                     # R1 = 1k5 || (10k + 10k)
+res("10k", "VDD_3V3", "BUCK_FB_A", (PWX + 200, PWY + 42))
+res("10k", "BUCK_FB_A", "BUCK_FB", (PWX + 212, PWY + 42))
 cap("VDD_3V3", "10n", (PWX + 200, PWY + 28), net2="BUCK_FB")           # C6
 res("1k5", "BUCK_FB", "BUCK_FB_B", (PWX + 212, PWY))                   # R2 = 1k5 || 1k5 ...
 res("1k5", "BUCK_FB", "BUCK_FB_B", (PWX + 224, PWY))
-res("120R", "BUCK_FB_B", "GND", (PWX + 236, PWY))                      # ... + 120R
-for _i in range(3):                                                    # C7 = 3 x 220n
+res("120R", "BUCK_FB_B", "GND", (PWX + 236, PWY))                      # ... + 120R || 120R
+res("120R", "BUCK_FB_B", "GND", (PWX + 224, PWY + 42))
+for _i in range(4):                                                    # C7 = 4 x 220n
     cap("BUCK_FB", "220n", (PWX + 212 + 12 * _i, PWY + 28), net2="BUCK_FB_Z")
-res("120R", "BUCK_FB_Z", "GND", (PWX + 248, PWY + 28))                 # R3 = 120R || (120R + 120R)
-res("120R", "BUCK_FB_Z", "BUCK_FB_Y", (PWX + 260, PWY + 28))
-res("120R", "BUCK_FB_Y", "GND", (PWX + 272, PWY + 28))
+res("120R", "BUCK_FB_Z", "GND", (PWX + 260, PWY + 28))                 # R3 = 120R || 120R
+res("120R", "BUCK_FB_Z", "GND", (PWX + 272, PWY + 28))
 cap("BUCK_FB", "1n", (PWX + 248, PWY))                                 # C4
-# field 24 V for the discrete outputs and the 4-20 mA loops; F1 position (fit a fuse in place of the 0R)
-res("0R", "P24V", "P24V_FIELD", (PWX + 290, PWY), Note="F1 position: fit a fuse for field wiring")
+# field 24 V for the discrete outputs and the 4-20 mA transmitters; F1 position (fit a fuse in place of the 0R)
+res("0R", "P24V", "P24V_FIELD", (PWX + 310, PWY), Note="F1 position: fit a fuse for field wiring")
 
 # =============================================================== andon stack (top side, front corner)
 # Active low: GPIO sinks the LED. 120R from 3V3 gives ~11 mA red / ~2.5 mA green-white (Vf ~3.0 V).
@@ -425,7 +433,7 @@ for _i, (_p, _uart) in enumerate((("A", "RS422A"), ("B", "RS422B"))):
     place(K["pairtvs"], dref(), "PSM712", ptv,
           {"IO1": f"RX{_p}_P", "IO2": f"RX{_p}_N", "COM": "GND"}, (RSX + 200, _y))
 
-# =============================================================== field I/O: 4-20 mA in and out
+# =============================================================== field I/O: 4-20 mA in
 # In:  field current -> AIn pin -> 120 R shunt -> GND, tapped through 120 R + 4u7 into an on-chip
 #      12-bit ADC pad (rt1062_core.ADC_PADS). 4-20 mA reads 0.48-2.40 V against VREFH =
 #      VDDA_ADC_3P3 = 3.3 V -- 73 % of full scale, with room to read a 27.5 mA over-range.
@@ -437,63 +445,13 @@ for _i, (_p, _uart) in enumerate((("A", "RS422A"), ("B", "RS422B"))):
 #      150 ns). 120 R + the 120 R shunt is 240 R at worst, so sample time stays firmware's choice
 #      rather than a board constraint. 120 R x 4u7 puts the anti-alias corner at 282 Hz, where
 #      4k7 x 100n had it at 339 Hz (docs/field-io.md).
-# Out: the board sources the loop from P24V_FIELD and regulates it with a ground-referenced low-side
-#      sink: MCP4728 (0-2.048 V) -> TLV9302 -> 2 x 10k divider -> HL2310A gate, 2 x 120 R = 60 R
-#      sense in the source. 20 mA needs 1.20 V of setpoint, inside the DAC's internal 2.048 V
-#      reference at gain 1.
-#      The op-amp runs from the 24 V FIELD rail, not from 3.3 V. The loop has always had plenty of
-#      compliance at the drain -- 20 mA into 500 R leaves 8.0 V of Vds even at the IEC 61131-2
-#      minimum 19.2 V rail -- but the *gate* does not fit under 3.3 V: the source sits at 1.20 V at
-#      full scale and the HL2310A's Vgs(th) is up to 2.0 V, so the op-amp output has to reach
-#      >= 3.2 V against an RRIO swing that stops 0.1 V short of the rail. That was the shortfall the
-#      merge inherited. A 40 V part on the field rail has 11 V of margin instead of none.
-#      Cost of moving the supply: the open-loop output would slam the gate to the rail, so the gate
-#      is driven through a 2 x 10k divider to GND -- Vgs = Vout/2 - Vsns, which caps Vgs at 15.0 V
-#      on a 30 V rail against the HL2310A's +/-20 V limit. The divider returns to GND and not to
-#      the sense node, so its current never passes through the 60 R and adds no measurement error.
-# There is no native DAC on this part, which is why the MCP4728 stays where the ADC went away.
-N_AI, N_AO = rt1062_core.N_AI, rt1062_core.N_AO
-N_DAC = rt1062_core.N_DAC            # four channels per MCP4728, one LDAC pad each
-N_OPA = rows_for(N_AO, 2)            # two channels per TLV9302
+# There are NO 4-20 mA outputs on this card any more. The six it had were an MCP4728 DAC (the
+# RT1062 has none on chip) into a TLV9302 40 V op-amp driving an HL2310A current sink -- two JLC
+# extended lines with no basic or preferred equivalent that works on a 30 V rail, which is the
+# whole reason they went: docs/economy-bom.md "What was removed". Port 6, the two LPI2C1 pads and
+# the two LDAC GPIOs they used are spare.
+N_AI = rt1062_core.N_AI
 AX = 60
-AY = band(max(N_DAC, N_OPA))
-dacn = ic("MCP4728", "U", ["1|VDD:power_in", "2|SCL:input", "3|SDA:bidirectional", "4|LDAC:input",
-                           "5|RDY:open_collector", "6|VOUTA:output", "7|VOUTB:output",
-                           "8|VOUTC:output", "9|VOUTD:output", "10|VSS:power_in"])
-# One quad DAC per four current outputs. Every MCP4728 leaves the factory at 0x60, and the only way
-# to re-address one is the I2C general-call address-write, which uses LDAC as the device-select
-# qualifier -- so each device needs its OWN LDAC GPIO (DAC_LDAC0, DAC_LDAC1, ...) and the devices
-# have to be re-addressed one at a time at commissioning. That is the whole cost of going past four
-# outputs, and it is firmware work, not board work (docs/field-io.md "Outputs").
-for _k in range(N_DAC):
-    _n = min(4, N_AO - 4 * _k)
-    place(K["dac"], uref(), "MCP4728", dacn,
-          {"VDD": "VDD_3V3", "VSS": "GND", "SCL": "FIO_SCL", "SDA": "FIO_SDA",
-           "LDAC": f"DAC_LDAC{_k}",
-           **{f"VOUT{'ABCD'[_c]}": f"AO{4 * _k + _c}_SET" for _c in range(_n)}},
-          (AX, AY + ROW_H * _k),
-          TODO="ships at I2C address 0x60 (EEPROM, reprogrammable); LDAC must be GPIO-driven, and "
-               "is per-device so that two of them can be told apart at commissioning")
-    cap("VDD_3V3", "100n", (AX + 60, AY + ROW_H * _k))
-    cap("VDD_3V3", "1u", (AX + 72, AY + ROW_H * _k))
-# Same SOIC-8 pinout as the TLV9002 it replaces (TI SBOS941D Table 5-2), so the symbol is unchanged.
-opn = ic("TLV9302", "U", ["1|OUTA:output", "2|INA_N:input", "3|INA_P:input", "4|VM:power_in",
-                          "5|INB_P:input", "6|INB_N:input", "7|OUTB:output", "8|VP:power_in"])
-for _k in range(N_OPA):
-    _a, _b = 2 * _k, 2 * _k + 1
-    place(K["opa"], uref(), "TLV9302", opn,
-          {"VP": "P24V_FIELD", "VM": "GND",
-           "INA_P": f"AO{_a}_SET", "INA_N": f"AO{_a}_SNS", "OUTA": f"AO{_a}_GATE",
-           **({"INB_P": f"AO{_b}_SET", "INB_N": f"AO{_b}_SNS", "OUTB": f"AO{_b}_GATE"}
-              if _b < N_AO else {})},
-          (AX + 120, AY + ROW_H * _k),
-          TODO="4.5-40 V, abs max 42 V. Both inputs sit within 1.2 V of GND, which is inside the "
-               "(V-) - 0.2 V end of the common-mode range; the (V+) - 2 V end is never approached. "
-               "Vos +/-2.75 V/1000 over temperature is 0.29 % of span through the 60 R sense -- "
-               "worse than the TLV9002's 0.16 %, and calibratable at the DAC (docs/field-io.md)")
-    cap("P24V_FIELD", "100n/50V", (AX + 180, AY + ROW_H * _k))
-res("4k7", "FIO_SCL", "VDD_3V3", (AX + 240, AY))     # field I2C pull-ups: the DACs are alone on it
-res("4k7", "FIO_SDA", "VDD_3V3", (AX + 252, AY))
 AI_Y = band(rows_for(N_AI))
 for _i in range(N_AI):
     _x, _y = cell(_i, AI_Y)
@@ -504,19 +462,6 @@ for _i in range(N_AI):
     cap(f"AI{_i}_S", "4u7", (AX + _x + 24, _y))
     add(K["clamp"], dref(), "D", {"1": "VDD_3V3", "2": f"AI{_i}_S"}, (AX + _x + 36, _y))
     add(K["clamp"], dref(), "D", {"1": f"AI{_i}_S", "2": "GND"}, (AX + _x + 48, _y))
-AO_Y = band(rows_for(N_AO, 3))
-for _i in range(N_AO):
-    _x, _y = cell(_i, AO_Y, per_row=3)
-    place(K["fet"], f"Q{N_DO + 1 + _i}", "HL2310A", fetn,
-          {"G": f"AO{_i}_GR", "S": f"AO{_i}_SNS", "D": f"AO{_i}"}, (AX + 2 * _x, _y))
-    # 2 x 10k from the op-amp output to GND, gate on the midpoint: halves the gate drive so an
-    # open loop cannot take Vgs past the HL2310A's +/-20 V. To GND, not to the source, so the
-    # divider current bypasses the 60 R sense and costs no accuracy.
-    res("10k", f"AO{_i}_GATE", f"AO{_i}_GR", (AX + 2 * _x + 24, _y))
-    res("10k", f"AO{_i}_GR", "GND", (AX + 2 * _x + 36, _y))
-    cap(f"AO{_i}_GATE", "100n", (AX + 2 * _x + 48, _y), net2=f"AO{_i}_SNS")   # loop compensation
-    res("120R", f"AO{_i}_SNS", "GND", (AX + 2 * _x + 60, _y))                 # 2 x 120R = 60R
-    res("120R", f"AO{_i}_SNS", "GND", (AX + 2 * _x + 72, _y))
 
 # =============================================================== field I/O: CAN x 2
 # Native FlexCAN. The RT1062 has three FlexCAN instances, so each bus is a transceiver and nothing
@@ -571,8 +516,7 @@ PORT_FN = {
     1: {1: "TXA_P", 2: "TXA_N", 3: "RXA_P", 4: "CAN1_H", 5: "CAN1_L", 6: "RXA_N"},
     2: {1: "TXB_P", 2: "TXB_N", 3: "RXB_P", 4: "CAN2_H", 5: "CAN2_L", 6: "RXB_N"},
 }
-for _g, _n, _fmt in (("DO", N_DO, "DO{}"), ("DI", N_DI, "DI{}_FLD"),
-                     ("AI", N_AI, "AI{}"), ("AO", N_AO, "AO{}")):
+for _g, _n, _fmt in (("DO", N_DO, "DO{}"), ("DI", N_DI, "DI{}_FLD"), ("AI", N_AI, "AI{}")):
     for _ch, (_p, _c) in enumerate(fieldmap.slots(_g, _n)):
         PORT_FN.setdefault(_p, {})[_c] = _fmt.format(_ch)
 assert set(PORT_FN) <= set(range(1, RJ_PORTS + 1))

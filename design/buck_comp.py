@@ -20,20 +20,38 @@ and the targets hang off the LC resonance of the output filter:
     Fz1  = 0.7 * F_LC                                                 (19)
     Fz2  = 2.5 * F_LC                   "2.3 to 2.7 work well"        (20)
 
-TI's example is this board's operating point (3.3 V, 15 uH, 100 uF) with R1 = 10k, R2 = 5.9k,
-R3 = 549R, C6 = 1500 pF, C7 = 0.1 uF, C4 = 150 pF. This board uses the same network with every
-impedance divided by 6.67, because that lands each value on a part the BOM already has:
-R1 = 1k5, R2 = 870R, R3 = 80R, C6 = 10n, C7 = 660n, C4 = 1n.
+TI's example is 3.3 V, 15 uH, 100 uF with R1 = 10k, R2 = 5.9k, R3 = 549R, C6 = 1500 pF,
+C7 = 0.1 uF, C4 = 150 pF. This board has the same output and the same ~100 uF, but a 10 uH
+inductor -- the one part number it shares with the RT1062's on-chip DCDC -- so F_LC is 5.0 kHz
+instead of 4.1 and the three targets move with it. The network is the datasheet procedure run for
+that LC, with every value built from a line the BOM already has:
+R1 = 1k5 || (10k + 10k) = 1395R, R2 = 1k5 || 1k5 + 120R || 120R = 810R, R3 = 120R || 120R = 60R,
+C6 = 10n, C7 = 4 x 220n = 880n, C4 = 1n. Eight output capacitors instead of six: with 10 uH the
+7 kHz limit needs 51.7 uF, 64.6 uF with the inductor at -20 %, and six derated 10 uF are 58 uF.
+
+The inductor itself is sized by sec. 7.2.1.2.4.1, equations (4)-(6), which are here too:
+
+    L_MIN  = Vout (Vin_max - Vout) / (Vin_max K_IND Iout Fsw)         (4)   K_IND 0.2 to 0.3
+    I_RMS  = sqrt(Iout^2 + (Vout (Vin_max - Vout) / (Vin_max L Fsw 0.8))^2 / 12)   (5)
+    I_PK   = Iout + Vout (Vin_max - Vout) / (1.6 Vin_max L Fsw)       (6)
+
+("In general, inductor values for use with the TPS5430 are in the range of 10 uH to 100 uH.")
 
 This module is the arithmetic only. design/imx8nano.py places the parts and
 tests/test_economy.py reads them back out of the design and runs these functions on them.
 """
 import math
 
-L_OUT = 15e-6           # SWPA6045S150MT
+L_OUT = 10e-6           # PNLS6045-100M (DMBJ, LCSC C2849537), +/-20 %
+L_TOL = 0.20
+L_ISAT = 4.5            # A, the part's saturation current (inductance down <= 30 %)
+L_DCR_MAX = 0.057 * 1.3  # Ohm: the datasheet gives 57 mOhm +/-30 %
+F_SW = 500e3            # TPS5430 oscillator, 400 / 500 / 600 kHz
+I_OUT_MAX = 3.0         # A: the regulator's rating. The board's own load is ~0.7 A.
+I_LIMIT = (4.0, 5.0, 6.0)   # A: high-side peak current limit, min / typ / max
 VREF = 1.221            # TPS5430 VSENSE reference, V
 F_LC_MAX = 7000.0       # SLVS632 sec. 7.2.3.2.1
-N_COUT = 6              # 10u/50V 1206 at the inductor
+N_COUT = 8              # 10u/50V 1206 at the inductor (six were enough behind 15 uH)
 
 # Fraction of the nominal capacitance left at 3.3 V DC bias, per LCSC part. These are ESTIMATES
 # from the usual class-II bias behaviour for the case size and voltage rating (a 50 V 1206 at 7 %
@@ -91,3 +109,19 @@ def effective_c(caps, scale=1.0):
     """Sum of [(value, lcsc)] at 3.3 V bias. A part missing from DC_BIAS_3V3 is a KeyError on
     purpose: a capacitor nobody has a bias figure for must not count towards the loop."""
     return sum(farads(v) * min(1.0, DC_BIAS_3V3[lcsc] * scale) for v, lcsc in caps)
+
+
+def l_min(v_in_max, v_out, k_ind, i_out=I_OUT_MAX, f_sw=F_SW):
+    """Equation (4): the smallest inductor for a ripple of k_ind x i_out."""
+    return v_out * (v_in_max - v_out) / (v_in_max * k_ind * i_out * f_sw)
+
+
+def i_rms(v_in_max, v_out, i_out=I_OUT_MAX, l_out=L_OUT, f_sw=F_SW):
+    """Equation (5), with the datasheet's own 0.8 derating of the inductance."""
+    ripple = v_out * (v_in_max - v_out) / (v_in_max * l_out * f_sw * 0.8)
+    return math.sqrt(i_out ** 2 + ripple ** 2 / 12.0)
+
+
+def i_peak(v_in_max, v_out, i_out=I_OUT_MAX, l_out=L_OUT, f_sw=F_SW):
+    """Equation (6): the 1.6 is 2 x the same 0.8 derating."""
+    return i_out + v_out * (v_in_max - v_out) / (1.6 * v_in_max * l_out * f_sw)

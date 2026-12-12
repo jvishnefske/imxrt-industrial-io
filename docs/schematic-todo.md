@@ -4,9 +4,10 @@
 (design.md "Naming"). The processor core is `design/rt1062_core.py`, the backplane / field I/O
 sections are in `design/imx8nano.py`.
 
-Result: **47 unique BOM lines** (budget 47, itemised in bom/budget.txt: 26 base + 21 industrial I/O),
-**212 footprints** (207 fitted parts + 1 DNP option + 4 grounded M3 holes) and **244 nets** on the
-generated PCB, against 265 footprints and 474 nets on the i.MX 8M Nano board. ERC: **0 errors, 0 non-ignored warnings**. The listed-but-ignored warnings are
+Result: **43 unique BOM lines** (itemised in bom/budget.txt; 6 of them JLC extended SMT lines),
+**433 footprints** (412 with an LCSC number + 17 DNP pads + 4 grounded M3 holes) and **332 nets** on
+the generated PCB, all assembled parts on F.Cu. The board is **unrouted**. ERC (not re-run for
+this doc update): **0 errors, 0 non-ignored warnings**. The listed-but-ignored warnings are
 `lib_symbol_issues` + `footprint_link_issues`: the generated `gen:` symbols and the `imx8nano:`
 footprint are not in a library table yet; resolve when the sym/fp libs are installed in the project.
 
@@ -18,11 +19,10 @@ docs/parts-from-imx6.md):
 
 | wanted | built from | error |
 |---|---|---|
-| buck feedback for 3.3226 V | 2 x 10k over (120R + 1k5 + 10k) | +0.68 % on 3.3 V |
+| buck feedback for 3.324 V | R1 = 1k5 \|\| (10k + 10k) = 1395 R over R2 = (1k5 \|\| 1k5) + (120R \|\| 120R) = 810 R | +0.7 % on 3.3 V |
 | KSZ8081 REXT 6.49 kOhm | 4k7 + 1k5 + 2 x 120R = 6.44 k | -0.8 % |
 | PHY MDIO / INTRP pull-up 1.0 kOhm | 1k5 | +50 %, see below |
 | XTALI bias 2.2 MOhm | 2 M (C22976) | -9 %, start-up time only |
-| 4-20 mA sink sense 100 Ohm | 2 x 120R in parallel = 60 Ohm | 20 mA -> 1.20 V, inside the DAC ref |
 | DI divider 68 k / 10 k (MS1) | 100k over (10k + 4k7) | 24 V -> 3.08 V |
 
 `U4` is intentionally unused: the i.MX 8M Nano board's `U4` was the RTL8201F PHY, and renumbering
@@ -62,15 +62,20 @@ unverified items" and in the owning doc's "Open items".
 - **TPS5430DDAR** [TI SLVS632L Table 4-1]: 1 BOOT, 2/3 NC, 4 VSENSE, 5 ENA, 6 GND, 7 VIN, 8 PH,
   DAP = GND. ENA floating = always on. C_BOOT exactly 0.01 uF. Reference 1.221 V. Internally
   compensated for an ESR capacitor; this board uses the datasheet's ceramic-output network instead
-  (SLVS632 Fig. 7-11, design/buck_comp.py) with 6 x 10u/50V. **Needs a load-step check on the bench.**
+  (SLVS632 Fig. 7-11, design/buck_comp.py), re-derived for the 10 uH inductor, with 8 x 10u/50V.
+  **Needs a load-step check on the bench.**
+- **PNLS6045-100M** (DMBJ, C2849537), L1 on the on-chip DCDC and L2 on the TPS5430: two-terminal,
+  no polarity. Fitted on the stock `L_Sunlord_SWPA6045S` land (pads 1.7 x 5.7 at +/-2.25; the
+  part's EasyEDA land is 2.2 x 5.72 at +/-2.5, datasheet terminal <= 1.65 x <= 5.0). The datasheet
+  gives Isat (4.5 A) but **no temperature-rise current**; and Isat is inside the TPS5430's
+  4.0-6.0 A current-limit window, so the part saturates on a dead short. See docs/backplane.md.
 - **SP3485EN-L/TR** [MaxLinear SP3485 pin table]: 1 RO, 2 /RE, 3 DE, 4 DI, 5 GND, 6 A, 7 B, 8 VCC.
   Two per RS-422 port: driver (DE = /RE = 3V3) and receiver (DE = /RE = DI = GND).
-- **MCP4728T-E/UN** [Microchip DS22187E Table 3-1]: 1 VDD, 2 SCL, 3 SDA, 4 LDAC, 5 RDY/BSY,
-  6-9 VOUT A-D, 10 VSS. Internal 2.048 V reference; LDAC must be GPIO-driven.
-- **TLV9302IDR** [TI SBOS941D Table 5-2, SOIC-8 dual]: 1 OUTA, 2 -INA, 3 +INA, 4 V-, 5 +INB,
-  6 -INB, 7 OUTB, 8 V+ -- identical to the TLV9002IDR it replaces. 4.5-40 V, so it runs from
-  **P24V_FIELD**: neither 5 V (gone with the PMIC) nor 3.3 V can make the FET gate drive
-  (docs/field-io.md "The compliance problem, and the fix").
+- *(removed)* ~~**MCP4728T-E/UN**~~ and ~~**TLV9302IDR**~~: the DAC and the 40 V op-amp of the six
+  4-20 mA outputs are off the card, and the outputs with them (no AO nets, no `FIO_SCL`/`FIO_SDA`,
+  no `DAC_LDAC0/1`; `GPIO_SD_B1_04/05` and `GPIO_AD_B0_00/01` are spare pads). Nothing about
+  either part is left to verify. Getting the outputs back without an extended line would need a
+  new circuit (PWM + RC setpoint, LM2904 on its own ~12 V shunt rail) that nobody has designed.
 - **HL2310A** [Zhuhai Hongjiacheng datasheet function diagram, SOT-23]: 1 G, 2 S, 3 D.
 - **PSM712-LF-T7** [ProTek 05094.R13, SOT-23]: pin 3 = common/GND, pins 1 and 2 = the protected lines.
   Asymmetric: 12 V standoff with the line positive, 7 V with it negative. JLC mislabels it
@@ -86,7 +91,6 @@ unverified items" and in the owning doc's "Open items".
   7 GND, 8 4Y, 9 4A, 10 5Y, 11 5A, 12 6Y, 13 6A, 14 VCC. Inverting, so firmware inverts back.
 - **SN65HVD230DR** [TI SLOS346O sec 7, SOIC-8]: 1 D, 2 GND, 3 VCC, 4 R, 5 Vref, 6 CANL, 7 CANH,
   8 RS. RS to GND through 10k = slope-control mode; Vref left open (no split termination).
->>>>>>> industrial-io
 
 ## Changes applied on this branch
 
@@ -94,14 +98,14 @@ unverified items" and in the owning doc's "Open items".
 - Decoupling rebuilt to **HDG Table 2** exactly (220n and 4u7 in 0402, 22u in 0805), counted by a
   test rather than estimated.
 - Buck re-targeted from 5 V to **3.3 V** in one stage; `VBUS_5V` no longer exists, and the USB-C
-  bench-power DNP link was removed. The 4-20 mA loop driver could not follow the rail down: it is a
-  **TLV9302 on P24V_FIELD** with a 2 x 10k gate divider, not a TLV9002 on a logic rail.
+  bench-power DNP link was removed. (The 4-20 mA loop driver that could not follow the rail down
+  — a TLV9302 on P24V_FIELD — has since been removed with the 4-20 mA outputs.)
 - CAN is **native FlexCAN1/FlexCAN2**; the MCP2518FD controllers, their 40 MHz crystals and load
   capacitors are gone, and so are the SPI, chip-select and interrupt nets.
-- The 4-20 mA inputs are the **on-chip 12-bit ADCs** (4 channels on ADC1, 4 on ADC2); both ADS1115
+- The 4-20 mA inputs are the **on-chip 12-bit ADCs** (sixteen channels, the whole `GPIO_AD_B1` bank); both ADS1115
   are gone, and the series resistor dropped from 4k7 to 120 R to meet the datasheet's RAS limit.
-- Both 3.3 V I2C buses are now **native LPI2C** (LPI2C1 for the field analog bus, LPI2C4 for the
-  backplane SMBus) instead of bit-banged, because every pad bank on this part is one 3.3 V domain.
+- The backplane SMBus is **native LPI2C4** instead of bit-banged, because every pad bank on this
+  part is one 3.3 V domain. The field analog bus that was on LPI2C1 is gone with the DACs.
 - RS-422 moved to **native LPUART4 / LPUART5**; the net names became `RS422A_*` / `RS422B_*` so they
   say what the pair does rather than which peripheral drives it.
 - `XTALI`/`XTALO`/`RTC_XTALI`/`RTC_XTALO` are typed `passive` in the ball CSV, so ERC stops asking
@@ -112,6 +116,15 @@ unverified items" and in the owning doc's "Open items".
   it, so the bottom BGA's reserved escape channel was 1.1 mm narrower than intended.
 - `gen.board.Grid.R` 0.5 -> 0.25 mm, so a 0402 books 2.5 x 1.5 mm instead of 3.0 x 2.0 mm and
   **28** decoupling caps fit in the processor's 11 x 11 mm shadow instead of 15.
+- *(supersedes the two items above)* **U1 moved to F.Cu** at (52, 42), rotation 180, and every
+  assembled part is on the top side; B.Cu carries no footprint. The decoupling no longer sits in
+  the processor's shadow: it stands in a 3.75 mm ring around the package (`gen.board.DECAP_RING`),
+  2.3-8.8 mm from the balls it serves (docs/hdg-verification.md).
+- **Half the extended lines removed** (10 -> 6 extended SMT, 47 -> 43 lines): the console header
+  J4 (LPUART1 is on DNP pads TP16/TP17), the MCP4728 and TLV9302 with the six 4-20 mA outputs,
+  and the two inductors merged into one PNLS6045-100M (L1 and L2).
+- Field block ports re-allocated: DI on 3-5, AI on 7-9, DO on 10-11, ports 6 and 12 spare
+  (docs/field-io.md, design/fieldmap.py). 46 field channels.
 
 ## Still placeholder / unverified
 
@@ -132,8 +145,15 @@ unverified items" and in the owning doc's "Open items".
   pads carry what a jack would want (3V3 chip-side, GND line-side), and nothing else about the line
   side -- transformer, common-mode choke, terminations, pair impedance past the pads -- exists.
 - **The DNP pads have never been probed** and no probe/fixture clearance check was done around
-  either cluster (TP1..TP8, TP9..TP15). They were placed on an anchor grid, not to a fixture
+  either cluster (TP1..TP8, TP9..TP17). They were placed on an anchor grid, not to a fixture
   drawing.
+- **The console is two bare pads** (TP16 TXD, TP17 RXD; GND on TP15, 3V3 on TP9). There is no
+  connector pin order left to verify, and no keyed connector to stop TXD/RXD being swapped by hand.
+- **Buck inductor at the bottom of the TPS5430's range** (10 uH of 10-100 uH), ripple 0.57 A p-p at
+  24 V; loop compensation re-derived but **not simulated or measured**, and continuous 3 A in the
+  inductor is thermally unverified (no Irms in its datasheet).
+- **Decoupling distance on the single-sided load** has not been simulated or measured
+  (docs/hdg-verification.md open item 9a).
 - **USB-C CC Rd 4k7 rather than the spec 5k1** (inside the +/-20 % window, kept from the previous BOM).
 - **`BOOT_CFG = 0x00` selects "FlexSPI serial NOR"**, which is what HDG Table 11 lists for this
   pinout, but the exact `BOOT_CFG1[7:4]` encoding was not read out of IMXRT1060RM's System Boot

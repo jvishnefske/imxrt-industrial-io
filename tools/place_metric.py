@@ -19,8 +19,9 @@ Three numbers, in the order they matter:
             busiest cell in mm of demand per mm^2, `p99` the 99th percentile. Two placements with
             the same HPWL route very differently if one of them piles its demand into one corner.
 
-  escape    the processor's escape problem. U1 is a 196-ball 0.65 mm BGA alone on B.Cu with a 2 mm
-            channel kept clear around its F.Cu shadow (gen.board.BGA_CHANNEL). Every one of its
+  escape    the processor's escape problem. U1 is a 196-ball 0.65 mm BGA on F.Cu with a ring
+            around it that only its two-terminal decoupling may enter (gen.board.DECAP_RING).
+            Every one of its
             signal nets has to leave through one of the four sides of that ring, and a side can
             only carry so many tracks. For each U1 net the side is the one its other pads lie
             toward; `escape_worst` is the most demanded side as a fraction of that side's
@@ -39,7 +40,11 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "tools"))
 from gen import board, sexp  # noqa: E402
 
-CELL = 2.0          # congestion grid, mm. Two of gen.board.BGA_CHANNEL's 2 mm channel per cell.
+CELL = 2.0          # congestion grid, mm
+# Width of the band around U1 over which `ring` averages the congestion demand. It was
+# gen.board.BGA_CHANNEL when U1 was on B.Cu and a 2 mm channel was kept clear round its F.Cu
+# shadow; the number is kept, so the figure stays comparable across that change.
+ESCAPE_RING = 2.0
 # The nets a zone serves, not a track: gen.board.ZONE_NETS is PLANE_NET plus the ISLANDS rails, so
 # the F.Cu P24V_FIELD pour is in here too. Their pad bounding boxes are not wire length. P24V_FIELD
 # alone spans 76 x 32 mm by design (docs/stackup.md), which would be 143 mm of phantom HPWL.
@@ -160,9 +165,9 @@ def measure(pcb, worst=0):
             by_cls[classify(net, pats)] = by_cls.get(classify(net, pats), 0.0) + L
     grid, peak, p99 = congestion(nets)
     dem, frac = escape(u1_pads, nets, boxes["U1"])
-    # mean demand over the cells the U1 escape ring covers (the 2 mm channel around its shadow)
+    # mean demand over the cells the U1 escape ring covers (ESCAPE_RING around its courtyard)
     _l, x0, y0, x1, y1 = boxes["U1"]
-    c = board.BGA_CHANNEL
+    c = ESCAPE_RING
     ring = [grid[i][j]
             for i in range(max(0, int((x0 - c) / CELL)), min(len(grid), int((x1 + c) / CELL) + 1))
             for j in range(max(0, int((y0 - c) / CELL)), min(len(grid[0]), int((y1 + c) / CELL) + 1))]

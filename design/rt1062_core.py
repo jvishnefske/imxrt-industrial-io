@@ -9,8 +9,8 @@ the same lines. `build(ctx)` is handed the helpers of the board script (`add`, `
 `ic`, `place`, the BOM key map `K`) and adds parts to the shared list.
 
 The pin map lives in `PINMAP` below and is published as docs/rt1062-pinmap.md. Net names that
-the field-I/O section consumes (`DO0_G`, `DI0`, `ANDON_R`, `BID0`, `SMBCLK`, `FIO_SCL`,
-`DAC_LDAC`, `RS422A_TXD`, ...) are fixed strings, so re-mapping a pad never reaches that code.
+the field-I/O section consumes (`DO0_G`, `DI0`, `ANDON_R`, `BID0`, `SMBCLK`,
+`RS422A_TXD`, ...) are fixed strings, so re-mapping a pad never reaches that code.
 
 Sources, all primary unless marked:
   DS   NXP IMXRT1060CEC Rev.1 07/2020 (ball map, rails, special signals)
@@ -33,8 +33,9 @@ import fieldmap
 #   * 24 V  -- N_DO x DO_CHANNEL_A has to fit the backplane's six 24 V contacts
 #              (docs/backplane.md "Current budget at 24 V"), which is what sets the published
 #              0.3 A per channel rather than any FET limit.
-N_DO, N_DI, N_AI, N_AO, N_CAN = 12, 18, 16, 6, 2
-N_DAC = -(-N_AO // 4)        # MCP4728s, four channels each, one GPIO-driven LDAC apiece
+# There are no 4-20 mA OUTPUTS: the six the card had needed an MCP4728 DAC and a TLV9302 op-amp,
+# two JLC extended lines, and went with them (docs/economy-bom.md "What was removed").
+N_DO, N_DI, N_AI, N_CAN = 12, 18, 16, 2
 
 # ------------------------------------------------------- field digital I/O pads
 # Both directions live entirely in the EMC bank, i.e. entirely in GPIO4, so each direction is one
@@ -141,12 +142,8 @@ PINMAP = {
     "GPIO_EMC_12": ("SMBCLK", "ALT2 LPI2C4_SCL", "backplane SMBus clock"),
     "GPIO_EMC_11": ("SMBDAT", "ALT2 LPI2C4_SDA", "backplane SMBus data"),
     # --- everything the digital channels pushed out of the EMC bank ---
-    # The field analog bus stays native LPI2C1, on its GPIO_SD_B1 alternates rather than on
-    # GPIO_AD_B1_00/01, because every GPIO_AD_B1 pad is now an ADC input. Every pad bank on this
-    # part is one 3.3 V domain, so none of this needs bit-banging or a level translator -- the
-    # i.MX 8M Nano had to do both (docs/field-io.md "I2C").
-    "GPIO_SD_B1_04": ("FIO_SCL", "ALT2 LPI2C1_SCL", "field analog bus (MCP4728 DACs)"),
-    "GPIO_SD_B1_05": ("FIO_SDA", "ALT2 LPI2C1_SDA", "field analog bus"),
+    # (GPIO_SD_B1_04/05 carried LPI2C1 to the MCP4728 DACs; with the 4-20 mA outputs gone they are
+    # spare, and still the only LPI2C1 pads free of an ADC input if a field I2C bus comes back.)
     # RS-422 moves from LPUART3/LPUART2 (both on GPIO_AD_B1) to LPUART4/LPUART5 on GPIO_B1 spares.
     # LPUART2's only alternates are GPIO_SD_B1_10/11, which are FlexSPI data lines, so it could not
     # have stayed; the net names say what the pair does, so this does not reach the field-I/O code.
@@ -163,10 +160,6 @@ PINMAP = {
     "GPIO_SD_B1_01": ("BID1", "ALT5 GPIO3_IO01", "backplane slot ID bit 1"),
     "GPIO_SD_B1_02": ("BID2", "ALT5 GPIO3_IO02", "backplane slot ID bit 2"),
     "GPIO_SD_B1_03": ("SMBALERT_N", "ALT5 GPIO3_IO03", "backplane SMBALERT#"),
-    # one LDAC per MCP4728: it is the device-select qualifier for the I2C address-write, so two
-    # DACs that both ship at 0x60 can only be told apart by separate LDAC lines
-    **{f"GPIO_AD_B0_{i:02d}": (f"DAC_LDAC{i}", f"ALT5 GPIO1_IO{i:02d}",
-                               f"MCP4728 #{i} LDAC") for i in range(N_DAC)},
     # --- CAN: the two field buses are native FlexCAN, straight into the transceivers ---
     # FlexCAN1/2 were reserved on GPIO_EMC_17/18 and 09/10 through the field-I/O merge and wired
     # there first; the digital-channel expansion took the whole EMC bank, so both buses moved to
@@ -290,7 +283,7 @@ def build(ctx):
     # about 33 uF across DCDC_LP and VDD_SOC_IN (we have 22u + 4u7 + 5 x 220n = 27.8 uF on VDD_SOC
     # plus the DCDC_IN group -- see docs/hdg-verification.md).
     DX, DY = 400, y + 10
-    ctx.inductor(K["lsoc"], "DCDC_LP", "VDD_SOC", (DX, DY))
+    ctx.inductor(K["ind"], "DCDC_LP", "VDD_SOC", (DX, DY))
     # DCDC_PSWITCH must rise at least 1 ms after DCDC_IN is stable, and DCDC_IN must reach 3.0 V
     # within 0.2 x RC (DS sec. 4.2.1.1). 10k x 100n = 1.0 ms, so DCDC_IN has 200 us to come up --
     # the TPS5430 start-up is far faster than that (docs/hdg-verification.md).
@@ -490,13 +483,13 @@ def build(ctx):
         res("10k", n, "VDD_3V3", (SX + 50 + 12 * i, SY))
     res("10k", "SD_CD_B", "VDD_3V3", (SX + 110, SY))
 
-    # =============================================================== console header + debug pads
-    add(K["j4"], "J4", "Conn_4",
-        {"1": "GND", "2": "VDD_3V3", "3": "CONSOLE_TXD", "4": "CONSOLE_RXD"}, (800, 760),
-        TODO="verify JST-SH pin order vs Qwiic/console convention")
-    # Debug access with no BOM line: the 7-pin JST-SH (J5, SM07B-SRSS-TB C160406) is gone and the
-    # same seven signals come out on unpopulated DNP pads, TP9..TP15 in the header's own pin order,
-    # so an existing fly-lead harness still maps 1:1 if someone tacks a connector on.
+    # =============================================================== console + debug pads
+    # Debug and console access with no BOM line. Two JST-SH headers used to stand here -- the 7-pin
+    # debug header (J5, SM07B-SRSS-TB C160406) and the 4-pin console header (J4, SM04B-SRSS-TB
+    # C160404, a JLC extended part) -- and both are gone: the same signals come out on unpopulated
+    # DNP pads, TP9..TP15 in the debug header's own pin order and TP16/TP17 for the console, so an
+    # existing fly-lead harness still maps 1:1 if someone tacks a connector on. The console's
+    # other two pins were GND and 3V3, which TP15 and TP9 already are.
     #
     # VREF is 3V3 on this part, and that is the one thing that differs from the i.MX 8M Nano build
     # (where NVCC_JTAG was the 1.8 V bank and VREF had to be a separate 1.8 V pad): the RT1062 has a
@@ -509,14 +502,17 @@ def build(ctx):
     # them -- they are board control, not debug, and both already carry their 10k pull-up.
     #
     # None of this is needed to program the card: the USB serial-download path is unchanged (BOOT
-    # strap + USB-C J2 into the ROM loader).
+    # strap + USB-C J2 into the ROM loader). LPUART1 on TP16/TP17 is also the ROM's UART
+    # serial-download port (HDG Table 8), which is why both keep their 10k pull-ups.
     DEBUG_PADS = [("TP9", "VDD_3V3", "VREF + 3V3 service: NVCC_GPIO is 3.3 V, so SWD is 3.3 V logic"),
                   ("TP10", "SWDIO", "SWD data (GPIO_AD_B0_06)"),
                   ("TP11", "SWCLK", "SWD clock (GPIO_AD_B0_07)"),
                   ("TP12", "POR_B", "nRESET: POR_B, the RT1062's power-on reset input"),
                   ("TP13", "ONOFF", "ONOFF: SNVS on/off button input"),
                   ("TP14", "WAKEUP", "WAKEUP: SNVS wake input"),
-                  ("TP15", "GND", "GND")]
+                  ("TP15", "GND", "GND"),
+                  ("TP16", "CONSOLE_TXD", "console TX: LPUART1_TX (GPIO_AD_B0_12), 3.3 V logic"),
+                  ("TP17", "CONSOLE_RXD", "console RX: LPUART1_RX (GPIO_AD_B0_13), 3.3 V logic")]
     for i, (ref, net, why) in enumerate(DEBUG_PADS):
         testpad(ref, net, (860 + 14 * (i % 4), 760 + 20 * (i // 4)), f"DNP debug pad, {why}")
 
