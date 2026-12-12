@@ -15,9 +15,6 @@ name: release
 on:
   push:
     tags: ["v*"]
-    # TEMPORARY verification trigger, removed before merge: workflow_dispatch cannot be invoked
-    # for a workflow that is not on main yet
-    branches: [gh-release-browser-fab]
   workflow_dispatch:
 
 concurrency:
