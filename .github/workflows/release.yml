@@ -15,7 +15,6 @@ name: release
 on:
   push:
     tags: ["v*"]
-    branches: [gh-release-browser-fab-2]   # TEMPORARY verification trigger
   workflow_dispatch:
 
 concurrency:
