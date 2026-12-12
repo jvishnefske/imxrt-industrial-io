@@ -30,7 +30,8 @@ fp-info-cache
 *.kicad_pcb.new
 _autosave-*
 report.txt
-# fab outputs
+# fab + release outputs
+dist/
 gerber/
 fab/
 *.zip

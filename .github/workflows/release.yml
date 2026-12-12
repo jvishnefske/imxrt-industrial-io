@@ -1,0 +1,109 @@
+name: release
+
+# Release package for the board: browser-viewable formats first (3D renders, layer SVGs, schematic
+# PDF, pin map), then the BOM/CPL text files, the DRC report, and -- only if the board passes the
+# full gate -- the JLCPCB gerbers zip. tools/release.py does the work (`just release <tag>`
+# reproduces this locally) and documents the asset order; this file is nix setup + publishing.
+#
+# The gate is tools/fab.py --strict true, unchanged: any DRC error OR any unconnected (unrouted)
+# item withholds the gerbers zip. That is a verdict, not a failure: the release is still
+# produced, titled and described as review-only, and marked a prerelease.
+#
+#   push tag v*         -> published release (prerelease when the fab package is withheld)
+#   workflow_dispatch   -> DRAFT release dev-<run>-<sha> (+ workflow artifact), never a tag
+
+on:
+  push:
+    tags: ["v*"]
+  workflow_dispatch:
+
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    permissions:
+      contents: write   # create the release and upload its assets
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: DeterminateSystems/nix-installer-action@3138316df39ed29be04236d7ffc686fa525866aa # v23
+      - uses: nix-community/cache-nix-action@7df957e333c1e5da7721f60227dbba6d06080569 # v7.0.2
+        with:
+          primary-key: nix-${{ runner.os }}-${{ hashFiles('flake.nix', 'flake.lock') }}
+          restore-prefixes-first-match: nix-${{ runner.os }}-
+          gc-max-store-size-linux: 6G
+
+      # the same pytest suite `just check` starts with; a release of a tree whose tests fail is not
+      # a release (the BOM budget and ERC steps of `just check` regenerate the board, see below)
+      - name: tests
+        run: nix develop -c just test
+
+      - name: release tag
+        id: tag
+        run: |
+          if [[ "$GITHUB_REF_TYPE" == tag ]]; then
+            echo "tag=$GITHUB_REF_NAME" >> "$GITHUB_OUTPUT"
+          else
+            echo "tag=dev-${GITHUB_RUN_NUMBER}-${GITHUB_SHA::7}" >> "$GITHUB_OUTPUT"
+          fi
+
+      # renders, SVGs, schematic PDF, pin map, then the fab gate (strict) and, if it withholds,
+      # a non-strict review run for BOM/CPL. Writes dist/assets, release-title.txt, release-notes.md.
+      - name: package
+        env:
+          TAG: ${{ steps.tag.outputs.tag }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: nix develop -c just release "$TAG" --run-url "$RUN_URL"
+
+      - name: verdict
+        run: |
+          cat dist/release-title.txt
+          cat dist/verdict.json
+          {
+            echo "## $(cat dist/release-title.txt)"
+            echo
+            cat dist/release-notes.md
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: release-${{ steps.tag.outputs.tag }}
+          path: dist/
+          retention-days: 30
+
+      - name: publish release
+        env:
+          TAG: ${{ steps.tag.outputs.tag }}
+        run: |
+          title="$(cat dist/release-title.txt)"
+          fab_included="$(jq -r .fab_included dist/verdict.json)"
+          # NN- prefixes make the glob (and any alphabetical listing) priority order
+          assets=(dist/assets/*)
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            # a re-run: drop every old asset first so a withheld verdict can never leave a
+            # previously attached gerbers zip behind
+            gh release view "$TAG" --json assets --jq '.assets[].name' |
+              while read -r a; do gh release delete-asset "$TAG" "$a" --yes; done
+            gh release upload "$TAG" "${assets[@]}"
+            gh release edit "$TAG" --title "$title" --notes-file dist/release-notes.md
+          else
+            flags=()
+            if [[ "$GITHUB_REF_TYPE" == tag ]]; then
+              flags+=(--verify-tag)
+              [[ "$fab_included" == true ]] || flags+=(--prerelease)
+            else
+              flags+=(--draft --target "$GITHUB_SHA")
+            fi
+            gh release create "$TAG" "${assets[@]}" --title "$title" \
+              --notes-file dist/release-notes.md "${flags[@]}"
+          fi
+          gh release view "$TAG" --json url,isDraft,isPrerelease,assets \
+            --jq '"\(.url) draft=\(.isDraft) prerelease=\(.isPrerelease)", (.assets[] | "  \(.size)\t\(.name)")'
