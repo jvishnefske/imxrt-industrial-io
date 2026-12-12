@@ -37,8 +37,17 @@ area:
 bom: sch
     python3 tools/bom_unique.py kicad/imx8nano.kicad_sch
 
-# JLCPCB fab+assembly package into fab/ (gerbers zip, BOM, CPL, manifest); strict=true fails on unrouted
-fab board="kicad/imx8nano.routed.kicad_pcb" strict="false":
+# Guard for `fab`: the routed board must exist and be newer than the generated board (never starts the ~2 h route)
+[private]
+routed board:
+    #!/usr/bin/env bash
+    set -euo pipefail
+    r="{{board}}"
+    if [ ! -f "$r" ]; then echo "$r is missing: run 'just kopt' (~2 h) first" >&2; exit 1; fi
+    if [ "$r" = kicad/imx8nano.routed.kicad_pcb ] && [ kicad/imx8nano.kicad_pcb -nt "$r" ]; then echo "$r is older than kicad/imx8nano.kicad_pcb: run 'just kopt' again" >&2; exit 1; fi
+
+# JLCPCB fab+assembly package into fab/ (gerbers zip, BOM, CPL, manifest); needs a current routed board (just kopt); strict=true fails on unrouted
+fab board="kicad/imx8nano.routed.kicad_pcb" strict="false": (routed board)
     python3 tools/fab.py --board "{{board}}" --strict "{{strict}}"
 
 # Route kicad/imx8nano.kicad_pcb with kopt into kicad/imx8nano.routed.kicad_pcb (~2 h); arguments go to tools/route.sh: --quick --no-check --work DIR --out FILE
