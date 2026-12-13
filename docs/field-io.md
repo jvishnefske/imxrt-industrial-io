@@ -109,9 +109,9 @@ Consequences, all enforced by `tests/test_pcb.py`:
   pair stays at (4, 4) and (96, 4). The card is therefore supported over y 4…67.5 with the
   connector end overhanging 32.5 mm of board plus 6.1 mm of housing; in a rack, the front panel
   carries that end. See docs/backplane.md "Board outline".
-* **No part sits under the body.** Inner-layer and bottom-side routing under it is fine (the 124
-  plated holes are the exclusion). B.Cu carries no part anywhere on this card: every assembled
-  part, the processor included, is on F.Cu (`gen.board.BOTTOM_FP = ()`).
+* **No top-side part sits under the body.** Inner-layer and bottom-side routing under it is fine
+  (the 124 plated holes are the exclusion); no part goes on the bottom side at all (single-sided
+  load, docs/stackup.md "Single-sided load").
 * The andon LED stack moves to the 6 mm strip right of the block, above the relocated M3 hole.
 
 ## Pinout: the same +24 V and GND on all twelve ports
@@ -270,17 +270,14 @@ board, so it cannot drift into an estimate.
 | DIN 41612 backplane header | 1 | 1 064 | 10.6 |
 | microSD + USB-C | 2 | 293 | 2.9 |
 | 4 × M3 keep-out (8 mm square) | 4 | 256 | 2.6 |
-| **connectors and mounting** | | **4 586** | **45.9** |
-| everything else | 425 | 3 245 | 32.4 |
-| **total** | 433 | **7 831** | **78.3** |
+| **connectors and mounting** | | **4 642** | **46.4** |
+| everything else | 468 | 3 548 | 35.5 |
+| **total** | 477 | **8 190** | **81.9** |
 
-The block alone costs **29.7 %** of the board and the connectors with their keep-outs **45.9 %**,
-which leaves about 5 400 mm² for every IC, passive and discrete on the card. The design uses 3 245
-of it. **All 433 footprints are on F.Cu and B.Cu carries none**: the processor (U1, MAPBGA-196)
-came up from the bottom side so the card is a single-sided load, and its decoupling stands in a
-3.75 mm ring around the package (`gen.board.DECAP_RING`) instead of opposite the balls. The card
-is nevertheless less full than the double-sided one was (80.6 % of F.Cu with 477 footprints),
-because the 4-20 mA output circuit and the console header left at the same time.
+The block alone costs **29.7 %** of the board and the connectors with their keep-outs **46.4 %**,
+which leaves about 5 300 mm² for every IC, passive and discrete on the card. The design uses 3 548
+of it — 477 footprints, all on F.Cu, none on B.Cu (the processor moved to the top for the
+single-sided load; with it on B.Cu the table read 467 / 3 421 / 34.2 % and 476 / 8 063 / 80.6 %).
 
 The 433 are 412 parts with an LCSC number, 17 DNP pads (TP1…TP17) and the 4 mounting holes.
 
@@ -308,9 +305,8 @@ The i.MX 8M Nano build seated 24 channels on 6 ports. Three things freed area, i
 
 That paid for **28 more channels and 5 more ports**: 297 footprints at 72.5 % became 442 at 83.5 %.
 Dropping J1 and J5 afterwards took the same 52 channels down to **453 footprints at 79.2 %**, and the
-JLC-basic rework (docs/economy-bom.md) put 24 small parts back: **477 footprints at 80.6 %**. The
-half-extended rework then removed the six 4-20 mA outputs and the console header and moved the
-processor to the top side: **433 footprints at 78.3 %, 46 channels on 10 ports, nothing on B.Cu**.
+JLC-basic rework (docs/economy-bom.md) put 24 small parts back: **477 footprints at 80.6 %**, and
+moving U1 from B.Cu to F.Cu for the single-sided load counts its courtyard on F.Cu: **81.9 %**.
 
 ### Where the ceiling is, measured
 
@@ -348,7 +344,7 @@ got under it.
 
 | DO | DI | AI | AO | mm² | % | ports | result |
 |---|---|---|---|---|---|---|---|
-| **12** | **18** | **16** | **6** | **7 922** | **79.2** | 11 | **built at the time** (8 063 / 80.6 after the JLC-basic rework; the rows below were not re-measured) |
+| **12** | **18** | **16** | **6** | **7 922** | **79.2** | 11 | **built — unchanged** (8 063 / 80.6 after the JLC-basic rework, 8 190 / 81.9 with U1 on F.Cu; the rows below were not re-measured) |
 | 12 | 18 | 18 | 6 | 8 002 | 80.0 | 11 | placed, but 18 AI has no pads |
 | 18 | 12 | 12 | 8 | 8 013 | 80.1 | 11 | placed |
 | 12 | 18 | 16 | 8 | 8 059 | 80.6 | 11 | placed *(was board full)* |
@@ -399,14 +395,13 @@ buys digital *outputs* with digital *inputs*, against the stated priority.
 
 ### What a full 12-port card would need
 
-Written when area was the limit, and not re-measured for the single-sided board. In order of
-cheapness: a **100 × 160 mm Eurocard** (the obvious answer — the front-edge relief alone pays for
-the extra ports, and it is a standard 3U size where 100 × 100 is not), or permission to put
-passives on B.Cu (which would now give up the single-sided load the card was reworked for), or a
-DO flyback in SOD-123 instead of SMA (12 × SMA is 230 mm² of the
-digital-output budget, and a 100 V SOD-123 would be a new BOM line). Note that even with unlimited
-area the analog inputs stop at 17 — that one is silicon — and the analog outputs need the two
-extended lines or a new circuit (see *4-20 mA outputs: removed*).
+In order of cheapness: a **100 × 160 mm Eurocard** (the obvious answer — the front-edge relief alone
+pays for the extra ports, and it is a standard 3U size where 100 × 100 is not), or a DO flyback in SOD-123 instead of SMA (12 × SMA is 230 mm² of the
+digital-output budget, and a 100 V SOD-123 would be a new BOM line). Passives on B.Cu are no longer
+an option: the card is a single-sided load for JLCPCB Economic PCBA (one placement side,
+docs/economy-bom.md), and a single bottom-side part would bring back the two-sided assembly that
+moving U1 to the top removed. Note that even with unlimited
+area the analog inputs stop at 17 — that one is silicon.
 
 ## Ports 1 / 2 — RS-422 full duplex
 

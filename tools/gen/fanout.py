@@ -390,7 +390,7 @@ def escape(plan):
 # ---------------------------------------------------------------- cache
 def save(plan, path=CACHE):
     with open(path, "w", newline="") as f:
-        w = csv.writer(f)
+        w = csv.writer(f, lineterminator="\n")
         w.writerow(["ball", "net", "kind", "via"])
         for b in sorted(plan.net, key=B.split_ball):
             v = plan.via_of.get(b)

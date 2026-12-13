@@ -338,14 +338,12 @@ that same strip. The PHY, its straps and the whole RMII + MDIO bus stay, so a la
 terminate them without touching the processor side. This build has **no working Ethernet port** —
 see docs/field-io.md open item 18.
 
-Interior: the one BGA — the RT1062 — sits at (52, 42) **on F.Cu**, rotated 180°
-(`board.BGA_ROT`). Every assembled part is on the top side now; B.Cu carries copper only
-(`board.BOTTOM_FP` is empty). `board.DECAP_RING` reserves a 3.75 mm ring around the package
-courtyard for its decoupling (two-terminal parts and L1 only); every multi-pin part stays 3.75 mm
-clear, which is also the BGA's escape channel (it was a 2 mm `BGA_CHANNEL` around the shadow of a
-bottom-side BGA). `tools/area_budget.py` puts F.Cu at **78.3 %** booked (433 parts, 7 831 mm² of
-the 100 × 100 mm board, of which connectors and mounting are 45.9 %), which is why
-`Grid.R` is 0.25 mm and `Grid.MARGIN` 0.15 mm — see docs/stackup.md "Placement density".
+Interior: the one BGA — the RT1062, on F.Cu like every other part (single-sided load) — sits at
+(52, 42); `board.FANOUT_APRON` keeps a 0.5 mm ring round its courtyard clear of every part for the
+fan-out, and `board.BGA_CHANNEL` reserves a 2.5 mm band beyond that for its two-terminal decoupling,
+which no multi-pin part may enter (docs/stackup.md "Decoupling around the BGA"). With the field
+block in place the F.Cu grid runs at ~82 % occupancy, which is why
+`Grid.R` dropped to 0.25 mm and `Grid.MARGIN` to 0.15 mm — see docs/stackup.md "Placement density".
 
 4 × M3 grounded mounting holes stay 4 mm in from each corner (`board.hole_centres()`).
 

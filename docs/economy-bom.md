@@ -60,44 +60,78 @@ What the second pass cost in function, in one place:
 
 | removed | LCSC | what the card loses |
 |---|---|---|
-| MCP4728 DAC + TLV9302 op-amp | C478093, C882648 | **the six 4-20 mA outputs.** Port 6 of the field block is spare; 46 field channels instead of 52 |
-| JST-SH console header J4 | C160404 | the plug-in console. LPUART1 is on two DNP pads (TP16/TP17) beside GND and 3V3 |
-| 15 µH buck inductor | C83374 | TI's exact Figure 7-11 operating point: the TPS5430 runs on 10 µH, the bottom of its datasheet range, with 0.58 A of ripple instead of 0.39 A |
-| 10 µH 4030 DCDC inductor | C38117 | nothing electrical; L1 grows from 4 × 4 to 6 × 6 mm |
-| U1 on B.Cu | — | decoupling directly opposite the power balls: it is 2.3–8.8 mm to the side now (docs/stackup.md "Single-sided load") |
+| unique BOM lines | 47 | 47 |
+| basic | 29 | **31** |
+| preferred extended (free on Economic) | 2 | **4** |
+| extended, SMT (fee each) | 14 | **10** |
+| extended, through-hole (hand-fitted, not on the JLC BOM) | 2 | 2 |
+| Economic feeder fees, SMT lines × $3.07 | $42.98 | **$30.70** |
+| ... if the two THT connectors were put on the JLC order and charged | $49.12 | $36.84 |
+| Standard feeder fees, 45 SMT lines × $1.53 | $68.85 | $68.85 |
+| parts changed, per board at 1-off prices | $2.88 | $1.60 |
+| placed footprints / F.Cu occupancy | 453 / 79.2 % | 477 / 81.9 % ⁽¹⁾ |
+
+⁽¹⁾ U1 now counted on F.Cu: since the single-sided load (docs/stackup.md "Single-sided load") all
+477 footprints are on the top side. With U1 on B.Cu it was 476 on F.Cu at 80.6 %.
+
+The "before" classes are the live ones, not the old BOM's flags: that file's Y/N column was the
+*reused-from-the-imx6-board* flag, and its "(JLC basic)" remarks were wrong in both directions —
+W25Q128JVSIQ, the 32.768 kHz crystal, SS210, the four 0805 LEDs, 74HC14D and the 4k7 1206 are
+basic; USBLC6-2SC6 (TECH PUBLIC), the 24 MHz crystal, USB-C, microSD, the JST header and the
+15 µH inductor are extended.
+
+**Every resistor and every capacitor on the card is now a basic part.** Of the other passives
+and discretes, four are not, each because the basic library has nothing that does the job:
+the two power inductors and the 24 MHz crystal (extended), and the 33 V TVS (preferred, so free).
 
 ## Does the board qualify for Economic PCBA?
 
-**On placement side, yes now: all 433 footprints are on F.Cu and B.Cu carries none.** That was
-the one check that blocked. `tests/test_pcb.py::test_every_part_is_on_the_top_side` holds it,
-`kicad/kopt.toml` forbids the router any bottom-side part, and `tools/fab.py` reads the side of
-every part off the board it packages and writes "SINGLE-SIDED" or a warning into the manifest.
+**On placement side, yes: it is single-sided.** U1 (MAPBGA-196) moved from B.Cu to F.Cu, so all
+477 footprints are on the top side (docs/stackup.md "Single-sided load"), and Economic places one
+side. What is still unverified is listed below the table.
 
 | check | this board | |
 |---|---|---|
-| one placement side | every part on F.Cu, U1 included | ok |
+| one placement side | all 477 footprints on F.Cu, nothing on B.Cu | ok |
 | layers, thickness | 6, 1.6 mm | ok |
 | stack-up | JLC06161H-3313, a JLC catalogue stack-up | ok (assumed "standard"; confirm on the order page) |
 | outline | 100 × 100 mm; J6 and J7 housings overhang two edges | ok for size; the overhang is not something the page speaks to |
 | smallest package / pitch | 0402; 0.5 mm (QFN-32, USB-C) | ok |
 | BGA pitch | 0.65 mm | ok (≥ 0.5) |
+| vias | plain through 0.45 / 0.20 mm, no via-in-pad, no filled/capped vias | ok (JLC's smallest no-surcharge via, docs/stackup.md "Vias") |
 | through-hole | J6 DIN 41612 and J7 12-port block, both inserted from the top side | ok |
 | gold fingers, castellations, edge plating | none | ok |
 | quantity | — | 2–50 |
 | surface finish / colour for Economic | not read: the page's "PCB Specs for Economic PCBA" table did not load | open |
 
-What is still open before an order:
+Fees on that path, from the table above: setup $8.18 + stencil $1.53, $3.07 for each of the 10
+unique extended SMT lines = $30.70, preferred and basic lines free; through-hole $3.58 per order
++ $0.0164 per joint only if J6 and J7 go on the JLC order (today they are hand-fitted after delivery,
+`fab/imx8nano-bom-manual.csv`). The Standard two-sided path ($51.12 + $16.42
+setup and stencil, $1.53 per line) is no longer needed.
 
-* **The board is unrouted** (see "Routing status"). Nothing here says the single-sided placement
-  routes; it says it fits and measures better than the double-sided one did.
-* Not verified: that every extended part is offered on the Economic tier at all (JLC marks some
-  parts Standard-only), and stock — **C464622 (DIN header) and C2942265 (12-port block) each
-  show 64 in stock**, C2990557 (the MCU) 553, C2849537 (the inductor) 9 905.
-* Economic's BGA handling (X-ray inspection is an option on the order page) was not read.
+How it got here -- the three ways forward this section used to list, cheapest first:
 
-What moving U1 to the top did to the layout is in docs/stackup.md "Single-sided load"; the
-short form is that F.Cu is *less* full than it was (78.3 % against 80.6 %), because the 4-20 mA
-outputs and the console header took 51 parts off it, and that the decoupling is further from the balls than it was.
+1. *Economic, top side only; fit U1 separately* (a second reflow of one bottom-side part) --
+   no longer needed.
+2. *Standard PCBA, both sides at JLC* ($51.12 + $16.42, $1.53 × 45 SMT lines = $68.85) -- no longer
+   needed.
+3. ***Move U1 to the top side*** -- **done** (commit 4608e31). Its decoupling moved from directly
+   opposite the power balls into a band round the package, the BGA got a generated dog-bone fan-out
+   on through vias, and the board still fits: 81.9 % of the outline (docs/stackup.md "Decoupling
+   around the BGA", "BGA fan-out").
+
+Routing status: see docs/stackup.md "Routing". The routed result of the single-sided board is
+reported separately.
+
+Still not verified:
+* the Economic "PCB Specs" table: surface finish and colour, and whether ENIG and the
+  JLC06161H-3313 6-layer stack-up are offered on Economic at all;
+* that every extended part is offered on the Economic tier (JLC marks some parts Standard-only);
+* stock -- on 2026-12-11 **C464622 (DIN header) and C2942265 (12-port block) each showed 64 in
+  stock**, C2990557 (the MCU) 553;
+* whether J6's and J7's edge overhang is acceptable under Economic's rules;
+* the name of the via option on the order page for the 0.45 / 0.20 mm via.
 
 ## Every BOM line
 
@@ -402,12 +436,15 @@ did not force any feature out (`tools/area_budget.py`: 7 831 mm² of 10 000).
 
 ## Routing status
 
-**The board is unrouted, as it was before this change.** `kicad/imx8nano.kicad_pcb` is
-regenerated: 433 footprints, 332 nets, every part placed by `tools/gen/board.py`. The last
-routed board (`git show f956d88:kicad/imx8nano.routed.kicad_pcb`, 453 footprints, U1 on the
-bottom) matches neither the netlist nor the placement. `tools/route.sh` has to be run (about
-two hours) before `just fab` has a board to package; it was not run for this change.
-`kicad/kopt.toml` changed in one setting: `bottom_allow = []`.
+**No routed board is committed.** `kicad/imx8nano.kicad_pcb` was regenerated twice: by the JLC-basic
+rework (477 footprints, 360 nets, the placement moved wherever the 24 added parts pushed it) and then
+by the single-sided load (commit 4608e31: U1 on F.Cu with its dog-bone fan-out emitted as copper).
+The routed board that was committed before (`kicad/imx8nano.routed.kicad_pcb`, 453 footprints, the
+old nets, U1 on B.Cu) no longer matches the netlist or the placement and was removed from this branch
+rather than left looking valid; it is at `git show f956d88:kicad/imx8nano.routed.kicad_pcb`.
+`tools/route.sh` has to be run again (about two hours) before `just fab` has a board to package;
+`kicad/kopt.toml` now carries the single-sided gate (`bottom_allow = []`), the `U1-fanout` region and
+the `[place]` / `[spread]` movable and frozen refs.
 
 The port map of the field block changed with the processor's orientation (docs/field-io.md):
 digital inputs stay on ports 3–5, the 4-20 mA inputs move to 7–9, the discrete outputs to
