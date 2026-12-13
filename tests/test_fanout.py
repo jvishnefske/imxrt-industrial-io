@@ -117,23 +117,72 @@ def test_the_cached_plan_matches_the_board_and_escapes_every_signal_ball(tree):
 
 
 def test_the_board_carries_exactly_the_planned_fanout(tree):
-    """Every via and stub of the plan is on the board at U1's position, on the right net, and the
-    generated board has no other copper (it is unrouted)."""
+    """Inside U1's courtyard the board's vias and stubs are exactly the plan's, on the right nets
+    (the plane-pad vias of the other parts are all outside it)."""
     balls, f = _u1_balls(tree)
     plan = fanout.load(balls)
     at = sexp.find1(f, "at")
     X, Y = float(at[1]), float(at[2])
+    half = 5.5
     names = {n[1]: n[2] for n in sexp.find(tree, "net")}
-    vias = sorted((names[sexp.find1(v, "net")[1]], round(float(sexp.find1(v, "at")[1]) - X, 4),
-                   round(float(sexp.find1(v, "at")[2]) - Y, 4)) for v in sexp.find(tree, "via"))
-    want = sorted((n, round(x, 4), round(y, 4)) for k, n, (x, y) in
-                  [(k, n, d) for k, n, d in plan.copper() if k == "via"])
+
+    def local(node, key="at"):
+        p = sexp.find1(node, key)
+        return float(p[1]) - X, float(p[2]) - Y
+
+    vias = sorted((names[sexp.find1(v, "net")[1]], round(local(v)[0], 4), round(local(v)[1], 4))
+                  for v in sexp.find(tree, "via")
+                  if max(abs(c) for c in local(v)) <= half)
+    want = sorted((n, round(x, 4), round(y, 4)) for k, n, (x, y) in plan.copper() if k == "via")
     assert vias == want
-    segs = sexp.find(tree, "segment")
+    segs = [sg for sg in sexp.find(tree, "segment")
+            if max(abs(c) for c in local(sg, "start") + local(sg, "end")) <= half]
     assert len(segs) == sum(1 for k, *_ in plan.copper() if k == "stub")
     for sg in segs:
         assert sexp.find1(sg, "layer")[1] == "F.Cu"
         assert float(sexp.find1(sg, "width")[1]) == pytest.approx(fanout.STUB_W)
+
+
+# The one plane pad the generator cannot give a via of its own: the KSZ8081's exposed pad (GND),
+# fenced in by its 32 pins at 0.5 mm pitch (0.25 mm gaps take no 0.1 mm track at 0.1 clearance).
+# It is left to the router, and tools/via_out_of_pad.py keeps any via it gets out of the pad.
+PLANE_PAD_EXCEPTIONS = {("U2", "33")}
+
+
+def test_every_plane_pad_has_its_own_via_beside_it(tree):
+    """gen.board.plane_pad_vias: every SMD pad on GND / VDD_3V3 / VDD_SOC (U1's balls excepted,
+    and pads whose footprint joins that net through a plated hole of its own) has an F.Cu stub from
+    its centre to a through via of its net, outside every pad (the via policy holds that part)."""
+    import math
+    from gen import padvia
+    bd = padvia.Board(tree)
+    vias = {}
+    for it in bd.items:
+        if it.kind == "via":
+            vias.setdefault(it.net, []).append(it.shape.a)
+    stubs = {}
+    for it in bd.items:
+        if it.kind == "track" and "F.Cu" in it.layers:
+            stubs.setdefault(it.net, []).append((it.shape.a, it.shape.b))
+    by_ref = {}
+    for pd in bd.pads:
+        by_ref.setdefault(pd.ref, []).append(pd)
+    checked, missing = 0, []
+    for ref, pads in by_ref.items():
+        if ref == "U1":
+            continue
+        tht = {p.net for p in pads if p.hole is not None}
+        for pd in pads:
+            if pd.net not in board.PLANE_PAD_NETS or pd.hole is not None or pd.net in tht:
+                continue
+            c = padvia.pad_center(pd)
+            ok = any(math.dist(a, c) < 1e-3 and any(math.dist(b, v) < 1e-3 for v in vias.get(pd.net, ()))
+                     for a, b in stubs.get(pd.net, ()))
+            checked += 1
+            if not ok and (ref, pd.pad) not in PLANE_PAD_EXCEPTIONS:
+                missing.append((ref, pd.pad, pd.net))
+    assert checked > 300, checked
+    assert missing == []
 
 
 def test_inner_balls_go_down_to_their_planes_by_via(tree):
@@ -199,3 +248,48 @@ def test_the_via_policy_reads_rotated_pads_in_their_own_frame(tmp_path):
         p = tmp_path / "r.kicad_pcb"
         p.write_text(board_with(pad_at, via(x, y)))
         assert bool(via_policy.check(p)) == inside, (pad_at, x, y)
+
+
+# ---------------------------------------------------------------- the post-route legaliser
+def _mini(extra):
+    return sexp.parse(
+        '(kicad_pcb (version 20241229) (net 0 "") (net 1 "GND") (net 2 "SIG")'
+        ' (gr_rect (start 40 40) (end 60 60) (layer "Edge.Cuts"))'
+        ' (footprint "C" (layer "F.Cu") (at 50 50)'
+        '  (property "Reference" "C1" (at 0 0 0) (layer "F.SilkS"))'
+        '  (pad "1" smd roundrect (at -0.48 0) (size 0.56 0.62) (layers "F.Cu" "F.Mask") (net 2 "SIG"))'
+        '  (pad "2" smd roundrect (at 0.48 0) (size 0.56 0.62) (layers "F.Cu" "F.Mask") (net 1 "GND")))'
+        ' (via (at 50.48 50) (size 0.45) (drill 0.2) (layers "F.Cu" "B.Cu") (net 1))'
+        f' {extra})')
+
+
+def test_the_legaliser_moves_a_via_out_of_its_pad_with_a_stub(tmp_path):
+    from gen import padvia
+    t = _mini("")
+    rep = padvia.legalise(t)
+    assert (rep["in_pad"], rep["moved"], rep["removed"]) == (1, 1, [])
+    (v,) = sexp.find(t, "via")
+    p = (float(sexp.find1(v, "at")[1]), float(sexp.find1(v, "at")[2]))
+    assert not padvia.Board(t).pads_at(p)
+    seg = sexp.find(t, "segment")[-1]
+    assert (float(sexp.find1(seg, "start")[1]), float(sexp.find1(seg, "start")[2])) == \
+        pytest.approx((50.48, 50))
+    assert (float(sexp.find1(seg, "end")[1]), float(sexp.find1(seg, "end")[2])) == pytest.approx(p)
+    out = tmp_path / "m.kicad_pcb"
+    out.write_text(board.dump(t) + "\n")
+    assert via_policy.check(out) == []          # and the policy has nothing left to say
+
+
+def test_the_legaliser_removes_a_via_it_cannot_seat_and_says_so():
+    """A via whose every seat within MAX_STUB is blocked is removed (an unrouted pad), never kept
+    in the pad: here a ring of SIG copper on B.Cu fences the whole search area."""
+    from gen import padvia
+    ring = " ".join(f'(segment (start {50.48 + 3 * dx} {50 + 3 * dy}) (end {50.48 + 3 * ex} {50 + 3 * ey})'
+                    f' (width 6) (layer "B.Cu") (net 2))'
+                    for (dx, dy), (ex, ey) in [((-1, -1), (1, -1)), ((1, -1), (1, 1)),
+                                               ((1, 1), (-1, 1)), ((-1, 1), (-1, -1))])
+    fill = '(segment (start 49 50) (end 52 50) (width 2.4) (layer "B.Cu") (net 2))'
+    t = _mini(ring + " " + fill)
+    rep = padvia.legalise(t)
+    assert rep["in_pad"] == 1 and rep["moved"] == 0 and len(rep["removed"]) == 1
+    assert sexp.find(t, "via") == []
