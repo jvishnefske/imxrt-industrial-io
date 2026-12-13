@@ -1,0 +1,13 @@
+6.1 10 x 10 mm package information
+6.1.2 Contact assignments
+Table 82. 10 x 10 mm supplies contact assignment
+VSS                A1, A14, B5, E8        Ground
+VDD_SOC_IN         F6, G6                  Supply
+DCDC_IN            L1, L2                  Supply
+Table 83. 10 x 10 mm functional contact assignments
+Ball Name   Ball   Power group   Ball type   Default mode   Default function   Input/Output   Value
+GPIO_AD_B0_04   F11   NVCC_GPIO   Digital   ALT0   SRC.BOOT.MODE[0]   Input   100 K PD
+GPIO_EMC_00   E3   NVCC_EMC   Digital   ALT5   GPIO4_IO00   Output   Keeper
+USB_OTG1_DN   M8   —   —   —   —   —   —
+XTALI   P11   — Analog
+6.2 Package mechanical

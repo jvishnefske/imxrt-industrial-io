@@ -50,5 +50,9 @@ erc: sch
     mkdir -p build
     python3 -m gen erc kicad/imx8nano.kicad_sch -o build/imx8nano.erc.json --ignore lib_symbol_issues,footprint_link_issues,isolated_pin_label
 
+# Fuzz every atheris target for `seconds` each (needs `pip install atheris`; see fuzz/README.md)
+fuzz seconds="60":
+    for t in sexp pinparse pinmux balls; do mkdir -p fuzz/work/$t; python3 fuzz/fuzz_$t.py -max_total_time={{seconds}} fuzz/work/$t fuzz/corpus/$t; done
+
 clean:
-    rm -rf build
+    rm -rf build fuzz/work fuzz/artifacts

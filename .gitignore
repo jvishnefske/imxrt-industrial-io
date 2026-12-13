@@ -34,3 +34,7 @@ report.txt
 gerber/
 fab/
 *.zip
+
+# Fuzzing (see fuzz/README.md)
+fuzz/work/
+fuzz/artifacts/

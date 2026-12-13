@@ -322,8 +322,15 @@ def dump(n, ind=0):
     if not any(isinstance(c, list) and any(isinstance(x, list) for x in c) for c in n) and len(flat) < 140:
         return flat
     pad = "\t" * (ind + 1)
-    head = [p for c, p in zip(n, parts) if not isinstance(c, list)]
-    body = [p for c, p in zip(n, parts) if isinstance(c, list)]
+    # Leading atoms stay on the opening line; from the first sub-list on, every child gets its
+    # own line, in order. Child order is significant (KiCad 7 writes a bare `hide` after
+    # `(at ...)`), so atoms that follow a list must not be hoisted in front of it.
+    head, body = [], []
+    for c, p in zip(n, parts):
+        if body or isinstance(c, list):
+            body.append(p)
+        else:
+            head.append(p)
     return "(" + " ".join(head) + "".join("\n" + pad + b for b in body) + "\n" + "\t" * ind + ")"
 
 

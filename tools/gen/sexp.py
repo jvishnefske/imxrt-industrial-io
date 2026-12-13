@@ -22,6 +22,8 @@ def parse(text):
             stack.append(cur)
             cur = []
         elif c:
+            if not stack:
+                raise ValueError(f"unbalanced parentheses: unexpected ')' at {pos - 1}")
             done, cur = cur, stack.pop()
             cur.append(done)
         elif s is not None:
