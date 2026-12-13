@@ -173,6 +173,18 @@ else
   say "tune: nothing applied (see $WORK/tune.json)"
 fi
 
+# ---------------------------------------------------------------- 5b. no via in a pad
+# kopt's fan-out stages put a via in a pad whenever that is the cheapest join and have no switch to
+# stop it; this board orders JLC's standard via, so none may stay there (tools/via_policy.py). The
+# generator already gives every plane pad a via of its own beside it (gen.board.plane_pad_vias);
+# whatever the router still dropped into a pad is moved out with a stub, or removed and reported as
+# an unrouted connection -- never kept.
+say "via out of pad"
+python3 tools/via_out_of_pad.py "$WORK/$routed.kicad_pcb" "$WORK/v.kicad_pcb" --report "$WORK/vop.json" >&2
+cp "$WORK/$routed.kicad_pro" "$WORK/v.kicad_pro"
+cp kicad/imx8nano.kicad_dru "$WORK/v.kicad_dru"
+routed=v
+
 # ---------------------------------------------------------------- 6. hand off
 cp "$WORK/$routed.kicad_pcb" "$OUT"
 cp kicad/imx8nano.kicad_pro "${OUT%.kicad_pcb}.kicad_pro"

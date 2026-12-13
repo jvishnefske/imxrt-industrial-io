@@ -1742,6 +1742,51 @@ def emit_pcb(comps, nets, mods, pos):
     return "\n".join(out) + "\n"
 
 
+# Every SMD pad on a plane net gets its own via beside it in the generated board (gen.padvia): the
+# decoupling caps' rail and ground pads, the pull-downs, the ICs' ground pins. Measured on the first
+# single-sided route without this: kopt's plane fan-out dropped 462 vias INTO pads (344 of them on
+# GND / VDD_3V3 / VDD_SOC pads of passives), and moving them out after routing failed for 140,
+# because the routed copper had taken the room. Placed before routing, the via is where the
+# generator wants it -- beside the pad, on the side away from the part -- and kopt finds the pad
+# already on its plane. A VDD_SOC via must land on the In3 island and a VDD_3V3 via must keep off it
+# (by a via radius plus the plane clearance), or it reaches the wrong copper.
+PLANE_PAD_NETS = frozenset(PLANE_NET.values()) | {"VDD_SOC"}
+
+
+def plane_pad_vias(tree, comps):
+    from . import padvia
+    island = None
+    for z in sexp.find(tree, "zone"):
+        if sexp.find1(z, "name")[1] == f"In3.Cu {fanout.SOC_NET} island":
+            island = [(float(p[1]), float(p[2]))
+                      for p in sexp.find(sexp.find1(sexp.find1(z, "polygon"), "pts"), "xy")]
+    keep = VIA_DIA / 2 + ZONE_CLEARANCE
+
+    def inside(p, poly, grow):
+        x0 = min(q[0] for q in poly) - grow
+        x1 = max(q[0] for q in poly) + grow
+        if not (x0 <= p[0] <= x1):
+            return False
+        if padvia._in_poly(p, poly):
+            return True
+        return any(padvia._pt_seg(p, a, b) <= grow for a, b in zip(poly, poly[1:] + poly[:1]))
+
+    def ok(net, p):
+        if island is None:
+            return True
+        if net == fanout.SOC_NET:
+            # well inside the island: a via radius plus the fill's minimum width from every edge
+            return padvia._in_poly(p, island) and all(
+                padvia._pt_seg(p, a, b) >= VIA_DIA / 2 + ZONE_MIN_THICKNESS
+                for a, b in zip(island, island[1:] + island[:1]))
+        if net == "VDD_3V3":
+            return not inside(p, island, keep)
+        return True
+
+    bga = {r for r, c in comps.items() if is_bga(c["fp"])}
+    return padvia.fanout_plane_pads(tree, PLANE_PAD_NETS, ok=ok, exclude_refs=bga)
+
+
 def generate(sch, out_pcb, netlist=None):
     from . import kicli
     netlist = netlist or ROOT / "build/imx8nano.net"
@@ -1763,7 +1808,12 @@ def generate(sch, out_pcb, netlist=None):
         print("WARNING placeholder footprints (not in stock library):", sorted(set(stubs)))
     pos = place_all(comps, mods, nets)
     UNMATCHED.clear()
-    Path(out_pcb).write_text(emit_pcb(comps, nets, mods, pos))
+    text = emit_pcb(comps, nets, mods, pos)
+    tree = sexp.parse(text)
+    rep = plane_pad_vias(tree, comps)
+    if rep["failed"]:
+        print("WARNING plane pads with no via seat (left to the router):", rep["failed"])
+    Path(out_pcb).write_text(dump(tree) + "\n")
     if UNMATCHED:
         print("WARNING netlist pins without footprint pad:", UNMATCHED)
     return len(comps), len(nets)
