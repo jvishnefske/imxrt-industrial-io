@@ -240,6 +240,22 @@ dog-bone via, with the cap 1.65..4.15 mm from the land field. On the double-side
 pair away, directly opposite the balls. HDG Table 2 asks for caps "next to balls F6, F7, F8"; beside the package
 is as close as a single-sided load gets, and the extra loop inductance has not been measured or simulated.
 
+**Every plane pad has its own via, chosen by the generator.** `gen.board.plane_pad_vias` (the seat search is
+`gen.padvia`) gives each SMD pad on `GND`, `VDD_3V3` or `VDD_SOC` -- the band caps, every other decoupling cap, the
+pull-downs, the ICs' ground pins -- a 0.45 / 0.20 mm through via beside it, joined by a 0.25 mm F.Cu stub from the
+pad centre, preferring the side away from the part. The via copper keeps 0.1 mm from every pad (a mask web, own net
+included), its stub and via clear foreign copper by the clearance KiCad applies, a `VDD_SOC` via lands well inside
+the In3 island and a `VDD_3V3` via keeps off it. 483 plane vias on the generated board (316 GND, 153 VDD_3V3,
+14 VDD_SOC, U1's fan-out included), every one on the main piece of its plane
+(`tests/test_pcb.py::test_the_zones_fill_the_planes`, `tests/test_fanout.py::test_every_plane_pad_has_its_own_via_beside_it`).
+One pad cannot have one: U2's exposed pad (GND), fenced in by its 32 pins at 0.5 mm pitch; it is left to the router.
+
+Why this is in the generator and not left to the router: on the first single-sided route kopt's plane fan-out put
+**462 vias into pads** (344 of them on GND / 3V3 / SOC pads of passives) -- kopt treats a via in a pad as a normal
+join and has no switch to stop it -- and moving them out afterwards failed for 140 because the routed copper had
+taken the room. `tools/via_out_of_pad.py` (step 5b of `tools/route.sh`) still runs on every routed board: whatever
+via the router put in a pad is moved out with a stub, or removed and reported as an unrouted connection, never kept.
+
 `gen pcb` takes about 20 s (`Grid.place` now stops its spiral at an `inside` box; it was about 100 s before that
 fix). The generated board fits the outline as placed: no expanded-area placement or kopt compression was needed.
 

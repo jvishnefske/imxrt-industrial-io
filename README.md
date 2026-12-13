@@ -69,6 +69,8 @@ s-expressions directly (`tools/gen/sexp.py`) and do not need it. `easyeda2kicad`
   plane clearance everywhere else (`gen.board.dru_text`)
 * `tools/via_policy.py` fails on any non-through via, any via under 0.45 / 0.20 mm and any via centre
   inside a pad (JLCPCB's no-surcharge standard via, docs/stackup.md "Vias")
+* `tools/gen/padvia.py` vias beside pads, never in them: the plane-pad vias of the generated board and
+  `tools/via_out_of_pad.py`, which moves any via the router dropped into a pad back out (route.sh step 5b)
 * `tools/rt1062_pinmux.py` re-extracts `data/rt1062_pinmux.csv` from the SDK header
 * `tools/pinmap_doc.py` regenerates `docs/rt1062-pinmap.md` (`just pinmap`; `tests/test_docs.py`
   fails if it is stale)
