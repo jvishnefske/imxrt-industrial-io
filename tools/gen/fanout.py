@@ -246,8 +246,8 @@ def optimise(plan, passes=40, seed=1, log=None):
     def snap():
         return dict(plan.kind), dict(plan.via_of), dict(plan.site_net)
 
-    cur_e = plan.escape()["escaped"]
-    demand = plan.escape()["demand"]
+    e0 = plan.escape()
+    cur_e, demand = e0["escaped"], e0["demand"]
     best, best_state = cur_e, snap()
     movable = sorted(b for b, k in plan.kind.items()
                      if k != "nc" and not (k == "plane" and plan.via_of[b][0] == "out"))
@@ -323,8 +323,17 @@ def escape(plan):
         for x in (3 * c - 2, 3 * c - 1):
             for y in (3 * r - 2, 3 * r - 1):
                 own(0, x, y, ("land", b))
-    # A corner ball's via sits outside the field on the package diagonal, beyond the lattice
-    # points any escape uses.
+    # A corner ball's via sits outside the field on the package diagonal, 0.325 mm beyond the
+    # corner land in x and y: lattice point (3c - 1.5 +/- 1.5, 3r - 1.5 +/- 1.5). It blocks its 3 x 3
+    # points on every layer like any other via (some of them are boundary exits).
+    for b, v in plan.via_of.items():
+        if v[0] == "out":
+            r, c = B.split_ball(b)
+            vx, vy = int(3 * c - 1.5 + 1.5 * v[1]), int(3 * r - 1.5 + 1.5 * v[2])
+            for l in range(nl):
+                for dx in (-1, 0, 1):
+                    for dy in (-1, 0, 1):
+                        own(l, vx + dx, vy + dy, ("via", ("out", b)))
 
     npl = G * G
     S = 2 * nl * npl
