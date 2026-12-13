@@ -27,7 +27,7 @@ sys.path.insert(0, str(ROOT / "tools"))
 sys.path.insert(0, str(ROOT / "design"))
 from gen import balls as B, symbol  # noqa: E402
 from gen.model import Pin, Unit, SymbolDef, layout_two_sided, two_pin  # noqa: E402
-from gen.board import project_json  # noqa: E402
+from gen.board import project_json, dru_text  # noqa: E402
 from gen.schematic import Design, Part, emit_schematic  # noqa: E402
 import buck_comp  # noqa: E402
 import fieldmap  # noqa: E402
@@ -568,6 +568,7 @@ def write(outdir=ROOT / "kicad", name="imx8nano"):
     sch = outdir / f"{name}.kicad_sch"
     sch.write_text(emit_schematic(d))
     (outdir / f"{name}.kicad_pro").write_text(json.dumps(project_json(name), indent=2) + "\n")
+    (outdir / f"{name}.kicad_dru").write_text(dru_text())
     return sch
 
 

@@ -10,7 +10,7 @@
         default = pkgs.mkShell {
           packages = [
             pkgs.kicad   # provides kicad-cli and python pcbnew bindings
-            (pkgs.python3.withPackages (ps: [ ps.pytest ps.sexpdata ]))
+            (pkgs.python3.withPackages (ps: [ ps.pytest ps.sexpdata ps.scipy ]))  # scipy: max-flow of the BGA escape check (gen.fanout)
             pkgs.poppler-utils
             pkgs.just
             pkgs.git

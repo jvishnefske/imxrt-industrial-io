@@ -51,6 +51,10 @@ command -v "$KOPT" >/dev/null || { echo "kopt not found (set \$KOPT)" >&2; exit 
 cp kicad/kopt.toml "$WORK/"
 cp "$BOARD" "$WORK/f0.kicad_pcb"
 cp kicad/imx8nano.kicad_pro "$WORK/f0.kicad_pro"
+# ... and the custom rules: inside U1's courtyard the clearance is the BGA's 0.10 mm, outside it the
+# planes keep 0.2 (gen.board.dru_text). Without the file KiCad's gate would call every fan-out via
+# a Power-class clearance error and refill the planes at 0.10 everywhere.
+cp kicad/imx8nano.kicad_dru "$WORK/f0.kicad_dru"
 
 say() { printf '== %s\n' "$*" >&2; }
 report() {   # the one line per pass that docs/stackup.md "Routing" tabulates
@@ -73,6 +77,7 @@ pass() {     # pass NAME PREV SEED TIME [NETS]
   local failed=0
   say "$n (seed $seed, $t${nets:+, nets $nets})"
   cp "$WORK/$prev.kicad_pro" "$WORK/$n.kicad_pro"
+  cp kicad/imx8nano.kicad_dru "$WORK/$n.kicad_dru"
   if [ -n "$nets" ]; then
     "$KOPT" route "$WORK/$prev.kicad_pcb" --preset best --time "$t" --seed "$seed" --repair 8 \
         --nets "$nets" --json --out "$WORK/$n.kicad_pcb" > "$WORK/$n.json" || failed=1
@@ -112,11 +117,11 @@ PY
 SIGNALS="@$WORK/signals.txt"
 
 # ---------------------------------------------------------------- 1. the order matters
-# The first net to ask for a via site under the BGA gets it, and there are only 169 sites for a
-# 196-ball 0.65 mm package with three routing layers. So the nets that have nowhere else to go ask
-# first: the two single-plane rails, then ground (two planes and fifty-odd balls, but it still has
-# to ask early), then the buses, then everything. Measured: routing VDD_3V3 / VDD_SOC on the empty
-# board closes six more of their pads than letting them take what is left.
+# U1's 169 via sites are no longer the router's to hand out: the generated board already carries the
+# dog-bone fan-out (gen.fanout, data/u1_fanout.csv) -- 103 sites, every plane ball on its plane and
+# every signal ball either on F.Cu or on a via whose escape the max-flow check has proved. What the
+# order still decides is the rest of the board: the plane rails' decoupling vias first (the two
+# single-plane rails, then ground), then the buses, then everything.
 pass plane f0    31 "$T_ZONE" '(VDD_3V3|VDD_SOC)'
 pass gnd   plane 32 "$T_ZONE" 'GND'
 pass crit  gnd   33 "$T_CRIT" "$CRIT"
@@ -144,7 +149,8 @@ routed=z2
 # own segment and the rest of the run can still be full width. The rails and their currents are
 # kicad/kopt.toml [power].
 #
-# The .kicad_dru stays in the work directory and is NOT shipped beside the routed board, on purpose.
+# That IPC .kicad_dru (not the generated BGA rules, which do go beside every pass and the output)
+# stays in the work directory and is NOT shipped beside the routed board, on purpose.
 # Not one rail on this card is carried by a track: the three 24 V rails are F.Cu pours, 3V3 is the
 # In3 plane and VDD_SOC its island (docs/stackup.md). A per-track minimum-width rule is the wrong
 # instrument for a plane-fed net -- every short stub from a pad to its plane via fails it while
@@ -159,6 +165,7 @@ routed=z2
 # pair's 1.5 mm intra-pair skew -- so this is a short step by design.
 say "tune length groups"
 cp "$WORK/$routed.kicad_pro" "$WORK/t.kicad_pro"
+cp kicad/imx8nano.kicad_dru "$WORK/t.kicad_dru"
 if "$KOPT" tune "$WORK/$routed.kicad_pcb" --group all --repair 5 --json --out "$WORK/t.kicad_pcb" \
       > "$WORK/tune.json"; then
   routed=t
@@ -169,11 +176,12 @@ fi
 # ---------------------------------------------------------------- 6. hand off
 cp "$WORK/$routed.kicad_pcb" "$OUT"
 cp kicad/imx8nano.kicad_pro "${OUT%.kicad_pcb}.kicad_pro"
+cp kicad/imx8nano.kicad_dru "${OUT%.kicad_pcb}.kicad_dru"
 say "wrote $OUT"
 python3 tools/route_report.py "$OUT" "$BOARD"
 
 # ---------------------------------------------------------------- 7. gate it
-# Nothing on the bottom (kopt.toml bottom_allow = []), through vias only, the board reloads in pcbnew, no new DRC error against
+# Nothing on the bottom (single-sided load), through vias only, the board reloads in pcbnew, no new DRC error against
 # the generated board, the unrouted count, the length groups and the power rails. `power` rasterises
 # a min-cut per rail and takes minutes a rail, which is why --no-check exists.
 if [ "$CHECK" = 1 ]; then
