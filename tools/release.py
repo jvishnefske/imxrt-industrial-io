@@ -31,12 +31,12 @@ import shutil
 import subprocess
 import sys
 from dataclasses import dataclass
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-import fab  # noqa: E402
+import fab
 
 NAME = fab.NAME
 ROUTED_BOARD = "kicad/imx8nano.routed.kicad_pcb"
@@ -55,18 +55,18 @@ ASSETS = [
     (2, "render-top.png", "png", "3D render, top side"),
     (3, "render-bottom.png", "png", "3D render, bottom side"),
     (4, "pcb-top.svg", "svg", "top copper + solder mask + silkscreen + outline, vector"),
-    (5, "pcb-bottom.svg", "svg", "bottom copper + solder mask + silkscreen + outline, vector, "
-                                  "mirrored as seen from below"),
+    (5, "pcb-bottom.svg", "svg", ("bottom copper + solder mask + silkscreen + outline, vector, "
+                                  "mirrored as seen from below")),
     (6, "schematic.pdf", "pdf", "the full schematic, one A0 sheet"),
     (7, "rt1062-pinmap.md", "text", "i.MX RT1062 ball / pad / net map, Markdown"),
     (8, f"{NAME}-bom.csv", "text", "JLCPCB BOM, assembled parts"),
     (9, f"{NAME}-cpl.csv", "text", "JLCPCB component placement (centroid) file"),
-    (10, f"{NAME}-bom-manual.csv", "text", "parts that overhang the board edge: J6, J7, "
-                                         "hand-assembled, not in the BOM/CPL above"),
+    (10, f"{NAME}-bom-manual.csv", "text", ("parts that overhang the board edge: J6, J7, "
+                                         "hand-assembled, not in the BOM/CPL above")),
     (11, f"{NAME}.drc.json", "text", "raw kicad-cli DRC report (--severity-all, zones refilled)"),
     (12, "MANIFEST.txt", "text", "fab package manifest: sha256s, drill counts, JLC order settings"),
-    (13, f"{NAME}-gerbers.zip", "zip", "JLCPCB gerber + drill package (6 layers, ENIG, "
-                                       "JLC06161H-3313): upload this to jlcpcb.com"),
+    (13, f"{NAME}-gerbers.zip", "zip", ("JLCPCB gerber + drill package (6 layers, ENIG, "
+                                       "JLC06161H-3313): upload this to jlcpcb.com")),
 ]
 BY_NAME = {n: (p, f, d) for p, n, f, d in ASSETS}
 
@@ -143,8 +143,8 @@ def release_notes(*, tag, commit, board, routed, verdict, attached, stamp, run_u
               "every net routed. `" + asset_name(f"{NAME}-gerbers.zip") + "` is the JLCPCB "
               "upload.", ""]
     L += ["## Attached, in order", "",
-          "Formats a browser opens directly from the link come first; the rest need a viewer "
-          "or a tool.", ""]
+          ("Formats a browser opens directly from the link come first; the rest need a viewer "
+          "or a tool."), ""]
     L += ["| # | file | what |", "|--:|---|---|"]
     for n in attached:
         p, _, d = BY_NAME[n]
@@ -196,7 +196,9 @@ def _headless_env():
 
 
 def default_run(cmd, **kw):
-    return subprocess.run([str(c) for c in cmd], capture_output=True, text=True,
+    # Callers inspect returncode themselves; a caller may still ask for check=True.
+    check = kw.pop("check", False)
+    return subprocess.run([str(c) for c in cmd], check=check, capture_output=True, text=True,
                           env=_headless_env(), **kw)
 
 
@@ -240,7 +242,7 @@ def fab_cmd(board, out, strict):
 
 def git_head(root=ROOT):
     r = subprocess.run(["git", "-C", str(root), "rev-parse", "HEAD"],
-                       capture_output=True, text=True)
+                       capture_output=True, text=True, check=False)
     return r.stdout.strip() or "(no git)"
 
 
@@ -315,7 +317,7 @@ def package(board, routed, out, work, tag, *, run=default_run, commit=None, run_
         attached.append(name)
 
     # 5. title, notes, verdict
-    stamp = stamp or datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+    stamp = stamp or datetime.now(UTC).strftime("%Y-%m-%dT%H:%M:%SZ")
     commit = commit or git_head()
     rel = os.path.relpath(board, ROOT) if str(board).startswith(str(ROOT)) else str(board)
     (out / "release-title.txt").write_text(f"{tag} — {verdict.headline}\n")
