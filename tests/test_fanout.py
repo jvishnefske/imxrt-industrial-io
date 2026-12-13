@@ -1,0 +1,176 @@
+"""The single-sided BGA fan-out (gen.fanout) and the JLCPCB standard-via policy (tools/via_policy.py)."""
+from pathlib import Path
+
+import pytest
+
+import via_policy
+from gen import balls as B, board, fanout, footprint, sexp
+
+ROOT = Path(__file__).resolve().parents[1]
+PCB = ROOT / "kicad/imx8nano.kicad_pcb"
+
+
+@pytest.fixture(scope="module")
+def tree():
+    return sexp.parse(PCB.read_text())
+
+
+def _u1_balls(tree):
+    for f in sexp.find(tree, "footprint"):
+        if next(p[2] for p in sexp.find(f, "property") if p[1] == "Reference") == "U1":
+            return {p[1]: (sexp.find1(p, "net") or [0, 0, ""])[2] for p in sexp.find(f, "pad")}, f
+    raise AssertionError("no U1")
+
+
+# ---------------------------------------------------------------- geometry
+def test_the_site_geometry_meets_the_jlc_numbers():
+    """0.45 / 0.20 via on a site between four 0.25 lands at 0.65 pitch (docs/stackup.md "Vias")."""
+    g = fanout.geometry_margins()
+    assert fanout.LAND == footprint.PAD_DIA
+    assert (fanout.VIA_DIA, fanout.VIA_DRILL) == (board.VIA_DIA, board.VIA_DRILL) == (0.45, 0.2)
+    assert g["site_to_ball"] == pytest.approx(0.4596, abs=1e-4)
+    assert g["via_to_land"] >= board.BGA_FIELD_CLEARANCE          # 0.1096 >= 0.10 (JLC BGA row)
+    assert g["hole_to_land"] >= fanout.HOLE_TO_COPPER             # 0.2346 >= 0.20 (JLC hole-to-track)
+    assert g["ring"] == pytest.approx(0.125)
+    assert g["via_to_via_orth"] < fanout.TRACK + 2 * fanout.CLEARANCE    # no track between those
+    assert g["via_to_via_diag"] >= fanout.TRACK + 2 * fanout.CLEARANCE   # one track between those
+    # and why the land had to shrink: a 0.30 land leaves 0.085 mm, under JLC's 0.09 BGA minimum
+    assert g["site_to_ball"] - fanout.VIA_DIA / 2 - 0.30 / 2 < 0.09
+
+
+def test_the_board_rules_are_the_no_surcharge_via():
+    pj = board.project_json()
+    rules = pj["board"]["design_settings"]["rules"]
+    assert rules["min_via_diameter"] == 0.45 and rules["min_through_hole_diameter"] == 0.2
+    assert rules["min_via_annular_width"] == pytest.approx(0.125)
+    for c in pj["net_settings"]["classes"]:
+        assert c["via_diameter"] >= 0.45 and c["via_drill"] >= 0.2, c["name"]
+        assert c["via_diameter"] - c["via_drill"] >= 2 * 0.125 - 1e-9, c["name"]
+
+
+# ---------------------------------------------------------------- the escape model
+def _plan(nets):
+    """A plan over the full 14 x 14 grid; balls not in `nets` are unconnected."""
+    return fanout.Plan({b: nets.get(b, "") for b in B.full_grid()})
+
+
+def test_an_outer_ring_ball_escapes_on_f_cu():
+    p = _plan({"A5": "SIG"})
+    p.kind = {b: "nc" for b in p.net}
+    p.kind["A5"] = "top"
+    e = p.escape()
+    assert e == {"demand": 1, "escaped": 1, "per_layer": {"F.Cu": 1, "In2.Cu": 0, "B.Cu": 0},
+                 "stuck": []}
+
+
+def test_a_via_walled_in_by_orthogonal_neighbours_is_stuck():
+    """Eight foreign vias round a signal via's site: orthogonal neighbours 0.65 apart leave 0.20 mm,
+    no track, on every layer -- the model must say stuck, not escaped."""
+    p = _plan({"G7": "SIG"})
+    p.kind = {b: "nc" for b in p.net}
+    p.kind["G7"], p.via_of["G7"] = "via", (6, 6)
+    p.site_net[(6, 6)] = "SIG"
+    for di in (-1, 0, 1):
+        for dj in (-1, 0, 1):
+            if di or dj:
+                p.site_net[(6 + di, 6 + dj)] = "GND"
+    assert p.escape()["stuck"] == ["G7"]
+    # open one diagonal neighbour two sites away and the gap (2 x 0.65 - 0.45 - 0.10) takes tracks
+    del p.site_net[(5, 6)]
+    assert p.escape()["escaped"] == 1
+
+
+def test_site_rules_keep_3v3_out_of_the_soc_island():
+    inside = (fanout.SOC_ROWS[0], fanout.SOC_COLS[0] + 5)
+    assert not fanout.site_allowed(inside, "VDD_3V3")
+    assert fanout.site_allowed(inside, "VDD_SOC")
+    assert not fanout.site_allowed((0, 0), "VDD_SOC")              # SOC vias stay on the island
+    assert not fanout.site_allowed((fanout.SOC_SPINE, 0), "FLASH_D0")   # the spine is SOC only
+    assert fanout.site_allowed((fanout.SOC_ROWS[0], 0), "FLASH_D0")
+
+
+# ---------------------------------------------------------------- the cached plan and the board
+def test_the_cached_plan_matches_the_board_and_escapes_every_signal_ball(tree):
+    """data/u1_fanout.csv is for these nets (load raises otherwise) and every one of the 196 balls
+    has a fan-out: all signal balls escape on F.Cu / In2 / B.Cu, every plane ball has a via."""
+    balls, _f = _u1_balls(tree)
+    assert len(balls) == 196
+    plan = fanout.load(balls)
+    e = plan.escape()
+    assert e["escaped"] == e["demand"] == 130, e
+    assert e["stuck"] == []
+    for b, net in balls.items():
+        cls = fanout.classify(net)
+        if cls == "plane":
+            assert plan.kind[b] == "plane" and b in plan.via_of, b
+        elif cls == "signal":
+            assert plan.kind[b] in ("top", "via"), b
+        else:
+            assert plan.kind[b] == "nc", b
+    for s, net in plan.site_net.items():
+        assert fanout.site_allowed(s, net), (s, net)
+    users = {}
+    for b, s in plan.via_of.items():
+        users.setdefault(s, set()).add(plan.net[b])
+    assert all(len(n) == 1 for n in users.values()), "two nets on one site"
+
+
+def test_the_board_carries_exactly_the_planned_fanout(tree):
+    """Every via and stub of the plan is on the board at U1's position, on the right net, and the
+    generated board has no other copper (it is unrouted)."""
+    balls, f = _u1_balls(tree)
+    plan = fanout.load(balls)
+    at = sexp.find1(f, "at")
+    X, Y = float(at[1]), float(at[2])
+    names = {n[1]: n[2] for n in sexp.find(tree, "net")}
+    vias = sorted((names[sexp.find1(v, "net")[1]], round(float(sexp.find1(v, "at")[1]) - X, 4),
+                   round(float(sexp.find1(v, "at")[2]) - Y, 4)) for v in sexp.find(tree, "via"))
+    want = sorted((n, round(x, 4), round(y, 4)) for k, n, (x, y) in
+                  [(k, n, d) for k, n, d in plan.copper() if k == "via"])
+    assert vias == want
+    segs = sexp.find(tree, "segment")
+    assert len(segs) == sum(1 for k, *_ in plan.copper() if k == "stub")
+    for sg in segs:
+        assert sexp.find1(sg, "layer")[1] == "F.Cu"
+        assert float(sexp.find1(sg, "width")[1]) == pytest.approx(fanout.STUB_W)
+
+
+def test_inner_balls_go_down_to_their_planes_by_via(tree):
+    """Every GND / VDD_3V3 / VDD_SOC ball has a via of its own net next to it."""
+    balls, _f = _u1_balls(tree)
+    plan = fanout.load(balls)
+    for b, net in balls.items():
+        if fanout.classify(net) != "plane":
+            continue
+        s = plan.via_of[b]
+        if s[0] != "out":
+            r, c = B.split_ball(b)
+            assert s in plan._adjacent_sites(r, c), (b, s)
+            assert plan.site_net[s] == net
+
+
+# ---------------------------------------------------------------- via policy
+def test_the_generated_board_obeys_the_via_policy():
+    """No blind/buried/micro via, none under 0.45 / 0.20, none in a pad."""
+    assert via_policy.check(PCB) == []
+
+
+def test_the_via_policy_catches_each_violation(tmp_path):
+    """The checker itself: one board per rule, each must be flagged."""
+    base = PCB.read_text()
+    tree = sexp.parse(base)
+    (u1,) = [f for f in sexp.find(tree, "footprint")
+             if next(p[2] for p in sexp.find(f, "property") if p[1] == "Reference") == "U1"]
+    at = sexp.find1(u1, "at")
+    a1 = (float(at[1]) - 4.225, float(at[2]) - 4.225)      # land A1, board coordinates
+    cases = {
+        "in pad": f'(via (at {a1[0]} {a1[1]}) (size 0.45) (drill 0.2) (layers "F.Cu" "B.Cu") (net 0))',
+        "small": '(via (at 70 50) (size 0.4) (drill 0.2) (layers "F.Cu" "B.Cu") (net 0))',
+        "drill": '(via (at 70 50) (size 0.45) (drill 0.15) (layers "F.Cu" "B.Cu") (net 0))',
+        "blind": '(via blind (at 70 50) (size 0.45) (drill 0.2) (layers "F.Cu" "In2.Cu") (net 0))',
+        "micro": '(via micro (at 70 50) (size 0.45) (drill 0.2) (layers "F.Cu" "In1.Cu") (net 0))',
+    }
+    for name, via in cases.items():
+        p = tmp_path / f"{name.replace(' ', '_')}.kicad_pcb"
+        p.write_text(base.rstrip().rstrip(")") + "\t" + via + "\n)\n")
+        assert via_policy.check(p), name

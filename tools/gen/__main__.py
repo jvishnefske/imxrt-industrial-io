@@ -1,7 +1,7 @@
 """CLI: python -m gen {sym,mod,demo,erc,bom} ..."""
 import argparse
 from pathlib import Path
-from . import balls as B, symbol, footprint, schematic, kicli, bom, board  # noqa: F401
+from . import balls as B, symbol, footprint, schematic, kicli, bom, board, fanout  # noqa: F401
 
 ROOT = Path(__file__).resolve().parents[2]
 
@@ -24,6 +24,9 @@ def main(argv=None):
     a = sub.add_parser("pcb", help="emit kicad/imx8nano.kicad_pcb from the schematic netlist")
     a.add_argument("--sch", default=str(ROOT / "kicad/imx8nano.kicad_sch"))
     a.add_argument("-o", default=str(ROOT / "kicad/imx8nano.kicad_pcb"))
+    a = sub.add_parser("fanout", help="plan the BGA dog-bone fan-out into data/u1_fanout.csv")
+    a.add_argument("--sch", default=str(ROOT / "kicad/imx8nano.kicad_sch"))
+    a.add_argument("--seed", type=int, default=1)
     args = ap.parse_args(argv)
     if args.cmd == "sym":
         rows = B.load_balls(args.csv)
@@ -50,6 +53,22 @@ def main(argv=None):
         return 1 if n else 0
     elif args.cmd == "pcb":
         print("footprints, nets: %d, %d" % board.generate(args.sch, args.o))
+    elif args.cmd == "fanout":
+        net = ROOT / "build/imx8nano.net"
+        net.parent.mkdir(parents=True, exist_ok=True)
+        kicli.export_netlist(args.sch, net)
+        comps, nets = board.read_netlist(net)
+        (ref,) = [r for r, c in comps.items() if board.is_bga(c["fp"])]
+        balls = {row["ball"]: "" for row in B.load_balls()}
+        for n, nodes in nets.items():
+            for r, p in nodes:
+                if r == ref:
+                    balls[p] = n
+        plan, seed = fanout.build(balls, seed=args.seed, log=print)
+        fanout.save(plan)
+        e = plan.escape()
+        print(f"{ref}: {e['escaped']}/{e['demand']} signal balls escape {e['per_layer']}; "
+              f"{len(plan.site_net)} sites used; seed {seed}; wrote {fanout.CACHE}")
     elif args.cmd == "bom":
         out = args.o or str(Path(args.sch).with_suffix(".bom.csv"))
         print(kicli.export_bom(args.sch, out))

@@ -5,9 +5,10 @@ Flow: kicad-cli netlist (from the generated schematic) -> footprints from KiCad 
 emitted unfilled and KiCad fills them, see zone_rect).
 Net names have the sheet-root '/' prefix stripped (schematic uses local labels).
 
-Double-sided load: on this variant only the RT1062 BGA is flipped onto B.Cu (there is no DRAM), and
-its decoupling is targeted at F.Cu directly opposite the matching power balls; front and back have
-independent placement grids.
+Single-sided load: every footprint is on F.Cu, the RT1062 BGA included, so the board qualifies for
+JLCPCB Economic PCBA (docs/stackup.md "Single-sided load"). The BGA keeps a fan-out apron clear of
+everything, its decoupling stands in a band around the apron aimed at the balls it serves, and its
+dog-bone fan-out (gen.fanout) is emitted as copper: plain through vias, none in a pad.
 """
 import fnmatch
 import math
@@ -16,7 +17,7 @@ import re
 import subprocess
 import uuid as _uuid
 from pathlib import Path
-from . import sexp
+from . import sexp, fanout
 from .footprint import DIN41612_C2_8609 as DIN_C2, RJ45_2X6 as RJ45
 from .sexp import Sym, q, num
 
@@ -38,41 +39,14 @@ HOLE_INSET = 4.0              # rear hole centres 4 mm from each edge
 HOLE_FRONT_Y = 67.5
 HOLE_FP = "MountingHole:MountingHole_3.2mm_M3_Pad_Via"
 
-# Double-sided load: only this footprint goes on B.Cu (the RT1062 BGA), so its decoupling can sit on
-# F.Cu directly opposite the power balls. Everything else stays on F.Cu, which is the single side
-# JLCPCB assembles; the bottom BGA is hand/second-pass work (docs/stackup.md). The owner's standard is
-# "only the processor (and DRAM, of which this variant has none) on B.Cu".
-BOTTOM_FP = ("BGA-196",)
+# The processor. Everything is on F.Cu now (single-sided load); this is how the placer and the
+# fan-out recognise the one BGA.
+BGA_FP = ("BGA-196",)
 
 
-def is_bottom(fpid):
+def is_bga(fpid):
     name = fpid.split(":", 1)[-1]
-    return name.startswith(BOTTOM_FP)
-
-
-LAYER_FLIP = {f"{a}.{s}": f"{b}.{s}" for s in ("Cu", "SilkS", "Mask", "Paste", "CrtYd", "Fab", "Adhes")
-              for a, b in (("F", "B"), ("B", "F"))}
-
-
-def flip_mod(node):
-    """Mirror a library footprint onto the back, the way KiCad writes a flipped footprint: swap F/B layer
-    names, negate every child y coordinate, and mirror text. Must run before the footprint-level (at ...)
-    is inserted. Exact for our rotation-0 bottom BGAs (circular pads, no rotated graphics)."""
-    for lay in sexp.walk(node, "layer"):
-        lay[1] = LAYER_FLIP.get(lay[1], lay[1])
-    for lays in sexp.walk(node, "layers"):
-        for i in range(1, len(lays)):
-            lays[i] = LAYER_FLIP.get(lays[i], lays[i])
-    for key in ("at", "start", "end", "center", "mid", "xy"):
-        for n in sexp.walk(node, key):
-            n[2] = Sym(num(-float(n[2])))
-    for e in sexp.walk(node, "effects"):
-        j = sexp.find1(e, "justify")
-        if j is None:
-            e.append([Sym("justify"), Sym("mirror")])
-        elif "mirror" not in j:
-            j.append(Sym("mirror"))
-    return node
+    return name.startswith(BGA_FP)
 
 
 def rotate_pt(x, y, ang):
@@ -109,12 +83,12 @@ COPPER = ["F.Cu", "In1.Cu", "In2.Cu", "In3.Cu", "In4.Cu", "B.Cu"]
 
 # ---- copper planes (zones). In1/In4 are GND and In3 is the +3V3 plane, which leaves In2 as the only
 # inner signal layer: 0.1088 mm from the 3V3 plane above it and 0.55 mm from the In1 GND plane below.
-# In3 rather than In2 for the 3V3 plane because U1, the only footprint on B.Cu, reaches In3 through
-# one prepreg and one core from the back -- the shortest via stub its power balls can have to a plane
-# that is not GND -- while In2 would be a second core further away. docs/stackup.md "Plane roles".
+# In3 rather than In2 for the 3V3 plane keeps In2 the only inner signal layer, referenced to the
+# 3V3 plane 0.1088 mm above it, with no broadside-coupled signal pair; docs/stackup.md "Plane roles".
 PLANE_NET = {"In1.Cu": "GND", "In3.Cu": "VDD_3V3", "In4.Cu": "GND"}
 ZONE_EDGE = 0.25          # zone outline inset from Edge.Cuts; RULES min_copper_edge_clearance is 0.2
-ZONE_CLEARANCE = 0.2      # zone to foreign copper (netclass clearance is 0.1 Default / 0.15 Power)
+ZONE_CLEARANCE = 0.2      # zone to foreign copper (netclass clearance is 0.1 Default / 0.15 Power);
+#                           enforced by the .kicad_dru outside U1's courtyard, see dru_text
 ZONE_MIN_THICKNESS = 0.25  # no slivers: JLC's inner-layer minimum is 0.09 mm
 THERMAL_GAP, THERMAL_SPOKE = 0.3, 0.5   # relief on THT pads only; SMD pads and vias connect solid
 
@@ -153,9 +127,16 @@ THERMAL_GAP, THERMAL_SPOKE = 0.3, 0.5   # relief on THT pads only; SMD pads and 
 ISLANDS = (("In3.Cu", "VDD_SOC", 1.0, 1), ("F.Cu", "P24V_FIELD", 1.0, 1),
            ("F.Cu", "BP_24V", 1.0, 2), ("F.Cu", "P24V", 1.0, 3))
 
-# ---- JLCPCB 6-layer capabilities used as board rules (mm)
-RULES = dict(min_clearance=0.1, min_track_width=0.1, min_via_diameter=0.3, min_through_hole_diameter=0.15,
-             min_via_annular_width=0.075, min_copper_edge_clearance=0.2, min_hole_clearance=0.2,
+# ---- JLCPCB 6-layer capabilities used as board rules (mm). Vias are JLC's smallest NO-SURCHARGE
+# through via, not its capability minimum: "0.1mm or 0.15mm hole size with any size via diameter,
+# and 0.2mm or 0.25mm hole size with via diameter less than 0.45mm, will cost more"
+# (jlcpcb.com/capabilities/pcb-capabilities, read 2026-12-13). So 0.20 drill / 0.45 pad, ring
+# 0.125; docs/stackup.md "Vias". No blind, buried or micro vias and no via-in-pad anywhere.
+VIA_DIA, VIA_DRILL = fanout.VIA_DIA, fanout.VIA_DRILL
+POWER_VIA = (0.6, 0.3)
+RULES = dict(min_clearance=0.1, min_track_width=0.1, min_via_diameter=VIA_DIA,
+             min_through_hole_diameter=VIA_DRILL,
+             min_via_annular_width=round((VIA_DIA - VIA_DRILL) / 2, 4), min_copper_edge_clearance=0.2, min_hole_clearance=0.2,
              min_hole_to_hole=0.25, min_text_height=0.8, min_text_thickness=0.15,
              min_silk_clearance=0.0, min_connection_width=0.1)
 
@@ -181,23 +162,59 @@ def project_json(name="imx8nano"):
                 "diff_pair_width": dpw, "line_style": 0, "microvia_diameter": 0.3, "microvia_drill": 0.1,
                 "name": n, "pcb_color": "rgba(0, 0, 0, 0.000)", "priority": 0, "schematic_color": "rgba(0, 0, 0, 0.000)",
                 "track_width": track, "via_diameter": via, "via_drill": drill, "wire_width": 6}
-    classes = [nc("Default", 0.1, 0.3, 0.15), nc("Power", 0.3, 0.6, 0.3, 0.15),
-               nc("Eth", ETH_W, 0.3, 0.15, 0.15, ETH_W, ETH_GAP),
-               nc("USB", USB_W, 0.3, 0.15, 0.15, USB_W, USB_GAP)]
+    classes = [nc("Default", 0.1, VIA_DIA, VIA_DRILL), nc("Power", 0.3, *POWER_VIA, 0.15),
+               nc("Eth", ETH_W, VIA_DIA, VIA_DRILL, 0.15, ETH_W, ETH_GAP),
+               nc("USB", USB_W, VIA_DIA, VIA_DRILL, 0.15, USB_W, USB_GAP)]
     for i, c in enumerate(classes):
         c["priority"] = 2147483647 if c["name"] == "Default" else i
     pats = ([("Power", p) for p in ("VDD_*", "NVCC_*", "P24V*", "BP_24V", "DCDC_LP")]
             + [("Eth", "ETH_T*"), ("Eth", "ETH_R*"), ("USB", "USB_DP_SOC"), ("USB", "USB_DN_SOC")])
     return {"meta": {"filename": f"{name}.kicad_pro", "version": 1}, "sheets": [], "text_variables": {},
             "board": {"design_settings": {"rules": dict(RULES), "track_widths": [0.0, 0.1, 0.15, 0.3],
-                                          "via_dimensions": [{"diameter": 0.0, "drill": 0.0}, {"diameter": 0.3, "drill": 0.15},
-                                                             {"diameter": 0.6, "drill": 0.3}],
+                                          "via_dimensions": [{"diameter": 0.0, "drill": 0.0},
+                                                             {"diameter": VIA_DIA, "drill": VIA_DRILL},
+                                                             {"diameter": POWER_VIA[0], "drill": POWER_VIA[1]}],
                                           "diff_pair_dimensions": [{"gap": 0.0, "via_gap": 0.0, "width": 0.0},
                                                                    {"gap": ETH_GAP, "via_gap": 0.25, "width": ETH_W},
                                                                    {"gap": USB_GAP, "via_gap": 0.25, "width": USB_W}]}},
             "net_settings": {"classes": classes, "meta": {"version": 3}, "net_colors": None,
                              "netclass_assignments": None,
                              "netclass_patterns": [{"netclass": c, "pattern": p} for c, p in pats]}}
+
+
+# The one place the netclass clearances cannot hold: inside the BGA's land field. A no-surcharge
+# 0.45 mm via on a site is 0.4596 mm from four 0.25 mm lands, which is 0.1096 mm of copper; the
+# Power / Eth / USB classes ask 0.15. JLCPCB's own BGA row is "BGA pad to trace clearance >= 0.1 mm
+# (min. 0.09 mm for multilayer boards)" (jlcpcb.com/capabilities/pcb-capabilities), so inside U1's
+# courtyard -- and only there -- the clearance between two items both touching it is 0.10, the
+# Default class value. The plane zones get the same 0.10 there (their own setting is 0.2 everywhere
+# else): at 0.2 a plane cannot pass between two diagonal vias (0.919 - 0.45 - 2 x 0.2 = 0.069 mm,
+# under the 0.25 mm fill minimum) and every plane via inside the field is cut off; at 0.10 it passes
+# with 0.269 mm. docs/stackup.md "BGA fan-out".
+BGA_FIELD_CLEARANCE = 0.1
+
+
+def dru_text(ref="U1"):
+    """kicad/imx8nano.kicad_dru: the custom rules (KiCad reads it beside the .kicad_pro).
+
+    Units are explicit: KiCad 10 reads a bare number in a .kicad_dru as something far smaller than
+    a millimetre, and a rule written `(min 0.1)` silently never fires (measured: a global
+    `(min 1.0)` raised nothing, `(min 1mm)` flagged 499 items).
+
+    Two rules. The zones carry ZONE_CLEARANCE in their own settings only inside U1's courtyard
+    (zone_rect writes BGA_FIELD_CLEARANCE, because KiCad's zone setting is a floor no custom rule can
+    lower); the first rule puts ZONE_CLEARANCE back for every zone-to-item pair outside it. The
+    second gives two items that both touch U1's courtyard the BGA clearance."""
+    def mm(v):
+        return f"{v:g}mm"
+    return (f'(version 1)\n'
+            f'(rule "plane clearance outside the BGA"\n'
+            f'  (condition "(A.Type == \'Zone\' && !B.intersectsCourtyard(\'{ref}\')) || '
+            f'(B.Type == \'Zone\' && !A.intersectsCourtyard(\'{ref}\'))")\n'
+            f'  (constraint clearance (min {mm(ZONE_CLEARANCE)})))\n'
+            f'(rule "{ref} fan-out clearance"\n'
+            f'  (condition "A.intersectsCourtyard(\'{ref}\') && B.intersectsCourtyard(\'{ref}\')")\n'
+            f'  (constraint clearance (min {mm(BGA_FIELD_CLEARANCE)})))\n')
 
 
 # ------------------------------------------------------------------ library / netlist
@@ -305,9 +322,8 @@ def _pts(node):
 def bbox(mod):
     """Courtyard bbox (fallback: pads) relative to footprint origin; pads always included.
 
-    Both courtyard layers count: `flip_mod` has already renamed F.CrtYd to B.CrtYd on a bottom-side
-    footprint, and missing that made the bottom BGA's bbox its pad span (+/-4.375 mm) instead of its
-    courtyard (+/-5.5 mm), which shrank the reserved escape channel around it by 1.1 mm."""
+    Both courtyard layers count, so a library footprint drawn on the back still books its real
+    courtyard; the board is single-sided, so in practice that is always F.CrtYd."""
     xs, ys = [], []
     for k in ("fp_line", "fp_rect", "fp_circle", "fp_poly", "fp_arc"):
         for g in sexp.find(mod, k):
@@ -390,8 +406,8 @@ class Grid:
 
     `_cells` rounds a footprint's bbox outwards to whole cells, so the cell size sets how much
     space a part really consumes: at R = 0.5 a 1.82 x 0.92 mm 0402 courtyard booked 3.0 x 2.0 mm
-    and only 15 of them fitted in the processor's 11 x 11 mm shadow. R = 0.25 books 2.5 x 1.5 mm
-    and fits 23. The cost is the `offs` spiral, which is O((2 * BOARD / R)^2) to build."""
+    of board. R = 0.25 books 2.5 x 1.5 mm, which is what lets the BGA's decoupling band hold its
+    caps. The cost is the `offs` spiral, which is O((2 * BOARD / R)^2) to build."""
     R = 0.25
     # Gap left between two placed courtyards. A KiCad courtyard already carries the assembly
     # clearance, so this is pure extra; 0.15 mm (was 0.25) is what the 12-port field block leaves
@@ -456,10 +472,9 @@ class Grid:
               fits=None):
         """First free centre for bbox `bb` nearest `target` (board coords).
 
-        `inside` confines the whole footprint bbox to a rectangle. It is how the BGA shadow gets
-        filled before the ring around it: without it the spiral from a ball centroid near the
-        package edge spills half its decoupling outside the shadow, which is the one place the
-        double-sided load exists to use.
+        `inside` confines the whole footprint bbox to a rectangle. It is how the BGA's decoupling
+        band gets filled before anything further out: the courtyard and the fan-out apron are
+        booked, so inside the band's outer box the spiral can only land in the band itself.
 
         `fits(cx, cy) -> bool` accepts or rejects a candidate CENTRE on top of the occupancy test.
         It is how a buck-cluster member is seated by its pad geometry -- centre-to-anchor distance
@@ -468,7 +483,16 @@ class Grid:
         not a part to park elsewhere."""
         w, h = bb[2] - bb[0] + 2 * margin, bb[3] - bb[1] + 2 * margin
         tx, ty = round(target[0] / self.R), round(target[1] / self.R)
+        # `offs` is sorted by distance, so with an `inside` box the search can stop once the
+        # spiral is farther from the target than any centre the box admits (its far corner).
+        rmax2 = None
+        if inside:
+            far = max(math.hypot(x - tx * self.R, y - ty * self.R)
+                      for x in (inside[0], inside[2]) for y in (inside[1], inside[3]))
+            rmax2 = (far / self.R + 1) ** 2
         for dx, dy in self.offs:
+            if rmax2 is not None and dx * dx + dy * dy > rmax2:
+                break
             cx, cy = (tx + dx) * self.R, (ty + dy) * self.R
             b = (cx - w / 2, cy - h / 2, cx + w / 2, cy + h / 2)
             if b[0] < edge or b[1] < edge or b[2] > BOARD_X - edge or b[3] > BOARD_Y - edge:
@@ -484,12 +508,12 @@ class Grid:
                 self._mark(*b)
                 return cx, cy
         if inside and fits is None:
-            return self.place(target, bb, margin, edge, honour_reserved)   # shadow full: spill out
+            return self.place(target, bb, margin, edge, honour_reserved)   # box full: spill out
         raise RuntimeError(f"board full placing bbox {bb}")
 
 
 ANCHORS = {  # footprint-name prefix -> target centre (board mm); everything else clusters around its main IC
-    "BGA-196": (52, 42),                            # RT1062, the only part on B.Cu
+    "BGA-196": (52, 42),                            # RT1062
     "QFN-32": (76, 34),                             # Ethernet PHY, inboard of its DNP MDI pads
     "SOIC-8_5.3x5.3": (52, 60),                     # QSPI boot flash, close to the MCU's SD_B1 balls
     # The 12-port field block owns the whole front edge and everything from y 73.35 forward, so
@@ -836,8 +860,8 @@ def guard_plan(comps, nets, taken=()):
         pat = re.compile(rule["net"])
         for r in sorted(comps):
             if (r in plan or r in taken or r in REF_ANCHOR or r == rule["conn"]
-                    or not r.startswith(rule["ref"]) or is_bottom(comps[r]["fp"])):
-                continue    # (a bottom-side part is the processor: the far end, never a guard)
+                    or not r.startswith(rule["ref"]) or is_bga(comps[r]["fp"])):
+                continue    # (the processor is the far end, never a guard)
             for n in sorted(nets_of.get(r, ())):
                 m = pat.fullmatch(n)
                 if not m:
@@ -885,15 +909,24 @@ def cluster_plan(comps, nets):
     return plan
 
 
-# A part may sit in the F.Cu area opposite a bottom BGA only if it is a two-terminal part this small:
-# that area exists for the BGA's decoupling, not for the next IC the placer happens to pull inwards.
+# A part may stand in the decoupling band around the BGA only if it is a two-terminal part this small:
+# the band exists for the BGA's decoupling, not for the next IC the placer happens to pull inwards.
 DECAP_MAX_PADS, DECAP_MAX_AREA = 2, 10.0    # mm^2 of courtyard; admits 0402..0805 and SOD-323
 
-# Escape-routing channel kept clear of multi-pin parts around each bottom BGA's F.Cu shadow. At
-# 100x100 the board is dense enough that the placer otherwise parks a SOIC-8 flush against the shadow
-# (measured 0.0 mm before this), leaving the 0.5 mm-pitch BGA fan-out nowhere to come out. Decoupling
-# still goes inside the shadow -- the ring is only reserved, and decaps ignore reservations.
-BGA_CHANNEL = 2.0
+# Single-sided load: the BGA is on F.Cu, so the board around it carries three things in order.
+#   1. FANOUT_APRON: kept clear of every part, all round the 11 x 11 mm courtyard. The courtyard is
+#      already 1.15 mm beyond the outer lands, so the F.Cu fan-out (rings 0/1 and the dog-bones of
+#      the outer rings, gen.fanout) has 1.15 + 0.5 = 1.65 mm of free copper to spread into before it
+#      meets a part, and the corner vias of the four corner GND balls sit in it.
+#   2. BGA_CHANNEL: a 2.5 mm ring beyond the apron that only the BGA's decoupling may enter (a reserve,
+#      honoured by everything else). That is where the caps go, rail pad towards the package, aimed
+#      at the balls of their rail (`decap_band_target`), so the loop is cap -> via -> plane -> the
+#      ball's dog-bone via, 1.65..4.15 mm from the land field. 2.5 and not 2.0 because an 0402
+#      standing radially books 1.86 + 2 x 0.125 mm plus grid rounding, which 2.0 cannot hold.
+#   3. beyond it, the rest of the board. Measured before the ring existed, the placer parked a
+#      SOIC-8 flush against the BGA and left the fan-out nowhere to go.
+FANOUT_APRON = 0.5
+BGA_CHANNEL = 2.5
 
 
 def pad_centroid(mod, pad_names):
@@ -907,7 +940,7 @@ def pad_centroid(mod, pad_names):
 
 # ---- refinement
 # Every net a zone serves rather than a track: the three planes and the four ISLANDS rails. Used by
-# the BGA-shadow test below and by tools/place_metric.py, which must not count a pour's pad bounding
+# the BGA decoupling test below and by tools/place_metric.py, which must not count a pour's pad bounding
 # box as wire length.
 ZONE_NETS = frozenset(PLANE_NET.values()) | {net for _l, net, _m, _p in ISLANDS}
 # Nets that must not pull on `refine`, which is NOT the same set. What disqualifies a net from the
@@ -987,8 +1020,8 @@ def refine(pos, slots, nets, net_refs, pad_local, origin_of, rounds=REFINE_ROUND
 
     `slots[ref]` is how the part was booked -- (grid, bb, margin, edge, honour_reserved, inside) --
     so a part re-placed here obeys exactly the constraints it was first placed under: a decoupling
-    cap aimed into a BGA shadow stays confined to that shadow, and a part that had to honour the
-    escape channel still honours it.
+    cap in the BGA's band stays in that band, and a part that had to honour the escape channel
+    still honours it.
     """
     def pad_board(r, n):
         ox, oy = origin_of(r)
@@ -1045,12 +1078,42 @@ def box_of(centre, bb, margin):
     return (centre[0] - w / 2, centre[1] - h / 2, centre[0] + w / 2, centre[1] + h / 2)
 
 
+def decap_band_target(bga_mod, balls, k, half):
+    """Where the k-th decoupling cap of a rail goes, relative to the BGA centre, and which side.
+
+    The rail's balls are taken outermost first (the ones nearest a package edge are the ones a cap
+    beside the package can actually be close to), and the k-th cap is aimed at ball k modulo their
+    number, projected radially onto the middle of the decoupling band. So the caps of a rail spread
+    along the edges nearest its balls, one per ball before any ball gets a second -- the
+    single-sided equivalent of HDG Table 2's "next to balls F6, F7, F8"."""
+    pts = {p[1]: (float(sexp.find1(p, "at")[1]), float(sexp.find1(p, "at")[2]))
+           for p in sexp.find(bga_mod, "pad") if p[1] in balls}
+    order = sorted(pts, key=lambda b: (-max(abs(pts[b][0]), abs(pts[b][1])), b))
+    x, y = pts[order[k % len(order)]]
+    d = half + FANOUT_APRON + BGA_CHANNEL / 2
+    t = d / max(abs(x), abs(y), 1e-9)
+    side = (("left" if x < 0 else "right") if abs(x) > abs(y) else ("top" if y < 0 else "bottom"))
+    return (x * t, y * t), side
+
+
+SOC_CAP_STEP = 1.25    # mm along the band between VDD_SOC caps (an 0402 courtyard is 0.94 tall)
+
+
+def soc_band_target(k, half):
+    """The k-th VDD_SOC cap: on the LEFT side of the band, alternating above and below the island's
+    spine (fanout.SOC_SPINE), because that is where the In3 VDD_SOC island leaves the land field
+    (soc_island_rects): the caps sit on the island, not across the 3V3 plane from it."""
+    y0 = fanout.site_xy(fanout.SOC_SPINE, 0)[1]
+    step = (k + 1) // 2 * (1 if k % 2 else -1)
+    return (-(half + FANOUT_APRON + BGA_CHANNEL / 2), y0 + step * SOC_CAP_STEP), "left"
+
+
 def place_all(comps, mods, nets):
     """First-fit starting placement. Returns {ref: (x, y, rotation)} footprint origins in board mm.
 
-    Front and back get independent occupancy grids, so the F.Cu decoupling may sit on top of the
-    B.Cu BGAs. A part whose strongest shared net belongs to a bottom BGA is aimed at the centroid of
-    that BGA's balls on that net, i.e. directly opposite them -- the point of the double-sided load."""
+    One side, one occupancy grid: every part is on F.Cu. The BGA goes first and books its fan-out
+    apron; its decoupling then takes the band around the apron, each cap aimed at the balls of its
+    own rail (`decap_band_target`)."""
     pins_of, pads_on = {}, {}
     for n, nodes in nets.items():
         for r, pad in nodes:
@@ -1067,24 +1130,25 @@ def place_all(comps, mods, nets):
         name = comps[r]["fp"].split(":")[1]
         anchor[r] = (REF_ANCHOR[r][0] if r in REF_ANCHOR else
                      next((v for k, v in ANCHORS.items() if name.startswith(k) or k in name), centre))
-    gf, gb, pos = Grid(), Grid(), {}
+    gf, pos = Grid(), {}
     # How each part was booked, for `refine` to re-place it under exactly the same constraints:
     # ref -> (grid, bbox, margin, edge, honour_reserved, inside). Only parts in here may move, so
-    # the mounting holes, the two card-edge connectors, the bottom-side BGA and everything anchored
+    # the mounting holes, the two card-edge connectors, the BGA and everything anchored
     # by refdes (the andon stack, the DNP probe clusters, the USB-C jack) stay where they are put.
     slots = {}
 
     def grid(r):
-        return gb if is_bottom(comps[r]["fp"]) else gf
+        return gf
 
     for r, c in zip(sorted(r for r in comps if r.startswith("H")), hole_centres()):
         pos[r] = c
-    # Bottom BGAs first, then reserve their F.Cu shadow, so no front-side IC can take the area the
-    # decoupling needs; only then place the rest of the big parts.
+    # The BGA first: its courtyard plus the fan-out apron is booked outright (no part may enter), and
+    # the decoupling band beyond it is reserved, so no IC can take the area the decoupling needs;
+    # only then place the rest of the big parts.
     for r in sorted(big, key=lambda r: -area[r]):
-        if is_bottom(comps[r]["fp"]):
-            pos[r] = gb.place(anchor[r], bbs[r], margin=0.25)
-            b, c = bbs[r], BGA_CHANNEL
+        if is_bga(comps[r]["fp"]):
+            pos[r] = gf.place(anchor[r], bbs[r], margin=FANOUT_APRON)
+            b, c = bbs[r], FANOUT_APRON + BGA_CHANNEL
             gf.reserve((pos[r][0] + b[0] - c, pos[r][1] + b[1] - c,
                         pos[r][0] + b[2] + c, pos[r][1] + b[3] + c))
     # Converter owners before the rest of the big parts: each cluster IC takes its anchor first,
@@ -1293,11 +1357,11 @@ def place_all(comps, mods, nets):
         `b`'s own is a two-pad part whose other pad is ground?
 
         This is the structural test for "decoupling for that part", and it is what decides who may
-        sit in the F.Cu area opposite a bottom BGA. Being a small two-pin C or R is not enough: a
+        stand in the decoupling band around the BGA. Being a small two-pin C or R is not enough: a
         4-20 mA input's 4u7 anti-alias cap is a two-pad part to ground on a net that touches an ADC
         ball, structurally identical to the 220n on VDD_HIGH_CAP, and before this test it competed
-        for the shadow with the HDG Table 2 decoupling that the shadow exists for. The ADC net
-        fails here because it also carries the 120 R series resistor and the two clamp diodes."""
+        for the band with the HDG Table 2 decoupling that the band exists for. The ADC net fails
+        here because it also carries the 120 R series resistor and the two clamp diodes."""
         for r2, _pad in nets[n]:
             if r2 == b:
                 continue
@@ -1305,8 +1369,8 @@ def place_all(comps, mods, nets):
                 return False
         return True
 
-    def shadow_target(r):
-        """(big part, net, is_shadow) the crowd part `r` should be aimed at, or None."""
+    def crowd_target(r):
+        """(big part, net, is_bga_decap) the crowd part `r` should be aimed at, or None."""
         decap = (len(npads.get(r, ())) <= DECAP_MAX_PADS and area[r] <= DECAP_MAX_AREA
                  and r[0] in "CR")
         score = {}
@@ -1319,21 +1383,19 @@ def place_all(comps, mods, nets):
         if not score:
             return None
         b, n = max(score, key=lambda k: (score[k], len(pads_on[k])))
-        # Only a two-terminal passive may be aimed into a BGA shadow, and only for a rail of that
-        # BGA: a zone net (the plane serves the current, the shadow is only about the decoupling
-        # being at the ball) or a net that nothing but bypass elements touches. A crystal is small
-        # enough to pass the pad and area tests but has no business sitting under the processor.
-        shadow = (decap and is_bottom(comps[b]["fp"])
-                  and (n in ZONE_NETS or is_bypass(b, n)))
-        return b, n, shadow
+        # Only a two-terminal passive may take the BGA's decoupling band, and only for a rail of that
+        # BGA: a zone net (the plane serves the current; the band is about the decoupling being at
+        # the balls) or a net that nothing but bypass elements touches. A crystal is small enough to
+        # pass the pad and area tests but has no business in the band.
+        band = (decap and is_bga(comps[b]["fp"])
+                and (n in ZONE_NETS or is_bypass(b, n)))
+        return b, n, band
 
-    aim = {r: shadow_target(r) for r in comps if r not in pos}
+    aim = {r: crowd_target(r) for r in comps if r not in pos}
     # Order of the first-fit crowd. Two phases, because the two groups want opposite things:
     #
-    #   1. the parts aimed into a bottom BGA's shadow, in refdes order. The shadow is 11 x 11 mm and
-    #      the HDG Table 2 decoupling is most of what fits; refdes order is source order, which puts
-    #      that decoupling first and leaves the boot straps to take what is left (still opposite
-    #      their own balls, just outside the package).
+    #   1. the BGA's decoupling, in refdes order: refdes order is source order, which puts the
+    #      HDG Table 2 decoupling first and leaves the boot straps to take what is left.
     #   2. everything else, strongest pull first (`pull_weight`). This is the fix for the one thing
     #      a single greedy pass cannot undo: the ring around the processor is the most valuable
     #      space on the board and in refdes order it went to whichever passive happened to be
@@ -1343,42 +1405,85 @@ def place_all(comps, mods, nets):
     pull_of = {r: sum(pull_weight(n, nets[n]) for n in nets_of.get(r, ()) if n not in NO_PULL)
                for r in aim}
     refdes = {r: (re.sub(r"\d+", "", r), int(re.sub(r"\D", "", r) or 0)) for r in aim}
-    in_shadow = [r for r in aim if aim[r] and aim[r][2]]
-    rest = [r for r in aim if r not in set(in_shadow)]
-    order = sorted(in_shadow, key=refdes.get) + sorted(rest, key=lambda r: (-pull_of[r], refdes[r]))
+    in_band = [r for r in aim if aim[r] and aim[r][2]]
+    rest = [r for r in aim if r not in set(in_band)]
+    order = sorted(in_band, key=refdes.get) + sorted(rest, key=lambda r: (-pull_of[r], refdes[r]))
+    band_turn = {}      # net -> how many of its caps have been aimed so far (round robin)
+
+    def band_seat(r, b, n):
+        """(target, rotation, inside box) for BGA decap `r` on rail `n`: see decap_band_target."""
+        balls = sorted(pads_on[(b, n)])
+        k = band_turn.get(n, 0)
+        band_turn[n] = k + 1
+        half = (bbs[b][2] - bbs[b][0]) / 2
+        if n == fanout.SOC_NET:
+            tgt, side = soc_band_target(k, half)
+        else:
+            tgt, side = decap_band_target(mods[b], balls, k, half)
+        tgt = (pos[b][0] + tgt[0], pos[b][1] + tgt[1])
+        lc = pad_centroid(mods[r], pads_on.get((r, n), ())) or (0.0, 0.0)
+        want = {"top": (0, 1), "bottom": (0, -1), "left": (1, 0), "right": (-1, 0)}[side]
+        # Radial (rail pad towards the package) when the part's length fits the band's depth;
+        # otherwise tangential, which a 2.5 mm band holds for anything up to 0805.
+        b0 = bbox(mods[r])
+        if max(b0[2] - b0[0], b0[3] - b0[1]) + 2 * 0.125 + Grid.R > BGA_CHANNEL:
+            want = (want[1], want[0])
+        ang = max((0, 90, 180, 270), key=lambda a: (
+            sum(p * w for p, w in zip(rotate_pt(lc[0], lc[1], a), want)), -a))
+        outer = half + FANOUT_APRON + BGA_CHANNEL
+        inside = (pos[b][0] - outer, pos[b][1] - outer, pos[b][0] + outer, pos[b][1] + outer)
+        return tgt, ang, inside
 
     def place_crowd(r):
-        tgt, inside, shadow = centre, None, False
+        tgt, inside, band = centre, None, False
         if aim[r]:
-            b, n, shadow = aim[r]
-            # Aim at the *pads* of the strongest net on that big part, not at the part's anchor.
-            # The anchor is one point per IC, so aiming at it put all twelve output FETs in a heap
-            # at the centre of the field block instead of each one behind the port contact it
-            # drives, and every 4-20 mA RC in a heap next to them. The pad centroid is per net, so
-            # each channel's parts start out at the contact they serve. `rotate_pt` because a pad's
-            # stored coordinate is in the footprint frame and KiCad applies the orientation.
-            c = pad_centroid(mods[b], pads_on[(b, n)])
-            if c is None:
-                tgt, shadow = anchor[b], False
+            b, n, band = aim[r]
+            if band:
+                tgt, ang, inside = band_seat(r, b, n)
+                rot[r] = ang
+                bbs[r] = rot_bbox(bbox(mods[r]), ang)
             else:
-                ox, oy = origin_of(b)
-                dx, dy = rotate_pt(c[0], c[1], rot[b])
-                tgt = (ox + dx, oy + dy)
-            if shadow:
-                # Confined to the shadow, because the spiral from a ball centroid near the package
-                # edge otherwise spills half the decoupling outside the one place the double-sided
-                # load exists to use.
-                bb = bbs[b]
-                inside = (pos[b][0] + bb[0], pos[b][1] + bb[1],
-                          pos[b][0] + bb[2], pos[b][1] + bb[3])
-        # Decoupling aimed into a BGA shadow gets a placement margin tighter still than Grid.MARGIN:
-        # these are the most closely coupled parts on the board, and the default is what otherwise
-        # pushes a third of them out of the 11 x 11 mm shadow (the courtyard-overlap test is the
-        # real gate, and it is checked exactly).
-        m = 0.125 if shadow else Grid.MARGIN
+                # Aim at the *pads* of the strongest net on that big part, not at the part's
+                # anchor. The anchor is one point per IC, so aiming at it put all twelve output
+                # FETs in a heap at the centre of the field block instead of each one behind the
+                # port contact it drives. The pad centroid is per net, so each channel's parts
+                # start out at the contact they serve. `rotate_pt` because a pad's stored
+                # coordinate is in the footprint frame and KiCad applies the orientation.
+                c = pad_centroid(mods[b], pads_on[(b, n)])
+                if c is None:
+                    tgt = anchor[b]
+                else:
+                    ox, oy = origin_of(b)
+                    dx, dy = rotate_pt(c[0], c[1], rot[b])
+                    tgt = (ox + dx, oy + dy)
+        # The BGA's decoupling gets a placement margin tighter still than Grid.MARGIN: these are
+        # the most closely coupled parts on the board and the band is only 2 mm deep (the
+        # courtyard-overlap test is the real gate, and it is checked exactly).
+        m = 0.125 if band else Grid.MARGIN
         pos[r] = grid(r).place(tgt, bbs[r], margin=m, edge=0.5,
-                               honour_reserved=not shadow, inside=inside)
-        slots[r] = (grid(r), bbs[r], m, 0.5, not shadow, inside)
+                               honour_reserved=not band, inside=inside)
+        slots[r] = (grid(r), bbs[r], m, 0.5, not band, inside)
+
+    # The on-chip DCDC's inductor (L1: DCDC_LP -> VDD_SOC) is seated before anything else of the
+    # crowd, LEFT of the decoupling band and level with its DCDC_LP balls (M1/M2, the left edge):
+    # its VDD_SOC pad has to land on the In3 island, which leaves the land field on the left
+    # (soc_island_rects), and its DCDC_LP pad as near the two balls as the band allows (HDG sec.3).
+    # Left to the crowd it hunted for a seat and measured 12.5 mm right of U1's centre.
+    for r in sorted(aim):
+        if r in pos or not r.startswith("L"):
+            continue
+        rn = nets_of.get(r, set())
+        bgas = [b for b in pos if b in comps and is_bga(comps[b]["fp"])]
+        if fanout.SOC_NET in rn and "DCDC_LP" in rn and bgas:
+            b = bgas[0]
+            cyl = pad_point(b, pads_on[(b, "DCDC_LP")])[1]
+            half = (bbs[b][2] - bbs[b][0]) / 2
+            w2 = (bbs[r][2] - bbs[r][0]) / 2
+            tgt = (pos[b][0] - half - FANOUT_APRON - BGA_CHANNEL - Grid.MARGIN - w2, cyl)
+            box = (0.5, pos[b][1] - 2 * half, pos[b][0] - half - FANOUT_APRON - BGA_CHANNEL,
+                   pos[b][1] + 2 * half)
+            pos[r] = gf.place(tgt, bbs[r], margin=Grid.MARGIN, edge=0.5, honour_reserved=True,
+                              inside=box)
 
     # The crowd's hottest pull tier -- the crystal networks and the on-chip DCDC's L1, the nets
     # PULL_WEIGHT prices at 8.0 -- claims its seats before the still-unplaced big parts. Those big
@@ -1390,7 +1495,7 @@ def place_all(comps, mods, nets):
     for r in order:
         # Only a part whose aim IC already stands can place early: two Eth-class nets also sum to
         # 8.0, and those parts aim at the PHY, which is itself still waiting in the big-part pass.
-        if r not in in_shadow and pull_of[r] >= HOT_PULL and aim[r] and aim[r][0] in pos:
+        if r not in in_band and pull_of[r] >= HOT_PULL and aim[r] and aim[r][0] in pos:
             place_crowd(r)
     # ... then the rest of the big parts, so a mid-board IC can take neither a guard's seat nor a
     # hot part's ...
@@ -1495,25 +1600,71 @@ def pad_boxes(fps, wanted):
 
 
 def zone_rect(net, code, layer, rect, priority=0, name=None):
+    x0, y0, x1, y1 = rect
+    return zone_poly(net, code, layer, ((x0, y0), (x1, y0), (x1, y1), (x0, y1)), priority, name)
+
+
+def zone_poly(net, code, layer, poly, priority=0, name=None):
     """One rectangular zone. Emitted *unfilled*: the fill is a derived artefact like a routed board,
     and KiCad computes it (`kicad-cli pcb drc --refill-zones`, tools/check.sh) rather than the
     generator approximating a polygon fill. Pad connection is thermal reliefs for through-hole pads
     only, so SMD pads and vias land solid on the plane."""
-    x0, y0, x1, y1 = rect
-    pts = " ".join(f"(xy {num(x)} {num(y)})" for x, y in ((x0, y0), (x1, y0), (x1, y1), (x0, y1)))
+    pts = " ".join(f"(xy {num(x)} {num(y)})" for x, y in poly)
     name = name or f"{layer} {net}"
     s = [f'\t(zone (net {code}) (net_name {q(net)}) (layer {q(layer)}) (uuid {q(uid("zone:" + name))})',
          f'\t\t(name {q(name)})',
          '\t\t(hatch edge 0.5)']
     if priority:
         s.append(f'\t\t(priority {priority})')
-    s += [f'\t\t(connect_pads thru_hole_only (clearance {ZONE_CLEARANCE}))',
+    s += [f'\t\t(connect_pads thru_hole_only (clearance {BGA_FIELD_CLEARANCE}))',
           f'\t\t(min_thickness {ZONE_MIN_THICKNESS})',
           '\t\t(filled_areas_thickness no)',
           f'\t\t(fill yes (thermal_gap {THERMAL_GAP}) (thermal_bridge_width {THERMAL_SPOKE}))',
           f'\t\t(polygon (pts {pts}))',
           '\t)']
     return "\n".join(s)
+
+
+def soc_island_rects(fps, plane):
+    """The In3 VDD_SOC island: one outline, the union of two boxes.
+
+      field   the band of sites fanout.SOC_ROWS x fanout.SOC_COLS, from the BGA courtyard's left
+              edge plus the apron to half a site past the last column: every VDD_SOC ball's via is
+              in it and no 3V3 via is (fanout.site_allowed);
+      parts   the bounding box of every other VDD_SOC pad (L1 and the caps soc_band_target puts on
+              the left of the band), grown by ISLANDS' margin and stretched to meet the field box.
+    The parts box must stay left of the BGA courtyard: inside it, it would enclose 3V3 vias."""
+    bga = [f for f in fps if is_bga(f[1])]
+    (u1,) = bga
+    at = sexp.find1(u1, "at")
+    X, Y = float(at[1]), float(at[2])
+    half = -min(float(sexp.find1(g, "start")[1]) for g in sexp.find(u1, "fp_rect")
+                if sexp.find1(g, "layer")[1] == "F.CrtYd")
+    (r0, r1), (c0, c1) = fanout.SOC_ROWS, fanout.SOC_COLS
+    h = fanout.PITCH / 2
+    fx0 = X - half - FANOUT_APRON
+    fx1 = X + fanout.site_xy(r0, c1)[0] + h
+    fy0 = Y + fanout.site_xy(r0, c0)[1] - h
+    fy1 = Y + fanout.site_xy(r1, c0)[1] + h
+    others = pad_boxes([f for f in fps if f is not u1], {fanout.SOC_NET}).get(fanout.SOC_NET)
+    if others is None:
+        return [((fx0, fy0), (fx1, fy0), (fx1, fy1), (fx0, fy1))]
+    m = next(mm for _l, net, mm, _p in ISLANDS if net == fanout.SOC_NET)
+    px0, py0, px1, py1 = others[0] - m, others[1] - m, others[2] + m, others[3] + m
+    px1 = min(px1, X - half)     # the margin may not carry the island into the land field
+    if others[2] > X - half + 1e-6:
+        bad = sorted(next(p[2] for p in sexp.find(f, "property") if p[1] == "Reference")
+                     for f in fps if f is not u1 and (pad_boxes([f], {fanout.SOC_NET}).get(
+                         fanout.SOC_NET, (0, 0, -1e9, 0))[2] > X - half))
+        raise RuntimeError(f"VDD_SOC parts {bad} reach past the BGA courtyard's left edge "
+                           f"({px1:.2f} > {X - half:.2f}); the island would enclose 3V3 vias")
+    px0, py0, py1 = max(plane[0], px0), max(plane[1], min(py0, fy0)), min(plane[3], max(py1, fy1))
+    px1 = max(px1, fx0)
+    # One outline, the union of the two boxes (an L / T: the parts box spans the field box's height
+    # and ends where the field box begins). Two overlapping zones of one net are a KiCad
+    # `zones_intersect` error, and two abutting ones fill as two pieces.
+    return [((px0, py0), (px1, py0), (px1, fy0), (fx1, fy0), (fx1, fy1), (px1, fy1), (px1, py1),
+             (px0, py1))]
 
 
 def zone_blocks(fps, codes, outline):
@@ -1524,6 +1675,11 @@ def zone_blocks(fps, codes, outline):
          for layer, net in PLANE_NET.items()]
     boxes = pad_boxes(fps, {net for _l, net, _m, _p in ISLANDS})
     for layer, net, margin, prio in ISLANDS:
+        if net == fanout.SOC_NET and any(is_bga(f[1]) for f in fps):
+            (poly,) = soc_island_rects(fps, plane)
+            s.append(zone_poly(net, codes[net], layer, poly, priority=prio,
+                               name=f"{layer} {net} island"))
+            continue
         bb = boxes.get(net)
         if bb is None:
             raise RuntimeError(f"island net {net} has no pads on the board")
@@ -1531,6 +1687,34 @@ def zone_blocks(fps, codes, outline):
              min(plane[2], bb[2] + margin), min(plane[3], bb[3] + margin))
         s.append(zone_rect(net, codes[net], layer, r, priority=prio, name=f"{layer} {net} island"))
     return s
+
+
+def fanout_blocks(comps, pinnet, codes, pos, origin):
+    """The BGA's dog-bone fan-out as board copper: one F.Cu stub per ball that needs a via, and the
+    through vias (gen.fanout, cached in data/u1_fanout.csv). The plan is read in the package frame
+    and translated onto the placed BGA; the BGA is placed unrotated, which this asserts."""
+    bga = [r for r in comps if is_bga(comps[r]["fp"])]
+    if not bga:
+        return []
+    (r,) = bga
+    x, y, ang = pos[r]
+    assert ang == 0, ("the fan-out plan is in the unrotated package frame", r, ang)
+    plan = fanout.load(dict(pinnet.get(r, {})))
+    ox, oy = origin[0] + x, origin[1] + y
+    out = []
+    for i, (kind, net, data) in enumerate(plan.copper()):
+        code = codes[net]
+        if kind == "via":
+            vx, vy = data
+            out.append(f'\t(via (at {num(ox + vx)} {num(oy + vy)}) (size {num(VIA_DIA)}) '
+                       f'(drill {num(VIA_DRILL)}) (layers "F.Cu" "B.Cu") (net {code}) '
+                       f'(uuid {q(uid(f"fanout:via:{i}"))}))')
+        else:
+            (x0, y0), (x1, y1) = data
+            out.append(f'\t(segment (start {num(ox + x0)} {num(oy + y0)}) (end {num(ox + x1)} '
+                       f'{num(oy + y1)}) (width {num(fanout.STUB_W)}) (layer "F.Cu") (net {code}) '
+                       f'(uuid {q(uid(f"fanout:stub:{i}"))}))')
+    return out
 
 
 def emit_pcb(comps, nets, mods, pos):
@@ -1552,6 +1736,7 @@ def emit_pcb(comps, nets, mods, pos):
         x, y, rot = pos[r]
         fps.append(build_footprint(mods[r], r, comps[r]["value"], (ox + x, oy + y), pinnet.get(r, {}), codes, rot))
     out += ["\t" + dump(fp, 1) for fp in fps]
+    out += fanout_blocks(comps, pinnet, codes, pos, (ox, oy))
     out += zone_blocks(fps, codes, (x0, y0, x1, y1))
     out.append(")")
     return "\n".join(out) + "\n"
@@ -1574,8 +1759,6 @@ def generate(sch, out_pcb, netlist=None):
         if mods[r] is None:
             mods[r] = stub_footprint(c["fp"], pins_of.get(r, []))
             stubs.append(c["fp"])
-        if is_bottom(c["fp"]):
-            flip_mod(mods[r])
     if stubs:
         print("WARNING placeholder footprints (not in stock library):", sorted(set(stubs)))
     pos = place_all(comps, mods, nets)

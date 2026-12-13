@@ -21,6 +21,10 @@ lib:
     python3 -m gen mod
     python3 -m gen sym
 
+# Re-plan the BGA dog-bone fan-out into data/u1_fanout.csv (~30 s; only when U1's nets change)
+fanout: sch
+    python3 -m gen fanout
+
 # Regenerate kicad/imx8nano.kicad_pcb (6-layer, 100x100, footprints+nets, starting placement)
 pcb: sch lib
     python3 -m gen pcb

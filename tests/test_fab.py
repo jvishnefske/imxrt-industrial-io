@@ -69,23 +69,22 @@ def test_cpl_header_and_top_side_passthrough():
     assert unmatched == []
 
 
-def test_cpl_bottom_part_coordinates_unmirrored_and_rotation_inverted():
-    """JLC reads bottom coordinates as seen from the top and wants rotation 'as viewed from
-    above the component': 180 - rot (bennymeg/Fabrication-Toolkit process.py)."""
-    rows, _ = fab.jlc_cpl([_pos("U1", "BGA-196_10x10mm_P0.65mm", 112.0, -82.0, 30, "bottom")],
-                          [], {"U1"})
-    assert rows[0]["Layer"] == "Bottom"
-    assert rows[0]["Mid X"] == "112.0000"          # not negated / mirrored
-    assert rows[0]["Rotation"] == "150"            # 180 - 30
+def test_cpl_refuses_a_part_that_is_not_on_the_top_side():
+    """Single-sided load (Economic PCBA places one side): a bottom-side part is a placement error
+    the fab script must stop on, not a row it converts."""
+    with pytest.raises(ValueError, match="single-sided"):
+        fab.jlc_cpl([_pos("U1", "BGA-196_10x10mm_P0.65mm", 112.0, -82.0, 30, "bottom")],
+                    [], {"U1"})
+    # ... unless the part is not JLC-assembled at all (filtered out before the side matters)
+    rows, _ = fab.jlc_cpl([_pos("J6", "DIN41612", 0, 0, 0, "bottom")], [], {"R1"})
+    assert rows == []
 
 
-def test_cpl_rotation_offset_applied_after_bottom_inversion_and_wraps():
+def test_cpl_rotation_offset_applied_and_wraps():
     import re
     rules = [(re.compile("^SOIC-"), 270.0, "FT")]
     top, _ = fab.jlc_cpl([_pos("U2", "SOIC-8", 1, 1, 180, "top")], rules, {"U2"})
-    bot, _ = fab.jlc_cpl([_pos("U3", "SOIC-8", 1, 1, 90, "bottom")], rules, {"U3"})
     assert top[0]["Rotation"] == "90"              # (180 + 270) % 360
-    assert bot[0]["Rotation"] == "0"               # (180 - 90 + 270) % 360
 
 
 def test_cpl_filters_to_the_assembled_set_and_reports_unmatched_packages():
@@ -146,8 +145,10 @@ def test_manifest_records_the_unrouted_state_and_the_order_settings():
         manual=[{"Designator": "J6", "Comment": "DIN41612", "Footprint": "", "LCSC Part #": ""}],
         cpl_rows=431, pth=1665, npth=6, gerbers=16, errors=0, warnings=400, unconnected=75,
         unmatched=["BGA-196_10x10mm_P0.65mm"])
+    assert "bottom" not in txt.lower() and "double" not in txt.lower()
     for needle in ("DIRTY TREE", "NOT FULLY ROUTED", "unconnected items: 75",
-                   "JLC06161H-3313", "100 x 100 mm", "DOUBLE-SIDED", "1665 PTH, 6 NPTH",
+                   "JLC06161H-3313", "100 x 100 mm", "single-sided", "Economic PCBA",
+                   "0.45 mm dia / 0.20 mm drill", "no via-in-pad", "1665 PTH, 6 NPTH",
                    "J6 DIN41612", "BGA-196_10x10mm_P0.65mm", "ENIG"):
         assert needle in txt, needle
 
@@ -193,8 +194,8 @@ def test_fab_package_on_the_committed_routed_board(tmp_path):
 
     cpl_lines = (tmp_path / "imx8nano-cpl.csv").read_text().splitlines()
     assert cpl_lines[0] == "Designator,Mid X,Mid Y,Layer,Rotation"
-    bottoms = [ln for ln in cpl_lines if ",Bottom," in ln]
-    assert len(bottoms) == 1 and bottoms[0].startswith("U1,")            # the BGA, alone
+    assert not [ln for ln in cpl_lines if ",Bottom," in ln]              # single-sided
+    assert any(ln.startswith("U1,") and ",Top," in ln for ln in cpl_lines)  # the BGA, on top
     assert not any(ln.startswith(("J6,", "J7,", "TP", "H")) for ln in cpl_lines[1:])
     # every JLC-assembled BOM designator appears in the CPL exactly once, and nothing else does
     import csv
