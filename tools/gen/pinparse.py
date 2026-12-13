@@ -17,6 +17,8 @@ import csv
 import re
 import sys
 
+from gen.balls import split_ball
+
 # Supply rails that are outputs of an on-chip LDO or the on-chip DCDC: they must be decoupled and
 # never driven (datasheet sec. 4.2.2 "The *_CAP signals should not be powered externally").
 # Modelled as power_out so ERC sees the net as driven by the chip.
@@ -92,6 +94,7 @@ def build(text):
     rows, seen = [], {}
 
     def emit(ball, name, pwr="", bt="", mode="", func="", rst=""):
+        split_ball(ball)  # a ball the 14 x 14 grid does not have is an error, not a row
         if ball in seen:
             raise ValueError(f"duplicate ball {ball}: {seen[ball]} and {name}")
         seen[ball] = name
@@ -115,7 +118,7 @@ def build(text):
             continue
         m = _BARE_ROW.match(line)
         if m and m.group(1) not in ("Ball", "Table"):
-            emit(m.group(2) and m.group(1), m.group(2))
+            emit(m.group(2), m.group(1))
     return sorted(rows, key=lambda r: r["name"])
 
 

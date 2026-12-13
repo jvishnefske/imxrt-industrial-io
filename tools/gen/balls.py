@@ -29,7 +29,9 @@ def load_balls(path=DEFAULT_CSV):
 
 
 def split_ball(ball):
-    m = re.fullmatch(r"([A-Z]{1,2})(\d{1,2})", ball)
+    # ASCII digits without a leading zero: "A01" or "A\u0661" (an Arabic-Indic one) would
+    # otherwise name the same grid position as "A1" and slip past duplicate checks.
+    m = re.fullmatch(r"([A-Z]{1,2})([1-9][0-9]?)", ball)
     if not m or m.group(1) not in ROW_LETTERS or not 1 <= int(m.group(2)) <= NCOLS:
         raise ValueError(f"bad ball id {ball!r}")
     return ROW_LETTERS.index(m.group(1)), int(m.group(2)) - 1
