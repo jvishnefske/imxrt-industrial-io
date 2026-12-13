@@ -49,7 +49,7 @@ Dropped from that list on the `rt1062` branch: `10u` C_0603 (C19702, nothing use
 |---|---|---|
 | `510k` R_0402, LCSC **unverified**, built as 5 × 100k in series | **gone** | the 510 k across `24M_XTALI`/`24M_XTALO` was an i.MX 8M Nano requirement. The RT1062 wants a **2.2 M bias from XTALI to GND** instead (HDG Table 4 #2), which is one part |
 | `100n` substituted for the HDG's 0.22 µF | **`220n` (C16772)**, 15 placements | HDG Table 2 names 0.22 µF *in 0402* on `VDD_SOC_IN`, `DCDC_IN` and every `*_CAP` rail. Substituting 100n halves the capacitance; the i.MX 8M Nano board did, this one does not |
-| `10u` 0603 substituted for the HDG's 4.7 µF | **`4u7` (C23733)**, 12 placements | same table, same footnote: *"For the 4.7-µF capacitors, use the 0402 package"*. On a double-sided load these sit on F.Cu directly opposite the BGA's power balls, where a 0603 is measurably worse |
+| `10u` 0603 substituted for the HDG's 4.7 µF | **`4u7` (C23733)**, 12 placements | same table, same footnote: *"For the 4.7-µF capacitors, use the 0402 package"*. On this single-sided board these stand in the decoupling band beside the BGA (docs/stackup.md "Decoupling around the BGA"), where the HDG asks for 0402, and an 0402 is what stands radially (rail pad towards the package) in the 2.5 mm band |
 
 ## New lines for the processor core (`rt1062` branch)
 
@@ -142,7 +142,8 @@ Realised from values already on the BOM instead, to keep the line count down:
   (`MIMX8MN1DVTJZAA`, `PCA9450BHNY`, the LPDDR4 x32, `RTL8201F-VB-CG`); all four parts are gone and
   their replacements were looked up (docs/bom-rationalization.md "LCSC verification").
 * The RT1062's own footprint is **generated** from `data/rt1062_balls.csv`, not taken from a library,
-  and its 0.30 mm NSMD land is a convention rather than a datasheet number (docs/pin-data.md gap 1).
+  and its 0.25 mm NSMD land is sized from a conventional 0.30 mm ball rather than a datasheet number
+  (docs/pin-data.md gap 1).
 * The imx6 design uses local footprints (`rex:CRYSTAL`, `rex:HR911130A`, `rex:inductor`) for several of
   these LCSC parts; this repo uses the nearest KiCad stock footprint instead. Footprint equivalence is
   **unverified** for `Crystal_SMD_3225-4Pin` (24 MHz). The `RJ45_Hanrun_HR911130A` case is closed by

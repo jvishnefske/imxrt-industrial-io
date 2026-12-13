@@ -288,9 +288,11 @@ that same strip. The PHY, its straps and the whole RMII + MDIO bus stay, so a la
 terminate them without touching the processor side. This build has **no working Ethernet port** —
 see docs/field-io.md open item 18.
 
-Interior: the one BGA — the RT1062, the only part on B.Cu — sits at (52, 42), and
-`board.BGA_CHANNEL` keeps multi-pin parts 2 mm clear of its shadow for the fan-out
-(docs/stackup.md). With the field block in place the F.Cu grid runs at ~80 % occupancy, which is why
+Interior: the one BGA — the RT1062, on F.Cu like every other part (single-sided load) — sits at
+(52, 42); `board.FANOUT_APRON` keeps a 0.5 mm ring round its courtyard clear of every part for the
+fan-out, and `board.BGA_CHANNEL` reserves a 2.5 mm band beyond that for its two-terminal decoupling,
+which no multi-pin part may enter (docs/stackup.md "Decoupling around the BGA"). With the field
+block in place the F.Cu grid runs at ~82 % occupancy, which is why
 `Grid.R` dropped to 0.25 mm and `Grid.MARGIN` to 0.15 mm — see docs/stackup.md "Placement density".
 
 4 × M3 grounded mounting holes stay 4 mm in from each corner (`board.hole_centres()`).

@@ -96,7 +96,8 @@ for 50 MHz RMII mode.
 4. **About 5 uF short of the DCDC's "about 33 uF"** of external capacitance (27.8 uF on
    VDD_SOC_IN). HDG Table 2's per-rail minimum (5 x 0.22 + 4.7 + 22) *is* met; the 33 uF figure is
    in the prose of sec. 3 and includes "all the capacitors used on DCDC_OUT and VDD_SOC_IN". Adding
-   one more 22u 0805 opposite the VDD_SOC_IN balls closes it at no new BOM line.
+   one more 22u 0805 beside the package with the other VDD_SOC caps (left side of the decoupling
+   band, docs/stackup.md "Decoupling around the BGA") closes it at no new BOM line.
 5. **Crystal load capacitance.** 15p is used on both crystals because it is already a BOM line.
    The 24 MHz part is now C70590 (YXC X322524MOB4SI): CL 12 pF, ESR 50 Ohm max, drive 200 uW max
    (YSX321SL datasheet). 2 x 15p plus ~4 pF of stray is 11.5 pF, on target. The
@@ -107,8 +108,8 @@ for 50 MHz RMII mode.
    external capacitor on every `*_CAP` pin; 220n + 4u7 follows the other LDO outputs in the table.
 8. **ALT numbers** come from the SDK's `fsl_iomuxc.h`, not from IMXRT1060RM's IOMUXC chapter
    (docs/pin-data.md gap 5).
-9. **BGA land pattern** (0.30 mm NSMD) is a convention, not a datasheet number
-   (docs/pin-data.md gap 1).
+9. **BGA land pattern** (0.25 mm NSMD, sized from a conventional 0.30 mm ball; 0.25 so a 0.45 mm
+   site via clears it by 0.1096 mm) is not a datasheet number (docs/pin-data.md gap 1).
 10. **ADC channel numbers** are from NuttX's RT106x pad header, not from an NXP table. Three
     independent sources agree (NuttX, six channels the MCUXpresso SDK examples pin down, and the
     owner's `board-pins` crate) and it affects firmware rather than the netlist -- any

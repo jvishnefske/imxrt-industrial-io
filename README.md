@@ -18,8 +18,9 @@ The board is a **rack I/O controller**: powered from a DIN 41612 C/2 backplane a
 12-port RJ45 field block** (Glgnet 45048-99M111, C2942265) carrying **52 channels on 11 of its 12
 ports** — 2 × RS-422 full duplex, 2 × CAN on native FlexCAN, 12 discrete outputs, 18 discrete
 inputs, 16 × 4-20 mA in on the on-chip ADCs and 6 × 4-20 mA out — plus an andon LED stack, microSD,
-USB-C and a double-sided load (the processor alone on B.Cu, so its decoupling sits on F.Cu directly
-opposite the power balls). 47 unique BOM lines, 453 footprints, 79.6 % of a 100 × 100 mm outline.
+USB-C and a single-sided load: everything on F.Cu, the BGA included, its decoupling in a band around
+the package and its balls on a generated dog-bone fan-out of 0.45 / 0.20 mm through vias. 47 unique
+BOM lines, 477 footprints, 81.9 % of a 100 × 100 mm outline.
 
 **Ethernet: a PHY and no port.** The KSZ8081RNBCA, its straps and the whole RMII + MDIO bus are on
 the card, but the HR911130A magjack is not: the MDI pairs, the two centre taps and the PHY's two LED
@@ -35,7 +36,7 @@ i.MX 8M Nano's was 1.8 V). No SWO. Flashing is unchanged: ROM serial downloader 
 drawing C-8609-2003 rev G, so 7.44 mm of its 11.1 mm housing hangs off the rear edge and only the
 flanges and tail field land on the laminate — see **docs/backplane.md** "Placement datum". See **docs/requirements.md**, **docs/rt1062-pinmap.md**, **docs/hdg-verification.md**,
 **docs/backplane.md**, **docs/field-io.md** and **docs/stackup.md**. The schematic and PCB are
-generated and unrouted.
+generated; the PCB carries U1's fan-out and is otherwise unrouted.
 
 ## Environment
 ```
@@ -58,9 +59,16 @@ s-expressions directly (`tools/gen/sexp.py`) and do not need it. `easyeda2kicad`
   field-I/O sections
 * `tools/gen/` generators: `symbol.py` (multi-unit .kicad_sym by function group), `footprint.py`
   (BGA .kicad_mod), `schematic.py` (flat .kicad_sch from `Design`/`Part` Python objects, nets by
-  labels), `board.py` (6-layer .kicad_pcb with stackup, outline, netclasses, a first-fit placement and
-  the plane zones -- In1/In4 GND, In3 +3V3, docs/stackup.md "Plane roles and zones"), `kicli.py`
-  (ERC / BOM / netlist via kicad-cli), `bom.py`, `pinparse.py`
+  labels), `board.py` (6-layer .kicad_pcb with stackup, outline, netclasses, a first-fit placement,
+  the plane zones -- In1/In4 GND, In3 +3V3, docs/stackup.md "Plane roles and zones" -- and the custom
+  rules `dru_text`), `fanout.py` (U1's dog-bone fan-out and its max-flow escape check, docs/stackup.md
+  "BGA fan-out"), `kicli.py` (ERC / BOM / netlist via kicad-cli), `bom.py`, `pinparse.py`
+* `data/u1_fanout.csv` the cached fan-out plan (`python -m gen fanout` / `just fanout`, a ~30 s seeded
+  search); `gen.fanout.load` refuses it once the nets no longer match
+* `kicad/imx8nano.kicad_dru` generated custom rules: 0.10 mm clearance inside U1's courtyard, 0.2 mm
+  plane clearance everywhere else (`gen.board.dru_text`)
+* `tools/via_policy.py` fails on any non-through via, any via under 0.45 / 0.20 mm and any via centre
+  inside a pad (JLCPCB's no-surcharge standard via, docs/stackup.md "Vias")
 * `tools/rt1062_pinmux.py` re-extracts `data/rt1062_pinmux.csv` from the SDK header
 * `tools/pinmap_doc.py` regenerates `docs/rt1062-pinmap.md` (`just pinmap`; `tests/test_docs.py`
   fails if it is stale)
@@ -71,22 +79,27 @@ s-expressions directly (`tools/gen/sexp.py`) and do not need it. `easyeda2kicad`
   set that `tests/test_parts_from_imx6.py` gates every commodity BOM line against
 * `tools/examples/demo.py` end-to-end sample into `build/demo/`
 * `tools/check.sh` pytest + BOM budget + ERC + PCB + DRC summary (the pre-push gate)
-* `kicad/kopt.toml` router config for `kopt` (bottom-side allow list, netclass rules, through vias)
+* `kicad/kopt.toml` router config for `kopt` (empty `bottom_allow`: nothing on the bottom; the
+  `U1-fanout` region with the 0.45 / 0.20 via and 0.10 mm clearance; through vias only; `[place]` /
+  `[spread]` movable and frozen refs; netclass rules)
 
 ## Usage
 ```
 export PYTHONPATH=$PWD/tools
 python -m gen sym   -o build/mimxrt1062.kicad_sym
-python -m gen mod   -o build/imx8nano.pretty/BGA-196_10x10mm_P0.65mm.kicad_mod [--pad 0.30] [--smd-mask]
+python -m gen mod   -o build/imx8nano.pretty/BGA-196_10x10mm_P0.65mm.kicad_mod [--pad 0.25] [--smd-mask]
 python -m gen erc   some.kicad_sch --ignore pin_not_connected
 python -m gen bom   some.kicad_sch
 python tools/bom_unique.py some.kicad_sch   # or a kicad-cli BOM csv
 tools/check.sh
 ```
-Footprint note: the default is **NSMD** — 0.30 mm copper, no extra mask margin. `--smd-mask` gives a
-solder-mask-defined pad (0.35 mm copper under a 0.30 mm opening). The ball diameter is in the
-datasheet's package *drawing*, which `pdftotext` cannot read, so 0.30 mm is the usual convention for a
-0.65 mm-pitch MAPBGA rather than a datasheet number — `docs/pin-data.md` gap 1.
+Footprint note: the default is **NSMD** — 0.25 mm copper, no extra mask margin (it was 0.30; a
+0.45 mm via on the site between four balls clears a 0.30 land by only 0.085 mm, under JLCPCB's 0.09 mm
+BGA minimum, and a 0.25 land by 0.1096 — docs/stackup.md "BGA fan-out"). `--smd-mask` gives a
+solder-mask-defined pad (0.30 mm copper under a 0.25 mm opening). The ball diameter is in the
+datasheet's package *drawing*, which `pdftotext` cannot read, so the 0.30 mm ball the land is sized
+from is the usual convention for a 0.65 mm-pitch MAPBGA rather than a datasheet number —
+`docs/pin-data.md` gap 1.
 
 ## Fabrication
 ```
@@ -95,8 +108,8 @@ nix develop -c just fab board=kicad/imx8nano.kicad_pcb   # the unrouted generate
 nix develop -c just fab strict=true                      # fail if any connection is unrouted
 ```
 (*) **There is no routed board on this branch at the moment.** The JLC-basic rework
-(docs/economy-bom.md) changed the netlist and the placement, so the old routed board was removed
-rather than left stale; run `nix develop -c just kopt` first (about 2 h; it is `tools/route.sh`, and
+(docs/economy-bom.md) and then the single-sided load changed the netlist and the placement, so the
+old routed board was removed rather than left stale; run `nix develop -c just kopt` first (about 2 h; it is `tools/route.sh`, and
 `just kopt --quick --no-check` is a shorter smoke run), or pass `board=kicad/imx8nano.kicad_pcb`.
 The router is found as `$KOPT`, then `kopt` on PATH, then a build at `../kopt/result/bin/kopt`.
 
@@ -106,9 +119,10 @@ The router is found as `$KOPT`, then `kopt` on PATH, then a build at `../kopt/re
 (sha256s, counts, DRC summary and the order settings: 6 layers, 100 × 100 mm, JLC06161H-3313
 impedance stackup, ENIG). `imx8nano-bom-manual.csv` holds the two hand-assembled connectors
 (J6 DIN 41612, J7 RJ45 block — both overhang the board edge), which are kept out of the JLC
-BOM/CPL. **U1 is alone on the bottom side, so order double-sided assembly** (costs more than
-single-sided; the alternative is hand-placing the one BGA — docs/stackup.md "Double-sided
-load"). DRC errors fail the run; the committed routed board's ~75 open connections only warn
-(and are recorded in the manifest) unless `strict=true`. CPL rotations follow
+BOM/CPL. **Every part is on the top side, U1 included, so order single-sided Economic PCBA**: one
+reflow, no hand-placed BGA (docs/stackup.md "Single-sided load"; `tools/fab.py` refuses to write a
+CPL row for a JLC-assembled part that is not on top). Vias are 0.45 / 0.20 mm plain through vias,
+JLCPCB's smallest without a surcharge, and there is no via-in-pad. DRC errors fail the run; open connections only warn (and are recorded in the manifest) unless
+`strict=true`. CPL rotations follow
 `tools/jlc_rotations.csv`; packages without a rule are printed — check them in JLC's pre-order
 3D preview, along with everything JLC's own DFM check flags (it cannot be run from here).

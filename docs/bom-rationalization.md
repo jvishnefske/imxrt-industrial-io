@@ -14,8 +14,9 @@ parts** (265 → 212 footprints); `bom/budget.txt` itemises the move line by lin
   0402), which now also make the TPS5430's all-ceramic output filter and compensation, plus `1n`
   (docs/economy-bom.md; the `220u/10V` polymer is gone). The i.MX 8M Nano
   variant substituted `100n` for the HDG's 0.22 µF and `10u` 0603 for its 4.7 µF; this board does
-  **not** — HDG Table 2's footnotes specify both values *in 0402*, and on a double-sided load the
-  4.7 µF has to sit in 0402 directly opposite the BGA's power balls. That is worth two BOM lines.
+  **not** — HDG Table 2's footnotes specify both values *in 0402*, and the 4.7 µF has to sit in
+  0402 beside the package in the BGA's decoupling band (docs/stackup.md "Decoupling around the
+  BGA"). That is worth two BOM lines.
   `10u` 0603 is gone: nothing uses it any more.
 - **Resistors: all 0402 except one, 7 values.** `0R`, `120R`, `1k5`, `4k7`, `10k`, `100k`, and `2M`
   0603 for the XTALI bias HDG Table 4 #2 requires. Odd values are built from those:

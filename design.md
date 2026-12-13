@@ -104,10 +104,12 @@ part of porting the connector changes. See docs/field-io.md "What fits in 100 ×
 item 18d.
 
 **Layout** (docs/stackup.md): 6-layer JLC06161H-3313, **100 × 100 mm** (JLCPCB's lowest 6-layer price
-tier), **double-sided load — only the processor on B.Cu**, its decoupling on F.Cu directly opposite
-the power balls. The field block is 29.7 % of F.Cu on its own and the connectors with their
-keep-outs 46.4 %; the board finishes **80.6 % full at 477 footprints** (79.2 % / 453 before the JLC-basic rework, docs/economy-bom.md) (docs/field-io.md "What fits
-in 100 × 100"). The backplane header is placed on its **card-edge datum**, so 7.44 mm of its housing
+tier), **single-sided load — every part on F.Cu, the processor included**, its decoupling in a
+2.5 mm band round the package and its balls on a generated dog-bone fan-out of 0.45 / 0.20 mm through
+vias (docs/stackup.md "Single-sided load", "BGA fan-out"). The field block is 29.7 % of F.Cu on its
+own and the connectors with their keep-outs 46.4 %; the board finishes **81.9 % full at 477
+footprints** (80.6 % with U1 on B.Cu; 79.2 % / 453 before the JLC-basic rework, docs/economy-bom.md)
+(docs/field-io.md "What fits in 100 × 100"). The backplane header is placed on its **card-edge datum**, so 7.44 mm of its housing
 overhangs the rear edge — the one documented exception to "every courtyard stays on the board"
 (docs/backplane.md "Placement datum").
 
@@ -160,7 +162,7 @@ What needs work:
 | 5 | verify items against the HDG / datasheet (docs/hdg-verification.md) | done and applied; open: the **industrial** datasheet IMXRT1060IEC has not been read, and there is no external reset supervisor |
 | 6 | schematic generation: design/rt1062_core.py + design/imx8nano.py → kicad/imx8nano.kicad_sch | done (remaining placeholders in docs/schematic-todo.md) |
 | 7 | ERC clean + BOM within budget | done: 47 lines, 0 ERC errors, **no LCSC `unverified` anywhere** |
-| 8 | PCB: 6-layer, placement, netlist import | partly done: `just pcb` → 100 × 100 mm, **477 footprints, 360 nets, 80.6 % of F.Cu**, double-sided load, 0 courtyard overlaps, 2 mm BGA escape channel, unrouted; DRC **0 clearance/courtyard/hole errors**, 400 silkscreen warnings. Open: finishing the route, GND/power zones, RMII length matching, JLC DFM check |
+| 8 | PCB: 6-layer, placement, netlist import | partly done: `just pcb` → 100 × 100 mm, **477 footprints, 360 nets, 81.9 % of F.Cu**, single-sided load (nothing on B.Cu), 0 courtyard overlaps, 0.5 mm fan-out apron + 2.5 mm decoupling band round U1, U1's dog-bone fan-out generated (130/130 signal balls proved to escape), plane zones generated; DRC **0 errors** on the generated board. Open: routing the single-sided board (pending, docs/stackup.md "Routing"), RMII length matching, JLC DFM check |
 | 9 | footprints | **field RJ45 done** — C2942265 generated from drawing GLG-WL-209 (`tools/gen/footprint.py`), every dimension pinned by `tests/test_gen.py`, not yet offered to a physical part. **DIN 41612 done** — generated from the part’s DigiKey EDA model (digikey.com/en/models/1525750, vendored in `data/`), checked pad for pad against both the model and FCI C-8609-2003 rev G; all three rows drilled, rows a + c loaded. **No placeholder footprints left** (`gen.board.STUB_SIZE` is empty; the HR911130A was the last one and the part is gone). Open: microSD shield pad 11, KSZ8081 exposed-pad size assumed, the RT1062 BGA land is a convention |
 | 10 | backplane: DIN 41612 C/2 pinout, 24 V input, buck | done (docs/backplane.md); re-targeted to 3.3 V on this branch |
 | 11 | field I/O: 12-port block, RS-422 + CAN, DI/DO, 4-20 mA | done (docs/field-io.md): **52 channels on 11 of 12 ports**, CAN on native FlexCAN, 4-20 mA in on the native ADCs, both I²C buses native. Board area was what stopped the 12th port at 83.5 % occupancy; at 79.2 % it no longer does (open item 18d). The ADC pad count is still what stops a 17th analog input |
@@ -184,8 +186,10 @@ in the doc that owns it.
    the EasyEDA/LCSC symbol for C2990557 agrees on all 196 balls — but that symbol is a vendor
    library, not an NXP document. No public BSDL or IBIS for MIMXRT1062 was found.
    (docs/pin-data.md gap 4)
-3. **The BGA land pattern (0.30 mm NSMD) is a convention, not a datasheet number.** The ball diameter
-   is in Figure 53, which `pdftotext` renders as an image. (docs/pin-data.md gap 1)
+3. **The BGA land pattern is sized from a conventional ball, not a datasheet number.** The land is
+   0.25 mm NSMD (83 % of the usual 0.30 mm ball for this pitch; 0.25 rather than 0.30 so a 0.45 mm
+   site via clears it by 0.1096 mm, docs/stackup.md "BGA fan-out"). The ball diameter is in
+   Figure 53, which `pdftotext` renders as an image. (docs/pin-data.md gap 1)
 4. **ADC channel numbers are rule-derived.** Only ADC1_IN0, IN5, IN6, IN9, IN10 and IN15 are
    confirmed from SDK examples; the rest follow the pad rule documented in `board-pins`. This affects
    documentation and firmware, not the netlist. (docs/pin-data.md gap 2)
@@ -304,8 +308,11 @@ in the doc that owns it.
     SP3485 pin table), checked by `tests/test_industrial.py::test_two_full_duplex_rs422_ports`.
 
 ### Mechanical / assembly
-35. **Double-sided assembly is required** (or hand placement of the bottom BGA). The bottom has no
-    silkscreen except U1, so bottom placement must come from the CPL file. (docs/stackup.md)
+35. *(resolved)* ~~Double-sided assembly is required~~ — the board is a single-sided load since
+    commit 4608e31: every part, U1 included, is on F.Cu, so it is one Economic PCBA side, one reflow,
+    no hand-placed BGA. What it cost is a longer decoupling loop (caps beside the package instead of
+    opposite the balls), which has not been measured. (docs/stackup.md "Single-sided load",
+    "Decoupling around the BGA"; docs/economy-bom.md)
 36. **The board is 100 × 100 mm** for JLCPCB's cheapest 6-layer tier; the mechanical envelope of the
     target rack has not been checked. That size is not a standard Eurocard — a 3U card is
     100 × 160 mm — so this board needs its own carrier or an adapter. **With the 12-port block the
@@ -320,11 +327,14 @@ in the doc that owns it.
     clearances of a populated rack. Mating-face orientation is set only for the parts whose
     footprint courtyard is asymmetric enough to infer it (the DIN header, the field block, USB-C);
     the microSD and JST courtyards are symmetric, so those parts are placed but not aimed.
-37b. **The board does not route to zero open connections, and cannot with this stackup.** Three
-    routing layers (F.Cu, In2, B.Cu) for a full-grid 196-ball 0.65 mm BGA is below the usual
-    one-layer-per-two-ball-rows guidance, which wants four. docs/stackup.md "Routing" has the
-    remaining list and the two ways out: via-in-pad on the processor's power balls (a filled-and-
-    capped fab option, and 20 such vias are already in the routed board), or giving In2 a second
-    inner signal layer by moving one of the three planes.
+37b. **The double-sided board did not route to zero open connections.** Three routing layers
+    (F.Cu, In2, B.Cu) for a full-grid 196-ball 0.65 mm BGA is below the usual
+    one-layer-per-two-ball-rows guidance, which wants four. The two ways out recorded then were
+    via-in-pad on the processor's power balls (a filled-and-capped fab option) or a second inner
+    signal layer. The single-sided board takes neither: via-in-pad and filled/capped vias are now
+    excluded (`tools/via_policy.py`), and instead the generated fan-out proves all 130 signal balls
+    escape over the same three layers on plain through vias (docs/stackup.md "BGA fan-out"). Whether
+    the whole board then routes to zero open connections is not yet known: the route is pending
+    (docs/stackup.md "Routing").
 38. **`U4` is intentionally unused** (it was the RTL8201F), so that `U5`..`U11` keep their numbers and
     the field-I/O merge stays clean.
