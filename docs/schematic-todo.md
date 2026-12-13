@@ -35,7 +35,8 @@ unverified items" and in the owning doc's "Open items".
 
 - **MIMXRT1062CVL5B**: 196 balls from NXP IMXRT1060CEC Rev.1 Tables 82/83, cross-checked ball by
   ball against the EasyEDA/LCSC symbol for C2990557 with **zero mismatches** (docs/pin-data.md).
-  Footprint generated: `imx8nano:BGA-196_10x10mm_P0.65mm`, 0.30 mm NSMD land.
+  Footprint generated: `imx8nano:BGA-196_10x10mm_P0.65mm`, 0.25 mm NSMD land (was 0.30; reduced so
+  the single-sided fan-out's 0.45 mm site via clears it by 0.1096 mm, docs/stackup.md "BGA fan-out").
 - **W25Q128JVSIQ** [Winbond W25Q128JV, standard serial-NOR SOIC-8]: 1 /CS, 2 DO(IO1), 3 /WP(IO2),
   4 GND, 5 DI(IO0), 6 CLK, 7 /HOLD(IO3), 8 VCC. A 10k pull-up holds /CS high while the MCU is in
   reset. No series resistor on CLK — see *Open items*.
@@ -112,19 +113,13 @@ unverified items" and in the owning doc's "Open items".
   an oscillator for a driver.
 - `TEST_MODE` goes to GND through 4k7 rather than straight to the ground net, which also keeps a
   bidirectional pin off a power-output node (the only ERC violation this branch had to clear).
-- `gen.board.bbox` now recognises `B.CrtYd`: a flipped footprint's courtyard had been invisible to
-  it, so the bottom BGA's reserved escape channel was 1.1 mm narrower than intended.
-- `gen.board.Grid.R` 0.5 -> 0.25 mm, so a 0402 books 2.5 x 1.5 mm instead of 3.0 x 2.0 mm and
-  **28** decoupling caps fit in the processor's 11 x 11 mm shadow instead of 15.
-- *(supersedes the two items above)* **U1 moved to F.Cu** at (52, 42), rotation 180, and every
-  assembled part is on the top side; B.Cu carries no footprint. The decoupling no longer sits in
-  the processor's shadow: it stands in a 3.75 mm ring around the package (`gen.board.DECAP_RING`),
-  2.3-8.8 mm from the balls it serves (docs/hdg-verification.md).
-- **Half the extended lines removed** (10 -> 6 extended SMT, 47 -> 43 lines): the console header
-  J4 (LPUART1 is on DNP pads TP16/TP17), the MCP4728 and TLV9302 with the six 4-20 mA outputs,
-  and the two inductors merged into one PNLS6045-100M (L1 and L2).
-- Field block ports re-allocated: DI on 3-5, AI on 7-9, DO on 10-11, ports 6 and 12 spare
-  (docs/field-io.md, design/fieldmap.py). 46 field channels.
+- *(history, double-sided board)* `gen.board.bbox` learned to recognise `B.CrtYd`: a flipped
+  footprint's courtyard had been invisible to it, so the bottom BGA's reserved escape channel was
+  1.1 mm narrower than intended. The bottom side is gone since the single-sided load.
+- `gen.board.Grid.R` 0.5 -> 0.25 mm, so a 0402 books 2.5 x 1.5 mm instead of 3.0 x 2.0 mm. On the
+  double-sided board that let **28** decoupling caps fit in the processor's 11 x 11 mm shadow instead
+  of 15; single-sided, the same 28 stand in the 2.5 mm band round the package (docs/stackup.md
+  "Decoupling around the BGA").
 
 ## Still placeholder / unverified
 

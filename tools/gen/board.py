@@ -1499,7 +1499,7 @@ def place_all(comps, mods, nets):
                     dx, dy = rotate_pt(c[0], c[1], rot[b])
                     tgt = (ox + dx, oy + dy)
         # The BGA's decoupling gets a placement margin tighter still than Grid.MARGIN: these are
-        # the most closely coupled parts on the board and the band is only 2 mm deep (the
+        # the most closely coupled parts on the board and the band is only BGA_CHANNEL (2.5 mm) deep (the
         # courtyard-overlap test is the real gate, and it is checked exactly).
         m = 0.125 if band else Grid.MARGIN
         pos[r] = grid(r).place(tgt, bbs[r], margin=m, edge=0.5,
