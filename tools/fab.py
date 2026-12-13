@@ -17,8 +17,8 @@ verified on 9.0.4 and the BOM/CPL one on KiCad 10.0.3):
   [2] https://jlcpcb.com/help/article/how-to-generate-the-bom-and-centroid-file-from-kicad
       BOM columns Comment/Designator/Footprint/LCSC Part #; CPL columns Designator/Mid X/
       Mid Y/Layer/Rotation, millimetres; recommends the Fabrication Toolkit plugin.
-  [3] same article + bennymeg/Fabrication-Toolkit plugins/process.py for the bottom-side
-      convention JLC never wrote down (coordinates un-mirrored, rotation 180 - theta).
+  [3] same article + bennymeg/Fabrication-Toolkit plugins/process.py for the position-file
+      frame (Gerber space, PosY negated) the CPL is written in.
   [4] https://jlcpcb.com/capabilities/pcb-capabilities and https://jlcpcb.com/impedance
       (6-layer limits, JLC06161H-3313) -- quoted in the manifest.
   [5] tools/jlc_rotations.csv carries a per-entry source column (FT / JLCKicadTools).
@@ -125,13 +125,10 @@ def jlc_cpl(pos_rows, rules, refs):
     Only `refs` (the JLC-assembled set) are kept. kicad-cli already emits the position file in
     Gerber space (y-up, so PosY is the negated board y), which is the frame the Gerbers and
     drills are plotted in (all three default to the absolute page origin; no aux origin is set
-    on this board). Nothing on this card is on the bottom any more, but the bottom-side math
-    stays, tested, for a board that has: Mid X / Mid Y pass through unchanged for BOTH sides: JLC reads bottom
-    coordinates as seen from the top, un-mirrored. Rotation: JLC wants bottom parts "as viewed
-    from above the component", i.e. (180 - rot); the per-package offset from jlc_rotations.csv
-    is added after that inversion. Both conventions follow bennymeg/Fabrication-Toolkit
-    plugins/process.py (the plugin JLC's article [3] recommends; JLC publishes no bottom-side
-    math of its own). Returns (rows, unmatched_packages).
+    on this board). Mid X / Mid Y pass through; the per-package offset from jlc_rotations.csv is
+    added to the rotation. The board is single-sided (JLCPCB Economic PCBA places one side), so
+    a JLC-assembled part that is not on the top side is a build error, not a row to convert.
+    Returns (rows, unmatched_packages).
     """
     rows, unmatched = [], set()
     for r in pos_rows:
@@ -140,13 +137,14 @@ def jlc_cpl(pos_rows, rules, refs):
         off, matched = rotation_offset(r["Package"], rules)
         if not matched:
             unmatched.add(r["Package"])
-        rot = float(r["Rot"])
         if r["Side"] != "top":
-            rot = 180.0 - rot
+            raise ValueError(f"{r['Ref']} is on the {r['Side']} side: this board is single-sided "
+                             "(Economic PCBA, one placement side) -- fix the placement")
+        rot = float(r["Rot"])
         rows.append({"Designator": r["Ref"],
                      "Mid X": f"{float(r['PosX']):.4f}",
                      "Mid Y": f"{float(r['PosY']):.4f}",
-                     "Layer": "Top" if r["Side"] == "top" else "Bottom",
+                     "Layer": "Top",
                      "Rotation": f"{(rot + off) % 360:g}"})
     rows.sort(key=lambda r: _natkey(r["Designator"]))
     return rows, sorted(unmatched)
@@ -332,9 +330,13 @@ def manifest_text(*, board, commit, dirty, stamp, files, bom_lines, parts, manua
         "stackup: JLC06161H-3313 (impedance control: YES, select this stackup; re-check",
         "  against jlcpcb.com/impedance before ordering -- docs/stackup.md)",
         "copper: outer 1 oz, inner 0.5 oz; surface finish: ENIG",
-        "vias: through only, 0.3 mm dia / 0.15 mm drill min (no blind/buried)",
+        "vias: plain through vias, 0.45 mm dia / 0.20 mm drill (ring 0.125) -- JLC's smallest",
+        "  no-surcharge via: select the 0.3 mm (or 0.2 mm, >= 0.45 dia) via option, NOT a small-via",
+        "  option; no blind/buried/micro vias, no via-in-pad, no filled/capped vias",
         "min track/space used: 0.1/0.1 mm; copper-to-edge 0.2 mm; hole-to-hole 0.25 mm",
-        *assembly_note(list(bottom)),
+        "assembly: single-sided, every part on the top side (U1 BGA-196 included) ->",
+        "  order Economic PCBA, top side (docs/economy-bom.md; docs/stackup.md",
+        "  'Single-sided load'). One reflow, no hand-placed BGA.",
         f"hand-assembled after delivery: {manual_names}",
     ]
     if unmatched:

@@ -3,8 +3,8 @@
 The routed board is a derived artefact: `tools/route.sh` makes it from the generated board with a
 fixed sequence of kopt commands (docs/stackup.md "Routing"). It is committed so that a reviewer can
 open it without a two-hour run, which means it also has to be *checked* like any other committed
-file -- a routed board that quietly grew a track across the 3V3 plane, moved a part, or put a part
-on the wrong side would otherwise sit in the tree looking fine.
+file -- a routed board that quietly grew a track across the 3V3 plane, moved a part it may not
+move, or put a part on the bottom would otherwise sit in the tree looking fine.
 
 Every test here is skipped when the file is absent, so the tree is still green before the first
 route. What is not here, because it needs KiCad rather than a parse: DRC and the unrouted count.
@@ -55,31 +55,49 @@ def test_no_tracks_on_the_plane_layers(routed):
             assert sexp.find1(t, "layer")[1] not in board.PLANE_NET, (tag, sexp.find1(t, "layer")[1])
 
 
-def test_the_router_moved_nothing(routed, generated):
-    """Same footprints, same places, same sides, same rotations as the generated board. Routing is
-    allowed to add copper and nothing else: `[gate] max_move` in kicad/kopt.toml says 1 mm and this
-    says 0, because the generated placement is the source of truth for assembly."""
+def _kopt_cfg():
+    import tomllib
+    return tomllib.loads((ROOT / "kicad/kopt.toml").read_text())
+
+
+def test_the_router_moves_only_what_it_may(routed, generated):
+    """The real rule for a hand-off, which kopt's placement passes (`kopt place`, `route --place`,
+    `--rubber-band-parts`) are allowed to exercise:
+      * the same footprints, none changed side (everything stays on F.Cu);
+      * only refs matching kicad/kopt.toml `[place] movable` moved, by at most `[gate] max_move`;
+      * the frozen refs (`[place] freeze`: U1 with its fan-out, the card-edge and USB connectors,
+        the mounting holes) did not move at all;
+      * no footprint left the outline (the courtyard check is tests/test_pcb.py's, on the
+        generated board; here every origin must be inside the board)."""
+    import re
+    cfg = _kopt_cfg()
+    movable = re.compile(cfg["place"]["movable"])
+    frozen = re.compile(cfg["place"]["freeze"])
+    max_move = cfg["gate"]["max_move"]
     a, b = _footprints(generated), _footprints(routed)
     assert set(a) == set(b), set(a) ^ set(b)
+    ox, oy = board.ORIGIN
     for ref in sorted(a, key=str):
-        assert a[ref][0] == b[ref][0], (ref, "side")
-        assert a[ref][1:] == pytest.approx(b[ref][1:], abs=1e-6), ref
+        assert b[ref][0] == "F.Cu", (ref, "side")
+        moved = ((a[ref][1] - b[ref][1]) ** 2 + (a[ref][2] - b[ref][2]) ** 2) ** 0.5
+        if frozen.fullmatch(ref):
+            assert moved < 1e-6 and a[ref][3] == pytest.approx(b[ref][3]), (ref, "frozen", moved)
+        elif moved > 1e-6:
+            assert movable.fullmatch(ref), (ref, "not movable", round(moved, 3))
+            assert moved <= max_move + 1e-6, (ref, round(moved, 3), max_move)
+        assert ox < b[ref][1] < ox + board.BOARD_X and oy < b[ref][2] < oy + board.BOARD_Y, ref
 
 
 def test_nothing_is_on_the_bottom(routed):
-    """The single-sided load, re-checked on the hand-off: no footprint on B.Cu, U1 included."""
+    """Single-sided load, re-checked on the hand-off: no footprint on B.Cu."""
     bottom = sorted(r for r, (layer, *_xyr) in _footprints(routed).items() if layer.startswith("B."))
     assert bottom == []
 
 
-def test_every_via_is_a_through_via(routed):
-    """JLCPCB 6-layer: no blind or buried vias. A kopt `via` node carries (layers ...) only when it
-    is not F.Cu-to-B.Cu, so anything other than the outer pair is a blind/buried via."""
-    for v in sexp.find(routed, "via"):
-        if "blind" in v or "micro" in v:
-            raise AssertionError(f"not a through via: {v[:3]}")
-        lay = sexp.find1(v, "layers")
-        assert lay is None or [lay[1], lay[2]] == ["F.Cu", "B.Cu"], lay
+def test_every_via_obeys_the_jlc_standard_via_policy():
+    """Through vias only, none under 0.45 / 0.20, none in a pad (tools/via_policy.py)."""
+    import via_policy
+    assert via_policy.check(ROUTED) == []
 
 
 def test_the_copper_stays_inside_the_board(routed):
@@ -113,7 +131,8 @@ def test_the_routed_board_is_actually_routed(routed, generated):
     layers and none on the planes."""
     segs = sexp.find(routed, "segment")
     assert len(segs) > 3000, len(segs)
-    assert len(sexp.find(generated, "segment")) == 0, "the generated board is the unrouted source"
+    # the generated board's only copper is U1's dog-bone fan-out: stubs on F.Cu
+    assert {sexp.find1(s, "layer")[1] for s in sexp.find(generated, "segment")} <= {"F.Cu"}
     layers = {sexp.find1(s, "layer")[1] for s in segs}
     assert layers <= {"F.Cu", "In2.Cu", "B.Cu"}, layers
 

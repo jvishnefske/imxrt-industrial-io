@@ -14,22 +14,43 @@ budget = 'size'
 dru_clearance = 'netclass'   # Default / Power / Eth / USB come from kicad/imx8nano.kicad_pro
 derive_regions = true        # neck-down regions around the fine-pitch parts
 
-# The RT1062 is a 196-ball 0.65 mm MAPBGA on F.Cu; gen/board.py keeps every multi-pin part
-# DECAP_RING (3.75 mm) clear of its courtyard, and this gives the router the same room.
+# The RT1062 is a 196-ball 0.65 mm MAPBGA on F.Cu, like every other part (single-sided load,
+# docs/stackup.md). gen.board emits its dog-bone fan-out (gen.fanout, data/u1_fanout.csv): 0.10 mm
+# stubs to 0.45 / 0.20 mm through vias on the sites between balls, none in a pad. Inside the region
+# the router uses the same via -- JLCPCB's smallest no-surcharge via ("0.2mm or 0.25mm hole size
+# with via diameter less than 0.45mm, will cost more", jlcpcb.com/capabilities/pcb-capabilities) --
+# no via-in-pad, and the 0.10 mm clearance kicad/imx8nano.kicad_dru allows inside U1's courtyard
+# (JLC: BGA pad to trace >= 0.1 mm). The margin covers the 0.5 mm fan-out apron round the courtyard.
 [[rules.region]]
 name = 'U1-fanout'
 footprints = 'U1'
-margin = 1.0
+margin = 0.5
+via = [0.45, 0.2]
+vip = false
+clearance = 0.1
+width = 0.1
 
 [gate]
-# Single-sided load: nothing on the bottom, the processor included, so the card is a JLCPCB
-# Economic PCBA job (docs/economy-bom.md). It was ['U1'] while the BGA stood on B.Cu.
-# tests/test_pcb.py::test_every_part_is_on_the_top_side asserts the same thing on the generated
-# board, so the two cannot drift apart.
+# Single-sided load for JLCPCB Economic PCBA: nothing on the bottom, the processor included.
+# tests/test_pcb.py::test_no_footprint_and_no_item_on_the_bottom_side asserts the same thing on the
+# generated board and ::test_kopt_allows_nothing_on_the_bottom_side holds this key to it.
 bottom_allow = []
-through_only = true          # JLCPCB 6-layer: through vias only, no blind/buried
+through_only = true          # JLCPCB standard vias: through only, no blind/buried/micro, no via-in-pad
 max_move = 1.0
 max_unrouted = 0             # only meaningful for a routed hand-off, not for the generated board
+
+# Who kopt's placement passes (`kopt place`, `kopt route --place / --spread / --rubber-band-parts`)
+# may move, and who never moves. The generated board already fits the outline (81.9 % of it), so
+# these bound refinement, not rescue. Frozen: U1 (its dog-bone fan-out and the In3 VDD_SOC island
+# are drawn against its position), the edge connectors J2/J6/J7 (card-edge datums) and the mounting
+# holes. tests/test_routed.py::test_the_router_moves_only_what_it_may reads these two keys.
+[place]
+movable = '(C|R|L|D|Q|TP)\d+'
+freeze = '(U1|J2|J6|J7|H\d+)'
+
+[spread]
+movable = '(C|R|L|D|Q|TP)\d+'
+freeze = '(U1|J2|J6|J7|H\d+)'
 
 # The three plane layers carry zones now (In1/In4 GND, In3 +3V3, plus a VDD_SOC island on In3 and a
 # P24V_FIELD pour on F.Cu -- docs/stackup.md "Plane roles and zones"). kopt skips zone nets when it
