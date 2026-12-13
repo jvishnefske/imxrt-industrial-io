@@ -41,6 +41,10 @@ bom: sch
 fab board="kicad/imx8nano.routed.kicad_pcb" strict="false":
     python3 tools/fab.py --board "{{board}}" --strict "{{strict}}"
 
+# Release package into dist/ (what the release workflow runs): browser-viewable renders/SVG/PDF first, fab zip only if fab.py --strict true passes
+release tag="dev" *args:
+    python3 tools/release.py --tag "{{tag}}" {{args}}
+
 # Route kicad/imx8nano.kicad_pcb with kopt into kicad/imx8nano.routed.kicad_pcb (~2 h); arguments go to tools/route.sh: --quick --no-check --work DIR --out FILE
 kopt *args:
     tools/route.sh {{args}}
