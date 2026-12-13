@@ -75,7 +75,8 @@ def test_a_via_walled_in_by_orthogonal_neighbours_is_stuck():
             if di or dj:
                 p.site_net[(6 + di, 6 + dj)] = "GND"
     assert p.escape()["stuck"] == ["G7"]
-    # open one diagonal neighbour two sites away and the gap (2 x 0.65 - 0.45 - 0.10) takes tracks
+    # open the north neighbour: the escape runs between (5,5) and (5,7), two sites apart, whose gap
+    # (2 x 0.65 - 0.45 - 0.10) takes tracks
     del p.site_net[(5, 6)]
     assert p.escape()["escaped"] == 1
 
@@ -168,9 +169,33 @@ def test_the_via_policy_catches_each_violation(tmp_path):
         "small": '(via (at 70 50) (size 0.4) (drill 0.2) (layers "F.Cu" "B.Cu") (net 0))',
         "drill": '(via (at 70 50) (size 0.45) (drill 0.15) (layers "F.Cu" "B.Cu") (net 0))',
         "blind": '(via blind (at 70 50) (size 0.45) (drill 0.2) (layers "F.Cu" "In2.Cu") (net 0))',
+        # the keyword alone must be enough, even with outer-pair layers
+        "blind kw": '(via blind (at 70 50) (size 0.45) (drill 0.2) (layers "F.Cu" "B.Cu") (net 0))',
         "micro": '(via micro (at 70 50) (size 0.45) (drill 0.2) (layers "F.Cu" "In1.Cu") (net 0))',
     }
     for name, via in cases.items():
         p = tmp_path / f"{name.replace(' ', '_')}.kicad_pcb"
         p.write_text(base.rstrip().rstrip(")") + "\t" + via + "\n)\n")
         assert via_policy.check(p), name
+
+
+def test_the_via_policy_reads_rotated_pads_in_their_own_frame(tmp_path):
+    """A 2.0 x 0.4 rect pad on a footprint rotated 90: KiCad writes the pad's absolute angle (90),
+    so the pad is long in board y. A via 0.8 mm off-centre in y is in the pad; the same offset in x
+    is not. And a pad with no angle written is at 0, whatever the footprint's rotation."""
+    def board_with(pad_at, via):
+        return ('(kicad_pcb (version 20241229) (net 0 "")'
+                ' (footprint "X" (layer "F.Cu") (at 50 50 90)'
+                ' (property "Reference" "X1" (at 0 0 0) (layer "F.SilkS"))'
+                f' (pad "1" smd rect (at {pad_at}) (size 2.0 0.4) (layers "F.Cu" "F.Mask")))'
+                f' {via})')
+
+    def via(x, y):
+        return f'(via (at {x} {y}) (size 0.45) (drill 0.2) (layers "F.Cu" "B.Cu") (net 0))'
+
+    cases = {("0 0 90", 50, 50.8): True, ("0 0 90", 50.8, 50): False,
+             ("0 0", 50.8, 50): True, ("0 0", 50, 50.8): False}
+    for (pad_at, x, y), inside in cases.items():
+        p = tmp_path / "r.kicad_pcb"
+        p.write_text(board_with(pad_at, via(x, y)))
+        assert bool(via_policy.check(p)) == inside, (pad_at, x, y)

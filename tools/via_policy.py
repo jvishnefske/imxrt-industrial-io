@@ -32,8 +32,9 @@ def _pads(tree):
         for p in sexp.find(f, "pad"):
             pa, size = sexp.find1(p, "at"), sexp.find1(p, "size")
             dx, dy = board.rotate_pt(float(pa[1]), float(pa[2]), frot)
-            # a pad's own `at` angle is already absolute (KiCad writes footprint + pad rotation)
-            ang = float(pa[3]) if len(pa) > 3 else frot
+            # a pad's own `at` angle is absolute (footprint + pad rotation) and KiCad leaves it
+            # out when that is 0 -- so a missing angle is 0, not the footprint's rotation
+            ang = float(pa[3]) if len(pa) > 3 else 0.0
             lays = [str(x) for x in sexp.find1(p, "layers")[1:]]
             cu = [x for x in lays if x.endswith(".Cu")]
             out.append((ref, p[1], fx + dx, fy + dy, ang, str(p[3]), float(size[1]),
