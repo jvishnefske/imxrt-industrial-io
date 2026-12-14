@@ -547,47 +547,43 @@ generated board with the same kopt (0.2.0) reproduces the committed file.
 one: same footprints, none changed side, only `kopt.toml` `[place]` movable refs moved and by at most
 `[gate] max_move`, the frozen refs not moved, none outside the outline.
 
-**Status: no routed board is committed on this branch.** The single-sided board was routed once
-with stock kopt 0.2.0 (`../kopt/result/bin/kopt`) through `tools/route.sh` on commit e267818, output kept
-under `build/` and not committed. Everything below the table of what the board asks -- the pass orderings
-and their counts under "The passes" -- was measured on the previous, double-sided board (U1 on B.Cu,
-router-assigned via sites, 0.3 / 0.15 mm vias) and describes that board, not this one.
+**Status: no routed board is committed on this branch.** The single-sided board has been routed with stock
+kopt 0.2.0 (`../kopt/result/bin/kopt`) through `tools/route.sh`, output kept under `build/` and not committed.
+Everything below the table of what the board asks -- the pass orderings and their counts under "The passes" --
+was measured on the previous, double-sided board (U1 on B.Cu, router-assigned via sites, 0.3 / 0.15 mm vias) and
+describes that board, not this one.
 
-### The single-sided route (2026-12-13)
+### The single-sided routes (2026-12-13)
 
-Open connections after each pass, KiCad's count (the first three passes are `--nets`-limited and the
-whole-board count is capped at 499 in the report until the first full pass):
+Two runs of the same `tools/route.sh`, open connections by KiCad's count (the `--nets`-limited first passes
+report the capped whole-board figure, 499):
 
-| pass | open (KiCad) | added |
-|---|---:|---|
-| plane (VDD_3V3 / VDD_SOC) | -- | nothing: every 3V3 / SOC pad already had its generated via |
-| gnd | -- | 33 segments, 35 vias |
-| crit (buses) | -- | 518 segments, 48 vias |
-| p1 | 97 | 6 406 segments, 581 vias |
-| p2 | 90 | 420 segments, 64 vias |
-| p3 | 89 | 35 segments, 14 vias |
-| p4 | 87 | 117 segments, 22 vias |
-| z1 (zone nets) | 71 | 158 segments, 34 vias |
-| z2 | 71 | nothing |
-| tune, then via out of pad (step 5b) | **97** | 112 vias found in pads: 88 moved out (stub <= 2.62 mm), 24 removed |
+| pass | 0.45 via, 0.25 land (e267818) | **0.40 via, 0.31 land (fd29ebc)** |
+|---|---:|---:|
+| plane (VDD_3V3 / VDD_SOC) | nothing to add | nothing to add |
+| gnd / crit | +35 / +48 vias | +35 / +35 vias |
+| p1 | 97 (581 vias) | **82** (897 vias) |
+| p2 / p3 / p4 | 90 / 89 / 87 | 77 / 76 / 75 |
+| z1 / z2 (zone nets) | 71 / 71 | 60 / **58** |
+| vias found in pads (step 5b) | 112: 88 moved, 24 removed | 140: 109 moved (stub <= 2.17 mm), 31 removed |
+| **hand-off, KiCad DRC `--refill-zones`** | **97 unconnected** | **90 unconnected** |
 
-DRC new 0 after every pass. **The hand-off: 97 unconnected items** (KiCad DRC with
-`--refill-zones`), **0 DRC errors**, 1 279 vias, all through, all 0.45 / 0.20 mm or larger, none in a
-pad (`tools/via_policy.py`: 0 violations), nothing on the bottom (`kopt check ... sides vias`: PASS /
-PASS), every plane via on the main piece of its plane (350 GND, 153 VDD_3V3, 14 VDD_SOC), and
-`tests/test_routed.py` 7/7 on it. The 97: 24 are the vias the legaliser had to remove (one pad each),
-3 are `P24V_FIELD` (the F.Cu pour is cut into 18 pieces by tracks crossing it), 3 are `FIO_SCL`,
-2 each `PHY_RST_B`, `XTAL24_O`, `XTAL32_I` and `ONOFF`, and the rest single connections on about 80 nets:
-U1's buses and straps (SD_CLK/SD_D1-D3/SD_CD_B, FLASH_SCLK/FLASH_D1, BT_CFG2/6/8/11, BOOT_MODE1,
-JTAG_MOD, WAKEUP, DCDC_LP, the cap pins VDD_HIGH_CAP / VDD_SNVS_CAP / VDD_USB_CAP / NVCC_PLL), the
-PHY (ENET_MDIO, PHY_INT_B, PHY_AD1, RMII_RXER, ETH_RXP/RXN/TXN), USB_DP_SOC, the field I/O (DI*_N,
-DO*_G, AI*_S, AO4/5), RS-422 and CAN receivers and the andon LEDs. The length check fails as a
-consequence (USB_DP_SOC and four SDIO members open; RMII_RXD0 runs 99 mm against REFCLK's 50).
+DRC new 0 after every pass of both runs. The hand-off of the 0.40 run: **90 unconnected items** on 86 nets,
+**0 DRC errors**, 1 539 vias, all through, all 0.40 / 0.20 mm or larger, none in a pad (`tools/via_policy.py`:
+0 violations), nothing on the bottom (`kopt check ... sides vias`: PASS / PASS, kopt's own unrouted count 89),
+every plane via on the main piece of its plane (350 GND, 153 VDD_3V3, 14 VDD_SOC), `tests/test_routed.py` 7/7.
+The smaller via helped the router (58 open before the in-pad step against 71) and cost some of it back in the
+in-pad step: the router laid 316 more vias and put 28 more of them in pads, and 31 could not be moved out.
 
-**The board does not route to zero open connections.** It is the same order of result the
-double-sided board reached (about 75 open) with one more constraint satisfied -- no via in a pad --
-and is a router-and-density result, not a fan-out one: the escape plan proves all 130 signal balls
-can leave the package, and the open nets end everywhere on the board, not only at U1.
+The open nets run all over the board, not only at U1: U1's buses and straps (SD_CLK/SD_D0..D3/SD_CD_B,
+FLASH_SCLK, RMII_* and ENET_MDC, BT_CFG4/9/10, BOOT_MODE1, JTAG_MOD, TEST_MODE, SWCLK, DCDC_LP/DCDC_PSW, the cap pins
+VDD_HIGH_CAP / VDD_SNVS_CAP / VDD_USB_CAP / NVCC_PLL), USB_DP_SOC, XTAL24_O / XTAL32_I, the PHY (PHY_INT_B,
+PHY_RST_B, PHY_REXT), the field I/O (AI*_S, AO*, DI*, DO*_G), CAN and RS-422, the console, andon LEDs, one GND and
+two P24V_FIELD (the F.Cu pour is cut into 15 pieces by crossing tracks). The length check fails accordingly
+(flexspi, rmii, usb, sdio: open members).
+
+**The board does not route to zero open connections.** It is a router-and-density result, not a fan-out one: the
+escape plan proves all 130 signal balls can leave the package, and the open nets end everywhere on the board.
 
 ### What the board asks of a router, and what it can give
 
