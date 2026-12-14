@@ -109,8 +109,8 @@ for 50 MHz RMII mode.
    external capacitor on every `*_CAP` pin; 220n + 4u7 follows the other LDO outputs in the table.
 8. **ALT numbers** come from the SDK's `fsl_iomuxc.h`, not from IMXRT1060RM's IOMUXC chapter
    (docs/pin-data.md gap 5).
-9. **BGA land pattern** (0.25 mm NSMD, sized from a conventional 0.30 mm ball; 0.25 so a 0.45 mm
-   site via clears it by 0.1096 mm) is not a datasheet number (docs/pin-data.md gap 1).
+9. **BGA land pattern** (0.31 mm NSMD, sized from a conventional 0.30 mm ball; the largest that keeps
+   0.10 mm to the 0.40 mm site via, 0.1046 mm) is not a datasheet number (docs/pin-data.md gap 1).
 10. **ADC channel numbers** are from NuttX's RT106x pad header, not from an NXP table. Three
     independent sources agree (NuttX, six channels the MCUXpresso SDK examples pin down, and the
     owner's `board-pins` crate) and it affects firmware rather than the netlist -- any
