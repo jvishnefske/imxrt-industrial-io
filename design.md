@@ -130,7 +130,7 @@ that has not been taken. See docs/field-io.md "What fits in 100 × 100" and open
 
 **Layout** (docs/stackup.md): 6-layer JLC06161H-3313, **100 × 100 mm** (JLCPCB's lowest 6-layer price
 tier), **single-sided load — every part on F.Cu, the processor included**, its decoupling in a
-2.5 mm band round the package and its balls on a generated dog-bone fan-out of 0.45 / 0.20 mm through
+2.5 mm band round the package and its balls on a generated dog-bone fan-out of 0.40 / 0.20 mm through
 vias (docs/stackup.md "Single-sided load", "BGA fan-out"). The field block is 29.7 % of F.Cu on its
 own and the connectors with their keep-outs 46.4 %; the board finishes **81.9 % full at 477
 footprints** (80.6 % with U1 on B.Cu; 79.2 % / 453 before the JLC-basic rework, docs/economy-bom.md)
@@ -211,8 +211,8 @@ in the doc that owns it.
    library, not an NXP document. No public BSDL or IBIS for MIMXRT1062 was found.
    (docs/pin-data.md gap 4)
 3. **The BGA land pattern is sized from a conventional ball, not a datasheet number.** The land is
-   0.25 mm NSMD (83 % of the usual 0.30 mm ball for this pitch; 0.25 rather than 0.30 so a 0.45 mm
-   site via clears it by 0.1096 mm, docs/stackup.md "BGA fan-out"). The ball diameter is in
+   0.31 mm NSMD, the largest that keeps 0.10 mm to the 0.40 mm site via (0.1046 mm; docs/stackup.md
+   "BGA fan-out"). The ball diameter is in
    Figure 53, which `pdftotext` renders as an image. (docs/pin-data.md gap 1)
 4. **ADC channel numbers are rule-derived.** Only ADC1_IN0, IN5, IN6, IN9, IN10 and IN15 are
    confirmed from SDK examples; the rest follow the pad rule documented in `board-pins`. This affects
