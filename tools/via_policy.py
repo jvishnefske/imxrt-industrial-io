@@ -4,9 +4,10 @@
 
 Every via must be
   * a plain through via: F.Cu to B.Cu, no `blind` / `micro` / `buried` type keyword;
-  * at least gen.board.VIA_DIA across and gen.board.VIA_DRILL drilled (JLC: "0.1mm or 0.15mm hole
-    size with any size via diameter, and 0.2mm or 0.25mm hole size with via diameter less than
-    0.45mm, will cost more"), so its annular ring is at least (VIA_DIA - VIA_DRILL) / 2;
+  * at least gen.board.VIA_DIA (0.40) across and gen.board.VIA_DRILL (0.20) drilled, so its annular
+    ring is at least (VIA_DIA - VIA_DRILL) / 2 = 0.10 (nothing smaller: JLC charges more again for
+    0.1 / 0.15 mm holes; the 0.20 / 0.40 via itself is in JLC's surcharged small-via option,
+    accepted by the owner -- docs/stackup.md "Vias");
   * NOT in a pad: its centre outside the copper of every pad on a layer it passes through
     (via-in-pad needs JLC's filled-and-capped process, which is not ordered here).
 Exit status 1 and one line per offending via when any rule fails.

@@ -16,16 +16,17 @@ derive_regions = true        # neck-down regions around the fine-pitch parts
 
 # The RT1062 is a 196-ball 0.65 mm MAPBGA on F.Cu, like every other part (single-sided load,
 # docs/stackup.md). gen.board emits its dog-bone fan-out (gen.fanout, data/u1_fanout.csv): 0.10 mm
-# stubs to 0.45 / 0.20 mm through vias on the sites between balls, none in a pad. Inside the region
-# the router uses the same via -- JLCPCB's smallest no-surcharge via ("0.2mm or 0.25mm hole size
-# with via diameter less than 0.45mm, will cost more", jlcpcb.com/capabilities/pcb-capabilities) --
+# stubs to 0.40 / 0.20 mm through vias on the sites between balls, none in a pad. Inside the region
+# the router uses the same via -- 0.40 / 0.20, the owner's choice, which JLC's capability page puts in
+# the surcharged small-via option ("0.2mm or 0.25mm hole size with via diameter less than 0.45mm,
+# will cost more", jlcpcb.com/capabilities/pcb-capabilities), accepted knowingly --
 # no via-in-pad, and the 0.10 mm clearance kicad/imx8nano.kicad_dru allows inside U1's courtyard
 # (JLC: BGA pad to trace >= 0.1 mm). The margin covers the 0.5 mm fan-out apron round the courtyard.
 [[rules.region]]
 name = 'U1-fanout'
 footprints = 'U1'
 margin = 0.5
-via = [0.45, 0.2]
+via = [0.4, 0.2]
 vip = false
 clearance = 0.1
 width = 0.1

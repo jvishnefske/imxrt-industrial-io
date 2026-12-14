@@ -95,7 +95,7 @@ def test_nothing_is_on_the_bottom(routed):
 
 
 def test_every_via_obeys_the_jlc_standard_via_policy():
-    """Through vias only, none under 0.45 / 0.20, none in a pad (tools/via_policy.py)."""
+    """Through vias only, none under 0.40 / 0.20, none in a pad (tools/via_policy.py)."""
     import via_policy
     assert via_policy.check(ROUTED) == []
 

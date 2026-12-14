@@ -7,14 +7,14 @@ In2 / B.Cu, or down a through via into its plane. This module decides which, emi
 
 Geometry (all mm; docs/stackup.md "Vias" has the JLCPCB source of every number):
 
-  pitch 0.65, NSMD land 0.25, via 0.45 pad / 0.20 drill (ring 0.125), track 0.10, clearance 0.10.
+  pitch 0.65, NSMD land 0.31, via 0.40 pad / 0.20 drill (ring 0.10), track 0.10, clearance 0.10.
 
   A dog-bone via sits on a SITE: the centre of four balls, 0.65 / sqrt(2) = 0.4596 from each.
-    via copper to the four lands     0.4596 - 0.225 - 0.125 = 0.1096   >= 0.10
-    via hole to the four lands       0.4596 - 0.100 - 0.125 = 0.2346   >= 0.20 (JLC hole-to-track)
-  There are 13 x 13 = 169 sites. Two vias on orthogonally adjacent sites leave 0.65 - 0.45 = 0.20
+    via copper to the four lands     0.4596 - 0.200 - 0.155 = 0.1046   >= 0.10
+    via hole to the four lands       0.4596 - 0.100 - 0.155 = 0.2046   >= 0.20 (JLC hole-to-track)
+  There are 13 x 13 = 169 sites. Two vias on orthogonally adjacent sites leave 0.65 - 0.40 = 0.25
   of copper gap, which takes no track (0.10 + 2 x 0.10 = 0.30); two vias on diagonal sites leave
-  0.919 - 0.45 = 0.469, which takes one.
+  0.919 - 0.40 = 0.519, which takes one.
 
 Escape model. Each signal layer (F.Cu, In2.Cu, B.Cu) is a lattice at PITCH / 3 (see "the escape
 lattice" below for the blocking radii); a track runs node to node orthogonally and a node carries one
@@ -39,10 +39,13 @@ from . import balls as B
 
 PITCH = B.PITCH
 N = B.NCOLS                     # 14 x 14 balls
-LAND = 0.25                     # NSMD land; footprint.PAD_DIA
-VIA_DIA, VIA_DRILL = 0.45, 0.20  # JLC's smallest no-surcharge through via (docs/stackup.md)
+LAND = 0.31                     # NSMD land; footprint.PAD_DIA
+# 0.40 pad / 0.20 drill, ring 0.10: the owner's choice (2026-12-13). JLC's capability page puts a
+# 0.20 mm hole with a pad under 0.45 mm in the "will cost more" small-via option; the surcharge is
+# accepted knowingly and recorded in docs/stackup.md "Vias" and docs/economy-bom.md.
+VIA_DIA, VIA_DRILL = 0.40, 0.20
 TRACK, CLEARANCE = 0.10, 0.10
-STUB_W = 0.10                   # dog-bone stub width (a 0.25 land takes no wider neck cleanly)
+STUB_W = 0.10                   # dog-bone stub width (the 0.10 BGA clearance leaves no wider neck)
 HOLE_TO_COPPER = 0.20           # JLC "via hole to track"
 
 CACHE = Path(__file__).resolve().parents[2] / "data" / "u1_fanout.csv"
@@ -56,8 +59,8 @@ SIGNAL_LAYERS = ("F.Cu", "In2.Cu", "B.Cu")
 # rows SOC_ROWS from the left edge of the field to column SOC_COLS[1]; every SOC ball has an
 # adjacent site in it, no 3V3 via may use one, and the middle row SOC_SPINE is kept for VDD_SOC
 # alone from the field edge to SOC_SPINE_COLS[1], so the island stays one piece under the via
-# knock-outs: foreign vias on the rows either side leave 2 x 0.65 - 2 x (0.225 + 0.2) = 0.45 mm
-# of fill, above the 0.25 mm minimum width.
+# knock-outs: foreign vias on the rows either side leave 2 x 0.65 - 2 x (0.20 + 0.10) = 0.70 mm
+# of fill (BGA-field plane clearance 0.10), above the 0.25 mm minimum width.
 SOC_NET = "VDD_SOC"
 SOC_ROWS, SOC_COLS = (5, 7), (0, 7)
 SOC_SPINE, SOC_SPINE_COLS = 6, (0, 4)
@@ -281,8 +284,10 @@ def optimise(plan, passes=40, seed=1, log=None):
 # Spacing PITCH / 3 = 0.2167 mm, which is >= the 0.20 mm track pitch (0.10 + 0.10), so one track per
 # lattice node never violates clearance between two parallel tracks. Sites sit on lattice points
 # (3j, 3i); ball centres fall between points, at (3c - 1.5, 3r - 1.5). Blocking radii:
-#   via   0.225 + 0.10 + 0.05 = 0.375 mm -> the 3 x 3 points around the site (0.306 at the corner)
-#   land  0.125 + 0.10 + 0.05 = 0.275 mm -> the 2 x 2 points around the ball (0.153), F.Cu only
+#   via   0.20 + 0.10 + 0.05 = 0.350 mm -> the 3 x 3 points around the site (0.306 at the corner;
+#                                          the next ring, 0.433, is free)
+#   land  0.155 + 0.10 + 0.05 = 0.305 mm -> the 2 x 2 points around the ball (0.153; the next,
+#                                          0.342, is free), F.Cu only
 # With these, two vias one site apart (0.65) leave no column free and two vias two sites apart
 # leave three, which is exactly the copper arithmetic of the module docstring; the lattice only
 # under-counts (tracks move orthogonally, so the one track a diagonal via pair admits is not used).
