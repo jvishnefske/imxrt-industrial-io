@@ -142,7 +142,7 @@ Realised from values already on the BOM instead, to keep the line count down:
   (`MIMX8MN1DVTJZAA`, `PCA9450BHNY`, the LPDDR4 x32, `RTL8201F-VB-CG`); all four parts are gone and
   their replacements were looked up (docs/bom-rationalization.md "LCSC verification").
 * The RT1062's own footprint is **generated** from `data/rt1062_balls.csv`, not taken from a library,
-  and its 0.25 mm NSMD land is sized from a conventional 0.30 mm ball rather than a datasheet number
+  and its 0.31 mm NSMD land is sized from a conventional 0.30 mm ball rather than a datasheet number
   (docs/pin-data.md gap 1).
 * The imx6 design uses local footprints (`rex:CRYSTAL`, `rex:HR911130A`, `rex:inductor`) for several of
   these LCSC parts; this repo uses the nearest KiCad stock footprint instead. Footprint equivalence is

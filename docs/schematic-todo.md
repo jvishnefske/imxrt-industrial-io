@@ -35,8 +35,8 @@ unverified items" and in the owning doc's "Open items".
 
 - **MIMXRT1062CVL5B**: 196 balls from NXP IMXRT1060CEC Rev.1 Tables 82/83, cross-checked ball by
   ball against the EasyEDA/LCSC symbol for C2990557 with **zero mismatches** (docs/pin-data.md).
-  Footprint generated: `imx8nano:BGA-196_10x10mm_P0.65mm`, 0.25 mm NSMD land (was 0.30; reduced so
-  the single-sided fan-out's 0.45 mm site via clears it by 0.1096 mm, docs/stackup.md "BGA fan-out").
+  Footprint generated: `imx8nano:BGA-196_10x10mm_P0.65mm`, 0.31 mm NSMD land (0.30, then 0.25 with
+  the 0.45 mm via; 0.31 is the largest the 0.40 mm site via allows at 0.10 mm, docs/stackup.md "BGA fan-out").
 - **W25Q128JVSIQ** [Winbond W25Q128JV, standard serial-NOR SOIC-8]: 1 /CS, 2 DO(IO1), 3 /WP(IO2),
   4 GND, 5 DI(IO0), 6 CLK, 7 /HOLD(IO3), 8 VCC. A 10k pull-up holds /CS high while the MCU is in
   reset. No series resistor on CLK — see *Open items*.

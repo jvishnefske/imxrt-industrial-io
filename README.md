@@ -19,7 +19,7 @@ The board is a **rack I/O controller**: powered from a DIN 41612 C/2 backplane a
 ports** — 2 × RS-422 full duplex, 2 × CAN on native FlexCAN, 12 discrete outputs, 18 discrete
 inputs, 16 × 4-20 mA in on the on-chip ADCs and 6 × 4-20 mA out — plus an andon LED stack, microSD,
 USB-C and a single-sided load: everything on F.Cu, the BGA included, its decoupling in a band around
-the package and its balls on a generated dog-bone fan-out of 0.45 / 0.20 mm through vias. 47 unique
+the package and its balls on a generated dog-bone fan-out of 0.40 / 0.20 mm through vias. 47 unique
 BOM lines, 477 footprints, 81.9 % of a 100 × 100 mm outline.
 
 **Ethernet: a PHY and no port.** The KSZ8081RNBCA, its straps and the whole RMII + MDIO bus are on
@@ -67,8 +67,8 @@ s-expressions directly (`tools/gen/sexp.py`) and do not need it. `easyeda2kicad`
   search); `gen.fanout.load` refuses it once the nets no longer match
 * `kicad/imx8nano.kicad_dru` generated custom rules: 0.10 mm clearance inside U1's courtyard, 0.2 mm
   plane clearance everywhere else (`gen.board.dru_text`)
-* `tools/via_policy.py` fails on any non-through via, any via under 0.45 / 0.20 mm and any via centre
-  inside a pad (JLCPCB's no-surcharge standard via, docs/stackup.md "Vias")
+* `tools/via_policy.py` fails on any non-through via, any via under 0.40 / 0.20 mm and any via centre
+  inside a pad (the owner's 0.40 / 0.20 via, JLC's small-via option -- docs/stackup.md "Vias")
 * `tools/gen/padvia.py` vias beside pads, never in them: the plane-pad vias of the generated board and
   `tools/via_out_of_pad.py`, which moves any via the router dropped into a pad back out (route.sh step 5b)
 * `tools/rt1062_pinmux.py` re-extracts `data/rt1062_pinmux.csv` from the SDK header
@@ -82,23 +82,23 @@ s-expressions directly (`tools/gen/sexp.py`) and do not need it. `easyeda2kicad`
 * `tools/examples/demo.py` end-to-end sample into `build/demo/`
 * `tools/check.sh` pytest + BOM budget + ERC + PCB + DRC summary (the pre-push gate)
 * `kicad/kopt.toml` router config for `kopt` (empty `bottom_allow`: nothing on the bottom; the
-  `U1-fanout` region with the 0.45 / 0.20 via and 0.10 mm clearance; through vias only; `[place]` /
+  `U1-fanout` region with the 0.40 / 0.20 via and 0.10 mm clearance; through vias only; `[place]` /
   `[spread]` movable and frozen refs; netclass rules)
 
 ## Usage
 ```
 export PYTHONPATH=$PWD/tools
 python -m gen sym   -o build/mimxrt1062.kicad_sym
-python -m gen mod   -o build/imx8nano.pretty/BGA-196_10x10mm_P0.65mm.kicad_mod [--pad 0.25] [--smd-mask]
+python -m gen mod   -o build/imx8nano.pretty/BGA-196_10x10mm_P0.65mm.kicad_mod [--pad 0.31] [--smd-mask]
 python -m gen erc   some.kicad_sch --ignore pin_not_connected
 python -m gen bom   some.kicad_sch
 python tools/bom_unique.py some.kicad_sch   # or a kicad-cli BOM csv
 tools/check.sh
 ```
-Footprint note: the default is **NSMD** — 0.25 mm copper, no extra mask margin (it was 0.30; a
-0.45 mm via on the site between four balls clears a 0.30 land by only 0.085 mm, under JLCPCB's 0.09 mm
-BGA minimum, and a 0.25 land by 0.1096 — docs/stackup.md "BGA fan-out"). `--smd-mask` gives a
-solder-mask-defined pad (0.30 mm copper under a 0.25 mm opening). The ball diameter is in the
+Footprint note: the default is **NSMD** — 0.31 mm copper, no extra mask margin: the largest land that
+keeps 0.10 mm to a 0.40 mm via on the site between four balls (0.1046; 0.32 would leave 0.0996 —
+docs/stackup.md "BGA fan-out"). `--smd-mask` gives a
+solder-mask-defined pad (0.36 mm copper under a 0.31 mm opening). The ball diameter is in the
 datasheet's package *drawing*, which `pdftotext` cannot read, so the 0.30 mm ball the land is sized
 from is the usual convention for a 0.65 mm-pitch MAPBGA rather than a datasheet number —
 `docs/pin-data.md` gap 1.
@@ -123,7 +123,7 @@ impedance stackup, ENIG). `imx8nano-bom-manual.csv` holds the two hand-assembled
 (J6 DIN 41612, J7 RJ45 block — both overhang the board edge), which are kept out of the JLC
 BOM/CPL. **Every part is on the top side, U1 included, so order single-sided Economic PCBA**: one
 reflow, no hand-placed BGA (docs/stackup.md "Single-sided load"; `tools/fab.py` refuses to write a
-CPL row for a JLC-assembled part that is not on top). Vias are 0.45 / 0.20 mm plain through vias,
+CPL row for a JLC-assembled part that is not on top). Vias are 0.40 / 0.20 mm plain through vias (a JLC surcharge option, accepted),
 JLCPCB's smallest without a surcharge, and there is no via-in-pad. DRC errors fail the run; open connections only warn (and are recorded in the manifest) unless
 `strict=true`. CPL rotations follow
 `tools/jlc_rotations.csv`; packages without a rule are printed — check them in JLC's pre-order

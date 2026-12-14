@@ -85,13 +85,12 @@ is stale. That file, not this one, is the per-signal table.
 
 1. **Ball diameter / land pattern.** The package drawing is Figure 53 of the datasheet, which
    `pdftotext` renders as an image, so the ball diameter and NXP's recommended land are not in the
-   extracted text. The generated footprint uses a **0.25 mm NSMD land** (`footprint.PAD_DIA`):
-   83 % of the 0.30 mm ball that is usual for a 0.65 mm-pitch MAPBGA (IPC-7351's NSMD band is
-   75-85 %; JLCPCB's "0.2-0.25 mm BGA pad requires ENIG" row, and the board is ENIG). It was
-   0.30 mm until the single-sided fan-out: a 0.45 mm via on the site between four balls clears a
-   0.30 land by 0.085 mm, under JLCPCB's 0.09 mm BGA minimum, and a 0.25 land by 0.1096 mm
-   (docs/stackup.md "BGA fan-out"). The 0.30 mm ball is still a convention, so this gap stays
-   open. **Confirm against the NXP package drawing before fabrication**; `python -m gen mod --pad`
+   extracted text. The generated footprint uses a **0.31 mm NSMD land** (`footprint.PAD_DIA`):
+   the largest that keeps JLCPCB's preferred 0.10 mm to the 0.40 mm via on the site between four
+   balls (0.1046 mm; 0.32 would leave 0.0996). History: 0.30 on the double-sided board, 0.25 while
+   the via was 0.45. No NXP recommended land for this 0.65 mm package was found; NXP's PBGA guidance
+   (AN5126) puts the land at about half the pitch, 0.325 mm (docs/stackup.md "BGA fan-out"). The
+   0.30 mm ball is still a convention, so this gap stays open. **Confirm against the NXP package drawing before fabrication**; `python -m gen mod --pad`
    or `--smd-mask` changes the footprint in one place, but the land also sets the fan-out
    geometry (`gen.fanout.LAND`), so a larger land has to be re-checked against the via clearance.
 2. **ADC input numbers are rule-derived.** ADC1/ADC2 channel-to-pad mapping is in the reference

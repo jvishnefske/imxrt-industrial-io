@@ -69,7 +69,7 @@ side. What is still unverified is listed below the table.
 | outline | 100 × 100 mm; J6 and J7 housings overhang two edges | ok for size; the overhang is not something the page speaks to |
 | smallest package / pitch | 0402; 0.5 mm (QFN-32, MSOP-10, USB-C) | ok |
 | BGA pitch | 0.65 mm | ok (≥ 0.5) |
-| vias | plain through 0.45 / 0.20 mm, no via-in-pad, no filled/capped vias | ok (JLC's smallest no-surcharge via, docs/stackup.md "Vias") |
+| vias | plain through 0.40 / 0.20 mm, no via-in-pad, no filled/capped vias | ok, **with a surcharge**: JLC lists "0.2mm or 0.25mm hole size with via diameter less than 0.45mm" as "will cost more"; the owner accepts it (docs/stackup.md "Vias"). Amount not read |
 | through-hole | J6 DIN 41612 and J7 12-port block, both inserted from the top side | ok |
 | gold fingers, castellations, edge plating | none | ok |
 | quantity | — | 2–50 |
@@ -103,7 +103,10 @@ Still not verified:
 * stock -- on 2026-12-11 **C464622 (DIN header) and C2942265 (12-port block) each showed 64 in
   stock**, C2990557 (the MCU) 553;
 * whether J6's and J7's edge overhang is acceptable under Economic's rules;
-* the name of the via option on the order page for the 0.45 / 0.20 mm via.
+* the via surcharge: the order page's option name for a 0.20 mm hole / 0.40 mm via and its fee were
+  not read (no account session), so the PCB price above it is not known. Source of the surcharge:
+  jlcpcb.com/capabilities/pcb-capabilities, "0.1mm or 0.15mm hole size with any size via diameter, and
+  0.2mm or 0.25mm hole size with via diameter less than 0.45mm, will cost more" (read 2026-12-13).
 
 ## Every BOM line
 
