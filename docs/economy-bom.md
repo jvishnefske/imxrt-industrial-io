@@ -121,9 +121,9 @@ How it got here -- the three ways forward this section used to list, cheapest fi
    on through vias, and the board still fits: 81.9 % of the outline (docs/stackup.md "Decoupling
    around the BGA", "BGA fan-out").
 
-Routing status (docs/stackup.md "The single-sided route"): routed once with `tools/route.sh`,
-**97 open connections**, 0 DRC errors, every via a plain through 0.45 / 0.20 mm via outside every
-pad, nothing on the bottom. It is not orderable until those 97 are closed; no routed board is committed.
+Routing status (docs/stackup.md "The single-sided route"): routed with `tools/route.sh`,
+**90 open connections** (97 with the earlier 0.45 mm via), 0 DRC errors, every via a plain through 0.40 / 0.20 mm via outside every
+pad, nothing on the bottom. It is not orderable until those 90 are closed; no routed board is committed.
 
 Still not verified:
 * the Economic "PCB Specs" table: surface finish and colour, and whether ENIG and the
