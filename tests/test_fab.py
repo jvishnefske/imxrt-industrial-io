@@ -148,7 +148,7 @@ def test_manifest_records_the_unrouted_state_and_the_order_settings():
     assert "bottom" not in txt.lower() and "double" not in txt.lower()
     for needle in ("DIRTY TREE", "NOT FULLY ROUTED", "unconnected items: 75",
                    "JLC06161H-3313", "100 x 100 mm", "single-sided", "Economic PCBA",
-                   "0.45 mm dia / 0.20 mm drill", "no via-in-pad", "1665 PTH, 6 NPTH",
+                   "0.40 mm dia / 0.20 mm drill", "no via-in-pad", "1665 PTH, 6 NPTH",
                    "J6 DIN41612", "BGA-196_10x10mm_P0.65mm", "ENIG"):
         assert needle in txt, needle
 

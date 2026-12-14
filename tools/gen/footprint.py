@@ -5,15 +5,16 @@ from .sexp import q, num
 FP_VERSION = "20241229"  # KiCad 9 footprint format
 
 NAME = f"BGA-196_{B.BODY:.0f}x{B.BODY:.0f}mm_P{B.PITCH}mm"
-# 0.25 mm NSMD land. The ball diameter is in Figure 53 of IMXRT1060CEC, a drawing `pdftotext` cannot
-# read, so 0.30 mm (the usual ball for a 0.65 mm-pitch MAPBGA) is a convention, not a datasheet number
-# -- see docs/pin-data.md. The land was 0.30 (100 % of that ball); it is 0.25 (83 %, inside the
-# 75-85 % NSMD band of IPC-7351 for collapsing balls and within JLCPCB's "0.2-0.25 mm BGA pad requires
-# ENIG" row -- the board is ENIG) because the single-sided fan-out needs it: a no-surcharge 0.45 mm
-# via on the site between four balls sits 0.4596 mm from each land centre, which leaves
-# 0.4596 - 0.225 - 0.15 = 0.085 mm of copper to a 0.30 land (under JLC's 0.09 BGA minimum) and
-# 0.110 mm to a 0.25 land (docs/stackup.md "BGA fan-out").
-PAD_DIA = 0.25
+# 0.31 mm NSMD land (was 0.25; 0.30 before the single-sided fan-out). The ball diameter is in
+# Figure 53 of IMXRT1060CEC, a drawing `pdftotext` cannot read, so 0.30 mm (the usual ball of a
+# 0.65 mm-pitch MAPBGA) is a convention, not a datasheet number -- docs/pin-data.md gap 1. No NXP
+# recommended land for this package was found either; NXP's PBGA guidance (AN5126) puts the land at
+# about half the pitch, 0.325 here. The land is the largest that keeps the JLC-preferred 0.10 mm to
+# a 0.40 mm via on the site between four balls (0.4596 mm from each land centre):
+#   land 0.30 -> 0.110, 0.31 -> 0.1046, 0.32 -> 0.0996 (under 0.10), 0.33 -> 0.0946
+# so 0.31 (103 % of the conventional ball). NSMD: the mask opening equals the land, which JLC's
+# 1:1 LDI soldermask capability holds (docs/stackup.md "BGA fan-out").
+PAD_DIA = 0.31
 
 
 def emit_bga(ball_names, name=NAME, body=B.BODY, pitch=B.PITCH, pad_dia=PAD_DIA,

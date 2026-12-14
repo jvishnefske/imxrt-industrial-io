@@ -71,7 +71,7 @@ def test_footprint(rows):
     at = sexp.find1(a1, "at")
     assert (float(at[1]), float(at[2])) == (-4.225, -4.225)
     size = sexp.find1(a1, "size")
-    assert float(size[1]) == pytest.approx(0.25)   # NSMD by default: copper == pad (single-sided fan-out)
+    assert float(size[1]) == pytest.approx(0.31)   # NSMD by default: copper == pad (largest land a 0.40 via allows)
     assert float(sexp.find1(a1, "solder_mask_margin")[1]) == pytest.approx(0.0)
     # every pad is on a 0.65 mm grid inside the 10 mm body
     for p in pads:

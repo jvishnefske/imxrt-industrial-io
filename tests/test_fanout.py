@@ -24,28 +24,34 @@ def _u1_balls(tree):
 
 # ---------------------------------------------------------------- geometry
 def test_the_site_geometry_meets_the_jlc_numbers():
-    """0.45 / 0.20 via on a site between four 0.25 lands at 0.65 pitch (docs/stackup.md "Vias")."""
+    """0.40 / 0.20 via on a site between four 0.31 lands at 0.65 pitch (docs/stackup.md "Vias")."""
     g = fanout.geometry_margins()
     assert fanout.LAND == footprint.PAD_DIA
-    assert (fanout.VIA_DIA, fanout.VIA_DRILL) == (board.VIA_DIA, board.VIA_DRILL) == (0.45, 0.2)
+    assert (fanout.VIA_DIA, fanout.VIA_DRILL) == (board.VIA_DIA, board.VIA_DRILL) == (0.4, 0.2)
     assert g["site_to_ball"] == pytest.approx(0.4596, abs=1e-4)
-    assert g["via_to_land"] >= board.BGA_FIELD_CLEARANCE          # 0.1096 >= 0.10 (JLC BGA row)
-    assert g["hole_to_land"] >= fanout.HOLE_TO_COPPER             # 0.2346 >= 0.20 (JLC hole-to-track)
-    assert g["ring"] == pytest.approx(0.125)
+    assert g["via_to_land"] >= board.BGA_FIELD_CLEARANCE          # 0.1046 >= 0.10 (JLC BGA row)
+    assert g["hole_to_land"] >= fanout.HOLE_TO_COPPER             # 0.2046 >= 0.20 (JLC hole-to-track)
+    assert g["ring"] == pytest.approx(0.10)
+    assert footprint.PAD_DIA == 0.31
+    # the land is the LARGEST on a 0.01 mm step that keeps 0.10: 0.32 would leave 0.0996
+    assert g["site_to_ball"] - fanout.VIA_DIA / 2 - (footprint.PAD_DIA + 0.01) / 2 < board.BGA_FIELD_CLEARANCE
     assert g["via_to_via_orth"] < fanout.TRACK + 2 * fanout.CLEARANCE    # no track between those
     assert g["via_to_via_diag"] >= fanout.TRACK + 2 * fanout.CLEARANCE   # one track between those
-    # and why the land had to shrink: a 0.30 land leaves 0.085 mm, under JLC's 0.09 BGA minimum
-    assert g["site_to_ball"] - fanout.VIA_DIA / 2 - 0.30 / 2 < 0.09
+
 
 
 def test_the_board_rules_are_the_no_surcharge_via():
     pj = board.project_json()
     rules = pj["board"]["design_settings"]["rules"]
-    assert rules["min_via_diameter"] == 0.45 and rules["min_through_hole_diameter"] == 0.2
-    assert rules["min_via_annular_width"] == pytest.approx(0.125)
+    assert rules["min_via_diameter"] == 0.4 and rules["min_through_hole_diameter"] == 0.2
+    assert rules["min_via_annular_width"] == pytest.approx(0.10)
     for c in pj["net_settings"]["classes"]:
-        assert c["via_diameter"] >= 0.45 and c["via_drill"] >= 0.2, c["name"]
-        assert c["via_diameter"] - c["via_drill"] >= 2 * 0.125 - 1e-9, c["name"]
+        assert c["via_diameter"] >= 0.4 and c["via_drill"] >= 0.2, c["name"]
+        assert c["via_diameter"] - c["via_drill"] >= 2 * 0.10 - 1e-9, c["name"]
+    # the Power class keeps the larger via (24 V rails, current), the others use the standard one
+    vias = {c["name"]: (c["via_diameter"], c["via_drill"]) for c in pj["net_settings"]["classes"]}
+    assert vias["Power"] == (0.6, 0.3)
+    assert vias["Default"] == vias["Eth"] == vias["USB"] == (0.4, 0.2)
 
 
 # ---------------------------------------------------------------- the escape model
@@ -76,7 +82,7 @@ def test_a_via_walled_in_by_orthogonal_neighbours_is_stuck():
                 p.site_net[(6 + di, 6 + dj)] = "GND"
     assert p.escape()["stuck"] == ["G7"]
     # open the north neighbour: the escape runs between (5,5) and (5,7), two sites apart, whose gap
-    # (2 x 0.65 - 0.45 - 0.10) takes tracks
+    # (2 x 0.65 - 0.40 - 0.10) takes tracks
     del p.site_net[(5, 6)]
     assert p.escape()["escaped"] == 1
 
@@ -201,7 +207,7 @@ def test_inner_balls_go_down_to_their_planes_by_via(tree):
 
 # ---------------------------------------------------------------- via policy
 def test_the_generated_board_obeys_the_via_policy():
-    """No blind/buried/micro via, none under 0.45 / 0.20, none in a pad."""
+    """No blind/buried/micro via, none under 0.40 / 0.20, none in a pad."""
     assert via_policy.check(PCB) == []
 
 
@@ -214,13 +220,14 @@ def test_the_via_policy_catches_each_violation(tmp_path):
     at = sexp.find1(u1, "at")
     a1 = (float(at[1]) - 4.225, float(at[2]) - 4.225)      # land A1, board coordinates
     cases = {
-        "in pad": f'(via (at {a1[0]} {a1[1]}) (size 0.45) (drill 0.2) (layers "F.Cu" "B.Cu") (net 0))',
-        "small": '(via (at 70 50) (size 0.4) (drill 0.2) (layers "F.Cu" "B.Cu") (net 0))',
-        "drill": '(via (at 70 50) (size 0.45) (drill 0.15) (layers "F.Cu" "B.Cu") (net 0))',
-        "blind": '(via blind (at 70 50) (size 0.45) (drill 0.2) (layers "F.Cu" "In2.Cu") (net 0))',
+        "in pad": f'(via (at {a1[0]} {a1[1]}) (size 0.4) (drill 0.2) (layers "F.Cu" "B.Cu") (net 0))',
+        "small": '(via (at 70 50) (size 0.38) (drill 0.2) (layers "F.Cu" "B.Cu") (net 0))',
+        "ring": '(via (at 70 50) (size 0.45) (drill 0.3) (layers "F.Cu" "B.Cu") (net 0))',
+        "drill": '(via (at 70 50) (size 0.4) (drill 0.15) (layers "F.Cu" "B.Cu") (net 0))',
+        "blind": '(via blind (at 70 50) (size 0.4) (drill 0.2) (layers "F.Cu" "In2.Cu") (net 0))',
         # the keyword alone must be enough, even with outer-pair layers
-        "blind kw": '(via blind (at 70 50) (size 0.45) (drill 0.2) (layers "F.Cu" "B.Cu") (net 0))',
-        "micro": '(via micro (at 70 50) (size 0.45) (drill 0.2) (layers "F.Cu" "In1.Cu") (net 0))',
+        "blind kw": '(via blind (at 70 50) (size 0.4) (drill 0.2) (layers "F.Cu" "B.Cu") (net 0))',
+        "micro": '(via micro (at 70 50) (size 0.4) (drill 0.2) (layers "F.Cu" "In1.Cu") (net 0))',
     }
     for name, via in cases.items():
         p = tmp_path / f"{name.replace(' ', '_')}.kicad_pcb"
@@ -240,7 +247,7 @@ def test_the_via_policy_reads_rotated_pads_in_their_own_frame(tmp_path):
                 f' {via})')
 
     def via(x, y):
-        return f'(via (at {x} {y}) (size 0.45) (drill 0.2) (layers "F.Cu" "B.Cu") (net 0))'
+        return f'(via (at {x} {y}) (size 0.4) (drill 0.2) (layers "F.Cu" "B.Cu") (net 0))'
 
     cases = {("0 0 90", 50, 50.8): True, ("0 0 90", 50.8, 50): False,
              ("0 0", 50.8, 50): True, ("0 0", 50, 50.8): False}
@@ -259,7 +266,7 @@ def _mini(extra):
         '  (property "Reference" "C1" (at 0 0 0) (layer "F.SilkS"))'
         '  (pad "1" smd roundrect (at -0.48 0) (size 0.56 0.62) (layers "F.Cu" "F.Mask") (net 2 "SIG"))'
         '  (pad "2" smd roundrect (at 0.48 0) (size 0.56 0.62) (layers "F.Cu" "F.Mask") (net 1 "GND")))'
-        ' (via (at 50.48 50) (size 0.45) (drill 0.2) (layers "F.Cu" "B.Cu") (net 1))'
+        ' (via (at 50.48 50) (size 0.4) (drill 0.2) (layers "F.Cu" "B.Cu") (net 1))'
         f' {extra})')
 
 

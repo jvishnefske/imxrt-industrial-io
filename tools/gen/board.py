@@ -130,8 +130,11 @@ ISLANDS = (("In3.Cu", "VDD_SOC", 1.0, 1), ("F.Cu", "P24V_FIELD", 1.0, 1),
 # ---- JLCPCB 6-layer capabilities used as board rules (mm). Vias are JLC's smallest NO-SURCHARGE
 # through via, not its capability minimum: "0.1mm or 0.15mm hole size with any size via diameter,
 # and 0.2mm or 0.25mm hole size with via diameter less than 0.45mm, will cost more"
-# (jlcpcb.com/capabilities/pcb-capabilities, read 2026-12-13). So 0.20 drill / 0.45 pad, ring
-# 0.125; docs/stackup.md "Vias". No blind, buried or micro vias and no via-in-pad anywhere.
+# (jlcpcb.com/capabilities/pcb-capabilities, read 2026-12-13). The owner chose 0.20 drill / 0.40
+# pad, ring 0.10, accepting that surcharge (docs/stackup.md "Vias"). The Power class keeps 0.6 / 0.3:
+# it carries the 24 V rails (4.24 A worst case, docs/backplane.md) where a router stitches pours and
+# rail tracks, and a 0.3 mm barrel carries about 1.5 x the current of a 0.2 mm one at the same
+# plating, so fewer vias per amp. No blind, buried or micro vias and no via-in-pad anywhere.
 VIA_DIA, VIA_DRILL = fanout.VIA_DIA, fanout.VIA_DRILL
 POWER_VIA = (0.6, 0.3)
 RULES = dict(min_clearance=0.1, min_track_width=0.1, min_via_diameter=VIA_DIA,
