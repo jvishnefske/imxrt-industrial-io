@@ -10,9 +10,9 @@
       "rules": {
         "min_clearance": 0.1,
         "min_track_width": 0.1,
-        "min_via_diameter": 0.45,
+        "min_via_diameter": 0.4,
         "min_through_hole_diameter": 0.2,
-        "min_via_annular_width": 0.125,
+        "min_via_annular_width": 0.1,
         "min_copper_edge_clearance": 0.2,
         "min_hole_clearance": 0.2,
         "min_hole_to_hole": 0.25,
@@ -33,7 +33,7 @@
           "drill": 0.0
         },
         {
-          "diameter": 0.45,
+          "diameter": 0.4,
           "drill": 0.2
         },
         {
@@ -76,7 +76,7 @@
         "priority": 2147483647,
         "schematic_color": "rgba(0, 0, 0, 0.000)",
         "track_width": 0.1,
-        "via_diameter": 0.45,
+        "via_diameter": 0.4,
         "via_drill": 0.2,
         "wire_width": 6
       },
@@ -112,7 +112,7 @@
         "priority": 2,
         "schematic_color": "rgba(0, 0, 0, 0.000)",
         "track_width": 0.16,
-        "via_diameter": 0.45,
+        "via_diameter": 0.4,
         "via_drill": 0.2,
         "wire_width": 6
       },
@@ -130,7 +130,7 @@
         "priority": 3,
         "schematic_color": "rgba(0, 0, 0, 0.000)",
         "track_width": 0.18,
-        "via_diameter": 0.45,
+        "via_diameter": 0.4,
         "via_drill": 0.2,
         "wire_width": 6
       }

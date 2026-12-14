@@ -113,7 +113,7 @@ def test_no_footprint_and_no_item_on_the_bottom_side(tree):
 
 def test_the_bga_is_on_top_unmirrored_with_its_fanout_lands(tree):
     """U1 is a plain top-side footprint: lands on F.Cu/F.Mask/F.Paste, A1 at the -x/-y corner,
-    0.25 mm NSMD lands (gen.footprint.PAD_DIA: the size the via-to-land clearance needs)."""
+    0.31 mm NSMD lands (gen.footprint.PAD_DIA: the size the via-to-land clearance needs)."""
     (f,) = [f for f in sexp.find(tree, "footprint") if _ref(f) == BGA]
     assert _side(f) == "F.Cu"
     pads = {p[1]: p for p in sexp.find(f, "pad")}
