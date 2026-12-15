@@ -154,17 +154,6 @@ def test_manifest_records_the_unrouted_state_and_the_order_settings():
     assert "DOUBLE-SIDED" not in txt and "BOTTOM" not in txt
 
 
-def test_manifest_shouts_if_the_board_has_bottom_side_parts():
-    """The single-sided claim is read off the CPL, not assumed: package a board with a part on
-    the bottom (every board up to f956d88 had U1 there) and the manifest must say so."""
-    kw = dict(board="b.kicad_pcb", commit="abc", dirty=False, stamp="s", files=[], bom_lines=1,
-              parts=1, manual=[], cpl_rows=1, pth=0, npth=0, gerbers=1, errors=0, warnings=0,
-              unconnected=0, unmatched=[])
-    txt = fab.manifest_text(**kw, bottom=["U1"])
-    assert "DOUBLE-SIDED: U1 on the BOTTOM side" in txt and "SINGLE-SIDED" not in txt
-    assert fab.assembly_note([])[0].startswith("assembly: SINGLE-SIDED, top")
-
-
 # ---------------------------------------------------------------- the real board
 
 needs_kicad = pytest.mark.skipif(

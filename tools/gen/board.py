@@ -43,6 +43,12 @@ HOLE_FP = "MountingHole:MountingHole_3.2mm_M3_Pad_Via"
 # fan-out recognise the one BGA.
 BGA_FP = ("BGA-196",)
 
+# Orientation of the BGA on F.Cu. 0, not main's 180: the dog-bone fan-out plan (gen.fanout) and the
+# In3 VDD_SOC island are written in the unrotated package frame (the island leaves the land field on
+# its left, the fan-out asserts rotation 0), so a turned package would need both re-derived.
+# design/fieldmap.py reads this for the ball positions of the field-port assignment.
+BGA_ROT = 0
+
 
 def is_bga(fpid):
     name = fpid.split(":", 1)[-1]
@@ -787,27 +793,7 @@ CLUSTERS = ({
         # the smallest-pour-wins priority order).
         dict(role="tvs", ref="D", net="P24V", also="GND", r=9.0),         # entry TVS
     ),
-}, {
-    # The RT1062's on-chip DCDC: DCDC_LP balls -> L1 -> VDD_SOC -> C1..C7 -> VDD_SOC_IN balls.
-    # While the package was on B.Cu this needed no rule -- the seven capacitors stood opposite the
-    # balls and the VDD_SOC island on In3 was the 14 x 11 mm around them. On F.Cu nothing can
-    # stand there, and left to the ring and the crowd the eight parts spread over three sides of
-    # the package: the island's rectangle grew from 152 to 342 mm2 and took the In3 3V3 plane
-    # under its 89 % fill floor (tests/test_pcb.py::test_the_zones_fill_the_planes). So the
-    # converter is seated as a cluster, the way the TPS5430's loop is, and before the ring fills:
-    #   L1    switch-node pad on the DCDC_LP balls (HDG sec. 3: next to the balls). 4 mm is two
-    #         ball rows plus the courtyard gap, with the inductor inside the ring; its other pad
-    #         is then a body length further out, hence 12.
-    #   C1..7 VDD_SOC pad between the inductor's output pad and the VDD_SOC_IN balls, which
-    #         keeps all eight parts on one side of the package and the island one compact box.
-    "ic": "BGA-196",
-    "rules": (
-        dict(role="lsoc", ref="L", net="DCDC_LP",
-             pads=(("DCDC_LP", 4.0, 6.0, ("ic",)), ("VDD_SOC", 12.0, 14.0, ("ic",)))),
-        dict(role="csoc", ref="C", net="VDD_SOC", also="GND",
-             pads=(("VDD_SOC", 6.0, 9.0, ("lsoc",)), ("VDD_SOC", 7.0, 10.0, ("ic",)))),
-    ),
-})
+},)
 
 
 # ---- connector guards
@@ -1753,7 +1739,7 @@ def fanout_blocks(comps, pinnet, codes, pos, origin):
         return []
     (r,) = bga
     x, y, ang = pos[r]
-    assert ang == 0, ("the fan-out plan is in the unrotated package frame", r, ang)
+    assert ang == BGA_ROT == 0, ("the fan-out plan is in the unrotated package frame", r, ang)
     plan = fanout.load(dict(pinnet.get(r, {})))
     ox, oy = origin[0] + x, origin[1] + y
     out = []
