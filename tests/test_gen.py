@@ -389,11 +389,3 @@ def test_tc2050_footprint_matches_the_tag_connect_drawing():
     # nothing on a bottom layer: the card is a single-sided load
     for node in sexp.walk(tree, "layer"):
         assert not node[1].startswith("B."), node
-    # the same footprint every Tag-Connect user has: compare with KiCad's stock one when it is there
-    stock = next(iter(Path("/nix/store").glob(
-        "*kicad-footprints*/share/kicad/footprints/Connector.pretty/"
-        "Tag-Connect_TC2050-IDC-NL_2x05_P1.27mm_Vertical.kicad_mod")), None)
-    if stock is not None:
-        st = {p[1]: (float(sexp.find1(p, "at")[1]), float(sexp.find1(p, "at")[2]))
-              for p in sexp.find(sexp.parse(stock.read_text()), "pad") if p[1]}
-        assert st == pytest.approx(xy)

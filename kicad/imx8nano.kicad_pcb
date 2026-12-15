@@ -526,7 +526,7 @@
 	(footprint "C_0402_1005Metric"
 		(layer "F.Cu")
 		(uuid "67495bae-9b7c-5d47-9e5d-17cf296ba108")
-		(at 117 89.25 270)
+		(at 118.75 82.75 270)
 		(descr "Capacitor SMD 0402 (1005 Metric), square (rectangular) end terminal, IPC-7351 nominal, (Body size source: IPC-SM-782 page 76, https://www.pcb-3d.com/wordpress/wp-content/uploads/ipc-sm-782a_amendment_1_and_2.pdf)"
 		)
 		(tags "capacitor")
@@ -613,7 +613,7 @@
 	(footprint "C_0402_1005Metric"
 		(layer "F.Cu")
 		(uuid "ce395638-c25b-50c7-947d-a660abaa603a")
-		(at 142.25 66.75)
+		(at 139.25 65.25)
 		(descr "Capacitor SMD 0402 (1005 Metric), square (rectangular) end terminal, IPC-7351 nominal, (Body size source: IPC-SM-782 page 76, https://www.pcb-3d.com/wordpress/wp-content/uploads/ipc-sm-782a_amendment_1_and_2.pdf)"
 		)
 		(tags "capacitor")
@@ -700,7 +700,7 @@
 	(footprint "C_0402_1005Metric"
 		(layer "F.Cu")
 		(uuid "3b73e658-d7a3-5c9a-8b98-e9b5bca2590b")
-		(at 123.5 58.25)
+		(at 120.75 58.75)
 		(descr "Capacitor SMD 0402 (1005 Metric), square (rectangular) end terminal, IPC-7351 nominal, (Body size source: IPC-SM-782 page 76, https://www.pcb-3d.com/wordpress/wp-content/uploads/ipc-sm-782a_amendment_1_and_2.pdf)"
 		)
 		(tags "capacitor")
@@ -787,7 +787,7 @@
 	(footprint "C_0402_1005Metric"
 		(layer "F.Cu")
 		(uuid "ee8cd01e-8d3f-5ccf-a5b1-b94d02c8485e")
-		(at 135.25 60.75)
+		(at 131 62.25)
 		(descr "Capacitor SMD 0402 (1005 Metric), square (rectangular) end terminal, IPC-7351 nominal, (Body size source: IPC-SM-782 page 76, https://www.pcb-3d.com/wordpress/wp-content/uploads/ipc-sm-782a_amendment_1_and_2.pdf)"
 		)
 		(tags "capacitor")
@@ -874,7 +874,7 @@
 	(footprint "C_0402_1005Metric"
 		(layer "F.Cu")
 		(uuid "9f2b9d91-95a9-5b64-bd87-6c6571486a9c")
-		(at 146.25 64.75)
+		(at 142.25 67.5)
 		(descr "Capacitor SMD 0402 (1005 Metric), square (rectangular) end terminal, IPC-7351 nominal, (Body size source: IPC-SM-782 page 76, https://www.pcb-3d.com/wordpress/wp-content/uploads/ipc-sm-782a_amendment_1_and_2.pdf)"
 		)
 		(tags "capacitor")
@@ -961,7 +961,7 @@
 	(footprint "C_0402_1005Metric"
 		(layer "F.Cu")
 		(uuid "b1546d47-343f-5c81-b423-57303d20cea4")
-		(at 127.25 64.75)
+		(at 115.75 62.25)
 		(descr "Capacitor SMD 0402 (1005 Metric), square (rectangular) end terminal, IPC-7351 nominal, (Body size source: IPC-SM-782 page 76, https://www.pcb-3d.com/wordpress/wp-content/uploads/ipc-sm-782a_amendment_1_and_2.pdf)"
 		)
 		(tags "capacitor")
@@ -1048,7 +1048,7 @@
 	(footprint "C_0402_1005Metric"
 		(layer "F.Cu")
 		(uuid "e6128c78-b3f4-5e14-8bff-1931c3ea36b0")
-		(at 129.75 67.25)
+		(at 131.75 68.75)
 		(descr "Capacitor SMD 0402 (1005 Metric), square (rectangular) end terminal, IPC-7351 nominal, (Body size source: IPC-SM-782 page 76, https://www.pcb-3d.com/wordpress/wp-content/uploads/ipc-sm-782a_amendment_1_and_2.pdf)"
 		)
 		(tags "capacitor")
@@ -1135,7 +1135,7 @@
 	(footprint "C_0402_1005Metric"
 		(layer "F.Cu")
 		(uuid "e0dcecf1-e629-5624-be19-7a434ab7798c")
-		(at 132.25 74.75)
+		(at 131.75 71.75)
 		(descr "Capacitor SMD 0402 (1005 Metric), square (rectangular) end terminal, IPC-7351 nominal, (Body size source: IPC-SM-782 page 76, https://www.pcb-3d.com/wordpress/wp-content/uploads/ipc-sm-782a_amendment_1_and_2.pdf)"
 		)
 		(tags "capacitor")
@@ -1222,7 +1222,7 @@
 	(footprint "C_0402_1005Metric"
 		(layer "F.Cu")
 		(uuid "26d046fe-4c4b-52d3-be19-62fbdf4ce283")
-		(at 124.75 64.25)
+		(at 131.25 67.25)
 		(descr "Capacitor SMD 0402 (1005 Metric), square (rectangular) end terminal, IPC-7351 nominal, (Body size source: IPC-SM-782 page 76, https://www.pcb-3d.com/wordpress/wp-content/uploads/ipc-sm-782a_amendment_1_and_2.pdf)"
 		)
 		(tags "capacitor")
@@ -1309,7 +1309,7 @@
 	(footprint "C_0402_1005Metric"
 		(layer "F.Cu")
 		(uuid "76fa9736-9b63-5a31-94bd-cd79321c15bb")
-		(at 132.25 67.5)
+		(at 134.25 69.75)
 		(descr "Capacitor SMD 0402 (1005 Metric), square (rectangular) end terminal, IPC-7351 nominal, (Body size source: IPC-SM-782 page 76, https://www.pcb-3d.com/wordpress/wp-content/uploads/ipc-sm-782a_amendment_1_and_2.pdf)"
 		)
 		(tags "capacitor")
@@ -1396,7 +1396,7 @@
 	(footprint "C_0402_1005Metric"
 		(layer "F.Cu")
 		(uuid "dc9c224d-fbd5-5504-89c5-91d1c623a1ff")
-		(at 136.25 79.75)
+		(at 136.75 71.25)
 		(descr "Capacitor SMD 0402 (1005 Metric), square (rectangular) end terminal, IPC-7351 nominal, (Body size source: IPC-SM-782 page 76, https://www.pcb-3d.com/wordpress/wp-content/uploads/ipc-sm-782a_amendment_1_and_2.pdf)"
 		)
 		(tags "capacitor")
@@ -1570,7 +1570,7 @@
 	(footprint "C_0402_1005Metric"
 		(layer "F.Cu")
 		(uuid "cad29dc2-8510-5df9-84e4-80a162b08ef3")
-		(at 118.75 61.25)
+		(at 120.75 63.25)
 		(descr "Capacitor SMD 0402 (1005 Metric), square (rectangular) end terminal, IPC-7351 nominal, (Body size source: IPC-SM-782 page 76, https://www.pcb-3d.com/wordpress/wp-content/uploads/ipc-sm-782a_amendment_1_and_2.pdf)"
 		)
 		(tags "capacitor")
@@ -1657,7 +1657,7 @@
 	(footprint "C_0402_1005Metric"
 		(layer "F.Cu")
 		(uuid "6060c572-bc80-5750-8c4d-2a9d05d6dbdb")
-		(at 127.25 63.25)
+		(at 128.25 64.25)
 		(descr "Capacitor SMD 0402 (1005 Metric), square (rectangular) end terminal, IPC-7351 nominal, (Body size source: IPC-SM-782 page 76, https://www.pcb-3d.com/wordpress/wp-content/uploads/ipc-sm-782a_amendment_1_and_2.pdf)"
 		)
 		(tags "capacitor")
@@ -1744,7 +1744,7 @@
 	(footprint "C_0402_1005Metric"
 		(layer "F.Cu")
 		(uuid "b4d4f3cc-ae7b-5a9a-b3ed-3e2cd7b91465")
-		(at 134.75 69.75)
+		(at 141.75 69)
 		(descr "Capacitor SMD 0402 (1005 Metric), square (rectangular) end terminal, IPC-7351 nominal, (Body size source: IPC-SM-782 page 76, https://www.pcb-3d.com/wordpress/wp-content/uploads/ipc-sm-782a_amendment_1_and_2.pdf)"
 		)
 		(tags "capacitor")
@@ -1831,7 +1831,7 @@
 	(footprint "C_0402_1005Metric"
 		(layer "F.Cu")
 		(uuid "a77a3943-6b1e-5b90-a270-dab71153f0bb")
-		(at 121.25 61.25)
+		(at 120.75 61.75)
 		(descr "Capacitor SMD 0402 (1005 Metric), square (rectangular) end terminal, IPC-7351 nominal, (Body size source: IPC-SM-782 page 76, https://www.pcb-3d.com/wordpress/wp-content/uploads/ipc-sm-782a_amendment_1_and_2.pdf)"
 		)
 		(tags "capacitor")
@@ -1918,7 +1918,7 @@
 	(footprint "C_0402_1005Metric"
 		(layer "F.Cu")
 		(uuid "6b42ddc3-c7dd-5261-81aa-ee8a85ab6e89")
-		(at 129.75 65.75)
+		(at 130.75 65.75)
 		(descr "Capacitor SMD 0402 (1005 Metric), square (rectangular) end terminal, IPC-7351 nominal, (Body size source: IPC-SM-782 page 76, https://www.pcb-3d.com/wordpress/wp-content/uploads/ipc-sm-782a_amendment_1_and_2.pdf)"
 		)
 		(tags "capacitor")
@@ -2005,7 +2005,7 @@
 	(footprint "C_0402_1005Metric"
 		(layer "F.Cu")
 		(uuid "79d7f9d7-59d2-5fba-b180-5ccc5c052277")
-		(at 132.25 69)
+		(at 134.25 71.25)
 		(descr "Capacitor SMD 0402 (1005 Metric), square (rectangular) end terminal, IPC-7351 nominal, (Body size source: IPC-SM-782 page 76, https://www.pcb-3d.com/wordpress/wp-content/uploads/ipc-sm-782a_amendment_1_and_2.pdf)"
 		)
 		(tags "capacitor")
@@ -2092,7 +2092,7 @@
 	(footprint "C_0402_1005Metric"
 		(layer "F.Cu")
 		(uuid "b732e8a4-dc11-5246-87b1-3e8618461f42")
-		(at 129.75 64.25)
+		(at 85.75 75.25)
 		(descr "Capacitor SMD 0402 (1005 Metric), square (rectangular) end terminal, IPC-7351 nominal, (Body size source: IPC-SM-782 page 76, https://www.pcb-3d.com/wordpress/wp-content/uploads/ipc-sm-782a_amendment_1_and_2.pdf)"
 		)
 		(tags "capacitor")
@@ -2179,7 +2179,7 @@
 	(footprint "C_0402_1005Metric"
 		(layer "F.Cu")
 		(uuid "dc8c69af-87eb-5f18-aa1d-65752c32af91")
-		(at 118.25 59.75)
+		(at 130.75 64.25)
 		(descr "Capacitor SMD 0402 (1005 Metric), square (rectangular) end terminal, IPC-7351 nominal, (Body size source: IPC-SM-782 page 76, https://www.pcb-3d.com/wordpress/wp-content/uploads/ipc-sm-782a_amendment_1_and_2.pdf)"
 		)
 		(tags "capacitor")
@@ -2266,7 +2266,7 @@
 	(footprint "C_0402_1005Metric"
 		(layer "F.Cu")
 		(uuid "5f64dc29-c528-5394-9737-7270e297922c")
-		(at 134.75 66.75)
+		(at 128.25 62.75)
 		(descr "Capacitor SMD 0402 (1005 Metric), square (rectangular) end terminal, IPC-7351 nominal, (Body size source: IPC-SM-782 page 76, https://www.pcb-3d.com/wordpress/wp-content/uploads/ipc-sm-782a_amendment_1_and_2.pdf)"
 		)
 		(tags "capacitor")
@@ -2353,7 +2353,7 @@
 	(footprint "C_0402_1005Metric"
 		(layer "F.Cu")
 		(uuid "03a1c9c8-df87-5720-aed6-aa3318742522")
-		(at 123.75 61.25)
+		(at 123.25 61.75)
 		(descr "Capacitor SMD 0402 (1005 Metric), square (rectangular) end terminal, IPC-7351 nominal, (Body size source: IPC-SM-782 page 76, https://www.pcb-3d.com/wordpress/wp-content/uploads/ipc-sm-782a_amendment_1_and_2.pdf)"
 		)
 		(tags "capacitor")
@@ -2440,7 +2440,7 @@
 	(footprint "C_0805_2012Metric"
 		(layer "F.Cu")
 		(uuid "d688eb59-1c17-56d6-9f17-16469135eb69")
-		(at 114.25 89.25)
+		(at 114.5 74.75)
 		(descr "Capacitor SMD 0805 (2012 Metric), square (rectangular) end terminal, IPC-7351 nominal, (Body size source: IPC-SM-782 page 76, https://www.pcb-3d.com/wordpress/wp-content/uploads/ipc-sm-782a_amendment_1_and_2.pdf, https://docs.google.com/spreadsheets/d/1BsfQQcO9C6DZCsRaXUlFlo91Tg2WpOkGARC1WS5S8t0/edit?usp=sharing)"
 		)
 		(tags "capacitor")
@@ -2527,7 +2527,7 @@
 	(footprint "C_0402_1005Metric"
 		(layer "F.Cu")
 		(uuid "0234d43f-11a9-5fe2-a899-8b173d8a1fba")
-		(at 157.75 83)
+		(at 136.75 68.25)
 		(descr "Capacitor SMD 0402 (1005 Metric), square (rectangular) end terminal, IPC-7351 nominal, (Body size source: IPC-SM-782 page 76, https://www.pcb-3d.com/wordpress/wp-content/uploads/ipc-sm-782a_amendment_1_and_2.pdf)"
 		)
 		(tags "capacitor")
@@ -2614,7 +2614,7 @@
 	(footprint "C_0402_1005Metric"
 		(layer "F.Cu")
 		(uuid "d1aa5d50-eae3-5d52-a5b4-8b6a7142e7de")
-		(at 137.75 63.75)
+		(at 133.25 63.75)
 		(descr "Capacitor SMD 0402 (1005 Metric), square (rectangular) end terminal, IPC-7351 nominal, (Body size source: IPC-SM-782 page 76, https://www.pcb-3d.com/wordpress/wp-content/uploads/ipc-sm-782a_amendment_1_and_2.pdf)"
 		)
 		(tags "capacitor")
@@ -2701,7 +2701,7 @@
 	(footprint "C_0402_1005Metric"
 		(layer "F.Cu")
 		(uuid "b98cdc6d-b023-57a7-9fd5-4565d32ad21d")
-		(at 157.75 81.5)
+		(at 157.75 83)
 		(descr "Capacitor SMD 0402 (1005 Metric), square (rectangular) end terminal, IPC-7351 nominal, (Body size source: IPC-SM-782 page 76, https://www.pcb-3d.com/wordpress/wp-content/uploads/ipc-sm-782a_amendment_1_and_2.pdf)"
 		)
 		(tags "capacitor")
@@ -2788,7 +2788,7 @@
 	(footprint "C_0402_1005Metric"
 		(layer "F.Cu")
 		(uuid "f2411610-c5c3-5f97-935e-85f4e9007802")
-		(at 154.25 74.25)
+		(at 157.75 81.5)
 		(descr "Capacitor SMD 0402 (1005 Metric), square (rectangular) end terminal, IPC-7351 nominal, (Body size source: IPC-SM-782 page 76, https://www.pcb-3d.com/wordpress/wp-content/uploads/ipc-sm-782a_amendment_1_and_2.pdf)"
 		)
 		(tags "capacitor")
@@ -2875,7 +2875,7 @@
 	(footprint "C_0402_1005Metric"
 		(layer "F.Cu")
 		(uuid "02a51634-91fa-5c7d-8b99-86204d02af7e")
-		(at 141.75 76.75)
+		(at 141.25 76.5)
 		(descr "Capacitor SMD 0402 (1005 Metric), square (rectangular) end terminal, IPC-7351 nominal, (Body size source: IPC-SM-782 page 76, https://www.pcb-3d.com/wordpress/wp-content/uploads/ipc-sm-782a_amendment_1_and_2.pdf)"
 		)
 		(tags "capacitor")
@@ -2962,7 +2962,7 @@
 	(footprint "C_0402_1005Metric"
 		(layer "F.Cu")
 		(uuid "8da3de29-edb4-5770-ae93-d33baa2acec6")
-		(at 156.75 77)
+		(at 139.25 71.25)
 		(descr "Capacitor SMD 0402 (1005 Metric), square (rectangular) end terminal, IPC-7351 nominal, (Body size source: IPC-SM-782 page 76, https://www.pcb-3d.com/wordpress/wp-content/uploads/ipc-sm-782a_amendment_1_and_2.pdf)"
 		)
 		(tags "capacitor")
@@ -3049,7 +3049,7 @@
 	(footprint "C_0402_1005Metric"
 		(layer "F.Cu")
 		(uuid "a28bfbcd-2138-539a-8f79-ac43305897cd")
-		(at 156.75 75.5)
+		(at 156.75 77)
 		(descr "Capacitor SMD 0402 (1005 Metric), square (rectangular) end terminal, IPC-7351 nominal, (Body size source: IPC-SM-782 page 76, https://www.pcb-3d.com/wordpress/wp-content/uploads/ipc-sm-782a_amendment_1_and_2.pdf)"
 		)
 		(tags "capacitor")
@@ -3136,7 +3136,7 @@
 	(footprint "C_0402_1005Metric"
 		(layer "F.Cu")
 		(uuid "f65809bf-e01b-575f-90aa-50211c8c6296")
-		(at 141.75 75.25)
+		(at 141.25 75)
 		(descr "Capacitor SMD 0402 (1005 Metric), square (rectangular) end terminal, IPC-7351 nominal, (Body size source: IPC-SM-782 page 76, https://www.pcb-3d.com/wordpress/wp-content/uploads/ipc-sm-782a_amendment_1_and_2.pdf)"
 		)
 		(tags "capacitor")
@@ -3223,7 +3223,7 @@
 	(footprint "C_0402_1005Metric"
 		(layer "F.Cu")
 		(uuid "79f3d8de-0013-59db-85ea-44b7fc27d9d9")
-		(at 156.75 74)
+		(at 156.25 75.5)
 		(descr "Capacitor SMD 0402 (1005 Metric), square (rectangular) end terminal, IPC-7351 nominal, (Body size source: IPC-SM-782 page 76, https://www.pcb-3d.com/wordpress/wp-content/uploads/ipc-sm-782a_amendment_1_and_2.pdf)"
 		)
 		(tags "capacitor")
@@ -3310,7 +3310,7 @@
 	(footprint "C_0402_1005Metric"
 		(layer "F.Cu")
 		(uuid "fd5df27a-a0ba-5685-912c-43f1b1f7309e")
-		(at 154.25 72.75)
+		(at 151.75 72.75)
 		(descr "Capacitor SMD 0402 (1005 Metric), square (rectangular) end terminal, IPC-7351 nominal, (Body size source: IPC-SM-782 page 76, https://www.pcb-3d.com/wordpress/wp-content/uploads/ipc-sm-782a_amendment_1_and_2.pdf)"
 		)
 		(tags "capacitor")
@@ -3484,7 +3484,7 @@
 	(footprint "C_0402_1005Metric"
 		(layer "F.Cu")
 		(uuid "34240068-9e06-50d9-9b42-9c7a0a504451")
-		(at 156.75 72.5)
+		(at 156.75 74)
 		(descr "Capacitor SMD 0402 (1005 Metric), square (rectangular) end terminal, IPC-7351 nominal, (Body size source: IPC-SM-782 page 76, https://www.pcb-3d.com/wordpress/wp-content/uploads/ipc-sm-782a_amendment_1_and_2.pdf)"
 		)
 		(tags "capacitor")
@@ -3571,7 +3571,7 @@
 	(footprint "C_0402_1005Metric"
 		(layer "F.Cu")
 		(uuid "a4a34e03-6fca-50fa-978d-c57ec1fa7d22")
-		(at 137.75 66.75)
+		(at 154.25 72.5)
 		(descr "Capacitor SMD 0402 (1005 Metric), square (rectangular) end terminal, IPC-7351 nominal, (Body size source: IPC-SM-782 page 76, https://www.pcb-3d.com/wordpress/wp-content/uploads/ipc-sm-782a_amendment_1_and_2.pdf)"
 		)
 		(tags "capacitor")
@@ -3658,7 +3658,7 @@
 	(footprint "C_0402_1005Metric"
 		(layer "F.Cu")
 		(uuid "14233ad3-6ee5-52b5-af2e-470af32fe3fd")
-		(at 123.75 68.75)
+		(at 123.75 67.25)
 		(descr "Capacitor SMD 0402 (1005 Metric), square (rectangular) end terminal, IPC-7351 nominal, (Body size source: IPC-SM-782 page 76, https://www.pcb-3d.com/wordpress/wp-content/uploads/ipc-sm-782a_amendment_1_and_2.pdf)"
 		)
 		(tags "capacitor")
@@ -3745,7 +3745,7 @@
 	(footprint "C_0402_1005Metric"
 		(layer "F.Cu")
 		(uuid "c0ee3a46-32e6-5107-92cc-8ec53b88948a")
-		(at 98.25 76.75 180)
+		(at 98.25 75.25 180)
 		(descr "Capacitor SMD 0402 (1005 Metric), square (rectangular) end terminal, IPC-7351 nominal, (Body size source: IPC-SM-782 page 76, https://www.pcb-3d.com/wordpress/wp-content/uploads/ipc-sm-782a_amendment_1_and_2.pdf)"
 		)
 		(tags "capacitor")
@@ -4006,7 +4006,7 @@
 	(footprint "C_0402_1005Metric"
 		(layer "F.Cu")
 		(uuid "532648b6-caa6-5d80-bd94-5c675cae3489")
-		(at 116.25 74.75 90)
+		(at 117.25 74.75 90)
 		(descr "Capacitor SMD 0402 (1005 Metric), square (rectangular) end terminal, IPC-7351 nominal, (Body size source: IPC-SM-782 page 76, https://www.pcb-3d.com/wordpress/wp-content/uploads/ipc-sm-782a_amendment_1_and_2.pdf)"
 		)
 		(tags "capacitor")
@@ -4267,7 +4267,7 @@
 	(footprint "C_0402_1005Metric"
 		(layer "F.Cu")
 		(uuid "a1291953-5539-58e4-a560-3c513d38475c")
-		(at 119.25 86.25)
+		(at 119.25 80.75)
 		(descr "Capacitor SMD 0402 (1005 Metric), square (rectangular) end terminal, IPC-7351 nominal, (Body size source: IPC-SM-782 page 76, https://www.pcb-3d.com/wordpress/wp-content/uploads/ipc-sm-782a_amendment_1_and_2.pdf)"
 		)
 		(tags "capacitor")
@@ -4354,7 +4354,7 @@
 	(footprint "C_0402_1005Metric"
 		(layer "F.Cu")
 		(uuid "3f1d5d8b-752c-5837-9930-fde8324fb79b")
-		(at 109.25 89.25 270)
+		(at 111.75 74.75 270)
 		(descr "Capacitor SMD 0402 (1005 Metric), square (rectangular) end terminal, IPC-7351 nominal, (Body size source: IPC-SM-782 page 76, https://www.pcb-3d.com/wordpress/wp-content/uploads/ipc-sm-782a_amendment_1_and_2.pdf)"
 		)
 		(tags "capacitor")
@@ -4528,7 +4528,7 @@
 	(footprint "C_0402_1005Metric"
 		(layer "F.Cu")
 		(uuid "638df76c-cc8e-5d8d-b5ee-474d987739cb")
-		(at 110.75 89.25 270)
+		(at 118.75 75.75 270)
 		(descr "Capacitor SMD 0402 (1005 Metric), square (rectangular) end terminal, IPC-7351 nominal, (Body size source: IPC-SM-782 page 76, https://www.pcb-3d.com/wordpress/wp-content/uploads/ipc-sm-782a_amendment_1_and_2.pdf)"
 		)
 		(tags "capacitor")
@@ -4615,7 +4615,7 @@
 	(footprint "C_0402_1005Metric"
 		(layer "F.Cu")
 		(uuid "4700b53b-4c22-5e2b-b3ae-701c4b751bc6")
-		(at 112.25 75.25 180)
+		(at 119.25 79.25 180)
 		(descr "Capacitor SMD 0402 (1005 Metric), square (rectangular) end terminal, IPC-7351 nominal, (Body size source: IPC-SM-782 page 76, https://www.pcb-3d.com/wordpress/wp-content/uploads/ipc-sm-782a_amendment_1_and_2.pdf)"
 		)
 		(tags "capacitor")
@@ -4702,7 +4702,7 @@
 	(footprint "C_0402_1005Metric"
 		(layer "F.Cu")
 		(uuid "f105ebf3-761e-5e28-862d-e9c8b3d00f0e")
-		(at 119.25 89.75)
+		(at 129.75 81.75)
 		(descr "Capacitor SMD 0402 (1005 Metric), square (rectangular) end terminal, IPC-7351 nominal, (Body size source: IPC-SM-782 page 76, https://www.pcb-3d.com/wordpress/wp-content/uploads/ipc-sm-782a_amendment_1_and_2.pdf)"
 		)
 		(tags "capacitor")
@@ -4789,7 +4789,7 @@
 	(footprint "C_0402_1005Metric"
 		(layer "F.Cu")
 		(uuid "98e05e65-578d-5e52-9f9a-f86698bc70cf")
-		(at 118.75 84.25 270)
+		(at 110.75 99.25 270)
 		(descr "Capacitor SMD 0402 (1005 Metric), square (rectangular) end terminal, IPC-7351 nominal, (Body size source: IPC-SM-782 page 76, https://www.pcb-3d.com/wordpress/wp-content/uploads/ipc-sm-782a_amendment_1_and_2.pdf)"
 		)
 		(tags "capacitor")
@@ -4876,7 +4876,7 @@
 	(footprint "C_0402_1005Metric"
 		(layer "F.Cu")
 		(uuid "9660cc2f-2b76-547c-80c0-ba8d1c65c71e")
-		(at 119.25 82.25 180)
+		(at 97.75 80.75 180)
 		(descr "Capacitor SMD 0402 (1005 Metric), square (rectangular) end terminal, IPC-7351 nominal, (Body size source: IPC-SM-782 page 76, https://www.pcb-3d.com/wordpress/wp-content/uploads/ipc-sm-782a_amendment_1_and_2.pdf)"
 		)
 		(tags "capacitor")
@@ -4963,7 +4963,7 @@
 	(footprint "C_0402_1005Metric"
 		(layer "F.Cu")
 		(uuid "c676b3c4-1e02-5f70-995b-c720cb60bcb2")
-		(at 118.75 80.25 270)
+		(at 102.75 75.75 270)
 		(descr "Capacitor SMD 0402 (1005 Metric), square (rectangular) end terminal, IPC-7351 nominal, (Body size source: IPC-SM-782 page 76, https://www.pcb-3d.com/wordpress/wp-content/uploads/ipc-sm-782a_amendment_1_and_2.pdf)"
 		)
 		(tags "capacitor")
@@ -5050,7 +5050,7 @@
 	(footprint "C_0402_1005Metric"
 		(layer "F.Cu")
 		(uuid "27914f17-1185-5185-94c7-7ee2168a8d43")
-		(at 118.25 75.25 180)
+		(at 95.25 84.75 180)
 		(descr "Capacitor SMD 0402 (1005 Metric), square (rectangular) end terminal, IPC-7351 nominal, (Body size source: IPC-SM-782 page 76, https://www.pcb-3d.com/wordpress/wp-content/uploads/ipc-sm-782a_amendment_1_and_2.pdf)"
 		)
 		(tags "capacitor")
@@ -5137,7 +5137,7 @@
 	(footprint "C_0402_1005Metric"
 		(layer "F.Cu")
 		(uuid "1e419eec-c2cb-51ae-9378-d99155385149")
-		(at 114.25 74.75 90)
+		(at 103.75 73 90)
 		(descr "Capacitor SMD 0402 (1005 Metric), square (rectangular) end terminal, IPC-7351 nominal, (Body size source: IPC-SM-782 page 76, https://www.pcb-3d.com/wordpress/wp-content/uploads/ipc-sm-782a_amendment_1_and_2.pdf)"
 		)
 		(tags "capacitor")
@@ -5224,7 +5224,7 @@
 	(footprint "C_0402_1005Metric"
 		(layer "F.Cu")
 		(uuid "cc62d746-604a-5466-a6d5-04a7031f5dbd")
-		(at 120.25 74.75 90)
+		(at 113.75 65.75 90)
 		(descr "Capacitor SMD 0402 (1005 Metric), square (rectangular) end terminal, IPC-7351 nominal, (Body size source: IPC-SM-782 page 76, https://www.pcb-3d.com/wordpress/wp-content/uploads/ipc-sm-782a_amendment_1_and_2.pdf)"
 		)
 		(tags "capacitor")
@@ -5311,7 +5311,7 @@
 	(footprint "C_0402_1005Metric"
 		(layer "F.Cu")
 		(uuid "a6c297bc-575b-5bcb-a631-d95c56607d46")
-		(at 93.25 82.75 270)
+		(at 112.5 89.25 270)
 		(descr "Capacitor SMD 0402 (1005 Metric), square (rectangular) end terminal, IPC-7351 nominal, (Body size source: IPC-SM-782 page 76, https://www.pcb-3d.com/wordpress/wp-content/uploads/ipc-sm-782a_amendment_1_and_2.pdf)"
 		)
 		(tags "capacitor")
@@ -5485,7 +5485,7 @@
 	(footprint "C_0402_1005Metric"
 		(layer "F.Cu")
 		(uuid "930094d4-caf3-57ae-a057-6087fbc4f798")
-		(at 102.75 80.25 270)
+		(at 111 89.25 270)
 		(descr "Capacitor SMD 0402 (1005 Metric), square (rectangular) end terminal, IPC-7351 nominal, (Body size source: IPC-SM-782 page 76, https://www.pcb-3d.com/wordpress/wp-content/uploads/ipc-sm-782a_amendment_1_and_2.pdf)"
 		)
 		(tags "capacitor")
@@ -5572,7 +5572,7 @@
 	(footprint "C_0402_1005Metric"
 		(layer "F.Cu")
 		(uuid "cf522933-f38a-5313-aa59-34b35064ae4b")
-		(at 121.75 75.75 270)
+		(at 116 89.25 270)
 		(descr "Capacitor SMD 0402 (1005 Metric), square (rectangular) end terminal, IPC-7351 nominal, (Body size source: IPC-SM-782 page 76, https://www.pcb-3d.com/wordpress/wp-content/uploads/ipc-sm-782a_amendment_1_and_2.pdf)"
 		)
 		(tags "capacitor")
@@ -5659,7 +5659,7 @@
 	(footprint "C_0402_1005Metric"
 		(layer "F.Cu")
 		(uuid "b3996c6a-9ad6-5cb3-80af-1a44b1b35393")
-		(at 101.25 80.25 270)
+		(at 114.5 89.25 270)
 		(descr "Capacitor SMD 0402 (1005 Metric), square (rectangular) end terminal, IPC-7351 nominal, (Body size source: IPC-SM-782 page 76, https://www.pcb-3d.com/wordpress/wp-content/uploads/ipc-sm-782a_amendment_1_and_2.pdf)"
 		)
 		(tags "capacitor")
@@ -5746,7 +5746,7 @@
 	(footprint "C_0402_1005Metric"
 		(layer "F.Cu")
 		(uuid "c7cfdd9e-00c5-5f94-b258-80172cade467")
-		(at 102.75 77.75 270)
+		(at 109.5 89.25 270)
 		(descr "Capacitor SMD 0402 (1005 Metric), square (rectangular) end terminal, IPC-7351 nominal, (Body size source: IPC-SM-782 page 76, https://www.pcb-3d.com/wordpress/wp-content/uploads/ipc-sm-782a_amendment_1_and_2.pdf)"
 		)
 		(tags "capacitor")
@@ -5833,7 +5833,7 @@
 	(footprint "C_0402_1005Metric"
 		(layer "F.Cu")
 		(uuid "85e9ee35-1d19-5107-9497-eb9f7ac760de")
-		(at 99.75 80.25 270)
+		(at 117.5 89.25 270)
 		(descr "Capacitor SMD 0402 (1005 Metric), square (rectangular) end terminal, IPC-7351 nominal, (Body size source: IPC-SM-782 page 76, https://www.pcb-3d.com/wordpress/wp-content/uploads/ipc-sm-782a_amendment_1_and_2.pdf)"
 		)
 		(tags "capacitor")
@@ -5920,7 +5920,7 @@
 	(footprint "C_0402_1005Metric"
 		(layer "F.Cu")
 		(uuid "cef17ab4-3ea3-50c4-9f1b-4748bae52dcb")
-		(at 101.25 77.75 270)
+		(at 119 89.25 270)
 		(descr "Capacitor SMD 0402 (1005 Metric), square (rectangular) end terminal, IPC-7351 nominal, (Body size source: IPC-SM-782 page 76, https://www.pcb-3d.com/wordpress/wp-content/uploads/ipc-sm-782a_amendment_1_and_2.pdf)"
 		)
 		(tags "capacitor")
@@ -6007,7 +6007,7 @@
 	(footprint "C_0402_1005Metric"
 		(layer "F.Cu")
 		(uuid "014120ad-3701-5eb9-8bc5-ec48dce67675")
-		(at 102.75 75.25 270)
+		(at 118.75 86.75 270)
 		(descr "Capacitor SMD 0402 (1005 Metric), square (rectangular) end terminal, IPC-7351 nominal, (Body size source: IPC-SM-782 page 76, https://www.pcb-3d.com/wordpress/wp-content/uploads/ipc-sm-782a_amendment_1_and_2.pdf)"
 		)
 		(tags "capacitor")
@@ -6094,7 +6094,7 @@
 	(footprint "C_0402_1005Metric"
 		(layer "F.Cu")
 		(uuid "fc1877e6-5389-58ab-a7c4-46cd53c58d34")
-		(at 106.75 61.75)
+		(at 105.25 63.25)
 		(descr "Capacitor SMD 0402 (1005 Metric), square (rectangular) end terminal, IPC-7351 nominal, (Body size source: IPC-SM-782 page 76, https://www.pcb-3d.com/wordpress/wp-content/uploads/ipc-sm-782a_amendment_1_and_2.pdf)"
 		)
 		(tags "capacitor")
@@ -6181,7 +6181,7 @@
 	(footprint "C_0402_1005Metric"
 		(layer "F.Cu")
 		(uuid "c86df266-1d0f-5805-98a0-2d57ddeffe8a")
-		(at 115.5 58.25)
+		(at 126.75 80.75)
 		(descr "Capacitor SMD 0402 (1005 Metric), square (rectangular) end terminal, IPC-7351 nominal, (Body size source: IPC-SM-782 page 76, https://www.pcb-3d.com/wordpress/wp-content/uploads/ipc-sm-782a_amendment_1_and_2.pdf)"
 		)
 		(tags "capacitor")
@@ -6268,7 +6268,7 @@
 	(footprint "C_0402_1005Metric"
 		(layer "F.Cu")
 		(uuid "10df4cb5-6c9d-5d92-9df6-f7331db05579")
-		(at 105.75 66.25)
+		(at 115.75 72.75)
 		(descr "Capacitor SMD 0402 (1005 Metric), square (rectangular) end terminal, IPC-7351 nominal, (Body size source: IPC-SM-782 page 76, https://www.pcb-3d.com/wordpress/wp-content/uploads/ipc-sm-782a_amendment_1_and_2.pdf)"
 		)
 		(tags "capacitor")
@@ -6442,7 +6442,7 @@
 	(footprint "C_0402_1005Metric"
 		(layer "F.Cu")
 		(uuid "574cc637-f7d8-55c0-962d-c1f9e76cb37a")
-		(at 105.75 64.75)
+		(at 102.25 77.75)
 		(descr "Capacitor SMD 0402 (1005 Metric), square (rectangular) end terminal, IPC-7351 nominal, (Body size source: IPC-SM-782 page 76, https://www.pcb-3d.com/wordpress/wp-content/uploads/ipc-sm-782a_amendment_1_and_2.pdf)"
 		)
 		(tags "capacitor")
@@ -6529,7 +6529,7 @@
 	(footprint "C_0402_1005Metric"
 		(layer "F.Cu")
 		(uuid "fa44fe05-8d25-50f3-b7b3-34459f29444a")
-		(at 109.25 63.75)
+		(at 118.25 72.75)
 		(descr "Capacitor SMD 0402 (1005 Metric), square (rectangular) end terminal, IPC-7351 nominal, (Body size source: IPC-SM-782 page 76, https://www.pcb-3d.com/wordpress/wp-content/uploads/ipc-sm-782a_amendment_1_and_2.pdf)"
 		)
 		(tags "capacitor")
@@ -6616,7 +6616,7 @@
 	(footprint "C_0402_1005Metric"
 		(layer "F.Cu")
 		(uuid "e684b99e-aa86-5bcb-bc14-c12821905ad9")
-		(at 123.75 76.25)
+		(at 120.75 73.25)
 		(descr "Capacitor SMD 0402 (1005 Metric), square (rectangular) end terminal, IPC-7351 nominal, (Body size source: IPC-SM-782 page 76, https://www.pcb-3d.com/wordpress/wp-content/uploads/ipc-sm-782a_amendment_1_and_2.pdf)"
 		)
 		(tags "capacitor")
@@ -6703,7 +6703,7 @@
 	(footprint "C_0402_1005Metric"
 		(layer "F.Cu")
 		(uuid "df2ed3fc-ac7c-521b-a0bc-2451350a5b31")
-		(at 100.75 75.75 180)
+		(at 100.75 76.25 180)
 		(descr "Capacitor SMD 0402 (1005 Metric), square (rectangular) end terminal, IPC-7351 nominal, (Body size source: IPC-SM-782 page 76, https://www.pcb-3d.com/wordpress/wp-content/uploads/ipc-sm-782a_amendment_1_and_2.pdf)"
 		)
 		(tags "capacitor")
@@ -6790,7 +6790,7 @@
 	(footprint "C_0402_1005Metric"
 		(layer "F.Cu")
 		(uuid "75369785-f27f-5477-a671-dee55cc01429")
-		(at 135.25 68.25)
+		(at 139.25 72.75)
 		(descr "Capacitor SMD 0402 (1005 Metric), square (rectangular) end terminal, IPC-7351 nominal, (Body size source: IPC-SM-782 page 76, https://www.pcb-3d.com/wordpress/wp-content/uploads/ipc-sm-782a_amendment_1_and_2.pdf)"
 		)
 		(tags "capacitor")
@@ -6877,7 +6877,7 @@
 	(footprint "C_0402_1005Metric"
 		(layer "F.Cu")
 		(uuid "6abae0f3-4d7a-528b-a2bb-17340cfef54f")
-		(at 137.75 68.25)
+		(at 136.75 69.75)
 		(descr "Capacitor SMD 0402 (1005 Metric), square (rectangular) end terminal, IPC-7351 nominal, (Body size source: IPC-SM-782 page 76, https://www.pcb-3d.com/wordpress/wp-content/uploads/ipc-sm-782a_amendment_1_and_2.pdf)"
 		)
 		(tags "capacitor")
@@ -6964,7 +6964,7 @@
 	(footprint "C_0402_1005Metric"
 		(layer "F.Cu")
 		(uuid "d985ea52-b5a9-51d6-9e86-4f9a65699b66")
-		(at 134.75 83.25)
+		(at 132.25 81.75)
 		(descr "Capacitor SMD 0402 (1005 Metric), square (rectangular) end terminal, IPC-7351 nominal, (Body size source: IPC-SM-782 page 76, https://www.pcb-3d.com/wordpress/wp-content/uploads/ipc-sm-782a_amendment_1_and_2.pdf)"
 		)
 		(tags "capacitor")
@@ -7051,7 +7051,7 @@
 	(footprint "C_0402_1005Metric"
 		(layer "F.Cu")
 		(uuid "48163d62-23a7-58ba-8e51-80d9f2680c85")
-		(at 95.75 84.25 270)
+		(at 95.75 82.75 270)
 		(descr "Capacitor SMD 0402 (1005 Metric), square (rectangular) end terminal, IPC-7351 nominal, (Body size source: IPC-SM-782 page 76, https://www.pcb-3d.com/wordpress/wp-content/uploads/ipc-sm-782a_amendment_1_and_2.pdf)"
 		)
 		(tags "capacitor")
@@ -7138,7 +7138,7 @@
 	(footprint "C_0402_1005Metric"
 		(layer "F.Cu")
 		(uuid "0c257915-d3f5-5d7c-8bd2-fe655a30b671")
-		(at 98.25 80.25 270)
+		(at 94.25 82.75 270)
 		(descr "Capacitor SMD 0402 (1005 Metric), square (rectangular) end terminal, IPC-7351 nominal, (Body size source: IPC-SM-782 page 76, https://www.pcb-3d.com/wordpress/wp-content/uploads/ipc-sm-782a_amendment_1_and_2.pdf)"
 		)
 		(tags "capacitor")
@@ -7225,7 +7225,7 @@
 	(footprint "C_0402_1005Metric"
 		(layer "F.Cu")
 		(uuid "16a60e27-bacd-5ba9-b9da-511202e18661")
-		(at 97.5 75.25)
+		(at 90.75 74.75)
 		(descr "Capacitor SMD 0402 (1005 Metric), square (rectangular) end terminal, IPC-7351 nominal, (Body size source: IPC-SM-782 page 76, https://www.pcb-3d.com/wordpress/wp-content/uploads/ipc-sm-782a_amendment_1_and_2.pdf)"
 		)
 		(tags "capacitor")
@@ -8530,7 +8530,7 @@
 	(footprint "C_0402_1005Metric"
 		(layer "F.Cu")
 		(uuid "d3eeeab5-c961-5d8f-a2cd-47f70b987f55")
-		(at 99.25 78.25 180)
+		(at 99.75 77.75 180)
 		(descr "Capacitor SMD 0402 (1005 Metric), square (rectangular) end terminal, IPC-7351 nominal, (Body size source: IPC-SM-782 page 76, https://www.pcb-3d.com/wordpress/wp-content/uploads/ipc-sm-782a_amendment_1_and_2.pdf)"
 		)
 		(tags "capacitor")
@@ -9139,7 +9139,7 @@
 	(footprint "C_0402_1005Metric"
 		(layer "F.Cu")
 		(uuid "593af96c-c959-5744-b593-957d58dc53f0")
-		(at 134.75 81.75)
+		(at 134.75 83.25)
 		(descr "Capacitor SMD 0402 (1005 Metric), square (rectangular) end terminal, IPC-7351 nominal, (Body size source: IPC-SM-782 page 76, https://www.pcb-3d.com/wordpress/wp-content/uploads/ipc-sm-782a_amendment_1_and_2.pdf)"
 		)
 		(tags "capacitor")
@@ -9313,7 +9313,7 @@
 	(footprint "C_0402_1005Metric"
 		(layer "F.Cu")
 		(uuid "eb0a7369-aaeb-5278-a3c6-89acff79778e")
-		(at 134.25 79.75 270)
+		(at 124.5 108.25 270)
 		(descr "Capacitor SMD 0402 (1005 Metric), square (rectangular) end terminal, IPC-7351 nominal, (Body size source: IPC-SM-782 page 76, https://www.pcb-3d.com/wordpress/wp-content/uploads/ipc-sm-782a_amendment_1_and_2.pdf)"
 		)
 		(tags "capacitor")
@@ -9400,7 +9400,7 @@
 	(footprint "C_0402_1005Metric"
 		(layer "F.Cu")
 		(uuid "2cc6a5a9-d62c-58f5-8d77-43fd15974466")
-		(at 95.25 82.25 180)
+		(at 97.75 79.25 180)
 		(descr "Capacitor SMD 0402 (1005 Metric), square (rectangular) end terminal, IPC-7351 nominal, (Body size source: IPC-SM-782 page 76, https://www.pcb-3d.com/wordpress/wp-content/uploads/ipc-sm-782a_amendment_1_and_2.pdf)"
 		)
 		(tags "capacitor")
@@ -9574,7 +9574,7 @@
 	(footprint "C_0402_1005Metric"
 		(layer "F.Cu")
 		(uuid "8af37467-c59a-57cf-ab58-36a1216a3eda")
-		(at 72.75 96.5)
+		(at 83.5 77.75)
 		(descr "Capacitor SMD 0402 (1005 Metric), square (rectangular) end terminal, IPC-7351 nominal, (Body size source: IPC-SM-782 page 76, https://www.pcb-3d.com/wordpress/wp-content/uploads/ipc-sm-782a_amendment_1_and_2.pdf)"
 		)
 		(tags "capacitor")
@@ -9661,7 +9661,7 @@
 	(footprint "C_0402_1005Metric"
 		(layer "F.Cu")
 		(uuid "e46043c2-bbb5-5e90-a181-41e4915eb752")
-		(at 72.75 98)
+		(at 83.25 76.25)
 		(descr "Capacitor SMD 0402 (1005 Metric), square (rectangular) end terminal, IPC-7351 nominal, (Body size source: IPC-SM-782 page 76, https://www.pcb-3d.com/wordpress/wp-content/uploads/ipc-sm-782a_amendment_1_and_2.pdf)"
 		)
 		(tags "capacitor")
@@ -9748,7 +9748,7 @@
 	(footprint "C_0402_1005Metric"
 		(layer "F.Cu")
 		(uuid "dd7f7555-383c-5674-b281-bb1a15ee1aa3")
-		(at 71.25 95)
+		(at 72.75 97.75)
 		(descr "Capacitor SMD 0402 (1005 Metric), square (rectangular) end terminal, IPC-7351 nominal, (Body size source: IPC-SM-782 page 76, https://www.pcb-3d.com/wordpress/wp-content/uploads/ipc-sm-782a_amendment_1_and_2.pdf)"
 		)
 		(tags "capacitor")
@@ -9922,7 +9922,7 @@
 	(footprint "C_0402_1005Metric"
 		(layer "F.Cu")
 		(uuid "ee2530bc-a58e-5572-9efa-d9a3f1180ac5")
-		(at 70.25 96.5)
+		(at 71.25 96.25)
 		(descr "Capacitor SMD 0402 (1005 Metric), square (rectangular) end terminal, IPC-7351 nominal, (Body size source: IPC-SM-782 page 76, https://www.pcb-3d.com/wordpress/wp-content/uploads/ipc-sm-782a_amendment_1_and_2.pdf)"
 		)
 		(tags "capacitor")
@@ -10009,7 +10009,7 @@
 	(footprint "C_0402_1005Metric"
 		(layer "F.Cu")
 		(uuid "e4e1d75a-5771-56f4-9007-3f268a660e1e")
-		(at 144.25 74.25)
+		(at 143.75 75.75)
 		(descr "Capacitor SMD 0402 (1005 Metric), square (rectangular) end terminal, IPC-7351 nominal, (Body size source: IPC-SM-782 page 76, https://www.pcb-3d.com/wordpress/wp-content/uploads/ipc-sm-782a_amendment_1_and_2.pdf)"
 		)
 		(tags "capacitor")
@@ -10096,7 +10096,7 @@
 	(footprint "C_0402_1005Metric"
 		(layer "F.Cu")
 		(uuid "83e3dc32-1860-51ee-bb56-8f58290ba4b2")
-		(at 146.75 75.75)
+		(at 146.25 75.75)
 		(descr "Capacitor SMD 0402 (1005 Metric), square (rectangular) end terminal, IPC-7351 nominal, (Body size source: IPC-SM-782 page 76, https://www.pcb-3d.com/wordpress/wp-content/uploads/ipc-sm-782a_amendment_1_and_2.pdf)"
 		)
 		(tags "capacitor")
@@ -10270,7 +10270,7 @@
 	(footprint "C_0402_1005Metric"
 		(layer "F.Cu")
 		(uuid "f3d7b854-d52d-5e1b-9273-ddde76a3b297")
-		(at 142.25 70.75)
+		(at 144.25 74.25)
 		(descr "Capacitor SMD 0402 (1005 Metric), square (rectangular) end terminal, IPC-7351 nominal, (Body size source: IPC-SM-782 page 76, https://www.pcb-3d.com/wordpress/wp-content/uploads/ipc-sm-782a_amendment_1_and_2.pdf)"
 		)
 		(tags "capacitor")
@@ -10357,7 +10357,7 @@
 	(footprint "C_0402_1005Metric"
 		(layer "F.Cu")
 		(uuid "d6738c3f-7eb5-5f30-ae03-32e3f679cd66")
-		(at 144.25 72.75)
+		(at 141.75 70.5)
 		(descr "Capacitor SMD 0402 (1005 Metric), square (rectangular) end terminal, IPC-7351 nominal, (Body size source: IPC-SM-782 page 76, https://www.pcb-3d.com/wordpress/wp-content/uploads/ipc-sm-782a_amendment_1_and_2.pdf)"
 		)
 		(tags "capacitor")
@@ -10444,7 +10444,7 @@
 	(footprint "C_0402_1005Metric"
 		(layer "F.Cu")
 		(uuid "394ee410-bdd3-580e-8ad2-a195f396e85b")
-		(at 146.75 74.25)
+		(at 144.25 72.75)
 		(descr "Capacitor SMD 0402 (1005 Metric), square (rectangular) end terminal, IPC-7351 nominal, (Body size source: IPC-SM-782 page 76, https://www.pcb-3d.com/wordpress/wp-content/uploads/ipc-sm-782a_amendment_1_and_2.pdf)"
 		)
 		(tags "capacitor")
@@ -10531,7 +10531,7 @@
 	(footprint "C_0402_1005Metric"
 		(layer "F.Cu")
 		(uuid "7f51279e-f4aa-54b6-9153-3d752879377d")
-		(at 149.25 75.75)
+		(at 148.75 75.75)
 		(descr "Capacitor SMD 0402 (1005 Metric), square (rectangular) end terminal, IPC-7351 nominal, (Body size source: IPC-SM-782 page 76, https://www.pcb-3d.com/wordpress/wp-content/uploads/ipc-sm-782a_amendment_1_and_2.pdf)"
 		)
 		(tags "capacitor")
@@ -10792,7 +10792,7 @@
 	(footprint "C_0402_1005Metric"
 		(layer "F.Cu")
 		(uuid "26c80c4b-b924-5196-a45d-745091670df6")
-		(at 151.75 75.75)
+		(at 146.75 74.25)
 		(descr "Capacitor SMD 0402 (1005 Metric), square (rectangular) end terminal, IPC-7351 nominal, (Body size source: IPC-SM-782 page 76, https://www.pcb-3d.com/wordpress/wp-content/uploads/ipc-sm-782a_amendment_1_and_2.pdf)"
 		)
 		(tags "capacitor")
@@ -10879,7 +10879,7 @@
 	(footprint "C_0402_1005Metric"
 		(layer "F.Cu")
 		(uuid "3791c3f0-ce0b-5fa0-b531-cc7097236870")
-		(at 149.25 74.25)
+		(at 151.25 75.75)
 		(descr "Capacitor SMD 0402 (1005 Metric), square (rectangular) end terminal, IPC-7351 nominal, (Body size source: IPC-SM-782 page 76, https://www.pcb-3d.com/wordpress/wp-content/uploads/ipc-sm-782a_amendment_1_and_2.pdf)"
 		)
 		(tags "capacitor")
@@ -10966,7 +10966,7 @@
 	(footprint "C_0402_1005Metric"
 		(layer "F.Cu")
 		(uuid "dd75dcb0-0cf8-5ade-9e62-69d419479746")
-		(at 146.75 72.75)
+		(at 149.25 74.25)
 		(descr "Capacitor SMD 0402 (1005 Metric), square (rectangular) end terminal, IPC-7351 nominal, (Body size source: IPC-SM-782 page 76, https://www.pcb-3d.com/wordpress/wp-content/uploads/ipc-sm-782a_amendment_1_and_2.pdf)"
 		)
 		(tags "capacitor")
@@ -11053,7 +11053,7 @@
 	(footprint "C_0402_1005Metric"
 		(layer "F.Cu")
 		(uuid "b9a78f07-4b2f-591b-a8d6-980eeae0e0b0")
-		(at 154.25 75.75)
+		(at 146.75 72.75)
 		(descr "Capacitor SMD 0402 (1005 Metric), square (rectangular) end terminal, IPC-7351 nominal, (Body size source: IPC-SM-782 page 76, https://www.pcb-3d.com/wordpress/wp-content/uploads/ipc-sm-782a_amendment_1_and_2.pdf)"
 		)
 		(tags "capacitor")
@@ -11140,7 +11140,7 @@
 	(footprint "C_0402_1005Metric"
 		(layer "F.Cu")
 		(uuid "d2bc1463-fa2b-5752-9235-6db7337078a4")
-		(at 119.25 88.25)
+		(at 119.25 84.75)
 		(descr "Capacitor SMD 0402 (1005 Metric), square (rectangular) end terminal, IPC-7351 nominal, (Body size source: IPC-SM-782 page 76, https://www.pcb-3d.com/wordpress/wp-content/uploads/ipc-sm-782a_amendment_1_and_2.pdf)"
 		)
 		(tags "capacitor")
@@ -11227,7 +11227,7 @@
 	(footprint "C_0402_1005Metric"
 		(layer "F.Cu")
 		(uuid "7138a667-ccb6-5309-bedb-4d3a9bba6a8b")
-		(at 103.75 72.75 270)
+		(at 97.75 77.25 270)
 		(descr "Capacitor SMD 0402 (1005 Metric), square (rectangular) end terminal, IPC-7351 nominal, (Body size source: IPC-SM-782 page 76, https://www.pcb-3d.com/wordpress/wp-content/uploads/ipc-sm-782a_amendment_1_and_2.pdf)"
 		)
 		(tags "capacitor")
@@ -11314,7 +11314,7 @@
 	(footprint "C_0402_1005Metric"
 		(layer "F.Cu")
 		(uuid "3867ce4d-d86d-5d01-9d85-b4f8f09759ff")
-		(at 93.75 84.75 180)
+		(at 92.75 84.75 180)
 		(descr "Capacitor SMD 0402 (1005 Metric), square (rectangular) end terminal, IPC-7351 nominal, (Body size source: IPC-SM-782 page 76, https://www.pcb-3d.com/wordpress/wp-content/uploads/ipc-sm-782a_amendment_1_and_2.pdf)"
 		)
 		(tags "capacitor")
@@ -11488,7 +11488,7 @@
 	(footprint "C_0402_1005Metric"
 		(layer "F.Cu")
 		(uuid "3697c588-54c9-59ae-b3a7-0bca3d4b405f")
-		(at 116.25 66.25 90)
+		(at 112.25 65.75 90)
 		(descr "Capacitor SMD 0402 (1005 Metric), square (rectangular) end terminal, IPC-7351 nominal, (Body size source: IPC-SM-782 page 76, https://www.pcb-3d.com/wordpress/wp-content/uploads/ipc-sm-782a_amendment_1_and_2.pdf)"
 		)
 		(tags "capacitor")
@@ -11575,7 +11575,7 @@
 	(footprint "C_0402_1005Metric"
 		(layer "F.Cu")
 		(uuid "41452f4d-f60c-5725-a3f4-7516d53ba8e9")
-		(at 126.25 60.25)
+		(at 125.75 61.25)
 		(descr "Capacitor SMD 0402 (1005 Metric), square (rectangular) end terminal, IPC-7351 nominal, (Body size source: IPC-SM-782 page 76, https://www.pcb-3d.com/wordpress/wp-content/uploads/ipc-sm-782a_amendment_1_and_2.pdf)"
 		)
 		(tags "capacitor")
@@ -11662,7 +11662,7 @@
 	(footprint "C_0402_1005Metric"
 		(layer "F.Cu")
 		(uuid "c6f60b1a-9aad-5240-b8be-306cdf4fae69")
-		(at 127 61.75)
+		(at 128.25 61.25)
 		(descr "Capacitor SMD 0402 (1005 Metric), square (rectangular) end terminal, IPC-7351 nominal, (Body size source: IPC-SM-782 page 76, https://www.pcb-3d.com/wordpress/wp-content/uploads/ipc-sm-782a_amendment_1_and_2.pdf)"
 		)
 		(tags "capacitor")
@@ -11749,7 +11749,7 @@
 	(footprint "C_0402_1005Metric"
 		(layer "F.Cu")
 		(uuid "c0757280-b461-5e13-be8f-751fc49e438b")
-		(at 128.5 58.75)
+		(at 125.75 59.75)
 		(descr "Capacitor SMD 0402 (1005 Metric), square (rectangular) end terminal, IPC-7351 nominal, (Body size source: IPC-SM-782 page 76, https://www.pcb-3d.com/wordpress/wp-content/uploads/ipc-sm-782a_amendment_1_and_2.pdf)"
 		)
 		(tags "capacitor")
@@ -11836,7 +11836,7 @@
 	(footprint "C_0402_1005Metric"
 		(layer "F.Cu")
 		(uuid "ae33b4c3-da35-54d8-b5b6-79e4977667e0")
-		(at 126 58.75)
+		(at 123.25 60.25)
 		(descr "Capacitor SMD 0402 (1005 Metric), square (rectangular) end terminal, IPC-7351 nominal, (Body size source: IPC-SM-782 page 76, https://www.pcb-3d.com/wordpress/wp-content/uploads/ipc-sm-782a_amendment_1_and_2.pdf)"
 		)
 		(tags "capacitor")
@@ -11923,7 +11923,7 @@
 	(footprint "C_0402_1005Metric"
 		(layer "F.Cu")
 		(uuid "f63c21c8-ff69-5ef9-a345-4f04a21987c3")
-		(at 131.25 61.25)
+		(at 115.75 60.75)
 		(descr "Capacitor SMD 0402 (1005 Metric), square (rectangular) end terminal, IPC-7351 nominal, (Body size source: IPC-SM-782 page 76, https://www.pcb-3d.com/wordpress/wp-content/uploads/ipc-sm-782a_amendment_1_and_2.pdf)"
 		)
 		(tags "capacitor")
@@ -12010,7 +12010,7 @@
 	(footprint "C_0402_1005Metric"
 		(layer "F.Cu")
 		(uuid "207d49bc-a3b4-50fb-aad1-bb45e99e139c")
-		(at 135.25 59.25)
+		(at 125.75 62.75)
 		(descr "Capacitor SMD 0402 (1005 Metric), square (rectangular) end terminal, IPC-7351 nominal, (Body size source: IPC-SM-782 page 76, https://www.pcb-3d.com/wordpress/wp-content/uploads/ipc-sm-782a_amendment_1_and_2.pdf)"
 		)
 		(tags "capacitor")
@@ -12097,7 +12097,7 @@
 	(footprint "LED_0603_1608Metric"
 		(layer "F.Cu")
 		(uuid "6b5a46d8-a6b9-5750-80f3-b71d3cb1dae8")
-		(at 140.75 65)
+		(at 144 54.5)
 		(descr "LED SMD 0603 (1608 Metric), square (rectangular) end terminal, IPC-7351 nominal, (Body size source: http://www.tortai-tech.com/upload/download/2011102023233369053.pdf)"
 		)
 		(tags "LED")
@@ -34159,7 +34159,7 @@
 	(footprint "R_0402_1005Metric"
 		(layer "F.Cu")
 		(uuid "8de8c23d-9bb7-5ce9-bd99-f1efd8bb06e7")
-		(at 109.25 60.75)
+		(at 107.75 62.25)
 		(descr "Resistor SMD 0402 (1005 Metric), square (rectangular) end terminal, IPC-7351 nominal, (Body size source: IPC-SM-782 page 72, https://www.pcb-3d.com/wordpress/wp-content/uploads/ipc-sm-782a_amendment_1_and_2.pdf)"
 		)
 		(tags "resistor")
@@ -34246,7 +34246,7 @@
 	(footprint "R_0402_1005Metric"
 		(layer "F.Cu")
 		(uuid "1fcc1c7e-1119-5f83-a9f0-1d327408eedc")
-		(at 117.75 73.25 90)
+		(at 117.75 70.75 90)
 		(descr "Resistor SMD 0402 (1005 Metric), square (rectangular) end terminal, IPC-7351 nominal, (Body size source: IPC-SM-782 page 72, https://www.pcb-3d.com/wordpress/wp-content/uploads/ipc-sm-782a_amendment_1_and_2.pdf)"
 		)
 		(tags "resistor")
@@ -35203,7 +35203,7 @@
 	(footprint "R_0402_1005Metric"
 		(layer "F.Cu")
 		(uuid "9c2f9244-7c17-5a12-b869-f4b8bb9052c4")
-		(at 119.25 72.25 90)
+		(at 119.25 69.75 90)
 		(descr "Resistor SMD 0402 (1005 Metric), square (rectangular) end terminal, IPC-7351 nominal, (Body size source: IPC-SM-782 page 72, https://www.pcb-3d.com/wordpress/wp-content/uploads/ipc-sm-782a_amendment_1_and_2.pdf)"
 		)
 		(tags "resistor")
@@ -36160,7 +36160,7 @@
 	(footprint "R_0402_1005Metric"
 		(layer "F.Cu")
 		(uuid "5eccd928-e081-5504-a676-d16cee54ae36")
-		(at 117.75 70.75 90)
+		(at 117.75 68.25 90)
 		(descr "Resistor SMD 0402 (1005 Metric), square (rectangular) end terminal, IPC-7351 nominal, (Body size source: IPC-SM-782 page 72, https://www.pcb-3d.com/wordpress/wp-content/uploads/ipc-sm-782a_amendment_1_and_2.pdf)"
 		)
 		(tags "resistor")
@@ -37117,7 +37117,7 @@
 	(footprint "R_0402_1005Metric"
 		(layer "F.Cu")
 		(uuid "2aab0f44-47a1-58fc-b3af-da8dc960c6ff")
-		(at 120.75 70.75 90)
+		(at 110.75 65.75 90)
 		(descr "Resistor SMD 0402 (1005 Metric), square (rectangular) end terminal, IPC-7351 nominal, (Body size source: IPC-SM-782 page 72, https://www.pcb-3d.com/wordpress/wp-content/uploads/ipc-sm-782a_amendment_1_and_2.pdf)"
 		)
 		(tags "resistor")
@@ -38074,7 +38074,7 @@
 	(footprint "R_0402_1005Metric"
 		(layer "F.Cu")
 		(uuid "6be03165-b35f-502e-a275-05be4877a67f")
-		(at 113 65.75 90)
+		(at 120.75 68.25 90)
 		(descr "Resistor SMD 0402 (1005 Metric), square (rectangular) end terminal, IPC-7351 nominal, (Body size source: IPC-SM-782 page 72, https://www.pcb-3d.com/wordpress/wp-content/uploads/ipc-sm-782a_amendment_1_and_2.pdf)"
 		)
 		(tags "resistor")
@@ -39031,7 +39031,7 @@
 	(footprint "R_0402_1005Metric"
 		(layer "F.Cu")
 		(uuid "0a2d0135-95a9-55b7-a6bc-e5aa7036d803")
-		(at 119.25 69.75 90)
+		(at 119.25 67.25 90)
 		(descr "Resistor SMD 0402 (1005 Metric), square (rectangular) end terminal, IPC-7351 nominal, (Body size source: IPC-SM-782 page 72, https://www.pcb-3d.com/wordpress/wp-content/uploads/ipc-sm-782a_amendment_1_and_2.pdf)"
 		)
 		(tags "resistor")
@@ -39466,7 +39466,7 @@
 	(footprint "R_1206_3216Metric"
 		(layer "F.Cu")
 		(uuid "6e30916e-63be-5265-9a8d-d4bf13a72c69")
-		(at 76.5 66.5)
+		(at 79 62.5)
 		(descr "Resistor SMD 1206 (3216 Metric), square (rectangular) end terminal, IPC-7351 nominal, (Body size source: IPC-SM-782 page 72, https://www.pcb-3d.com/wordpress/wp-content/uploads/ipc-sm-782a_amendment_1_and_2.pdf)"
 		)
 		(tags "resistor")
@@ -39553,7 +39553,7 @@
 	(footprint "R_1206_3216Metric"
 		(layer "F.Cu")
 		(uuid "73f75a41-17cb-5336-85ef-ff634da8dc2c")
-		(at 78.75 76)
+		(at 79.5 76)
 		(descr "Resistor SMD 1206 (3216 Metric), square (rectangular) end terminal, IPC-7351 nominal, (Body size source: IPC-SM-782 page 72, https://www.pcb-3d.com/wordpress/wp-content/uploads/ipc-sm-782a_amendment_1_and_2.pdf)"
 		)
 		(tags "resistor")
@@ -39640,7 +39640,7 @@
 	(footprint "R_1206_3216Metric"
 		(layer "F.Cu")
 		(uuid "496cab61-ef99-5b35-a818-afe8a7e10750")
-		(at 79 62.75)
+		(at 74 62.5)
 		(descr "Resistor SMD 1206 (3216 Metric), square (rectangular) end terminal, IPC-7351 nominal, (Body size source: IPC-SM-782 page 72, https://www.pcb-3d.com/wordpress/wp-content/uploads/ipc-sm-782a_amendment_1_and_2.pdf)"
 		)
 		(tags "resistor")
@@ -39727,7 +39727,7 @@
 	(footprint "R_1206_3216Metric"
 		(layer "F.Cu")
 		(uuid "0df10185-596f-5c04-a502-d3f39f2f0811")
-		(at 78.75 73)
+		(at 79 73)
 		(descr "Resistor SMD 1206 (3216 Metric), square (rectangular) end terminal, IPC-7351 nominal, (Body size source: IPC-SM-782 page 72, https://www.pcb-3d.com/wordpress/wp-content/uploads/ipc-sm-782a_amendment_1_and_2.pdf)"
 		)
 		(tags "resistor")
@@ -39814,7 +39814,7 @@
 	(footprint "R_0402_1005Metric"
 		(layer "F.Cu")
 		(uuid "038aff6b-c326-5075-b98e-dc99ed32d19a")
-		(at 87 77.75)
+		(at 87 79.75)
 		(descr "Resistor SMD 0402 (1005 Metric), square (rectangular) end terminal, IPC-7351 nominal, (Body size source: IPC-SM-782 page 72, https://www.pcb-3d.com/wordpress/wp-content/uploads/ipc-sm-782a_amendment_1_and_2.pdf)"
 		)
 		(tags "resistor")
@@ -39901,7 +39901,7 @@
 	(footprint "R_0402_1005Metric"
 		(layer "F.Cu")
 		(uuid "ef3d9bd3-ed3a-5a84-95f8-92552b8be0e5")
-		(at 87 79.25)
+		(at 87 78.25)
 		(descr "Resistor SMD 0402 (1005 Metric), square (rectangular) end terminal, IPC-7351 nominal, (Body size source: IPC-SM-782 page 72, https://www.pcb-3d.com/wordpress/wp-content/uploads/ipc-sm-782a_amendment_1_and_2.pdf)"
 		)
 		(tags "resistor")
@@ -39988,7 +39988,7 @@
 	(footprint "R_0402_1005Metric"
 		(layer "F.Cu")
 		(uuid "48922d42-107f-5a44-b015-9b9f35d6da94")
-		(at 111.5 65.75 90)
+		(at 109.25 65.75 90)
 		(descr "Resistor SMD 0402 (1005 Metric), square (rectangular) end terminal, IPC-7351 nominal, (Body size source: IPC-SM-782 page 72, https://www.pcb-3d.com/wordpress/wp-content/uploads/ipc-sm-782a_amendment_1_and_2.pdf)"
 		)
 		(tags "resistor")
@@ -40075,7 +40075,7 @@
 	(footprint "R_0402_1005Metric"
 		(layer "F.Cu")
 		(uuid "d46eb174-13b2-599d-9cdf-33f147d8e3f4")
-		(at 84.5 78.25)
+		(at 83.25 74.25)
 		(descr "Resistor SMD 0402 (1005 Metric), square (rectangular) end terminal, IPC-7351 nominal, (Body size source: IPC-SM-782 page 72, https://www.pcb-3d.com/wordpress/wp-content/uploads/ipc-sm-782a_amendment_1_and_2.pdf)"
 		)
 		(tags "resistor")
@@ -40162,7 +40162,7 @@
 	(footprint "R_0402_1005Metric"
 		(layer "F.Cu")
 		(uuid "0196c025-5ae1-5c1e-8278-65a4fd982f22")
-		(at 104.5 58.75)
+		(at 104.5 60.25)
 		(descr "Resistor SMD 0402 (1005 Metric), square (rectangular) end terminal, IPC-7351 nominal, (Body size source: IPC-SM-782 page 72, https://www.pcb-3d.com/wordpress/wp-content/uploads/ipc-sm-782a_amendment_1_and_2.pdf)"
 		)
 		(tags "resistor")
@@ -40249,7 +40249,7 @@
 	(footprint "R_0402_1005Metric"
 		(layer "F.Cu")
 		(uuid "830273d9-6ce5-5407-a234-59b8ffd9d33c")
-		(at 132.25 66)
+		(at 118.25 61.25)
 		(descr "Resistor SMD 0402 (1005 Metric), square (rectangular) end terminal, IPC-7351 nominal, (Body size source: IPC-SM-782 page 72, https://www.pcb-3d.com/wordpress/wp-content/uploads/ipc-sm-782a_amendment_1_and_2.pdf)"
 		)
 		(tags "resistor")
@@ -40336,7 +40336,7 @@
 	(footprint "R_0402_1005Metric"
 		(layer "F.Cu")
 		(uuid "f9ee4853-3193-5a9b-b14e-758fca939ad8")
-		(at 124.75 65.75)
+		(at 115.75 65.25)
 		(descr "Resistor SMD 0402 (1005 Metric), square (rectangular) end terminal, IPC-7351 nominal, (Body size source: IPC-SM-782 page 72, https://www.pcb-3d.com/wordpress/wp-content/uploads/ipc-sm-782a_amendment_1_and_2.pdf)"
 		)
 		(tags "resistor")
@@ -40423,7 +40423,7 @@
 	(footprint "R_0402_1005Metric"
 		(layer "F.Cu")
 		(uuid "662ccb40-6c76-596a-881a-0f36969d1610")
-		(at 132.25 59.75)
+		(at 118.25 62.75)
 		(descr "Resistor SMD 0402 (1005 Metric), square (rectangular) end terminal, IPC-7351 nominal, (Body size source: IPC-SM-782 page 72, https://www.pcb-3d.com/wordpress/wp-content/uploads/ipc-sm-782a_amendment_1_and_2.pdf)"
 		)
 		(tags "resistor")
@@ -40597,7 +40597,7 @@
 	(footprint "R_0402_1005Metric"
 		(layer "F.Cu")
 		(uuid "7b233662-5dc7-58bb-87a5-2180a770c8e8")
-		(at 143.75 64.75)
+		(at 141.75 66)
 		(descr "Resistor SMD 0402 (1005 Metric), square (rectangular) end terminal, IPC-7351 nominal, (Body size source: IPC-SM-782 page 72, https://www.pcb-3d.com/wordpress/wp-content/uploads/ipc-sm-782a_amendment_1_and_2.pdf)"
 		)
 		(tags "resistor")
@@ -40684,7 +40684,7 @@
 	(footprint "R_0402_1005Metric"
 		(layer "F.Cu")
 		(uuid "b2b96454-0ae2-5f11-8436-ca1d6096b63f")
-		(at 144 63.25)
+		(at 136.75 66.75)
 		(descr "Resistor SMD 0402 (1005 Metric), square (rectangular) end terminal, IPC-7351 nominal, (Body size source: IPC-SM-782 page 72, https://www.pcb-3d.com/wordpress/wp-content/uploads/ipc-sm-782a_amendment_1_and_2.pdf)"
 		)
 		(tags "resistor")
@@ -40771,7 +40771,7 @@
 	(footprint "R_0402_1005Metric"
 		(layer "F.Cu")
 		(uuid "1e8effa9-a7dd-5646-856d-86b106817c2d")
-		(at 115.75 59.75)
+		(at 113.25 60.75)
 		(descr "Resistor SMD 0402 (1005 Metric), square (rectangular) end terminal, IPC-7351 nominal, (Body size source: IPC-SM-782 page 72, https://www.pcb-3d.com/wordpress/wp-content/uploads/ipc-sm-782a_amendment_1_and_2.pdf)"
 		)
 		(tags "resistor")
@@ -40858,7 +40858,7 @@
 	(footprint "R_0402_1005Metric"
 		(layer "F.Cu")
 		(uuid "d7c9b874-d14a-5141-819e-3ea1e4c867cf")
-		(at 118.25 65.75)
+		(at 118.25 65.25)
 		(descr "Resistor SMD 0402 (1005 Metric), square (rectangular) end terminal, IPC-7351 nominal, (Body size source: IPC-SM-782 page 72, https://www.pcb-3d.com/wordpress/wp-content/uploads/ipc-sm-782a_amendment_1_and_2.pdf)"
 		)
 		(tags "resistor")
@@ -40945,7 +40945,7 @@
 	(footprint "R_0402_1005Metric"
 		(layer "F.Cu")
 		(uuid "267820d9-f71f-5ce0-a1b3-75211b21ba48")
-		(at 114.5 65.75 90)
+		(at 113.5 63.25 90)
 		(descr "Resistor SMD 0402 (1005 Metric), square (rectangular) end terminal, IPC-7351 nominal, (Body size source: IPC-SM-782 page 72, https://www.pcb-3d.com/wordpress/wp-content/uploads/ipc-sm-782a_amendment_1_and_2.pdf)"
 		)
 		(tags "resistor")
@@ -41032,7 +41032,7 @@
 	(footprint "R_0402_1005Metric"
 		(layer "F.Cu")
 		(uuid "aece5542-636b-5bdb-8ab6-80dad946d5cc")
-		(at 128.75 60.25)
+		(at 123.25 63.25)
 		(descr "Resistor SMD 0402 (1005 Metric), square (rectangular) end terminal, IPC-7351 nominal, (Body size source: IPC-SM-782 page 72, https://www.pcb-3d.com/wordpress/wp-content/uploads/ipc-sm-782a_amendment_1_and_2.pdf)"
 		)
 		(tags "resistor")
@@ -41119,7 +41119,7 @@
 	(footprint "R_0402_1005Metric"
 		(layer "F.Cu")
 		(uuid "1d4be2d0-1086-50d5-9be9-eee4495a996b")
-		(at 151.75 74.25)
+		(at 153.75 75.75)
 		(descr "Resistor SMD 0402 (1005 Metric), square (rectangular) end terminal, IPC-7351 nominal, (Body size source: IPC-SM-782 page 72, https://www.pcb-3d.com/wordpress/wp-content/uploads/ipc-sm-782a_amendment_1_and_2.pdf)"
 		)
 		(tags "resistor")
@@ -41206,7 +41206,7 @@
 	(footprint "R_0402_1005Metric"
 		(layer "F.Cu")
 		(uuid "4e786aa2-bf4d-55e9-97c7-3381ea8f27d6")
-		(at 148.75 64.75)
+		(at 147.75 64.75)
 		(descr "Resistor SMD 0402 (1005 Metric), square (rectangular) end terminal, IPC-7351 nominal, (Body size source: IPC-SM-782 page 72, https://www.pcb-3d.com/wordpress/wp-content/uploads/ipc-sm-782a_amendment_1_and_2.pdf)"
 		)
 		(tags "resistor")
@@ -41293,7 +41293,7 @@
 	(footprint "R_0402_1005Metric"
 		(layer "F.Cu")
 		(uuid "0ba9086c-31d5-5f78-8b7f-8b201081962a")
-		(at 151.25 64.75)
+		(at 145.25 64.75)
 		(descr "Resistor SMD 0402 (1005 Metric), square (rectangular) end terminal, IPC-7351 nominal, (Body size source: IPC-SM-782 page 72, https://www.pcb-3d.com/wordpress/wp-content/uploads/ipc-sm-782a_amendment_1_and_2.pdf)"
 		)
 		(tags "resistor")
@@ -41380,7 +41380,7 @@
 	(footprint "R_0402_1005Metric"
 		(layer "F.Cu")
 		(uuid "07db5709-1dec-54d7-ab74-990982ae794f")
-		(at 113.25 59.75)
+		(at 105.25 61.75)
 		(descr "Resistor SMD 0402 (1005 Metric), square (rectangular) end terminal, IPC-7351 nominal, (Body size source: IPC-SM-782 page 72, https://www.pcb-3d.com/wordpress/wp-content/uploads/ipc-sm-782a_amendment_1_and_2.pdf)"
 		)
 		(tags "resistor")
@@ -41467,7 +41467,7 @@
 	(footprint "R_0402_1005Metric"
 		(layer "F.Cu")
 		(uuid "01e13a0b-f9b1-5541-b40a-5ba28084468e")
-		(at 120.75 66.25)
+		(at 115.75 68.25)
 		(descr "Resistor SMD 0402 (1005 Metric), square (rectangular) end terminal, IPC-7351 nominal, (Body size source: IPC-SM-782 page 72, https://www.pcb-3d.com/wordpress/wp-content/uploads/ipc-sm-782a_amendment_1_and_2.pdf)"
 		)
 		(tags "resistor")
@@ -41554,7 +41554,7 @@
 	(footprint "R_0402_1005Metric"
 		(layer "F.Cu")
 		(uuid "54bff0ed-9b39-539b-b079-9ac85ea9b572")
-		(at 128.75 68.75)
+		(at 125.75 65.75)
 		(descr "Resistor SMD 0402 (1005 Metric), square (rectangular) end terminal, IPC-7351 nominal, (Body size source: IPC-SM-782 page 72, https://www.pcb-3d.com/wordpress/wp-content/uploads/ipc-sm-782a_amendment_1_and_2.pdf)"
 		)
 		(tags "resistor")
@@ -41641,7 +41641,7 @@
 	(footprint "R_0402_1005Metric"
 		(layer "F.Cu")
 		(uuid "734c3abb-7c41-5da9-88e0-36b263692e38")
-		(at 136.25 78.25)
+		(at 137.25 81.25)
 		(descr "Resistor SMD 0402 (1005 Metric), square (rectangular) end terminal, IPC-7351 nominal, (Body size source: IPC-SM-782 page 72, https://www.pcb-3d.com/wordpress/wp-content/uploads/ipc-sm-782a_amendment_1_and_2.pdf)"
 		)
 		(tags "resistor")
@@ -41728,7 +41728,7 @@
 	(footprint "R_0402_1005Metric"
 		(layer "F.Cu")
 		(uuid "f963de26-9897-5d33-bd23-dbca04572baf")
-		(at 139.75 69.75)
+		(at 139.25 69.75)
 		(descr "Resistor SMD 0402 (1005 Metric), square (rectangular) end terminal, IPC-7351 nominal, (Body size source: IPC-SM-782 page 72, https://www.pcb-3d.com/wordpress/wp-content/uploads/ipc-sm-782a_amendment_1_and_2.pdf)"
 		)
 		(tags "resistor")
@@ -41815,7 +41815,7 @@
 	(footprint "R_0402_1005Metric"
 		(layer "F.Cu")
 		(uuid "ca841415-7668-5da5-9b3b-c67dafdd269a")
-		(at 141.75 73.75)
+		(at 135.75 65.25)
 		(descr "Resistor SMD 0402 (1005 Metric), square (rectangular) end terminal, IPC-7351 nominal, (Body size source: IPC-SM-782 page 72, https://www.pcb-3d.com/wordpress/wp-content/uploads/ipc-sm-782a_amendment_1_and_2.pdf)"
 		)
 		(tags "resistor")
@@ -41902,7 +41902,7 @@
 	(footprint "R_0402_1005Metric"
 		(layer "F.Cu")
 		(uuid "89a6b816-a7f8-5aef-93f5-eeb2ac05c812")
-		(at 120.75 68.25 90)
+		(at 120.75 65.75 90)
 		(descr "Resistor SMD 0402 (1005 Metric), square (rectangular) end terminal, IPC-7351 nominal, (Body size source: IPC-SM-782 page 72, https://www.pcb-3d.com/wordpress/wp-content/uploads/ipc-sm-782a_amendment_1_and_2.pdf)"
 		)
 		(tags "resistor")
@@ -41989,7 +41989,7 @@
 	(footprint "R_0402_1005Metric"
 		(layer "F.Cu")
 		(uuid "b398d84b-8372-5c36-8523-de288369c1ff")
-		(at 110.75 59.25)
+		(at 115.75 59.25)
 		(descr "Resistor SMD 0402 (1005 Metric), square (rectangular) end terminal, IPC-7351 nominal, (Body size source: IPC-SM-782 page 72, https://www.pcb-3d.com/wordpress/wp-content/uploads/ipc-sm-782a_amendment_1_and_2.pdf)"
 		)
 		(tags "resistor")
@@ -42076,7 +42076,7 @@
 	(footprint "R_0402_1005Metric"
 		(layer "F.Cu")
 		(uuid "4f555cba-075a-5cfc-bea7-e6d5df6ed938")
-		(at 119.25 62.75)
+		(at 125.75 64.25)
 		(descr "Resistor SMD 0402 (1005 Metric), square (rectangular) end terminal, IPC-7351 nominal, (Body size source: IPC-SM-782 page 72, https://www.pcb-3d.com/wordpress/wp-content/uploads/ipc-sm-782a_amendment_1_and_2.pdf)"
 		)
 		(tags "resistor")
@@ -42163,7 +42163,7 @@
 	(footprint "R_0402_1005Metric"
 		(layer "F.Cu")
 		(uuid "819fb83c-a573-55fd-9ef5-3f970719f04e")
-		(at 131.75 70.5)
+		(at 131.75 70.25)
 		(descr "Resistor SMD 0402 (1005 Metric), square (rectangular) end terminal, IPC-7351 nominal, (Body size source: IPC-SM-782 page 72, https://www.pcb-3d.com/wordpress/wp-content/uploads/ipc-sm-782a_amendment_1_and_2.pdf)"
 		)
 		(tags "resistor")
@@ -42250,7 +42250,7 @@
 	(footprint "R_0402_1005Metric"
 		(layer "F.Cu")
 		(uuid "72bd756b-639e-5417-b413-c7d5549ec41c")
-		(at 137.25 81.75)
+		(at 151.75 74.25)
 		(descr "Resistor SMD 0402 (1005 Metric), square (rectangular) end terminal, IPC-7351 nominal, (Body size source: IPC-SM-782 page 72, https://www.pcb-3d.com/wordpress/wp-content/uploads/ipc-sm-782a_amendment_1_and_2.pdf)"
 		)
 		(tags "resistor")
@@ -42337,7 +42337,7 @@
 	(footprint "R_0402_1005Metric"
 		(layer "F.Cu")
 		(uuid "03567bc5-ed97-5004-a2e5-a405c34c22a1")
-		(at 141.75 72.25)
+		(at 141.75 73.5)
 		(descr "Resistor SMD 0402 (1005 Metric), square (rectangular) end terminal, IPC-7351 nominal, (Body size source: IPC-SM-782 page 72, https://www.pcb-3d.com/wordpress/wp-content/uploads/ipc-sm-782a_amendment_1_and_2.pdf)"
 		)
 		(tags "resistor")
@@ -42424,7 +42424,7 @@
 	(footprint "R_0402_1005Metric"
 		(layer "F.Cu")
 		(uuid "15585f92-d433-5f03-8928-333af34c55a0")
-		(at 144.25 75.75)
+		(at 141.75 72)
 		(descr "Resistor SMD 0402 (1005 Metric), square (rectangular) end terminal, IPC-7351 nominal, (Body size source: IPC-SM-782 page 72, https://www.pcb-3d.com/wordpress/wp-content/uploads/ipc-sm-782a_amendment_1_and_2.pdf)"
 		)
 		(tags "resistor")
@@ -42511,7 +42511,7 @@
 	(footprint "R_0402_1005Metric"
 		(layer "F.Cu")
 		(uuid "66809552-6083-52da-a868-8a5ee886be6d")
-		(at 106.75 60.25)
+		(at 110.75 60.75)
 		(descr "Resistor SMD 0402 (1005 Metric), square (rectangular) end terminal, IPC-7351 nominal, (Body size source: IPC-SM-782 page 72, https://www.pcb-3d.com/wordpress/wp-content/uploads/ipc-sm-782a_amendment_1_and_2.pdf)"
 		)
 		(tags "resistor")
@@ -42598,7 +42598,7 @@
 	(footprint "R_0402_1005Metric"
 		(layer "F.Cu")
 		(uuid "0e155327-4762-5f27-a836-9ee68a456946")
-		(at 116.25 61.25)
+		(at 115.75 69.75)
 		(descr "Resistor SMD 0402 (1005 Metric), square (rectangular) end terminal, IPC-7351 nominal, (Body size source: IPC-SM-782 page 72, https://www.pcb-3d.com/wordpress/wp-content/uploads/ipc-sm-782a_amendment_1_and_2.pdf)"
 		)
 		(tags "resistor")
@@ -42685,7 +42685,7 @@
 	(footprint "R_0402_1005Metric"
 		(layer "F.Cu")
 		(uuid "32333ef1-cf31-526e-afcc-9e46023e0f3f")
-		(at 121.25 59.75)
+		(at 128.75 67.25)
 		(descr "Resistor SMD 0402 (1005 Metric), square (rectangular) end terminal, IPC-7351 nominal, (Body size source: IPC-SM-782 page 72, https://www.pcb-3d.com/wordpress/wp-content/uploads/ipc-sm-782a_amendment_1_and_2.pdf)"
 		)
 		(tags "resistor")
@@ -42772,7 +42772,7 @@
 	(footprint "R_0402_1005Metric"
 		(layer "F.Cu")
 		(uuid "f0e6cd40-9ce0-57f2-a3e5-e69cfed3e9d8")
-		(at 151.75 72.75)
+		(at 154.25 74)
 		(descr "Resistor SMD 0402 (1005 Metric), square (rectangular) end terminal, IPC-7351 nominal, (Body size source: IPC-SM-782 page 72, https://www.pcb-3d.com/wordpress/wp-content/uploads/ipc-sm-782a_amendment_1_and_2.pdf)"
 		)
 		(tags "resistor")
@@ -42859,7 +42859,7 @@
 	(footprint "R_0402_1005Metric"
 		(layer "F.Cu")
 		(uuid "25167476-e69f-58c5-b221-9c4ea8ce3e53")
-		(at 110 65.75 90)
+		(at 122.25 65.25 90)
 		(descr "Resistor SMD 0402 (1005 Metric), square (rectangular) end terminal, IPC-7351 nominal, (Body size source: IPC-SM-782 page 72, https://www.pcb-3d.com/wordpress/wp-content/uploads/ipc-sm-782a_amendment_1_and_2.pdf)"
 		)
 		(tags "resistor")
@@ -42946,7 +42946,7 @@
 	(footprint "R_0402_1005Metric"
 		(layer "F.Cu")
 		(uuid "4898c3c6-041b-56d8-9c4d-89bf3ac6092d")
-		(at 135.25 65.25)
+		(at 141.75 64.5)
 		(descr "Resistor SMD 0402 (1005 Metric), square (rectangular) end terminal, IPC-7351 nominal, (Body size source: IPC-SM-782 page 72, https://www.pcb-3d.com/wordpress/wp-content/uploads/ipc-sm-782a_amendment_1_and_2.pdf)"
 		)
 		(tags "resistor")
@@ -43033,7 +43033,7 @@
 	(footprint "R_0402_1005Metric"
 		(layer "F.Cu")
 		(uuid "17e270b1-f123-581c-bf37-f56f406d24d7")
-		(at 135.25 63.75)
+		(at 139.25 63.75)
 		(descr "Resistor SMD 0402 (1005 Metric), square (rectangular) end terminal, IPC-7351 nominal, (Body size source: IPC-SM-782 page 72, https://www.pcb-3d.com/wordpress/wp-content/uploads/ipc-sm-782a_amendment_1_and_2.pdf)"
 		)
 		(tags "resistor")
@@ -43120,7 +43120,7 @@
 	(footprint "R_0402_1005Metric"
 		(layer "F.Cu")
 		(uuid "cd5109e2-e9d6-535c-aef8-02e051321772")
-		(at 108.25 58.75)
+		(at 112.5 59.25)
 		(descr "Resistor SMD 0402 (1005 Metric), square (rectangular) end terminal, IPC-7351 nominal, (Body size source: IPC-SM-782 page 72, https://www.pcb-3d.com/wordpress/wp-content/uploads/ipc-sm-782a_amendment_1_and_2.pdf)"
 		)
 		(tags "resistor")
@@ -43207,7 +43207,7 @@
 	(footprint "R_0402_1005Metric"
 		(layer "F.Cu")
 		(uuid "7f1c8ed6-7b86-5a83-97b5-19a41c2682b0")
-		(at 109.25 62.25)
+		(at 111.5 62.25)
 		(descr "Resistor SMD 0402 (1005 Metric), square (rectangular) end terminal, IPC-7351 nominal, (Body size source: IPC-SM-782 page 72, https://www.pcb-3d.com/wordpress/wp-content/uploads/ipc-sm-782a_amendment_1_and_2.pdf)"
 		)
 		(tags "resistor")
@@ -43294,7 +43294,7 @@
 	(footprint "R_0402_1005Metric"
 		(layer "F.Cu")
 		(uuid "a37ce3d0-f960-5c59-9f63-bca6ba433361")
-		(at 127.25 66.25)
+		(at 128.25 65.75)
 		(descr "Resistor SMD 0402 (1005 Metric), square (rectangular) end terminal, IPC-7351 nominal, (Body size source: IPC-SM-782 page 72, https://www.pcb-3d.com/wordpress/wp-content/uploads/ipc-sm-782a_amendment_1_and_2.pdf)"
 		)
 		(tags "resistor")
@@ -43381,7 +43381,7 @@
 	(footprint "R_0402_1005Metric"
 		(layer "F.Cu")
 		(uuid "9c021bfc-a94c-50f7-b3b8-ea8f69ea413c")
-		(at 132.25 73.25)
+		(at 134.25 72.75)
 		(descr "Resistor SMD 0402 (1005 Metric), square (rectangular) end terminal, IPC-7351 nominal, (Body size source: IPC-SM-782 page 72, https://www.pcb-3d.com/wordpress/wp-content/uploads/ipc-sm-782a_amendment_1_and_2.pdf)"
 		)
 		(tags "resistor")
@@ -43468,7 +43468,7 @@
 	(footprint "R_0402_1005Metric"
 		(layer "F.Cu")
 		(uuid "031a1c36-df09-5c8f-821d-54b6b4083ad5")
-		(at 137.75 65.25)
+		(at 139.25 68.25)
 		(descr "Resistor SMD 0402 (1005 Metric), square (rectangular) end terminal, IPC-7351 nominal, (Body size source: IPC-SM-782 page 72, https://www.pcb-3d.com/wordpress/wp-content/uploads/ipc-sm-782a_amendment_1_and_2.pdf)"
 		)
 		(tags "resistor")
@@ -43555,7 +43555,7 @@
 	(footprint "R_0402_1005Metric"
 		(layer "F.Cu")
 		(uuid "10993da8-f5a2-5d5c-9b9e-8754a28d70dc")
-		(at 140.25 68.25)
+		(at 135.75 63.75)
 		(descr "Resistor SMD 0402 (1005 Metric), square (rectangular) end terminal, IPC-7351 nominal, (Body size source: IPC-SM-782 page 72, https://www.pcb-3d.com/wordpress/wp-content/uploads/ipc-sm-782a_amendment_1_and_2.pdf)"
 		)
 		(tags "resistor")
@@ -43816,7 +43816,7 @@
 	(footprint "R_0603_1608Metric"
 		(layer "F.Cu")
 		(uuid "c9b35cff-cec3-5612-af98-3cfb5179b999")
-		(at 121.25 64.5)
+		(at 122.25 75)
 		(descr "Resistor SMD 0603 (1608 Metric), square (rectangular) end terminal, IPC-7351 nominal, (Body size source: IPC-SM-782 page 72, https://www.pcb-3d.com/wordpress/wp-content/uploads/ipc-sm-782a_amendment_1_and_2.pdf)"
 		)
 		(tags "resistor")
@@ -43903,7 +43903,7 @@
 	(footprint "R_0402_1005Metric"
 		(layer "F.Cu")
 		(uuid "9bdb32be-3e18-5340-8fa8-70d5de9312c4")
-		(at 122.75 66.75 90)
+		(at 123.75 65.25 90)
 		(descr "Resistor SMD 0402 (1005 Metric), square (rectangular) end terminal, IPC-7351 nominal, (Body size source: IPC-SM-782 page 72, https://www.pcb-3d.com/wordpress/wp-content/uploads/ipc-sm-782a_amendment_1_and_2.pdf)"
 		)
 		(tags "resistor")
@@ -44860,7 +44860,7 @@
 	(footprint "R_0402_1005Metric"
 		(layer "F.Cu")
 		(uuid "85992a94-87a7-51f2-bbae-089072e7b518")
-		(at 126.25 68.75)
+		(at 107.75 63.75)
 		(descr "Resistor SMD 0402 (1005 Metric), square (rectangular) end terminal, IPC-7351 nominal, (Body size source: IPC-SM-782 page 72, https://www.pcb-3d.com/wordpress/wp-content/uploads/ipc-sm-782a_amendment_1_and_2.pdf)"
 		)
 		(tags "resistor")
@@ -45817,7 +45817,7 @@
 	(footprint "R_0402_1005Metric"
 		(layer "F.Cu")
 		(uuid "c587b3cb-9c86-57c1-a659-76b837343f15")
-		(at 124.75 67.25)
+		(at 131.75 73.25)
 		(descr "Resistor SMD 0402 (1005 Metric), square (rectangular) end terminal, IPC-7351 nominal, (Body size source: IPC-SM-782 page 72, https://www.pcb-3d.com/wordpress/wp-content/uploads/ipc-sm-782a_amendment_1_and_2.pdf)"
 		)
 		(tags "resistor")
@@ -46774,7 +46774,7 @@
 	(footprint "R_0402_1005Metric"
 		(layer "F.Cu")
 		(uuid "511dc094-7123-5328-9488-eea4f59fc5c4")
-		(at 139.75 81.25)
+		(at 134.75 81.75)
 		(descr "Resistor SMD 0402 (1005 Metric), square (rectangular) end terminal, IPC-7351 nominal, (Body size source: IPC-SM-782 page 72, https://www.pcb-3d.com/wordpress/wp-content/uploads/ipc-sm-782a_amendment_1_and_2.pdf)"
 		)
 		(tags "resistor")
@@ -47644,7 +47644,7 @@
 	(footprint "R_0402_1005Metric"
 		(layer "F.Cu")
 		(uuid "853711db-0167-5678-8cdb-186a72f1ad61")
-		(at 141.25 79.75)
+		(at 142.25 81.25)
 		(descr "Resistor SMD 0402 (1005 Metric), square (rectangular) end terminal, IPC-7351 nominal, (Body size source: IPC-SM-782 page 72, https://www.pcb-3d.com/wordpress/wp-content/uploads/ipc-sm-782a_amendment_1_and_2.pdf)"
 		)
 		(tags "resistor")
@@ -47818,7 +47818,7 @@
 	(footprint "R_0402_1005Metric"
 		(layer "F.Cu")
 		(uuid "ba9ca5b2-aaa4-509e-b054-13ca4eed46fd")
-		(at 115.75 72.75)
+		(at 120.75 71.75)
 		(descr "Resistor SMD 0402 (1005 Metric), square (rectangular) end terminal, IPC-7351 nominal, (Body size source: IPC-SM-782 page 72, https://www.pcb-3d.com/wordpress/wp-content/uploads/ipc-sm-782a_amendment_1_and_2.pdf)"
 		)
 		(tags "resistor")
@@ -47905,7 +47905,7 @@
 	(footprint "R_0402_1005Metric"
 		(layer "F.Cu")
 		(uuid "db7e6776-a655-544b-8772-2f48f389bbf0")
-		(at 90.75 74.75)
+		(at 105.75 66.25)
 		(descr "Resistor SMD 0402 (1005 Metric), square (rectangular) end terminal, IPC-7351 nominal, (Body size source: IPC-SM-782 page 72, https://www.pcb-3d.com/wordpress/wp-content/uploads/ipc-sm-782a_amendment_1_and_2.pdf)"
 		)
 		(tags "resistor")
@@ -47992,7 +47992,7 @@
 	(footprint "R_0402_1005Metric"
 		(layer "F.Cu")
 		(uuid "c2de496a-ffb2-5205-8b76-abf10be7dc24")
-		(at 87 80.75)
+		(at 90.75 72.75)
 		(descr "Resistor SMD 0402 (1005 Metric), square (rectangular) end terminal, IPC-7351 nominal, (Body size source: IPC-SM-782 page 72, https://www.pcb-3d.com/wordpress/wp-content/uploads/ipc-sm-782a_amendment_1_and_2.pdf)"
 		)
 		(tags "resistor")
@@ -48079,7 +48079,7 @@
 	(footprint "R_0402_1005Metric"
 		(layer "F.Cu")
 		(uuid "188ec577-332a-51ef-ae93-2cd15be89251")
-		(at 87 76.25)
+		(at 88.25 74.25)
 		(descr "Resistor SMD 0402 (1005 Metric), square (rectangular) end terminal, IPC-7351 nominal, (Body size source: IPC-SM-782 page 72, https://www.pcb-3d.com/wordpress/wp-content/uploads/ipc-sm-782a_amendment_1_and_2.pdf)"
 		)
 		(tags "resistor")
@@ -48166,7 +48166,7 @@
 	(footprint "R_0402_1005Metric"
 		(layer "F.Cu")
 		(uuid "ea598ec3-43fd-5b8e-a528-db1b9b0f1aa3")
-		(at 132.25 64.5)
+		(at 134.25 68.25)
 		(descr "Resistor SMD 0402 (1005 Metric), square (rectangular) end terminal, IPC-7351 nominal, (Body size source: IPC-SM-782 page 72, https://www.pcb-3d.com/wordpress/wp-content/uploads/ipc-sm-782a_amendment_1_and_2.pdf)"
 		)
 		(tags "resistor")
@@ -48253,7 +48253,7 @@
 	(footprint "R_0402_1005Metric"
 		(layer "F.Cu")
 		(uuid "27d18272-172c-5c83-aa2a-da96b7c2000e")
-		(at 137.25 69.75)
+		(at 136.75 72.75)
 		(descr "Resistor SMD 0402 (1005 Metric), square (rectangular) end terminal, IPC-7351 nominal, (Body size source: IPC-SM-782 page 72, https://www.pcb-3d.com/wordpress/wp-content/uploads/ipc-sm-782a_amendment_1_and_2.pdf)"
 		)
 		(tags "resistor")
@@ -48340,7 +48340,7 @@
 	(footprint "R_0402_1005Metric"
 		(layer "F.Cu")
 		(uuid "c36660da-2f2e-556a-84f3-c2b516940470")
-		(at 138.75 78.25)
+		(at 139.75 81.25)
 		(descr "Resistor SMD 0402 (1005 Metric), square (rectangular) end terminal, IPC-7351 nominal, (Body size source: IPC-SM-782 page 72, https://www.pcb-3d.com/wordpress/wp-content/uploads/ipc-sm-782a_amendment_1_and_2.pdf)"
 		)
 		(tags "resistor")
@@ -48427,7 +48427,7 @@
 	(footprint "R_0402_1005Metric"
 		(layer "F.Cu")
 		(uuid "91ae2bc9-6382-53ba-bdba-7026e36e84e5")
-		(at 138.75 79.75)
+		(at 141.25 79.5)
 		(descr "Resistor SMD 0402 (1005 Metric), square (rectangular) end terminal, IPC-7351 nominal, (Body size source: IPC-SM-782 page 72, https://www.pcb-3d.com/wordpress/wp-content/uploads/ipc-sm-782a_amendment_1_and_2.pdf)"
 		)
 		(tags "resistor")
@@ -48514,7 +48514,7 @@
 	(footprint "R_0402_1005Metric"
 		(layer "F.Cu")
 		(uuid "59f12360-e188-5397-8c64-ff42dcc8d701")
-		(at 121.25 72.75)
+		(at 121.25 70.25)
 		(descr "Resistor SMD 0402 (1005 Metric), square (rectangular) end terminal, IPC-7351 nominal, (Body size source: IPC-SM-782 page 72, https://www.pcb-3d.com/wordpress/wp-content/uploads/ipc-sm-782a_amendment_1_and_2.pdf)"
 		)
 		(tags "resistor")
@@ -48601,7 +48601,7 @@
 	(footprint "R_0402_1005Metric"
 		(layer "F.Cu")
 		(uuid "6e47b90b-fa99-529c-9b6b-bc4d9c16904e")
-		(at 141.25 78.25)
+		(at 141.25 78)
 		(descr "Resistor SMD 0402 (1005 Metric), square (rectangular) end terminal, IPC-7351 nominal, (Body size source: IPC-SM-782 page 72, https://www.pcb-3d.com/wordpress/wp-content/uploads/ipc-sm-782a_amendment_1_and_2.pdf)"
 		)
 		(tags "resistor")
@@ -48688,7 +48688,7 @@
 	(footprint "R_0402_1005Metric"
 		(layer "F.Cu")
 		(uuid "04a53646-3067-5708-a021-4f94b83cd0f3")
-		(at 129.75 62.75)
+		(at 133.75 66.75)
 		(descr "Resistor SMD 0402 (1005 Metric), square (rectangular) end terminal, IPC-7351 nominal, (Body size source: IPC-SM-782 page 72, https://www.pcb-3d.com/wordpress/wp-content/uploads/ipc-sm-782a_amendment_1_and_2.pdf)"
 		)
 		(tags "resistor")
@@ -48949,7 +48949,7 @@
 	(footprint "R_0402_1005Metric"
 		(layer "F.Cu")
 		(uuid "9c071075-766d-5044-9805-33e3c8b221bd")
-		(at 87 74.75)
+		(at 84.5 80.75)
 		(descr "Resistor SMD 0402 (1005 Metric), square (rectangular) end terminal, IPC-7351 nominal, (Body size source: IPC-SM-782 page 72, https://www.pcb-3d.com/wordpress/wp-content/uploads/ipc-sm-782a_amendment_1_and_2.pdf)"
 		)
 		(tags "resistor")
@@ -49036,7 +49036,7 @@
 	(footprint "R_0402_1005Metric"
 		(layer "F.Cu")
 		(uuid "5bd5d739-405f-5333-956c-224e9c2223c7")
-		(at 90.25 73.25)
+		(at 86 76.75)
 		(descr "Resistor SMD 0402 (1005 Metric), square (rectangular) end terminal, IPC-7351 nominal, (Body size source: IPC-SM-782 page 72, https://www.pcb-3d.com/wordpress/wp-content/uploads/ipc-sm-782a_amendment_1_and_2.pdf)"
 		)
 		(tags "resistor")
@@ -49123,7 +49123,7 @@
 	(footprint "R_0402_1005Metric"
 		(layer "F.Cu")
 		(uuid "703a9b99-1152-57d0-814a-4933f5ca65a2")
-		(at 142.25 81.25)
+		(at 133.25 65.25)
 		(descr "Resistor SMD 0402 (1005 Metric), square (rectangular) end terminal, IPC-7351 nominal, (Body size source: IPC-SM-782 page 72, https://www.pcb-3d.com/wordpress/wp-content/uploads/ipc-sm-782a_amendment_1_and_2.pdf)"
 		)
 		(tags "resistor")
@@ -49210,7 +49210,7 @@
 	(footprint "R_0402_1005Metric"
 		(layer "F.Cu")
 		(uuid "92ff604e-a428-5324-a2be-6031b250d562")
-		(at 75 76.75)
+		(at 75.75 76.75)
 		(descr "Resistor SMD 0402 (1005 Metric), square (rectangular) end terminal, IPC-7351 nominal, (Body size source: IPC-SM-782 page 72, https://www.pcb-3d.com/wordpress/wp-content/uploads/ipc-sm-782a_amendment_1_and_2.pdf)"
 		)
 		(tags "resistor")
@@ -49384,7 +49384,7 @@
 	(footprint "R_0402_1005Metric"
 		(layer "F.Cu")
 		(uuid "707189f4-b65f-5acc-976c-ac2bf24f2fc8")
-		(at 75 75.25)
+		(at 75.75 75.25)
 		(descr "Resistor SMD 0402 (1005 Metric), square (rectangular) end terminal, IPC-7351 nominal, (Body size source: IPC-SM-782 page 72, https://www.pcb-3d.com/wordpress/wp-content/uploads/ipc-sm-782a_amendment_1_and_2.pdf)"
 		)
 		(tags "resistor")
@@ -49471,7 +49471,7 @@
 	(footprint "R_0402_1005Metric"
 		(layer "F.Cu")
 		(uuid "d453a6ec-6b0f-5d1e-a073-94d971e99773")
-		(at 84.5 80.75)
+		(at 84.5 79.25)
 		(descr "Resistor SMD 0402 (1005 Metric), square (rectangular) end terminal, IPC-7351 nominal, (Body size source: IPC-SM-782 page 72, https://www.pcb-3d.com/wordpress/wp-content/uploads/ipc-sm-782a_amendment_1_and_2.pdf)"
 		)
 		(tags "resistor")
@@ -49558,7 +49558,7 @@
 	(footprint "R_0402_1005Metric"
 		(layer "F.Cu")
 		(uuid "5678d97c-82b9-561e-8ec4-5f7661c92b61")
-		(at 141.5 63.25)
+		(at 144.75 52.75)
 		(descr "Resistor SMD 0402 (1005 Metric), square (rectangular) end terminal, IPC-7351 nominal, (Body size source: IPC-SM-782 page 72, https://www.pcb-3d.com/wordpress/wp-content/uploads/ipc-sm-782a_amendment_1_and_2.pdf)"
 		)
 		(tags "resistor")
@@ -49732,7 +49732,7 @@
 	(footprint "R_0402_1005Metric"
 		(layer "F.Cu")
 		(uuid "c72ff370-003e-5ae0-b8ca-c02f098a1d88")
-		(at 104.75 63.25)
+		(at 104.75 64.75)
 		(descr "Resistor SMD 0402 (1005 Metric), square (rectangular) end terminal, IPC-7351 nominal, (Body size source: IPC-SM-782 page 72, https://www.pcb-3d.com/wordpress/wp-content/uploads/ipc-sm-782a_amendment_1_and_2.pdf)"
 		)
 		(tags "resistor")
@@ -49819,7 +49819,7 @@
 	(footprint "R_0402_1005Metric"
 		(layer "F.Cu")
 		(uuid "8c51cbeb-b423-5b8a-8756-ae5d3f9f544c")
-		(at 106.25 57.25)
+		(at 110.25 63.75)
 		(descr "Resistor SMD 0402 (1005 Metric), square (rectangular) end terminal, IPC-7351 nominal, (Body size source: IPC-SM-782 page 72, https://www.pcb-3d.com/wordpress/wp-content/uploads/ipc-sm-782a_amendment_1_and_2.pdf)"
 		)
 		(tags "resistor")
@@ -49906,7 +49906,7 @@
 	(footprint "R_0402_1005Metric"
 		(layer "F.Cu")
 		(uuid "4eb262f0-35ad-5888-bc2a-4b2beccded1c")
-		(at 110.75 57.75)
+		(at 107.5 60.25)
 		(descr "Resistor SMD 0402 (1005 Metric), square (rectangular) end terminal, IPC-7351 nominal, (Body size source: IPC-SM-782 page 72, https://www.pcb-3d.com/wordpress/wp-content/uploads/ipc-sm-782a_amendment_1_and_2.pdf)"
 		)
 		(tags "resistor")
@@ -49993,7 +49993,7 @@
 	(footprint "R_0402_1005Metric"
 		(layer "F.Cu")
 		(uuid "eeeb13eb-e2b8-57ec-bfa7-80c733575ff7")
-		(at 115.75 68.25)
+		(at 110 59.25)
 		(descr "Resistor SMD 0402 (1005 Metric), square (rectangular) end terminal, IPC-7351 nominal, (Body size source: IPC-SM-782 page 72, https://www.pcb-3d.com/wordpress/wp-content/uploads/ipc-sm-782a_amendment_1_and_2.pdf)"
 		)
 		(tags "resistor")
@@ -50080,7 +50080,7 @@
 	(footprint "R_0402_1005Metric"
 		(layer "F.Cu")
 		(uuid "2256e3cf-8834-546f-924f-a0ade57b7e08")
-		(at 132.25 63)
+		(at 139.25 66.75)
 		(descr "Resistor SMD 0402 (1005 Metric), square (rectangular) end terminal, IPC-7351 nominal, (Body size source: IPC-SM-782 page 72, https://www.pcb-3d.com/wordpress/wp-content/uploads/ipc-sm-782a_amendment_1_and_2.pdf)"
 		)
 		(tags "resistor")
@@ -50167,7 +50167,7 @@
 	(footprint "R_0402_1005Metric"
 		(layer "F.Cu")
 		(uuid "b323e4a1-baf0-5b6c-9a73-f1403d66caec")
-		(at 116.25 63.75)
+		(at 115.5 63.75)
 		(descr "Resistor SMD 0402 (1005 Metric), square (rectangular) end terminal, IPC-7351 nominal, (Body size source: IPC-SM-782 page 72, https://www.pcb-3d.com/wordpress/wp-content/uploads/ipc-sm-782a_amendment_1_and_2.pdf)"
 		)
 		(tags "resistor")
@@ -50254,7 +50254,7 @@
 	(footprint "R_0402_1005Metric"
 		(layer "F.Cu")
 		(uuid "77f48939-fd98-55be-982c-e69965a987ec")
-		(at 115.75 69.75)
+		(at 115.75 66.75)
 		(descr "Resistor SMD 0402 (1005 Metric), square (rectangular) end terminal, IPC-7351 nominal, (Body size source: IPC-SM-782 page 72, https://www.pcb-3d.com/wordpress/wp-content/uploads/ipc-sm-782a_amendment_1_and_2.pdf)"
 		)
 		(tags "resistor")
@@ -51037,7 +51037,7 @@
 	(footprint "R_0402_1005Metric"
 		(layer "F.Cu")
 		(uuid "0d93bad0-3d64-5996-b1dd-7bce8181581e")
-		(at 110.75 99.25 270)
+		(at 92.75 82.75 270)
 		(descr "Resistor SMD 0402 (1005 Metric), square (rectangular) end terminal, IPC-7351 nominal, (Body size source: IPC-SM-782 page 72, https://www.pcb-3d.com/wordpress/wp-content/uploads/ipc-sm-782a_amendment_1_and_2.pdf)"
 		)
 		(tags "resistor")
@@ -51994,7 +51994,7 @@
 	(footprint "R_0402_1005Metric"
 		(layer "F.Cu")
 		(uuid "883a105b-ff21-5b92-a516-c1dd989d1d07")
-		(at 118.25 67.75)
+		(at 126.25 67.25)
 		(descr "Resistor SMD 0402 (1005 Metric), square (rectangular) end terminal, IPC-7351 nominal, (Body size source: IPC-SM-782 page 72, https://www.pcb-3d.com/wordpress/wp-content/uploads/ipc-sm-782a_amendment_1_and_2.pdf)"
 		)
 		(tags "resistor")
@@ -52951,7 +52951,7 @@
 	(footprint "R_0402_1005Metric"
 		(layer "F.Cu")
 		(uuid "a9e15341-48ad-5ac3-a25b-df28dd6ac571")
-		(at 121.75 62.75)
+		(at 120.75 60.25)
 		(descr "Resistor SMD 0402 (1005 Metric), square (rectangular) end terminal, IPC-7351 nominal, (Body size source: IPC-SM-782 page 72, https://www.pcb-3d.com/wordpress/wp-content/uploads/ipc-sm-782a_amendment_1_and_2.pdf)"
 		)
 		(tags "resistor")
@@ -53908,7 +53908,7 @@
 	(footprint "R_0402_1005Metric"
 		(layer "F.Cu")
 		(uuid "7f0025de-aa78-5130-ad34-4ef4928f13ca")
-		(at 124.25 62.75)
+		(at 118.25 59.75)
 		(descr "Resistor SMD 0402 (1005 Metric), square (rectangular) end terminal, IPC-7351 nominal, (Body size source: IPC-SM-782 page 72, https://www.pcb-3d.com/wordpress/wp-content/uploads/ipc-sm-782a_amendment_1_and_2.pdf)"
 		)
 		(tags "resistor")
@@ -59185,7 +59185,7 @@
 	(footprint "SOT-23"
 		(layer "F.Cu")
 		(uuid "e68e9c4a-30e7-5dd9-9619-051ecc705fe9")
-		(at 83.5 75.5)
+		(at 76.75 66)
 		(descr "SOT, 3 Pin (JEDEC TO-236 Var AB https://www.jedec.org/document_search?search_api_views_fulltext=TO-236)")
 		(tags "SOT TO_SOT_SMD")
 		(property "Reference" "U14"
@@ -59403,7 +59403,7 @@
 	(footprint "SOIC-8_3.9x4.9mm_P1.27mm"
 		(layer "F.Cu")
 		(uuid "0e0e63fc-0376-54b2-9948-5f226a854674")
-		(at 140.5 59.5)
+		(at 136.25 60)
 		(descr "SOIC, 8 Pin (JEDEC MS-012AA, https://www.analog.com/media/en/package-pcb-resources/package/pkg_pdf/soic_narrow-r/r_8.pdf)")
 		(tags "SOIC SO")
 		(property "Reference" "U15"
@@ -59631,7 +59631,7 @@
 	(footprint "SOIC-8_3.9x4.9mm_P1.27mm"
 		(layer "F.Cu")
 		(uuid "bbb3aa0f-bf06-55a0-9eea-de7b979c0bdb")
-		(at 129.5 78.5)
+		(at 129 77)
 		(descr "SOIC, 8 Pin (JEDEC MS-012AA, https://www.analog.com/media/en/package-pcb-resources/package/pkg_pdf/soic_narrow-r/r_8.pdf)")
 		(tags "SOIC SO")
 		(property "Reference" "U16"
@@ -59859,7 +59859,7 @@
 	(footprint "SOIC-8_3.9x4.9mm_P1.27mm"
 		(layer "F.Cu")
 		(uuid "bd01bb5c-0852-5548-9c12-a06471890c30")
-		(at 126.5 72.5)
+		(at 126.5 71)
 		(descr "SOIC, 8 Pin (JEDEC MS-012AA, https://www.analog.com/media/en/package-pcb-resources/package/pkg_pdf/soic_narrow-r/r_8.pdf)")
 		(tags "SOIC SO")
 		(property "Reference" "U17"
@@ -60543,7 +60543,7 @@
 	(footprint "QFN-32-1EP_5x5mm_P0.5mm_EP3.1x3.1mm"
 		(layer "F.Cu")
 		(uuid "a196d469-84e9-5a80-88c1-e74572aaac31")
-		(at 137 74)
+		(at 136.5 77)
 		(descr "QFN, 32 Pin (http://ww1.microchip.com/downloads/en/DeviceDoc/8008S.pdf#page=20)")
 		(tags "QFN NoLead")
 		(property "Reference" "U2"
@@ -62845,7 +62845,7 @@
 	(footprint "Crystal_SMD_3225-4Pin_3.2x2.5mm"
 		(layer "F.Cu")
 		(uuid "b1cf5350-d5c3-562a-89ee-5a773819a972")
-		(at 112.75 62.5)
+		(at 122.75 78)
 		(descr "SMD3225/4, Crystal, 3.2x2.5mm package, SMD, http://www.txccrystal.com/images/pdf/7m-accuracy.pdf")
 		(property "Reference" "Y1"
 			(at 0 -2.45 0)
@@ -62945,7 +62945,7 @@
 	(footprint "Crystal_SMD_3215-2Pin_3.2x1.5mm"
 		(layer "F.Cu")
 		(uuid "b484f53b-e4af-5cab-9fd6-a575ba838287")
-		(at 122.75 78.5)
+		(at 101.25 80)
 		(descr "SMD Crystal FC-135 https://support.epson.biz/td/api/doc_check.php?dl=brief_FC-135R_en.pdf")
 		(tags "SMD SMT Crystal")
 		(property "Reference" "Y2"
@@ -63394,7 +63394,7 @@
 		(filled_areas_thickness no)
 		(fill yes (thermal_gap 0.3) (thermal_bridge_width 0.5))
 		(polygon
-			(pts (xy 70.075 60.875) (xy 149.925 60.875) (xy 149.925 130.75) (xy 70.075 130.75))
+			(pts (xy 70.075 60.625) (xy 149.925 60.625) (xy 149.925 130.75) (xy 70.075 130.75))
 		)
 	)
 	(zone
@@ -63461,22 +63461,22 @@
 	(segment (start 105.23 88) (end 105.9685 89.2791) (width 0.25) (layer "F.Cu") (net 291) (uuid "0187b3dc-dd6a-5905-a4f4-399cb9ca309d"))
 	(via (at 103.643 88) (size 0.4) (drill 0.2) (layers "F.Cu" "B.Cu") (net 231) (uuid "5378b054-2ebe-5cea-9335-a87d873bb356"))
 	(segment (start 104.27 88) (end 103.643 88) (width 0.25) (layer "F.Cu") (net 231) (uuid "3a7bbc9d-9446-5931-8d80-548a23f87deb"))
-	(via (at 118.143 88.25) (size 0.4) (drill 0.2) (layers "F.Cu" "B.Cu") (net 291) (uuid "25881bc5-95b2-54c3-ac21-655a188704e3"))
-	(segment (start 118.77 88.25) (end 118.143 88.25) (width 0.25) (layer "F.Cu") (net 291) (uuid "b10c2d74-5676-5c5c-a7e9-c12423b7327a"))
-	(via (at 120.357 88.25) (size 0.4) (drill 0.2) (layers "F.Cu" "B.Cu") (net 231) (uuid "00c62a57-6f47-55a8-be94-6f9471ba8728"))
-	(segment (start 119.73 88.25) (end 120.357 88.25) (width 0.25) (layer "F.Cu") (net 231) (uuid "1de0da8e-0df0-57eb-b7df-a6df67c7b030"))
-	(via (at 117 88.143) (size 0.4) (drill 0.2) (layers "F.Cu" "B.Cu") (net 291) (uuid "9824bb1f-18bd-5003-a1e2-c1f349f08f65"))
-	(segment (start 117 88.77) (end 117 88.143) (width 0.25) (layer "F.Cu") (net 291) (uuid "b83a0bac-87e9-5638-bfe3-3c1897626d10"))
-	(via (at 117 90.357) (size 0.4) (drill 0.2) (layers "F.Cu" "B.Cu") (net 231) (uuid "242b9f74-ad6d-55e1-bbc0-c42eb227adfe"))
-	(segment (start 117 89.73) (end 117 90.357) (width 0.25) (layer "F.Cu") (net 231) (uuid "da1e71d1-fb39-5f57-8613-5fcb723eea0d"))
+	(via (at 118.143 84.75) (size 0.4) (drill 0.2) (layers "F.Cu" "B.Cu") (net 291) (uuid "edd6a18d-b989-5f61-9c70-c769c1831511"))
+	(segment (start 118.77 84.75) (end 118.143 84.75) (width 0.25) (layer "F.Cu") (net 291) (uuid "d92b2647-eaba-5649-87ad-178fb3284607"))
+	(via (at 120.357 84.75) (size 0.4) (drill 0.2) (layers "F.Cu" "B.Cu") (net 231) (uuid "5ab0969a-01d3-588e-80a2-0d3ce2f4e1a6"))
+	(segment (start 119.73 84.75) (end 120.357 84.75) (width 0.25) (layer "F.Cu") (net 231) (uuid "d1927ae9-f6b9-587f-bfc6-857a29b487ee"))
+	(via (at 118.75 81.643) (size 0.4) (drill 0.2) (layers "F.Cu" "B.Cu") (net 291) (uuid "cc6fcac4-5583-5cc7-a8b0-0c0001dfe5f8"))
+	(segment (start 118.75 82.27) (end 118.75 81.643) (width 0.25) (layer "F.Cu") (net 291) (uuid "75481524-4abf-5979-87f0-bc41a2b7ce04"))
+	(via (at 118.75 83.857) (size 0.4) (drill 0.2) (layers "F.Cu" "B.Cu") (net 231) (uuid "61887967-d223-5545-ae6d-acbf8e85ee18"))
+	(segment (start 118.75 83.23) (end 118.75 83.857) (width 0.25) (layer "F.Cu") (net 231) (uuid "d45dc603-1191-51bf-a5b6-67479a9bb62a"))
 	(via (at 105.3118 90.1216) (size 0.4) (drill 0.2) (layers "F.Cu" "B.Cu") (net 291) (uuid "74c7f40a-1b7e-5ebe-93b3-07bb55dfbcf4"))
 	(segment (start 105.23 89.5) (end 105.3118 90.1216) (width 0.25) (layer "F.Cu") (net 291) (uuid "07024bcd-c39b-5fa9-9990-8dcd264f6ab4"))
 	(via (at 103.643 89.5) (size 0.4) (drill 0.2) (layers "F.Cu" "B.Cu") (net 231) (uuid "bde923c8-718a-565d-901b-a0fe60acf2a0"))
 	(segment (start 104.27 89.5) (end 103.643 89.5) (width 0.25) (layer "F.Cu") (net 231) (uuid "61721a88-4980-5316-bda8-340cc1bdda60"))
-	(via (at 112.4825 89.25) (size 0.4) (drill 0.2) (layers "F.Cu" "B.Cu") (net 291) (uuid "5a4ab29f-0dc0-5923-8b6a-2b61398f01a0"))
-	(segment (start 113.3 89.25) (end 112.4825 89.25) (width 0.25) (layer "F.Cu") (net 291) (uuid "27f8ff72-9b17-5848-97ca-6456705ded52"))
-	(via (at 116.0175 89.25) (size 0.4) (drill 0.2) (layers "F.Cu" "B.Cu") (net 231) (uuid "cd2a64b6-4845-54d7-8b47-f1420ead84a4"))
-	(segment (start 115.2 89.25) (end 116.0175 89.25) (width 0.25) (layer "F.Cu") (net 231) (uuid "15778d13-803d-5c4b-9582-230deeeb60c7"))
+	(via (at 112.7325 74.75) (size 0.4) (drill 0.2) (layers "F.Cu" "B.Cu") (net 291) (uuid "5bd6da00-dc43-5815-8a0d-ca361940f1eb"))
+	(segment (start 113.55 74.75) (end 112.7325 74.75) (width 0.25) (layer "F.Cu") (net 291) (uuid "33500458-4765-5e1c-9e0a-5269d09a29c6"))
+	(via (at 116.2675 74.75) (size 0.4) (drill 0.2) (layers "F.Cu" "B.Cu") (net 231) (uuid "900b5164-c1be-5f88-a4fd-ffe54e50705d"))
+	(segment (start 115.45 74.75) (end 116.2675 74.75) (width 0.25) (layer "F.Cu") (net 231) (uuid "ca25252d-db8d-5915-b5a6-3100176a51ae"))
 	(via (at 108.357 88.75) (size 0.4) (drill 0.2) (layers "F.Cu" "B.Cu") (net 291) (uuid "6d46c295-124f-5129-86dd-ba09ec614f22"))
 	(segment (start 107.73 88.75) (end 108.357 88.75) (width 0.25) (layer "F.Cu") (net 291) (uuid "c5939962-58cd-52b6-a5f1-b4dc2778effc"))
 	(via (at 106.1644 88.5877) (size 0.4) (drill 0.2) (layers "F.Cu" "B.Cu") (net 231) (uuid "047e8730-b572-529d-9302-7d968d9eb50a"))
@@ -63485,10 +63485,10 @@
 	(segment (start 107.75 75.23) (end 107.75 75.857) (width 0.25) (layer "F.Cu") (net 291) (uuid "2587eabe-f113-51c8-8ad9-46f4b80f6a7c"))
 	(via (at 107.75 73.643) (size 0.4) (drill 0.2) (layers "F.Cu" "B.Cu") (net 231) (uuid "d9408489-6e2e-52cb-98ac-7bfaed644f71"))
 	(segment (start 107.75 74.27) (end 107.75 73.643) (width 0.25) (layer "F.Cu") (net 231) (uuid "b6e93458-a786-5f98-8f0c-0bbd502112d3"))
-	(via (at 116.25 75.857) (size 0.4) (drill 0.2) (layers "F.Cu" "B.Cu") (net 291) (uuid "096d4c12-b0c2-5323-bb25-f21822d40212"))
-	(segment (start 116.25 75.23) (end 116.25 75.857) (width 0.25) (layer "F.Cu") (net 291) (uuid "7a722273-7f99-5481-92db-1bc31f197ba0"))
-	(via (at 116.25 73.643) (size 0.4) (drill 0.2) (layers "F.Cu" "B.Cu") (net 231) (uuid "6f6f8f7c-c531-5c24-aa0b-001fbd1a812c"))
-	(segment (start 116.25 74.27) (end 116.25 73.643) (width 0.25) (layer "F.Cu") (net 231) (uuid "d24f39c9-985d-5ac3-94eb-5526bf9c9277"))
+	(via (at 117.25 75.857) (size 0.4) (drill 0.2) (layers "F.Cu" "B.Cu") (net 291) (uuid "8862fd95-6146-5fc8-8b27-188f581eec88"))
+	(segment (start 117.25 75.23) (end 117.25 75.857) (width 0.25) (layer "F.Cu") (net 291) (uuid "882af438-141b-5944-8d0b-c37ed1ac89ec"))
+	(via (at 117.25 73.643) (size 0.4) (drill 0.2) (layers "F.Cu" "B.Cu") (net 231) (uuid "40748b57-2c01-5c74-aaaf-2117fa9e0aa2"))
+	(segment (start 117.25 74.27) (end 117.25 73.643) (width 0.25) (layer "F.Cu") (net 231) (uuid "6041b0e2-8cc9-5546-a3a8-a03c036d4680"))
 	(via (at 118.143 77.75) (size 0.4) (drill 0.2) (layers "F.Cu" "B.Cu") (net 291) (uuid "dbd72ebe-e365-5466-b253-b2f57bf8bce3"))
 	(segment (start 118.77 77.75) (end 118.143 77.75) (width 0.25) (layer "F.Cu") (net 291) (uuid "578047da-cdc8-5f75-a32c-a4ec09799459"))
 	(via (at 120.357 77.75) (size 0.4) (drill 0.2) (layers "F.Cu" "B.Cu") (net 231) (uuid "57502ba3-46ea-5cf4-b7e5-b208d0d5164c"))
@@ -63497,102 +63497,102 @@
 	(segment (start 110.23 75.25) (end 110.857 75.25) (width 0.25) (layer "F.Cu") (net 291) (uuid "c60d12f1-400e-506c-aa6c-368743f61e0e"))
 	(via (at 108.643 75.25) (size 0.4) (drill 0.2) (layers "F.Cu" "B.Cu") (net 231) (uuid "5067644f-94cf-5b1f-8efb-719050602e9e"))
 	(segment (start 109.27 75.25) (end 108.643 75.25) (width 0.25) (layer "F.Cu") (net 231) (uuid "db3a2792-cd99-563a-b3a7-e1f5cdba7d0f"))
-	(via (at 118.143 86.25) (size 0.4) (drill 0.2) (layers "F.Cu" "B.Cu") (net 291) (uuid "0b529b25-228e-55b6-ae77-d573f8adc875"))
-	(segment (start 118.77 86.25) (end 118.143 86.25) (width 0.25) (layer "F.Cu") (net 291) (uuid "d2589c77-1390-5433-a97b-aef01f6089f5"))
-	(via (at 120.357 86.25) (size 0.4) (drill 0.2) (layers "F.Cu" "B.Cu") (net 231) (uuid "6961261d-693e-58a4-aa98-85ef9be127ca"))
-	(segment (start 119.73 86.25) (end 120.357 86.25) (width 0.25) (layer "F.Cu") (net 231) (uuid "39a0419b-a0f3-5638-8d93-052e99617513"))
-	(via (at 109.25 88.143) (size 0.4) (drill 0.2) (layers "F.Cu" "B.Cu") (net 291) (uuid "62cf1812-244e-5d98-90c6-3646a44ae61c"))
-	(segment (start 109.25 88.77) (end 109.25 88.143) (width 0.25) (layer "F.Cu") (net 291) (uuid "5725fbf2-23c3-5aab-aff9-522645dfd42d"))
-	(via (at 109.25 90.357) (size 0.4) (drill 0.2) (layers "F.Cu" "B.Cu") (net 231) (uuid "965dac0c-b333-5ff1-887a-e24de4619f20"))
-	(segment (start 109.25 89.73) (end 109.25 90.357) (width 0.25) (layer "F.Cu") (net 231) (uuid "96ff7019-26ce-5a7e-b0ef-b94c2e0f7825"))
-	(via (at 110.75 88.143) (size 0.4) (drill 0.2) (layers "F.Cu" "B.Cu") (net 291) (uuid "07f78ec1-b01e-502e-b57b-b819427dda92"))
-	(segment (start 110.75 88.77) (end 110.75 88.143) (width 0.25) (layer "F.Cu") (net 291) (uuid "bac1fd9f-991b-5c89-9a3a-0d6d3a652cdd"))
-	(via (at 110.75 90.357) (size 0.4) (drill 0.2) (layers "F.Cu" "B.Cu") (net 231) (uuid "c36caa49-4eac-5158-a5c0-082a8dbf9370"))
-	(segment (start 110.75 89.73) (end 110.75 90.357) (width 0.25) (layer "F.Cu") (net 231) (uuid "ce5b9685-0014-54b2-abf3-e2a6a31fec23"))
-	(via (at 113.357 75.25) (size 0.4) (drill 0.2) (layers "F.Cu" "B.Cu") (net 291) (uuid "70261d42-c9d6-5148-b919-4ae03c8dfdb6"))
-	(segment (start 112.73 75.25) (end 113.357 75.25) (width 0.25) (layer "F.Cu") (net 291) (uuid "08425e55-bcc8-5442-93ff-992811585839"))
-	(via (at 111.6882 74.6284) (size 0.4) (drill 0.2) (layers "F.Cu" "B.Cu") (net 231) (uuid "b46b8e63-efab-515c-a216-9b31e6178c03"))
-	(segment (start 111.77 75.25) (end 111.6882 74.6284) (width 0.25) (layer "F.Cu") (net 231) (uuid "8902ac1a-aa70-5fa4-ba30-59cc25530030"))
-	(via (at 118.143 89.75) (size 0.4) (drill 0.2) (layers "F.Cu" "B.Cu") (net 291) (uuid "932d7a2b-918b-533d-a1f2-62b9977c6ea6"))
-	(segment (start 118.77 89.75) (end 118.143 89.75) (width 0.25) (layer "F.Cu") (net 291) (uuid "baaed4b3-db1b-5b11-a719-900f6b266543"))
-	(via (at 120.357 89.75) (size 0.4) (drill 0.2) (layers "F.Cu" "B.Cu") (net 231) (uuid "aa59f3fc-613e-5c3f-9b06-c7e27ff80801"))
-	(segment (start 119.73 89.75) (end 120.357 89.75) (width 0.25) (layer "F.Cu") (net 231) (uuid "e22c99f9-17a7-5bdc-bf65-e001c5013875"))
-	(via (at 118.75 83.143) (size 0.4) (drill 0.2) (layers "F.Cu" "B.Cu") (net 291) (uuid "d9514770-5575-52e9-803d-c589aecab85b"))
-	(segment (start 118.75 83.77) (end 118.75 83.143) (width 0.25) (layer "F.Cu") (net 291) (uuid "ae1d0e8f-7c41-54b2-be48-877426e10be6"))
-	(via (at 118.75 85.357) (size 0.4) (drill 0.2) (layers "F.Cu" "B.Cu") (net 231) (uuid "67a6a8fb-f1e9-52a3-be08-ed7ef9669822"))
-	(segment (start 118.75 84.73) (end 118.75 85.357) (width 0.25) (layer "F.Cu") (net 231) (uuid "3aec3ce2-1d3c-5c30-901e-13544250195b"))
-	(via (at 120.357 82.25) (size 0.4) (drill 0.2) (layers "F.Cu" "B.Cu") (net 291) (uuid "df5fc824-bbe5-5f79-b540-2f4a24697312"))
-	(segment (start 119.73 82.25) (end 120.357 82.25) (width 0.25) (layer "F.Cu") (net 291) (uuid "0bb5a1fa-483f-5571-a3ce-6e8afeda5741"))
-	(via (at 118.143 82.25) (size 0.4) (drill 0.2) (layers "F.Cu" "B.Cu") (net 231) (uuid "bba0709b-01c1-5a6e-90f3-d82494636c3f"))
-	(segment (start 118.77 82.25) (end 118.143 82.25) (width 0.25) (layer "F.Cu") (net 231) (uuid "91a86685-7880-5cfd-90f0-d5fc2cb1d9b6"))
-	(via (at 118.75 79.143) (size 0.4) (drill 0.2) (layers "F.Cu" "B.Cu") (net 291) (uuid "3d0ce735-0d17-5d04-83a1-2c46462729e7"))
-	(segment (start 118.75 79.77) (end 118.75 79.143) (width 0.25) (layer "F.Cu") (net 291) (uuid "e114e317-7170-5d73-95c6-17c57dc02aa9"))
-	(via (at 118.75 81.357) (size 0.4) (drill 0.2) (layers "F.Cu" "B.Cu") (net 231) (uuid "ed02a7df-1466-5f51-8a1a-f2a6b125c6d6"))
-	(segment (start 118.75 80.73) (end 118.75 81.357) (width 0.25) (layer "F.Cu") (net 231) (uuid "bcb6b742-5f43-5aa6-b262-836f9ecf0190"))
-	(via (at 119.357 75.25) (size 0.4) (drill 0.2) (layers "F.Cu" "B.Cu") (net 291) (uuid "ea0f40fe-fb44-5456-af3b-64079d0f4563"))
-	(segment (start 118.73 75.25) (end 119.357 75.25) (width 0.25) (layer "F.Cu") (net 291) (uuid "c777fb3f-98bd-5c17-93e9-53f0feb2d926"))
-	(via (at 117.143 75.25) (size 0.4) (drill 0.2) (layers "F.Cu" "B.Cu") (net 231) (uuid "f0cc961b-e9d8-5810-83f1-6021a738fe21"))
-	(segment (start 117.77 75.25) (end 117.143 75.25) (width 0.25) (layer "F.Cu") (net 231) (uuid "ba77f3b0-30b4-5952-8e8d-ee25f3d93a4e"))
-	(via (at 114.25 75.857) (size 0.4) (drill 0.2) (layers "F.Cu" "B.Cu") (net 291) (uuid "6f5dabf3-5378-5c9e-9e4b-8307c80f48be"))
-	(segment (start 114.25 75.23) (end 114.25 75.857) (width 0.25) (layer "F.Cu") (net 291) (uuid "ef0c9d6d-d7f4-5e7d-841f-f4a1a7b72268"))
-	(via (at 114.25 73.643) (size 0.4) (drill 0.2) (layers "F.Cu" "B.Cu") (net 231) (uuid "c59efa9f-c4cf-57d2-b211-1d87a8bbc51a"))
-	(segment (start 114.25 74.27) (end 114.25 73.643) (width 0.25) (layer "F.Cu") (net 231) (uuid "f9440128-4df1-5aef-88b3-b78900e60c8c"))
-	(via (at 120.25 75.857) (size 0.4) (drill 0.2) (layers "F.Cu" "B.Cu") (net 291) (uuid "4e03897f-a8a4-596f-b2cf-4c34a6bbbbea"))
-	(segment (start 120.25 75.23) (end 120.25 75.857) (width 0.25) (layer "F.Cu") (net 291) (uuid "a5066e24-0fad-5ab8-9679-42c54d998707"))
-	(via (at 120.25 73.643) (size 0.4) (drill 0.2) (layers "F.Cu" "B.Cu") (net 231) (uuid "178ed6aa-136a-5cd2-aa77-3cfefebb665f"))
-	(segment (start 120.25 74.27) (end 120.25 73.643) (width 0.25) (layer "F.Cu") (net 231) (uuid "9aa4f8bd-ca8b-54a0-9b55-ad8ff155a1e5"))
-	(via (at 93.25 83.857) (size 0.4) (drill 0.2) (layers "F.Cu" "B.Cu") (net 231) (uuid "8bbb0255-17ef-5acd-bd73-b588f70334b1"))
-	(segment (start 93.25 83.23) (end 93.25 83.857) (width 0.25) (layer "F.Cu") (net 231) (uuid "939a04c9-ec30-56d2-bfe0-53ffdb9aa1e2"))
-	(via (at 102.75 81.357) (size 0.4) (drill 0.2) (layers "F.Cu" "B.Cu") (net 231) (uuid "c50665ce-15db-5efc-bc79-de4c5d707fa8"))
-	(segment (start 102.75 80.73) (end 102.75 81.357) (width 0.25) (layer "F.Cu") (net 231) (uuid "913cb6ce-b453-5daa-9dcc-4d6fbae4a26f"))
-	(via (at 121.75 76.857) (size 0.4) (drill 0.2) (layers "F.Cu" "B.Cu") (net 231) (uuid "5e110717-a395-532a-b4aa-5c5b875cd4a2"))
-	(segment (start 121.75 76.23) (end 121.75 76.857) (width 0.25) (layer "F.Cu") (net 231) (uuid "443d2ef1-f4a1-55ba-b759-25f025714499"))
-	(via (at 101.25 81.357) (size 0.4) (drill 0.2) (layers "F.Cu" "B.Cu") (net 231) (uuid "981e6cfe-cbec-5277-9207-4800d527caa3"))
-	(segment (start 101.25 80.73) (end 101.25 81.357) (width 0.25) (layer "F.Cu") (net 231) (uuid "aea24ba8-cd0a-5fae-ab07-ff6109dde29c"))
-	(via (at 102.75 78.857) (size 0.4) (drill 0.2) (layers "F.Cu" "B.Cu") (net 231) (uuid "09694a41-f626-52b2-bd82-9b6ec482e099"))
-	(segment (start 102.75 78.23) (end 102.75 78.857) (width 0.25) (layer "F.Cu") (net 231) (uuid "7f43641a-d6f6-5f3a-b223-177eaf8068dd"))
-	(via (at 99.75 81.357) (size 0.4) (drill 0.2) (layers "F.Cu" "B.Cu") (net 231) (uuid "ff970760-df37-5321-8925-5c0ac5adfa39"))
-	(segment (start 99.75 80.73) (end 99.75 81.357) (width 0.25) (layer "F.Cu") (net 231) (uuid "3ff1f88d-4bf5-5a5c-86b3-cc42cd3232c8"))
-	(via (at 101.25 78.857) (size 0.4) (drill 0.2) (layers "F.Cu" "B.Cu") (net 231) (uuid "cc5aefc1-70fa-5a3b-8efe-08484b4d3305"))
-	(segment (start 101.25 78.23) (end 101.25 78.857) (width 0.25) (layer "F.Cu") (net 231) (uuid "cc4a97d1-c7d2-56c9-b756-a668fbf885ee"))
-	(via (at 102.75 76.357) (size 0.4) (drill 0.2) (layers "F.Cu" "B.Cu") (net 231) (uuid "fc15c8b1-1ca4-585d-a31c-b7aab90b0b7a"))
-	(segment (start 102.75 75.73) (end 102.75 76.357) (width 0.25) (layer "F.Cu") (net 231) (uuid "afd70186-d0f3-54a2-8ce0-dfa783636e27"))
-	(via (at 107.857 61.75) (size 0.4) (drill 0.2) (layers "F.Cu" "B.Cu") (net 231) (uuid "9469b1de-8094-5e7f-8a07-5220f9f884c4"))
-	(segment (start 107.23 61.75) (end 107.857 61.75) (width 0.25) (layer "F.Cu") (net 231) (uuid "b7d10f3a-8d26-53d5-9924-3c79adb1049f"))
-	(via (at 116.607 58.25) (size 0.4) (drill 0.2) (layers "F.Cu" "B.Cu") (net 231) (uuid "40e3b265-8ff3-54fc-97c6-b8b941c8a5b7"))
-	(segment (start 115.98 58.25) (end 116.607 58.25) (width 0.25) (layer "F.Cu") (net 231) (uuid "902df9a9-06f1-55b4-88b9-b3822e23011d"))
-	(via (at 106.857 66.25) (size 0.4) (drill 0.2) (layers "F.Cu" "B.Cu") (net 231) (uuid "55eadd03-9de6-5449-a54b-ed0664685cf3"))
-	(segment (start 106.23 66.25) (end 106.857 66.25) (width 0.25) (layer "F.Cu") (net 231) (uuid "53c25c9a-3a55-5303-80f9-92956ef277a3"))
-	(via (at 106.857 64.75) (size 0.4) (drill 0.2) (layers "F.Cu" "B.Cu") (net 231) (uuid "517f7457-1331-59ec-82df-18f4dee522fe"))
-	(segment (start 106.23 64.75) (end 106.857 64.75) (width 0.25) (layer "F.Cu") (net 231) (uuid "b294e6d4-155f-593f-9cbd-647cf5f83f44"))
-	(via (at 110.357 63.75) (size 0.4) (drill 0.2) (layers "F.Cu" "B.Cu") (net 231) (uuid "6b1c3608-02f4-58be-98c6-1d1a438bd238"))
-	(segment (start 109.73 63.75) (end 110.357 63.75) (width 0.25) (layer "F.Cu") (net 231) (uuid "78817985-0056-56d9-8236-4d5ace22a05a"))
-	(via (at 122.643 76.25) (size 0.4) (drill 0.2) (layers "F.Cu" "B.Cu") (net 291) (uuid "aa41b567-ea37-5d0d-86b4-65a861f192e4"))
-	(segment (start 123.27 76.25) (end 122.643 76.25) (width 0.25) (layer "F.Cu") (net 291) (uuid "6b93c30f-2cf0-5f4f-85fa-6aefd2b1fa65"))
-	(via (at 124.857 76.25) (size 0.4) (drill 0.2) (layers "F.Cu" "B.Cu") (net 231) (uuid "cbd4c5e2-0388-5788-b855-43e3741caa58"))
-	(segment (start 124.23 76.25) (end 124.857 76.25) (width 0.25) (layer "F.Cu") (net 231) (uuid "8b996a0b-2925-56b7-80cb-66d4af695a99"))
-	(via (at 101.857 75.75) (size 0.4) (drill 0.2) (layers "F.Cu" "B.Cu") (net 291) (uuid "c341956e-f7b4-5029-8093-decb0524f154"))
-	(segment (start 101.23 75.75) (end 101.857 75.75) (width 0.25) (layer "F.Cu") (net 291) (uuid "c2116d27-2123-5e1a-9b93-c83d4c5beb7f"))
-	(via (at 99.643 75.75) (size 0.4) (drill 0.2) (layers "F.Cu" "B.Cu") (net 231) (uuid "de44a4da-9893-52ff-8b57-4a7b0517b7c6"))
-	(segment (start 100.27 75.75) (end 99.643 75.75) (width 0.25) (layer "F.Cu") (net 231) (uuid "520aed73-685d-531d-a2f6-da40bf0c7a6c"))
-	(via (at 136.357 68.25) (size 0.4) (drill 0.2) (layers "F.Cu" "B.Cu") (net 231) (uuid "2fd171ad-24dd-5337-908d-4ffec130601c"))
-	(segment (start 135.73 68.25) (end 136.357 68.25) (width 0.25) (layer "F.Cu") (net 231) (uuid "73b6e44d-2f48-51dd-a5d8-fdfe62f721f6"))
-	(via (at 138.857 68.25) (size 0.4) (drill 0.2) (layers "F.Cu" "B.Cu") (net 231) (uuid "891fe178-2ff0-575d-8b6d-58af2a96d01a"))
-	(segment (start 138.23 68.25) (end 138.857 68.25) (width 0.25) (layer "F.Cu") (net 231) (uuid "24bba5e1-db0e-5e87-9507-dbd4b87ce516"))
-	(via (at 133.643 83.25) (size 0.4) (drill 0.2) (layers "F.Cu" "B.Cu") (net 291) (uuid "660e370b-a4ac-5db5-ad89-0b4227d92bd8"))
-	(segment (start 134.27 83.25) (end 133.643 83.25) (width 0.25) (layer "F.Cu") (net 291) (uuid "b608f8e2-7571-51dd-83b4-3d66db2adc48"))
-	(via (at 135.857 83.25) (size 0.4) (drill 0.2) (layers "F.Cu" "B.Cu") (net 231) (uuid "7cba5008-d482-523d-89c5-439c876fca04"))
-	(segment (start 135.23 83.25) (end 135.857 83.25) (width 0.25) (layer "F.Cu") (net 231) (uuid "968b4b87-07a6-5c26-9828-e61ea6e70640"))
-	(via (at 95.75 83.143) (size 0.4) (drill 0.2) (layers "F.Cu" "B.Cu") (net 291) (uuid "87366852-b86b-5952-839e-afccc7340e9d"))
-	(segment (start 95.75 83.77) (end 95.75 83.143) (width 0.25) (layer "F.Cu") (net 291) (uuid "3cd7d8e0-c886-5c1d-bde9-34f426003dcc"))
-	(via (at 95.75 85.357) (size 0.4) (drill 0.2) (layers "F.Cu" "B.Cu") (net 231) (uuid "c84e69d2-ab96-50ef-bfee-e6b3f79f47ef"))
-	(segment (start 95.75 84.73) (end 95.75 85.357) (width 0.25) (layer "F.Cu") (net 231) (uuid "d818830b-d3a4-51b1-85ac-9210134a8ddb"))
-	(via (at 98.25 79.143) (size 0.4) (drill 0.2) (layers "F.Cu" "B.Cu") (net 291) (uuid "c911d161-474e-5a3f-a0db-c044abf39901"))
-	(segment (start 98.25 79.77) (end 98.25 79.143) (width 0.25) (layer "F.Cu") (net 291) (uuid "4548dd4e-4925-5a3f-a98e-a55eabb3bd2b"))
-	(via (at 98.25 81.357) (size 0.4) (drill 0.2) (layers "F.Cu" "B.Cu") (net 231) (uuid "46050089-162e-5898-bbaf-f7d95a14cbf3"))
-	(segment (start 98.25 80.73) (end 98.25 81.357) (width 0.25) (layer "F.Cu") (net 231) (uuid "241f7ec5-7cfa-5bb2-a29e-0d4a34fe39c5"))
-	(via (at 98.607 75.25) (size 0.4) (drill 0.2) (layers "F.Cu" "B.Cu") (net 231) (uuid "cb2e019b-115f-5bff-9f61-67c99b4466e4"))
-	(segment (start 97.98 75.25) (end 98.607 75.25) (width 0.25) (layer "F.Cu") (net 231) (uuid "8d8e7d21-6548-58e8-88ec-fde315de59b9"))
+	(via (at 118.143 80.75) (size 0.4) (drill 0.2) (layers "F.Cu" "B.Cu") (net 291) (uuid "82eaf684-8f65-549f-a1e1-6859e96a7a05"))
+	(segment (start 118.77 80.75) (end 118.143 80.75) (width 0.25) (layer "F.Cu") (net 291) (uuid "8be728be-7f13-54c4-b8eb-612e82d781d3"))
+	(via (at 120.357 80.75) (size 0.4) (drill 0.2) (layers "F.Cu" "B.Cu") (net 231) (uuid "f3ba3107-f328-5851-b4ab-530dc270593c"))
+	(segment (start 119.73 80.75) (end 120.357 80.75) (width 0.25) (layer "F.Cu") (net 231) (uuid "ecc581e8-6bf7-5667-82d5-421dc4e92efd"))
+	(via (at 111.75 73.643) (size 0.4) (drill 0.2) (layers "F.Cu" "B.Cu") (net 291) (uuid "a536136b-bc0d-5f8a-bd29-475cd420104c"))
+	(segment (start 111.75 74.27) (end 111.75 73.643) (width 0.25) (layer "F.Cu") (net 291) (uuid "073cbe7c-c013-54c3-9e7d-9ea87f5101f2"))
+	(via (at 111.75 75.857) (size 0.4) (drill 0.2) (layers "F.Cu" "B.Cu") (net 231) (uuid "49ca6f22-1796-5990-a5c6-698a696fe19e"))
+	(segment (start 111.75 75.23) (end 111.75 75.857) (width 0.25) (layer "F.Cu") (net 231) (uuid "57fb8370-1f40-590f-b7e3-e1e15855864c"))
+	(via (at 118.75 74.643) (size 0.4) (drill 0.2) (layers "F.Cu" "B.Cu") (net 291) (uuid "19aaa091-95cc-543c-ad3a-799831e2194a"))
+	(segment (start 118.75 75.27) (end 118.75 74.643) (width 0.25) (layer "F.Cu") (net 291) (uuid "caa25940-276d-5ffa-ba78-823c283138ee"))
+	(via (at 118.75 76.857) (size 0.4) (drill 0.2) (layers "F.Cu" "B.Cu") (net 231) (uuid "9d975136-7eb8-5f3d-a843-c6b72a13f8ed"))
+	(segment (start 118.75 76.23) (end 118.75 76.857) (width 0.25) (layer "F.Cu") (net 231) (uuid "246a5b66-9463-5107-8810-ad229f3512fd"))
+	(via (at 120.357 79.25) (size 0.4) (drill 0.2) (layers "F.Cu" "B.Cu") (net 291) (uuid "da3ac573-494f-591e-9ab7-fc920af726b4"))
+	(segment (start 119.73 79.25) (end 120.357 79.25) (width 0.25) (layer "F.Cu") (net 291) (uuid "0af54832-4ee8-506d-871a-f43cf767c34d"))
+	(via (at 118.143 79.25) (size 0.4) (drill 0.2) (layers "F.Cu" "B.Cu") (net 231) (uuid "7e971253-a446-5dfb-b5ee-d5edb79ab6b9"))
+	(segment (start 118.77 79.25) (end 118.143 79.25) (width 0.25) (layer "F.Cu") (net 231) (uuid "1603b639-6efd-5288-ae3e-2d6c1f6fbb5d"))
+	(via (at 128.643 81.75) (size 0.4) (drill 0.2) (layers "F.Cu" "B.Cu") (net 291) (uuid "082b7994-2ed2-5fe7-b4e7-24235509fd97"))
+	(segment (start 129.27 81.75) (end 128.643 81.75) (width 0.25) (layer "F.Cu") (net 291) (uuid "7173eb56-651f-59ef-a701-400a185321b6"))
+	(via (at 130.857 81.75) (size 0.4) (drill 0.2) (layers "F.Cu" "B.Cu") (net 231) (uuid "effa610c-69a9-5ae4-9d79-44298c8a3d7f"))
+	(segment (start 130.23 81.75) (end 130.857 81.75) (width 0.25) (layer "F.Cu") (net 231) (uuid "4f82e626-c6e7-5861-aac6-ead121675b10"))
+	(via (at 110.75 98.143) (size 0.4) (drill 0.2) (layers "F.Cu" "B.Cu") (net 291) (uuid "7dd0df90-e42d-54d1-9dbd-c8bd65bb6b6c"))
+	(segment (start 110.75 98.77) (end 110.75 98.143) (width 0.25) (layer "F.Cu") (net 291) (uuid "828bab79-ca77-54b2-9c5b-835a31c19dc8"))
+	(via (at 110.75 100.357) (size 0.4) (drill 0.2) (layers "F.Cu" "B.Cu") (net 231) (uuid "ae65b715-7e47-5612-bb78-f0276673f5a8"))
+	(segment (start 110.75 99.73) (end 110.75 100.357) (width 0.25) (layer "F.Cu") (net 231) (uuid "75bcf1c7-8a53-5bfc-9646-68d70d3424d9"))
+	(via (at 98.857 80.75) (size 0.4) (drill 0.2) (layers "F.Cu" "B.Cu") (net 291) (uuid "92f87538-b484-51ee-a8df-6294412fa5d5"))
+	(segment (start 98.23 80.75) (end 98.857 80.75) (width 0.25) (layer "F.Cu") (net 291) (uuid "ac89c309-233e-571a-b747-9ed6e552af9e"))
+	(via (at 96.643 80.75) (size 0.4) (drill 0.2) (layers "F.Cu" "B.Cu") (net 231) (uuid "a506397a-341f-57ad-a4be-1fbfd23201c0"))
+	(segment (start 97.27 80.75) (end 96.643 80.75) (width 0.25) (layer "F.Cu") (net 231) (uuid "45362973-3299-538e-800b-d8b4430fb8ec"))
+	(via (at 102.75 74.643) (size 0.4) (drill 0.2) (layers "F.Cu" "B.Cu") (net 291) (uuid "79a2d474-d48a-5d0e-9fd8-db4669a5908f"))
+	(segment (start 102.75 75.27) (end 102.75 74.643) (width 0.25) (layer "F.Cu") (net 291) (uuid "9a089782-27e4-5031-b30f-b58a873000da"))
+	(via (at 102.75 76.857) (size 0.4) (drill 0.2) (layers "F.Cu" "B.Cu") (net 231) (uuid "d53b3a7e-8dcc-5f47-bc2c-159ad8c9b28a"))
+	(segment (start 102.75 76.23) (end 102.75 76.857) (width 0.25) (layer "F.Cu") (net 231) (uuid "ec7515a8-0e08-5fca-9df2-61d998108a27"))
+	(via (at 96.357 84.75) (size 0.4) (drill 0.2) (layers "F.Cu" "B.Cu") (net 291) (uuid "6ecb236a-2884-5526-9549-f04040d63578"))
+	(segment (start 95.73 84.75) (end 96.357 84.75) (width 0.25) (layer "F.Cu") (net 291) (uuid "b074d5d9-0aeb-5965-bc22-c7405e3990fd"))
+	(via (at 94.143 84.75) (size 0.4) (drill 0.2) (layers "F.Cu" "B.Cu") (net 231) (uuid "676fffa5-c203-57e2-a0b1-d46cd9afbb70"))
+	(segment (start 94.77 84.75) (end 94.143 84.75) (width 0.25) (layer "F.Cu") (net 231) (uuid "06e01371-b4a2-54cc-8137-cd5ae3339b5c"))
+	(via (at 103.75 74.107) (size 0.4) (drill 0.2) (layers "F.Cu" "B.Cu") (net 291) (uuid "b4a92fdb-a454-5a82-9749-3ba50f96b963"))
+	(segment (start 103.75 73.48) (end 103.75 74.107) (width 0.25) (layer "F.Cu") (net 291) (uuid "fb048a49-cf08-505b-b7eb-54353fd39ae7"))
+	(via (at 103.75 71.893) (size 0.4) (drill 0.2) (layers "F.Cu" "B.Cu") (net 231) (uuid "ab523d5f-0393-575f-a6c5-7bd4c0759530"))
+	(segment (start 103.75 72.52) (end 103.75 71.893) (width 0.25) (layer "F.Cu") (net 231) (uuid "029a2abd-c918-59e5-a3ec-925613f8c482"))
+	(via (at 113.75 66.857) (size 0.4) (drill 0.2) (layers "F.Cu" "B.Cu") (net 291) (uuid "9abd119b-ebca-57b1-b197-d960d3a5e2ea"))
+	(segment (start 113.75 66.23) (end 113.75 66.857) (width 0.25) (layer "F.Cu") (net 291) (uuid "ba646474-98b9-51e0-a261-0a60c9203643"))
+	(via (at 113.75 64.643) (size 0.4) (drill 0.2) (layers "F.Cu" "B.Cu") (net 231) (uuid "c5d8c105-180d-5ac3-bdaa-bbd07d44daed"))
+	(segment (start 113.75 65.27) (end 113.75 64.643) (width 0.25) (layer "F.Cu") (net 231) (uuid "41f5d9ae-cd21-5715-8137-c616278719ec"))
+	(via (at 112.5 90.357) (size 0.4) (drill 0.2) (layers "F.Cu" "B.Cu") (net 231) (uuid "12b622a2-05e3-5736-b378-35556002cc26"))
+	(segment (start 112.5 89.73) (end 112.5 90.357) (width 0.25) (layer "F.Cu") (net 231) (uuid "4db280e8-452b-5339-a4ff-47b03d5a200c"))
+	(via (at 111 90.357) (size 0.4) (drill 0.2) (layers "F.Cu" "B.Cu") (net 231) (uuid "235aca83-b217-5ea9-a7df-d342c6ed48d5"))
+	(segment (start 111 89.73) (end 111 90.357) (width 0.25) (layer "F.Cu") (net 231) (uuid "90ef4f4a-54f1-50bd-989a-72b9089ad63c"))
+	(via (at 116 90.357) (size 0.4) (drill 0.2) (layers "F.Cu" "B.Cu") (net 231) (uuid "0edee9b9-6292-5fdf-9ef6-a5ff015717e7"))
+	(segment (start 116 89.73) (end 116 90.357) (width 0.25) (layer "F.Cu") (net 231) (uuid "0d1f926a-b9a7-597c-8917-a53bb186e1fc"))
+	(via (at 114.5 90.357) (size 0.4) (drill 0.2) (layers "F.Cu" "B.Cu") (net 231) (uuid "3615dbc8-ffe5-5a1b-a70e-5c6df59a086b"))
+	(segment (start 114.5 89.73) (end 114.5 90.357) (width 0.25) (layer "F.Cu") (net 231) (uuid "bba070fe-6a8b-51bb-aaac-3d1913f7b5b4"))
+	(via (at 109.5 90.357) (size 0.4) (drill 0.2) (layers "F.Cu" "B.Cu") (net 231) (uuid "ba5135b8-04f7-5fba-876d-07edf6a2f542"))
+	(segment (start 109.5 89.73) (end 109.5 90.357) (width 0.25) (layer "F.Cu") (net 231) (uuid "380423aa-a6a5-5f0f-a795-696b609f9154"))
+	(via (at 117.5 90.357) (size 0.4) (drill 0.2) (layers "F.Cu" "B.Cu") (net 231) (uuid "aff666d4-06a4-5435-951b-a4b2f8cd827d"))
+	(segment (start 117.5 89.73) (end 117.5 90.357) (width 0.25) (layer "F.Cu") (net 231) (uuid "11a897f2-bf67-59ca-a62c-45972851d113"))
+	(via (at 119 90.357) (size 0.4) (drill 0.2) (layers "F.Cu" "B.Cu") (net 231) (uuid "1b1ed748-2b6b-5e67-b4c5-bbff517c904e"))
+	(segment (start 119 89.73) (end 119 90.357) (width 0.25) (layer "F.Cu") (net 231) (uuid "4d9b864e-2c7b-5f30-a45e-31f522f4f563"))
+	(via (at 118.75 87.857) (size 0.4) (drill 0.2) (layers "F.Cu" "B.Cu") (net 231) (uuid "2788b37d-b990-50df-ae3e-ced9156a158d"))
+	(segment (start 118.75 87.23) (end 118.75 87.857) (width 0.25) (layer "F.Cu") (net 231) (uuid "5fbc0f59-074e-5671-874e-7debc96c1299"))
+	(via (at 106.357 63.25) (size 0.4) (drill 0.2) (layers "F.Cu" "B.Cu") (net 231) (uuid "2d233111-6f73-5560-aea7-eb88e605ab25"))
+	(segment (start 105.73 63.25) (end 106.357 63.25) (width 0.25) (layer "F.Cu") (net 231) (uuid "d46ccfed-a675-561f-a02f-2f9c739cb76e"))
+	(via (at 127.857 80.75) (size 0.4) (drill 0.2) (layers "F.Cu" "B.Cu") (net 231) (uuid "d1a8158f-9321-5a19-93b3-f54982d96d2e"))
+	(segment (start 127.23 80.75) (end 127.857 80.75) (width 0.25) (layer "F.Cu") (net 231) (uuid "6af88f0e-bc79-5fd1-b5ae-236f242f506c"))
+	(via (at 116.857 72.75) (size 0.4) (drill 0.2) (layers "F.Cu" "B.Cu") (net 231) (uuid "f809ff70-fff8-508f-9698-ccadc898a770"))
+	(segment (start 116.23 72.75) (end 116.857 72.75) (width 0.25) (layer "F.Cu") (net 231) (uuid "3494de86-9915-58be-bace-8e0630f70699"))
+	(via (at 103.357 77.75) (size 0.4) (drill 0.2) (layers "F.Cu" "B.Cu") (net 231) (uuid "4d6060b1-18fe-581a-90f3-d8444f291249"))
+	(segment (start 102.73 77.75) (end 103.357 77.75) (width 0.25) (layer "F.Cu") (net 231) (uuid "6f3b34b8-f924-517f-9aac-9d0875154284"))
+	(via (at 119.357 72.75) (size 0.4) (drill 0.2) (layers "F.Cu" "B.Cu") (net 231) (uuid "5e08e4cf-8c41-56af-b9a7-796c04eb8e6d"))
+	(segment (start 118.73 72.75) (end 119.357 72.75) (width 0.25) (layer "F.Cu") (net 231) (uuid "8832cf31-cd50-5959-b8e7-ec6a9424cc4b"))
+	(via (at 119.643 73.25) (size 0.4) (drill 0.2) (layers "F.Cu" "B.Cu") (net 291) (uuid "aedb88cb-0534-5ef1-b228-b208add230ae"))
+	(segment (start 120.27 73.25) (end 119.643 73.25) (width 0.25) (layer "F.Cu") (net 291) (uuid "973bccfc-e8a1-526c-a8af-94da492957ac"))
+	(via (at 121.857 73.25) (size 0.4) (drill 0.2) (layers "F.Cu" "B.Cu") (net 231) (uuid "cde921fc-85c7-581d-8081-6f5edb4730e8"))
+	(segment (start 121.23 73.25) (end 121.857 73.25) (width 0.25) (layer "F.Cu") (net 231) (uuid "23c4dfdc-a591-55a3-a751-8086606a3d78"))
+	(via (at 101.3118 75.6284) (size 0.4) (drill 0.2) (layers "F.Cu" "B.Cu") (net 291) (uuid "0ce13450-14c4-5aa9-800c-eb49eb1a5df6"))
+	(segment (start 101.23 76.25) (end 101.3118 75.6284) (width 0.25) (layer "F.Cu") (net 291) (uuid "18b0754d-dba6-552c-836d-4595efb945f3"))
+	(via (at 99.643 76.25) (size 0.4) (drill 0.2) (layers "F.Cu" "B.Cu") (net 231) (uuid "33fa504d-af00-54e8-8d6e-5b2f5a0adb28"))
+	(segment (start 100.27 76.25) (end 99.643 76.25) (width 0.25) (layer "F.Cu") (net 231) (uuid "f02eae72-7026-5acf-bdec-841303421992"))
+	(via (at 140.357 72.75) (size 0.4) (drill 0.2) (layers "F.Cu" "B.Cu") (net 231) (uuid "8c1994ff-35a9-5ea0-a408-cb97cad9883e"))
+	(segment (start 139.73 72.75) (end 140.357 72.75) (width 0.25) (layer "F.Cu") (net 231) (uuid "ba72203b-034b-584b-b407-83b97c083e7b"))
+	(via (at 137.857 69.75) (size 0.4) (drill 0.2) (layers "F.Cu" "B.Cu") (net 231) (uuid "be5eacc9-abb9-5ad3-91ef-026847ac8924"))
+	(segment (start 137.23 69.75) (end 137.857 69.75) (width 0.25) (layer "F.Cu") (net 231) (uuid "85d3ae3b-0329-519f-9974-ac64b89ad701"))
+	(via (at 131.6882 81.1284) (size 0.4) (drill 0.2) (layers "F.Cu" "B.Cu") (net 291) (uuid "3c544ab2-5b98-5207-9841-d36fd79d7544"))
+	(segment (start 131.77 81.75) (end 131.6882 81.1284) (width 0.25) (layer "F.Cu") (net 291) (uuid "4b603345-2471-5a87-b4ef-8454d79f6048"))
+	(via (at 133.357 81.75) (size 0.4) (drill 0.2) (layers "F.Cu" "B.Cu") (net 231) (uuid "4d379c6b-7883-55fe-a4f0-a6b7a64607fb"))
+	(segment (start 132.73 81.75) (end 133.357 81.75) (width 0.25) (layer "F.Cu") (net 231) (uuid "541b67f7-2347-5a29-925b-1b9fb94dd311"))
+	(via (at 95.75 81.643) (size 0.4) (drill 0.2) (layers "F.Cu" "B.Cu") (net 291) (uuid "b966a409-dd3f-5b9d-a234-c4d49d895ab1"))
+	(segment (start 95.75 82.27) (end 95.75 81.643) (width 0.25) (layer "F.Cu") (net 291) (uuid "6f05f293-f25e-57c9-9d77-6b606922fe85"))
+	(via (at 95.75 83.857) (size 0.4) (drill 0.2) (layers "F.Cu" "B.Cu") (net 231) (uuid "dbc8efa4-ba2e-5c0d-8688-7c3e720b19c9"))
+	(segment (start 95.75 83.23) (end 95.75 83.857) (width 0.25) (layer "F.Cu") (net 231) (uuid "2c1328ab-8f0a-5063-bc73-ea651a99a4af"))
+	(via (at 94.25 81.643) (size 0.4) (drill 0.2) (layers "F.Cu" "B.Cu") (net 291) (uuid "db975304-3374-5f34-9c44-9dae55d2445b"))
+	(segment (start 94.25 82.27) (end 94.25 81.643) (width 0.25) (layer "F.Cu") (net 291) (uuid "cb8a6cfc-55da-52ef-91dd-9b4597b6eb27"))
+	(via (at 94.25 83.857) (size 0.4) (drill 0.2) (layers "F.Cu" "B.Cu") (net 231) (uuid "b3fdfb95-c1bd-5336-b056-eb8026f53f78"))
+	(segment (start 94.25 83.23) (end 94.25 83.857) (width 0.25) (layer "F.Cu") (net 231) (uuid "b24b2fff-4438-5018-8b60-15db795281ed"))
+	(via (at 91.857 74.75) (size 0.4) (drill 0.2) (layers "F.Cu" "B.Cu") (net 231) (uuid "e4768c3e-6337-53f8-b4ea-a5b337fe03b2"))
+	(segment (start 91.23 74.75) (end 91.857 74.75) (width 0.25) (layer "F.Cu") (net 231) (uuid "f2b11e7d-c879-5d9b-9116-20fce65cf088"))
 	(via (at 93.5 68.365) (size 0.4) (drill 0.2) (layers "F.Cu" "B.Cu") (net 231) (uuid "47ddeab5-1815-5e93-a37b-230b5a6b40d3"))
 	(segment (start 93.5 67.475) (end 93.5 68.365) (width 0.25) (layer "F.Cu") (net 231) (uuid "191f4058-f5e1-59b7-aab9-eeab2844c2c8"))
 	(via (at 87.135 70.5) (size 0.4) (drill 0.2) (layers "F.Cu" "B.Cu") (net 231) (uuid "9653f9b0-9843-549c-9984-9b831aad80d4"))
@@ -63631,154 +63631,154 @@
 	(segment (start 100.975 73) (end 101.865 73) (width 0.25) (layer "F.Cu") (net 291) (uuid "0db0b206-478f-5d1a-9f1c-1a7d8e137c19"))
 	(via (at 98.9074 73.1162) (size 0.4) (drill 0.2) (layers "F.Cu" "B.Cu") (net 231) (uuid "f1fa61eb-13c8-5641-aca9-53eef6a8ac6c"))
 	(segment (start 98.025 73) (end 98.9074 73.1162) (width 0.25) (layer "F.Cu") (net 231) (uuid "86890e6e-9af6-55b1-967d-eb25298a0ee0"))
-	(via (at 99.8118 78.8716) (size 0.4) (drill 0.2) (layers "F.Cu" "B.Cu") (net 291) (uuid "9e6ece2d-0fff-5d0e-9ece-b82fe70f3752"))
-	(segment (start 99.73 78.25) (end 99.8118 78.8716) (width 0.25) (layer "F.Cu") (net 291) (uuid "39c20e5e-06bb-5c54-87ff-786d164a16f8"))
-	(via (at 98.143 78.25) (size 0.4) (drill 0.2) (layers "F.Cu" "B.Cu") (net 231) (uuid "d4cdb9e3-a11c-5f3c-9a56-b5675713a27b"))
-	(segment (start 98.77 78.25) (end 98.143 78.25) (width 0.25) (layer "F.Cu") (net 231) (uuid "3fbd8f02-f810-5b2c-b80e-d4a6d0724a22"))
+	(via (at 99.9709 78.3755) (size 0.4) (drill 0.2) (layers "F.Cu" "B.Cu") (net 291) (uuid "7849687a-267a-5641-aad7-fb011632e633"))
+	(segment (start 100.23 77.75) (end 99.9709 78.3755) (width 0.25) (layer "F.Cu") (net 291) (uuid "88e7e69b-64ba-5152-835e-b620e9741246"))
+	(via (at 98.643 77.75) (size 0.4) (drill 0.2) (layers "F.Cu" "B.Cu") (net 231) (uuid "d61687a3-4a6e-50e2-b807-5fe642ba3382"))
+	(segment (start 99.27 77.75) (end 98.643 77.75) (width 0.25) (layer "F.Cu") (net 231) (uuid "70bfb837-3402-513d-95c6-9df3fb87e3b6"))
 	(via (at 81.643 63.5) (size 0.4) (drill 0.2) (layers "F.Cu" "B.Cu") (net 291) (uuid "fbd5fab4-ad3a-535d-957e-f4b88582ef1f"))
 	(segment (start 82.27 63.5) (end 81.643 63.5) (width 0.25) (layer "F.Cu") (net 291) (uuid "e1bd687f-77e5-5f31-8756-c3013351fff2"))
 	(via (at 81.357 65) (size 0.4) (drill 0.2) (layers "F.Cu" "B.Cu") (net 231) (uuid "37f034a0-7e6d-5ce3-9808-47f5be283947"))
 	(segment (start 80.73 65) (end 81.357 65) (width 0.25) (layer "F.Cu") (net 231) (uuid "84ef720c-fe1a-568c-b548-b237316c54d5"))
-	(via (at 133.643 81.75) (size 0.4) (drill 0.2) (layers "F.Cu" "B.Cu") (net 291) (uuid "ee351f0e-2929-50f2-80da-9e7969ae6b19"))
-	(segment (start 134.27 81.75) (end 133.643 81.75) (width 0.25) (layer "F.Cu") (net 291) (uuid "c262a3e5-1482-5514-bba1-ccd5fb010084"))
-	(via (at 135.857 81.75) (size 0.4) (drill 0.2) (layers "F.Cu" "B.Cu") (net 231) (uuid "ae56321d-6be2-5280-9cd3-c85e80720293"))
-	(segment (start 135.23 81.75) (end 135.857 81.75) (width 0.25) (layer "F.Cu") (net 231) (uuid "09e7eef0-3fc0-5684-81b0-b47193723513"))
-	(via (at 134.25 78.643) (size 0.4) (drill 0.2) (layers "F.Cu" "B.Cu") (net 291) (uuid "07918efd-77f0-55fc-9e61-265acbcc32f2"))
-	(segment (start 134.25 79.27) (end 134.25 78.643) (width 0.25) (layer "F.Cu") (net 291) (uuid "0470946a-3b89-526f-aae0-cd57fb992858"))
-	(via (at 134.25 80.857) (size 0.4) (drill 0.2) (layers "F.Cu" "B.Cu") (net 231) (uuid "1e9fe937-b649-51cf-b029-11351ea41e8b"))
-	(segment (start 134.25 80.23) (end 134.25 80.857) (width 0.25) (layer "F.Cu") (net 231) (uuid "213717a3-7c85-521e-8891-b0add46b39ce"))
-	(via (at 96.357 82.25) (size 0.4) (drill 0.2) (layers "F.Cu" "B.Cu") (net 291) (uuid "a779cc55-4c01-5ab4-b621-89022b90ffcb"))
-	(segment (start 95.73 82.25) (end 96.357 82.25) (width 0.25) (layer "F.Cu") (net 291) (uuid "a74d62e8-3105-5180-98d2-2ef7eac8decc"))
-	(via (at 94.143 82.25) (size 0.4) (drill 0.2) (layers "F.Cu" "B.Cu") (net 231) (uuid "eca3a3de-be0a-55e9-a6bc-73197829eecb"))
-	(segment (start 94.77 82.25) (end 94.143 82.25) (width 0.25) (layer "F.Cu") (net 231) (uuid "fd13f312-fe1c-5f85-a7b5-13cc4a8fc834"))
+	(via (at 133.643 83.25) (size 0.4) (drill 0.2) (layers "F.Cu" "B.Cu") (net 291) (uuid "029fbe29-7d0f-5186-8fe2-a9b6fb30b401"))
+	(segment (start 134.27 83.25) (end 133.643 83.25) (width 0.25) (layer "F.Cu") (net 291) (uuid "ae19e8b5-da62-5954-b550-81eac0ef8669"))
+	(via (at 135.857 83.25) (size 0.4) (drill 0.2) (layers "F.Cu" "B.Cu") (net 231) (uuid "dfc09ab2-0513-5fde-a1ff-7d6e39bcb95a"))
+	(segment (start 135.23 83.25) (end 135.857 83.25) (width 0.25) (layer "F.Cu") (net 231) (uuid "d97ea14e-7cc8-5b21-b9dc-8546b82f2c29"))
+	(via (at 124.5 107.143) (size 0.4) (drill 0.2) (layers "F.Cu" "B.Cu") (net 291) (uuid "846d1dd2-a668-5c8f-825c-3eb19431ba7d"))
+	(segment (start 124.5 107.77) (end 124.5 107.143) (width 0.25) (layer "F.Cu") (net 291) (uuid "3e9c2c9b-8f11-5b00-b65a-0e8e42d1599c"))
+	(via (at 124.5 109.357) (size 0.4) (drill 0.2) (layers "F.Cu" "B.Cu") (net 231) (uuid "9e9e9ac5-3a4d-5896-805f-c02cbaead255"))
+	(segment (start 124.5 108.73) (end 124.5 109.357) (width 0.25) (layer "F.Cu") (net 231) (uuid "66dbeb45-09ec-57be-91e2-5c4ad3afc98f"))
+	(via (at 98.857 79.25) (size 0.4) (drill 0.2) (layers "F.Cu" "B.Cu") (net 291) (uuid "75217da0-9a87-5a35-b0ac-332457175f63"))
+	(segment (start 98.23 79.25) (end 98.857 79.25) (width 0.25) (layer "F.Cu") (net 291) (uuid "d280bff1-287e-53d5-94bc-24b2fad03205"))
+	(via (at 96.643 79.25) (size 0.4) (drill 0.2) (layers "F.Cu" "B.Cu") (net 231) (uuid "b30db7b4-dd6a-5917-b263-7abedfd65e49"))
+	(segment (start 97.27 79.25) (end 96.643 79.25) (width 0.25) (layer "F.Cu") (net 231) (uuid "1efc63fa-6d39-5af4-b146-1245a1f81c2f"))
 	(via (at 145.857 83.25) (size 0.4) (drill 0.2) (layers "F.Cu" "B.Cu") (net 231) (uuid "ae3d48f7-4138-516d-97f0-7dbbafbe3684"))
 	(segment (start 145.23 83.25) (end 145.857 83.25) (width 0.25) (layer "F.Cu") (net 231) (uuid "81c9552a-9f44-58e1-b6b8-1438bcd8e814"))
-	(via (at 73.857 96.5) (size 0.4) (drill 0.2) (layers "F.Cu" "B.Cu") (net 231) (uuid "3f31f298-d60c-5292-9683-a6fd36b61cc3"))
-	(segment (start 73.23 96.5) (end 73.857 96.5) (width 0.25) (layer "F.Cu") (net 231) (uuid "9159013e-2cff-5b11-8ebd-62ae4e3ec818"))
-	(via (at 73.857 98) (size 0.4) (drill 0.2) (layers "F.Cu" "B.Cu") (net 231) (uuid "e7a60b75-b33b-5d83-be2a-ac7967214cd4"))
-	(segment (start 73.23 98) (end 73.857 98) (width 0.25) (layer "F.Cu") (net 231) (uuid "721ebad5-ebab-55bd-9039-d2e066b0d6d0"))
-	(via (at 72.357 95) (size 0.4) (drill 0.2) (layers "F.Cu" "B.Cu") (net 231) (uuid "194cd279-5a27-5824-bbae-cef9295697ca"))
-	(segment (start 71.73 95) (end 72.357 95) (width 0.25) (layer "F.Cu") (net 231) (uuid "98a63e07-e3dd-5c6a-9433-17600cb80c8b"))
+	(via (at 84.607 77.75) (size 0.4) (drill 0.2) (layers "F.Cu" "B.Cu") (net 231) (uuid "2e0f6329-75dc-5215-b29b-396557a6ebbe"))
+	(segment (start 83.98 77.75) (end 84.607 77.75) (width 0.25) (layer "F.Cu") (net 231) (uuid "f05ad24d-4603-5c5a-b109-24f44f8f644a"))
+	(via (at 84.357 76.25) (size 0.4) (drill 0.2) (layers "F.Cu" "B.Cu") (net 231) (uuid "da28d88f-ec74-5b59-834c-90802140a48d"))
+	(segment (start 83.73 76.25) (end 84.357 76.25) (width 0.25) (layer "F.Cu") (net 231) (uuid "0546ace0-cd52-567e-9ef2-80a14509792b"))
+	(via (at 73.857 97.75) (size 0.4) (drill 0.2) (layers "F.Cu" "B.Cu") (net 231) (uuid "19d9e95c-68b4-5be5-b984-49c09192eaf0"))
+	(segment (start 73.23 97.75) (end 73.857 97.75) (width 0.25) (layer "F.Cu") (net 231) (uuid "b083b447-a5b4-5273-a62a-fa94e265efab"))
 	(via (at 78.857 70.75) (size 0.4) (drill 0.2) (layers "F.Cu" "B.Cu") (net 231) (uuid "73894032-dca9-5242-8fe2-1b83abdb15af"))
 	(segment (start 78.23 70.75) (end 78.857 70.75) (width 0.25) (layer "F.Cu") (net 231) (uuid "faaa8973-74d4-5064-b285-d1cad36075ba"))
-	(via (at 71.357 96.5) (size 0.4) (drill 0.2) (layers "F.Cu" "B.Cu") (net 231) (uuid "9bac2b31-2e34-593c-ba91-83619e2ed483"))
-	(segment (start 70.73 96.5) (end 71.357 96.5) (width 0.25) (layer "F.Cu") (net 231) (uuid "36ac5a98-3034-50b9-9ef4-73bd1f59a778"))
-	(via (at 145.357 74.25) (size 0.4) (drill 0.2) (layers "F.Cu" "B.Cu") (net 231) (uuid "1c6c61ad-3f1b-52d5-b301-1227e7f94d79"))
-	(segment (start 144.73 74.25) (end 145.357 74.25) (width 0.25) (layer "F.Cu") (net 231) (uuid "561b67eb-ddd8-5b41-8056-12994f91478c"))
-	(via (at 147.857 75.75) (size 0.4) (drill 0.2) (layers "F.Cu" "B.Cu") (net 231) (uuid "e6505d74-6801-5498-aedf-e08984502b98"))
-	(segment (start 147.23 75.75) (end 147.857 75.75) (width 0.25) (layer "F.Cu") (net 231) (uuid "8ce5372f-32cd-51f6-914f-aff62fa3c720"))
-	(via (at 143.357 70.75) (size 0.4) (drill 0.2) (layers "F.Cu" "B.Cu") (net 231) (uuid "e7f9d298-cd45-5095-a105-ef34f352acd5"))
-	(segment (start 142.73 70.75) (end 143.357 70.75) (width 0.25) (layer "F.Cu") (net 231) (uuid "0f2e3dad-5256-541a-8936-0812b3879c6d"))
-	(via (at 145.357 72.75) (size 0.4) (drill 0.2) (layers "F.Cu" "B.Cu") (net 231) (uuid "de7ed7fb-bbfb-5aca-8bd2-eb639569d4eb"))
-	(segment (start 144.73 72.75) (end 145.357 72.75) (width 0.25) (layer "F.Cu") (net 231) (uuid "7f44901a-8e48-5ad6-a1de-90de0879bb2a"))
-	(via (at 147.857 74.25) (size 0.4) (drill 0.2) (layers "F.Cu" "B.Cu") (net 231) (uuid "82e69363-8a63-55fd-88b3-b667545fe9bf"))
-	(segment (start 147.23 74.25) (end 147.857 74.25) (width 0.25) (layer "F.Cu") (net 231) (uuid "86da5b79-ae58-525f-9f3e-e77212a21227"))
-	(via (at 150.357 75.75) (size 0.4) (drill 0.2) (layers "F.Cu" "B.Cu") (net 231) (uuid "1d582447-3196-5bdc-b078-d7927b7bdbb0"))
-	(segment (start 149.73 75.75) (end 150.357 75.75) (width 0.25) (layer "F.Cu") (net 231) (uuid "d4f9c791-77f8-5688-9b15-3bb16b3347cd"))
+	(via (at 72.357 96.25) (size 0.4) (drill 0.2) (layers "F.Cu" "B.Cu") (net 231) (uuid "bbf6bc12-b695-5d12-b2ee-64a9cf85bbcc"))
+	(segment (start 71.73 96.25) (end 72.357 96.25) (width 0.25) (layer "F.Cu") (net 231) (uuid "228c0908-f50c-5aea-af5e-2696db34153d"))
+	(via (at 144.857 75.75) (size 0.4) (drill 0.2) (layers "F.Cu" "B.Cu") (net 231) (uuid "29627b99-22c9-5ed0-8392-78b08fc236cf"))
+	(segment (start 144.23 75.75) (end 144.857 75.75) (width 0.25) (layer "F.Cu") (net 231) (uuid "3a5964d1-67a8-5b9b-917d-2ba8b436c01d"))
+	(via (at 147.357 75.75) (size 0.4) (drill 0.2) (layers "F.Cu" "B.Cu") (net 231) (uuid "d34c2afa-73d9-5927-8bf5-208472b370e4"))
+	(segment (start 146.73 75.75) (end 147.357 75.75) (width 0.25) (layer "F.Cu") (net 231) (uuid "862064fd-1344-58fb-8c78-fe5cc2bb2a72"))
+	(via (at 145.357 74.25) (size 0.4) (drill 0.2) (layers "F.Cu" "B.Cu") (net 231) (uuid "3a2e8c07-383f-5263-817b-e6c35a0b2f5c"))
+	(segment (start 144.73 74.25) (end 145.357 74.25) (width 0.25) (layer "F.Cu") (net 231) (uuid "8dacad5d-8f83-5268-8531-c6a6e68b4c0a"))
+	(via (at 142.857 70.5) (size 0.4) (drill 0.2) (layers "F.Cu" "B.Cu") (net 231) (uuid "9012926a-1f1b-5959-8f2b-379ba88ea3fe"))
+	(segment (start 142.23 70.5) (end 142.857 70.5) (width 0.25) (layer "F.Cu") (net 231) (uuid "e9d681d3-6eb0-5593-82ad-1a1d7415ef32"))
+	(via (at 145.357 72.75) (size 0.4) (drill 0.2) (layers "F.Cu" "B.Cu") (net 231) (uuid "8cb42641-426c-5348-9b80-ec65cabe4707"))
+	(segment (start 144.73 72.75) (end 145.357 72.75) (width 0.25) (layer "F.Cu") (net 231) (uuid "b3f169fc-e383-5038-b1ae-83b35bde8679"))
+	(via (at 149.857 75.75) (size 0.4) (drill 0.2) (layers "F.Cu" "B.Cu") (net 231) (uuid "d1fdce17-7f7c-5361-81b3-ab17591adc64"))
+	(segment (start 149.23 75.75) (end 149.857 75.75) (width 0.25) (layer "F.Cu") (net 231) (uuid "41196386-0cc1-548b-b7e4-3e86d2fcb5ae"))
 	(via (at 157.857 80) (size 0.4) (drill 0.2) (layers "F.Cu" "B.Cu") (net 231) (uuid "062f6c39-4b9d-5798-8ad8-2521fdaaa15f"))
 	(segment (start 157.23 80) (end 157.857 80) (width 0.25) (layer "F.Cu") (net 231) (uuid "ecfc12a2-2fa8-5577-a8f5-426cbbd5ec81"))
 	(via (at 157.857 78.5) (size 0.4) (drill 0.2) (layers "F.Cu" "B.Cu") (net 231) (uuid "59397cee-cde8-5e88-a509-477dd7ea2866"))
 	(segment (start 157.23 78.5) (end 157.857 78.5) (width 0.25) (layer "F.Cu") (net 231) (uuid "5d537d5c-06f0-5b21-9a43-52e2a4c5f391"))
-	(via (at 152.857 75.75) (size 0.4) (drill 0.2) (layers "F.Cu" "B.Cu") (net 231) (uuid "639a0f21-357d-57cd-abf6-bc51720f07dc"))
-	(segment (start 152.23 75.75) (end 152.857 75.75) (width 0.25) (layer "F.Cu") (net 231) (uuid "8b7c8836-e684-5175-98e4-998660f3a693"))
-	(via (at 150.357 74.25) (size 0.4) (drill 0.2) (layers "F.Cu" "B.Cu") (net 231) (uuid "28c1a4c1-817b-589e-aa49-ec1959b2bea9"))
-	(segment (start 149.73 74.25) (end 150.357 74.25) (width 0.25) (layer "F.Cu") (net 231) (uuid "150c5f7b-7426-5323-8c71-728f7c38c9e1"))
-	(via (at 147.857 72.75) (size 0.4) (drill 0.2) (layers "F.Cu" "B.Cu") (net 231) (uuid "053ee8b2-d658-557d-ab12-93d8a2b1e3cf"))
-	(segment (start 147.23 72.75) (end 147.857 72.75) (width 0.25) (layer "F.Cu") (net 231) (uuid "2134b5b6-c04e-5950-9795-f23e1745ec60"))
-	(via (at 155.357 75.75) (size 0.4) (drill 0.2) (layers "F.Cu" "B.Cu") (net 231) (uuid "9be84e27-d09f-5748-9c24-93295f127ee6"))
-	(segment (start 154.73 75.75) (end 155.357 75.75) (width 0.25) (layer "F.Cu") (net 231) (uuid "8d6e4d56-3c65-5e66-937b-00969f0decf4"))
-	(via (at 103.75 71.643) (size 0.4) (drill 0.2) (layers "F.Cu" "B.Cu") (net 291) (uuid "6fec9166-bb3d-5fcc-bc4d-22d72fda4d58"))
-	(segment (start 103.75 72.27) (end 103.75 71.643) (width 0.25) (layer "F.Cu") (net 291) (uuid "f38d6311-c7a7-5a6a-affc-ab92d5e86e54"))
-	(via (at 103.75 73.857) (size 0.4) (drill 0.2) (layers "F.Cu" "B.Cu") (net 231) (uuid "8ad5c268-dfb6-5cfe-a434-0658d54c155c"))
-	(segment (start 103.75 73.23) (end 103.75 73.857) (width 0.25) (layer "F.Cu") (net 231) (uuid "21b9ee3d-f667-5547-82d0-bff16ce1588e"))
-	(via (at 94.857 84.75) (size 0.4) (drill 0.2) (layers "F.Cu" "B.Cu") (net 291) (uuid "2b1ed9e3-4405-52f6-84ff-d515609b43dc"))
-	(segment (start 94.23 84.75) (end 94.857 84.75) (width 0.25) (layer "F.Cu") (net 291) (uuid "35d9d472-f33e-5084-9d66-c5e7067ee8c4"))
-	(via (at 92.643 84.75) (size 0.4) (drill 0.2) (layers "F.Cu" "B.Cu") (net 231) (uuid "c02fd206-52dd-55f2-8ba7-76d3a97e3cb6"))
-	(segment (start 93.27 84.75) (end 92.643 84.75) (width 0.25) (layer "F.Cu") (net 231) (uuid "f70e10b9-8232-52cb-9ff2-a56a94a71445"))
+	(via (at 147.857 74.25) (size 0.4) (drill 0.2) (layers "F.Cu" "B.Cu") (net 231) (uuid "aa70fc8a-b631-5cbc-beba-41a26311fa85"))
+	(segment (start 147.23 74.25) (end 147.857 74.25) (width 0.25) (layer "F.Cu") (net 231) (uuid "5b9a21e2-d5df-5497-98a2-9a5ba2544f29"))
+	(via (at 152.357 75.75) (size 0.4) (drill 0.2) (layers "F.Cu" "B.Cu") (net 231) (uuid "a94e3326-a3c8-563b-82e9-80b65cec7a52"))
+	(segment (start 151.73 75.75) (end 152.357 75.75) (width 0.25) (layer "F.Cu") (net 231) (uuid "8ab3ea86-52df-53c1-8675-ef1f6eb48150"))
+	(via (at 150.357 74.25) (size 0.4) (drill 0.2) (layers "F.Cu" "B.Cu") (net 231) (uuid "36dcb3c3-0381-5213-8b50-6f261bac6142"))
+	(segment (start 149.73 74.25) (end 150.357 74.25) (width 0.25) (layer "F.Cu") (net 231) (uuid "4d5e78f7-c163-5eb4-8dfa-1647412799cc"))
+	(via (at 147.857 72.75) (size 0.4) (drill 0.2) (layers "F.Cu" "B.Cu") (net 231) (uuid "1631edf2-4f08-5f8e-9e3a-1cacb9a76ff9"))
+	(segment (start 147.23 72.75) (end 147.857 72.75) (width 0.25) (layer "F.Cu") (net 231) (uuid "561c5886-cb4a-5250-9725-5493b76965be"))
+	(via (at 97.75 76.143) (size 0.4) (drill 0.2) (layers "F.Cu" "B.Cu") (net 291) (uuid "da949e6f-5d08-5d20-ad7d-8e7c69f70f53"))
+	(segment (start 97.75 76.77) (end 97.75 76.143) (width 0.25) (layer "F.Cu") (net 291) (uuid "e44e6fad-986c-5314-9fb8-4872b5b5b282"))
+	(via (at 97.75 78.357) (size 0.4) (drill 0.2) (layers "F.Cu" "B.Cu") (net 231) (uuid "3a024f68-5190-5b77-8e7a-261a451c410e"))
+	(segment (start 97.75 77.73) (end 97.75 78.357) (width 0.25) (layer "F.Cu") (net 231) (uuid "9bb2b6c6-9216-5d22-a2f3-ad2c97edc16c"))
+	(via (at 93.3118 85.3716) (size 0.4) (drill 0.2) (layers "F.Cu" "B.Cu") (net 291) (uuid "c624f9b8-4483-5994-8ba6-bc4390b58dee"))
+	(segment (start 93.23 84.75) (end 93.3118 85.3716) (width 0.25) (layer "F.Cu") (net 291) (uuid "1da6fa32-8d74-595c-b5f5-3e6d8cc462d3"))
+	(via (at 91.643 84.75) (size 0.4) (drill 0.2) (layers "F.Cu" "B.Cu") (net 231) (uuid "6e999894-2aab-5750-b002-bd452d202546"))
+	(segment (start 92.27 84.75) (end 91.643 84.75) (width 0.25) (layer "F.Cu") (net 231) (uuid "c5b493c3-d901-5962-9cf0-e54202f610f0"))
 	(via (at 107.75 66.857) (size 0.4) (drill 0.2) (layers "F.Cu" "B.Cu") (net 291) (uuid "1744fefb-e51b-525e-b804-bfd53f268cee"))
 	(segment (start 107.75 66.23) (end 107.75 66.857) (width 0.25) (layer "F.Cu") (net 291) (uuid "498b4f56-ab78-5e4f-977d-f2186fdaddd3"))
 	(via (at 107.75 64.643) (size 0.4) (drill 0.2) (layers "F.Cu" "B.Cu") (net 231) (uuid "c5e31415-9279-5601-8a33-6007db28b44a"))
 	(segment (start 107.75 65.27) (end 107.75 64.643) (width 0.25) (layer "F.Cu") (net 231) (uuid "2075d9ee-54d9-5bc1-83c4-8d09cf66e1c2"))
-	(via (at 116.25 67.357) (size 0.4) (drill 0.2) (layers "F.Cu" "B.Cu") (net 291) (uuid "b4628bac-ae3e-5ba5-82c6-c3c3fffcf945"))
-	(segment (start 116.25 66.73) (end 116.25 67.357) (width 0.25) (layer "F.Cu") (net 291) (uuid "bb9a434f-72b2-564c-9d8d-a23237979997"))
-	(via (at 116.25 65.143) (size 0.4) (drill 0.2) (layers "F.Cu" "B.Cu") (net 231) (uuid "6b826951-10a5-5302-8e2d-427c060b6e16"))
-	(segment (start 116.25 65.77) (end 116.25 65.143) (width 0.25) (layer "F.Cu") (net 231) (uuid "e3c8a21c-1b35-58c9-98f3-0a1d9d39b282"))
-	(via (at 127.357 60.25) (size 0.4) (drill 0.2) (layers "F.Cu" "B.Cu") (net 231) (uuid "4348ed53-a3f1-5dc9-9d5c-b3f413617d8a"))
-	(segment (start 126.73 60.25) (end 127.357 60.25) (width 0.25) (layer "F.Cu") (net 231) (uuid "8910ca69-9955-5e9e-bd95-65dc180f1158"))
-	(via (at 128.107 61.75) (size 0.4) (drill 0.2) (layers "F.Cu" "B.Cu") (net 231) (uuid "6050f4c8-bc37-5354-b982-3fa23ee72a62"))
-	(segment (start 127.48 61.75) (end 128.107 61.75) (width 0.25) (layer "F.Cu") (net 231) (uuid "e67b3b34-b722-5ed5-86a9-07b713fc70ab"))
-	(via (at 129.607 58.75) (size 0.4) (drill 0.2) (layers "F.Cu" "B.Cu") (net 231) (uuid "c7fb4185-84b2-52f5-8342-666de0b4f96a"))
-	(segment (start 128.98 58.75) (end 129.607 58.75) (width 0.25) (layer "F.Cu") (net 231) (uuid "a1f9e091-a2b2-5d7c-8710-0d5681c7b938"))
-	(via (at 127.107 58.75) (size 0.4) (drill 0.2) (layers "F.Cu" "B.Cu") (net 231) (uuid "975b3303-772f-5023-9c67-a251f4941c92"))
-	(segment (start 126.48 58.75) (end 127.107 58.75) (width 0.25) (layer "F.Cu") (net 231) (uuid "84712f3f-c31c-54ca-a606-8fbe92e10054"))
-	(via (at 132.357 61.25) (size 0.4) (drill 0.2) (layers "F.Cu" "B.Cu") (net 231) (uuid "ace0753e-d17a-518c-a551-11d7470b572e"))
-	(segment (start 131.73 61.25) (end 132.357 61.25) (width 0.25) (layer "F.Cu") (net 231) (uuid "d0b90774-6a44-5ad2-a691-ad90732422ff"))
-	(via (at 136.357 59.25) (size 0.4) (drill 0.2) (layers "F.Cu" "B.Cu") (net 231) (uuid "3bb3c57c-a949-5c2c-91e5-195c167770e6"))
-	(segment (start 135.73 59.25) (end 136.357 59.25) (width 0.25) (layer "F.Cu") (net 231) (uuid "562637c7-3354-557e-a0d6-8085fb3c5f62"))
-	(via (at 124.607 58.25) (size 0.4) (drill 0.2) (layers "F.Cu" "B.Cu") (net 231) (uuid "4f11594a-eee2-53f1-a69d-ecd93840e151"))
-	(segment (start 123.98 58.25) (end 124.607 58.25) (width 0.25) (layer "F.Cu") (net 231) (uuid "fad1ce15-294b-5e93-9b3e-d782e8cf8aad"))
-	(via (at 136.357 60.75) (size 0.4) (drill 0.2) (layers "F.Cu" "B.Cu") (net 231) (uuid "a4f41528-2892-5591-ba1d-f760ab5a0b4a"))
-	(segment (start 135.73 60.75) (end 136.357 60.75) (width 0.25) (layer "F.Cu") (net 231) (uuid "6d1f0706-5575-562d-b66f-d0fd086c3203"))
-	(via (at 128.357 64.75) (size 0.4) (drill 0.2) (layers "F.Cu" "B.Cu") (net 231) (uuid "3f86c7e4-1809-54c4-a074-e0efede7d4e2"))
-	(segment (start 127.73 64.75) (end 128.357 64.75) (width 0.25) (layer "F.Cu") (net 231) (uuid "781b569e-2d92-558d-9d01-7538d2d873d9"))
-	(via (at 130.857 67.25) (size 0.4) (drill 0.2) (layers "F.Cu" "B.Cu") (net 231) (uuid "647a84be-cdc6-5a63-935f-57e60fb7462f"))
-	(segment (start 130.23 67.25) (end 130.857 67.25) (width 0.25) (layer "F.Cu") (net 231) (uuid "9d15f2f5-dac5-577c-ba0e-cce8a3ff4015"))
-	(via (at 125.857 64.25) (size 0.4) (drill 0.2) (layers "F.Cu" "B.Cu") (net 231) (uuid "4cb555a4-f14b-53ba-8c51-74da27433f3c"))
-	(segment (start 125.23 64.25) (end 125.857 64.25) (width 0.25) (layer "F.Cu") (net 231) (uuid "c165caf0-f6cc-5435-a9b0-a47d95b1538d"))
-	(via (at 133.357 67.5) (size 0.4) (drill 0.2) (layers "F.Cu" "B.Cu") (net 231) (uuid "acb98b11-2121-5c76-9bb5-6d999a2f7c12"))
-	(segment (start 132.73 67.5) (end 133.357 67.5) (width 0.25) (layer "F.Cu") (net 231) (uuid "1127a882-f914-5b0f-8fa6-b688e57ce6cf"))
-	(via (at 119.857 61.25) (size 0.4) (drill 0.2) (layers "F.Cu" "B.Cu") (net 231) (uuid "6210adc0-4630-5962-b7ed-a1f991665d9f"))
-	(segment (start 119.23 61.25) (end 119.857 61.25) (width 0.25) (layer "F.Cu") (net 231) (uuid "bb8c8522-9183-5ab4-8215-83e63a6b1c97"))
-	(via (at 128.357 63.25) (size 0.4) (drill 0.2) (layers "F.Cu" "B.Cu") (net 231) (uuid "f45c7f06-6df4-5af4-95e8-944978d09adc"))
-	(segment (start 127.73 63.25) (end 128.357 63.25) (width 0.25) (layer "F.Cu") (net 231) (uuid "4fb3592f-635f-5849-a407-4d3d80ad8b33"))
-	(via (at 122.357 61.25) (size 0.4) (drill 0.2) (layers "F.Cu" "B.Cu") (net 231) (uuid "823442a0-84d6-5d18-b9b5-7b1aeffdd933"))
-	(segment (start 121.73 61.25) (end 122.357 61.25) (width 0.25) (layer "F.Cu") (net 231) (uuid "9ff11e27-1fda-51dc-b0cd-96aa5444b0a7"))
-	(via (at 130.857 65.75) (size 0.4) (drill 0.2) (layers "F.Cu" "B.Cu") (net 231) (uuid "c65a5ee9-20af-5355-8cd2-de9ee5ef560c"))
-	(segment (start 130.23 65.75) (end 130.857 65.75) (width 0.25) (layer "F.Cu") (net 231) (uuid "43b35f52-93d7-5f7f-b1f2-7d8c3904bb87"))
-	(via (at 130.857 64.25) (size 0.4) (drill 0.2) (layers "F.Cu" "B.Cu") (net 231) (uuid "58f2035b-3bc3-5202-adb5-7ce704e73d69"))
-	(segment (start 130.23 64.25) (end 130.857 64.25) (width 0.25) (layer "F.Cu") (net 231) (uuid "ad7f5003-9106-5d96-927a-2423900d7a39"))
-	(via (at 119.357 59.75) (size 0.4) (drill 0.2) (layers "F.Cu" "B.Cu") (net 231) (uuid "efe0dd58-0ab7-5f92-9beb-9a9b81361ac8"))
-	(segment (start 118.73 59.75) (end 119.357 59.75) (width 0.25) (layer "F.Cu") (net 231) (uuid "d8969e34-3654-5424-bb7c-3d2aefdfd680"))
-	(via (at 135.857 66.75) (size 0.4) (drill 0.2) (layers "F.Cu" "B.Cu") (net 231) (uuid "132f80a9-da5e-5aaf-9796-1a6e5b151e80"))
-	(segment (start 135.23 66.75) (end 135.857 66.75) (width 0.25) (layer "F.Cu") (net 231) (uuid "b083696e-d020-5d6e-a786-4a7a42760e26"))
-	(via (at 124.857 61.25) (size 0.4) (drill 0.2) (layers "F.Cu" "B.Cu") (net 231) (uuid "1c66e225-1b70-55eb-aeff-d2b678f7c02a"))
-	(segment (start 124.23 61.25) (end 124.857 61.25) (width 0.25) (layer "F.Cu") (net 231) (uuid "48a9bd84-3a48-5841-ae01-4e261c8c1a63"))
-	(via (at 158.857 83) (size 0.4) (drill 0.2) (layers "F.Cu" "B.Cu") (net 231) (uuid "69e410c3-7dfb-5464-9984-63a6bf7d08bf"))
-	(segment (start 158.23 83) (end 158.857 83) (width 0.25) (layer "F.Cu") (net 231) (uuid "91517a62-845e-51ae-b35d-1cf3b1f14f06"))
-	(via (at 138.857 63.75) (size 0.4) (drill 0.2) (layers "F.Cu" "B.Cu") (net 231) (uuid "2460f53b-fa72-594c-9f0e-fdd7269d4355"))
-	(segment (start 138.23 63.75) (end 138.857 63.75) (width 0.25) (layer "F.Cu") (net 231) (uuid "63f7c6fd-61f3-584a-9bb5-93ef3e185d71"))
-	(via (at 158.857 81.5) (size 0.4) (drill 0.2) (layers "F.Cu" "B.Cu") (net 231) (uuid "82b1579b-6ed5-5778-8756-ed02a288e815"))
-	(segment (start 158.23 81.5) (end 158.857 81.5) (width 0.25) (layer "F.Cu") (net 231) (uuid "8ef6c78c-9696-5886-8a13-e71c263e0669"))
-	(via (at 155.357 74.25) (size 0.4) (drill 0.2) (layers "F.Cu" "B.Cu") (net 231) (uuid "56ddd882-a5d7-5fcb-a4f5-eb34bf9ec5f6"))
-	(segment (start 154.73 74.25) (end 155.357 74.25) (width 0.25) (layer "F.Cu") (net 231) (uuid "b81b9dc6-8040-515e-b89b-62ce3291919f"))
-	(via (at 142.857 76.75) (size 0.4) (drill 0.2) (layers "F.Cu" "B.Cu") (net 231) (uuid "1005e503-8868-50f7-81fb-a1b571d3e14b"))
-	(segment (start 142.23 76.75) (end 142.857 76.75) (width 0.25) (layer "F.Cu") (net 231) (uuid "98f03c3c-e810-53b7-96f8-78db4fe02c89"))
-	(via (at 157.857 77) (size 0.4) (drill 0.2) (layers "F.Cu" "B.Cu") (net 231) (uuid "dd00dbfd-fce3-5201-9bd9-a3438cf02c61"))
-	(segment (start 157.23 77) (end 157.857 77) (width 0.25) (layer "F.Cu") (net 231) (uuid "c5d8b837-4585-5fce-8171-4a30187dbbff"))
-	(via (at 157.857 75.5) (size 0.4) (drill 0.2) (layers "F.Cu" "B.Cu") (net 231) (uuid "f8924a2f-4f58-51f9-b03f-e3cdf15c5dc7"))
-	(segment (start 157.23 75.5) (end 157.857 75.5) (width 0.25) (layer "F.Cu") (net 231) (uuid "4ea3a837-fd22-5f57-b0d5-a34bda355a9d"))
-	(via (at 142.857 75.25) (size 0.4) (drill 0.2) (layers "F.Cu" "B.Cu") (net 231) (uuid "85aaad86-000f-536b-8e51-b5412ba2d9d1"))
-	(segment (start 142.23 75.25) (end 142.857 75.25) (width 0.25) (layer "F.Cu") (net 231) (uuid "a40d2c76-f127-5506-8a75-202f43596371"))
-	(via (at 157.857 74) (size 0.4) (drill 0.2) (layers "F.Cu" "B.Cu") (net 231) (uuid "a14bc738-58b3-5720-9791-ff1545ef59a2"))
-	(segment (start 157.23 74) (end 157.857 74) (width 0.25) (layer "F.Cu") (net 231) (uuid "c5f50715-1cda-55a1-9173-6d4649bc4b5a"))
-	(via (at 155.357 72.75) (size 0.4) (drill 0.2) (layers "F.Cu" "B.Cu") (net 231) (uuid "6c34619f-d708-5db6-81b3-1090b3ce83e9"))
-	(segment (start 154.73 72.75) (end 155.357 72.75) (width 0.25) (layer "F.Cu") (net 231) (uuid "8e72118f-4bf4-5e35-8a77-961ce1938a31"))
-	(via (at 157.857 72.5) (size 0.4) (drill 0.2) (layers "F.Cu" "B.Cu") (net 231) (uuid "404b8e7e-eb61-58d8-ac02-013a3722cc6f"))
-	(segment (start 157.23 72.5) (end 157.857 72.5) (width 0.25) (layer "F.Cu") (net 231) (uuid "db611ed0-9fb5-5a09-ab82-ce9b3f324a9d"))
-	(via (at 138.857 66.75) (size 0.4) (drill 0.2) (layers "F.Cu" "B.Cu") (net 231) (uuid "dfa9e9c5-7dc7-553f-b558-5266215e8210"))
-	(segment (start 138.23 66.75) (end 138.857 66.75) (width 0.25) (layer "F.Cu") (net 231) (uuid "d27ff02f-d9e8-51c8-92f3-89d285b6a026"))
-	(via (at 122.643 68.75) (size 0.4) (drill 0.2) (layers "F.Cu" "B.Cu") (net 291) (uuid "1a34a967-4138-52f3-b314-f9742ff2bb85"))
-	(segment (start 123.27 68.75) (end 122.643 68.75) (width 0.25) (layer "F.Cu") (net 291) (uuid "9a5cb7a0-0b29-5808-bd91-0e9b515a85f3"))
-	(via (at 124.857 68.75) (size 0.4) (drill 0.2) (layers "F.Cu" "B.Cu") (net 231) (uuid "263ed4bc-3169-51c7-9a35-bab0682dd1b1"))
-	(segment (start 124.23 68.75) (end 124.857 68.75) (width 0.25) (layer "F.Cu") (net 231) (uuid "9ce09d9e-e22c-5a45-9f7b-95b13c12ca58"))
-	(via (at 99.357 76.75) (size 0.4) (drill 0.2) (layers "F.Cu" "B.Cu") (net 291) (uuid "07f0a00d-079f-5676-a20c-affe4388eaff"))
-	(segment (start 98.73 76.75) (end 99.357 76.75) (width 0.25) (layer "F.Cu") (net 291) (uuid "b93c66ba-e534-5821-aa26-2d2b990ff84d"))
-	(via (at 97.143 76.75) (size 0.4) (drill 0.2) (layers "F.Cu" "B.Cu") (net 231) (uuid "2ee2b55c-3160-59cf-bb05-e668b55e4f42"))
-	(segment (start 97.77 76.75) (end 97.143 76.75) (width 0.25) (layer "F.Cu") (net 231) (uuid "35bc4f1f-84cd-52a2-b7ea-a2e7a8b71a66"))
+	(via (at 112.25 66.857) (size 0.4) (drill 0.2) (layers "F.Cu" "B.Cu") (net 291) (uuid "b1ac4267-15e3-548a-969d-8b2b1c1cd75b"))
+	(segment (start 112.25 66.23) (end 112.25 66.857) (width 0.25) (layer "F.Cu") (net 291) (uuid "84d9341f-e357-5803-ae3d-14e851a4c8cd"))
+	(via (at 112.25 64.643) (size 0.4) (drill 0.2) (layers "F.Cu" "B.Cu") (net 231) (uuid "c9100309-5444-5643-8a85-791602bc6281"))
+	(segment (start 112.25 65.27) (end 112.25 64.643) (width 0.25) (layer "F.Cu") (net 231) (uuid "36802844-e6fc-5358-a2aa-3d2277c1c602"))
+	(via (at 126.857 61.25) (size 0.4) (drill 0.2) (layers "F.Cu" "B.Cu") (net 231) (uuid "88e5d32b-684e-5fda-b4b8-cb7426472017"))
+	(segment (start 126.23 61.25) (end 126.857 61.25) (width 0.25) (layer "F.Cu") (net 231) (uuid "80fdf0ad-b629-5fa4-bf6d-6a8fb53c6fe0"))
+	(via (at 129.357 61.25) (size 0.4) (drill 0.2) (layers "F.Cu" "B.Cu") (net 231) (uuid "19325884-3b93-5124-aa13-9eeebe019e9d"))
+	(segment (start 128.73 61.25) (end 129.357 61.25) (width 0.25) (layer "F.Cu") (net 231) (uuid "5116bc24-072f-5a6f-825f-78f609b02657"))
+	(via (at 126.857 59.75) (size 0.4) (drill 0.2) (layers "F.Cu" "B.Cu") (net 231) (uuid "fddd12b6-6b9a-5d87-9b0f-1da262270cb2"))
+	(segment (start 126.23 59.75) (end 126.857 59.75) (width 0.25) (layer "F.Cu") (net 231) (uuid "4ee7129e-1693-528d-b95f-f4b360a0dae7"))
+	(via (at 124.357 60.25) (size 0.4) (drill 0.2) (layers "F.Cu" "B.Cu") (net 231) (uuid "5054184c-79cf-562a-8707-f74186d33144"))
+	(segment (start 123.73 60.25) (end 124.357 60.25) (width 0.25) (layer "F.Cu") (net 231) (uuid "4f2ed782-29a1-590c-b32d-9a38b838be69"))
+	(via (at 116.857 60.75) (size 0.4) (drill 0.2) (layers "F.Cu" "B.Cu") (net 231) (uuid "2e99bc79-f767-58e8-93f8-827a7dc67fc9"))
+	(segment (start 116.23 60.75) (end 116.857 60.75) (width 0.25) (layer "F.Cu") (net 231) (uuid "f90e1c32-1746-5214-bc1a-399c0ab8471b"))
+	(via (at 126.857 62.75) (size 0.4) (drill 0.2) (layers "F.Cu" "B.Cu") (net 231) (uuid "381be936-430a-58ee-83f5-1d84b9fca29b"))
+	(segment (start 126.23 62.75) (end 126.857 62.75) (width 0.25) (layer "F.Cu") (net 231) (uuid "bb3ecc63-4217-50e1-b7cd-0b2251d03751"))
+	(via (at 121.857 58.75) (size 0.4) (drill 0.2) (layers "F.Cu" "B.Cu") (net 231) (uuid "4a88c1b0-73d5-5ce3-ba54-9ca1b34c0767"))
+	(segment (start 121.23 58.75) (end 121.857 58.75) (width 0.25) (layer "F.Cu") (net 231) (uuid "175e91c7-8d31-537e-91ab-c6dabbf7bf9b"))
+	(via (at 132.107 62.25) (size 0.4) (drill 0.2) (layers "F.Cu" "B.Cu") (net 231) (uuid "aee67b29-83ab-58d3-83bb-9dc88761cbc9"))
+	(segment (start 131.48 62.25) (end 132.107 62.25) (width 0.25) (layer "F.Cu") (net 231) (uuid "8c950df6-eee7-57e5-aec8-f93f0cef6a15"))
+	(via (at 116.857 62.25) (size 0.4) (drill 0.2) (layers "F.Cu" "B.Cu") (net 231) (uuid "fabe5725-3e9c-5028-bb3e-5394ce35ae48"))
+	(segment (start 116.23 62.25) (end 116.857 62.25) (width 0.25) (layer "F.Cu") (net 231) (uuid "8eb61ee1-0682-5c3e-8aaa-7f82317e0730"))
+	(via (at 132.857 68.75) (size 0.4) (drill 0.2) (layers "F.Cu" "B.Cu") (net 231) (uuid "d51147ca-2d57-5157-8203-3ba7e5d49c80"))
+	(segment (start 132.23 68.75) (end 132.857 68.75) (width 0.25) (layer "F.Cu") (net 231) (uuid "ac7570fc-82cf-5d7c-9565-437b6e0ecdab"))
+	(via (at 132.357 67.25) (size 0.4) (drill 0.2) (layers "F.Cu" "B.Cu") (net 231) (uuid "0e529392-dec2-5ab7-8fb1-49a15cfeb4a6"))
+	(segment (start 131.73 67.25) (end 132.357 67.25) (width 0.25) (layer "F.Cu") (net 231) (uuid "5e53e3c6-3b20-5acf-93f4-1798a1b11054"))
+	(via (at 135.357 69.75) (size 0.4) (drill 0.2) (layers "F.Cu" "B.Cu") (net 231) (uuid "d7a0706c-08cf-56e5-9d8d-dcd82ca53170"))
+	(segment (start 134.73 69.75) (end 135.357 69.75) (width 0.25) (layer "F.Cu") (net 231) (uuid "bbd839af-b3e1-5cb2-af7e-b9c6e565223d"))
+	(via (at 121.857 63.25) (size 0.4) (drill 0.2) (layers "F.Cu" "B.Cu") (net 231) (uuid "4df34127-c7db-5f4c-8a1f-53d80e5239a3"))
+	(segment (start 121.23 63.25) (end 121.857 63.25) (width 0.25) (layer "F.Cu") (net 231) (uuid "65e99087-e3b6-589d-9c3d-6fb0ef7b9675"))
+	(via (at 129.357 64.25) (size 0.4) (drill 0.2) (layers "F.Cu" "B.Cu") (net 231) (uuid "57c2427b-c009-5a47-aecc-34c3d847d93e"))
+	(segment (start 128.73 64.25) (end 129.357 64.25) (width 0.25) (layer "F.Cu") (net 231) (uuid "4bb13fb0-fb6a-5fec-af35-91e605dbc405"))
+	(via (at 121.857 61.75) (size 0.4) (drill 0.2) (layers "F.Cu" "B.Cu") (net 231) (uuid "6a92a008-fa65-5ce0-abe6-da456dc59648"))
+	(segment (start 121.23 61.75) (end 121.857 61.75) (width 0.25) (layer "F.Cu") (net 231) (uuid "aa9418cc-7410-50a8-a82c-47cffbbbf27d"))
+	(via (at 131.857 65.75) (size 0.4) (drill 0.2) (layers "F.Cu" "B.Cu") (net 231) (uuid "ca02e310-dc45-5a46-a793-e57f9803d6b9"))
+	(segment (start 131.23 65.75) (end 131.857 65.75) (width 0.25) (layer "F.Cu") (net 231) (uuid "0ea8f77e-4c34-507c-a040-6240adeb2542"))
+	(via (at 86.857 75.25) (size 0.4) (drill 0.2) (layers "F.Cu" "B.Cu") (net 231) (uuid "cb69c8cb-67bf-5c73-b07d-f9afa2ea3f17"))
+	(segment (start 86.23 75.25) (end 86.857 75.25) (width 0.25) (layer "F.Cu") (net 231) (uuid "bc09c41c-b8ac-59dd-a642-18d0334424fb"))
+	(via (at 131.857 64.25) (size 0.4) (drill 0.2) (layers "F.Cu" "B.Cu") (net 231) (uuid "92cc3028-ca3d-5911-b13b-e73c9803a93f"))
+	(segment (start 131.23 64.25) (end 131.857 64.25) (width 0.25) (layer "F.Cu") (net 231) (uuid "6e013510-ad7c-5cdc-9a30-d8f4f516f8a1"))
+	(via (at 129.357 62.75) (size 0.4) (drill 0.2) (layers "F.Cu" "B.Cu") (net 231) (uuid "fa7a02dd-7a29-581b-8486-a522f214062a"))
+	(segment (start 128.73 62.75) (end 129.357 62.75) (width 0.25) (layer "F.Cu") (net 231) (uuid "25d7da4b-e083-567b-8589-dc45319c0aa6"))
+	(via (at 124.357 61.75) (size 0.4) (drill 0.2) (layers "F.Cu" "B.Cu") (net 231) (uuid "15d9b0e4-7d71-59f2-8b16-2e6ed3ad9a45"))
+	(segment (start 123.73 61.75) (end 124.357 61.75) (width 0.25) (layer "F.Cu") (net 231) (uuid "8d97a747-0710-5a49-99a6-6ea395204182"))
+	(via (at 137.857 68.25) (size 0.4) (drill 0.2) (layers "F.Cu" "B.Cu") (net 231) (uuid "acb1ee86-1e19-599a-8512-215211032d47"))
+	(segment (start 137.23 68.25) (end 137.857 68.25) (width 0.25) (layer "F.Cu") (net 231) (uuid "91ae952d-767a-557c-839b-9c9963c3e09c"))
+	(via (at 134.357 63.75) (size 0.4) (drill 0.2) (layers "F.Cu" "B.Cu") (net 231) (uuid "7c4980a5-8073-5568-8693-2873e0c264fa"))
+	(segment (start 133.73 63.75) (end 134.357 63.75) (width 0.25) (layer "F.Cu") (net 231) (uuid "a55a25f3-b7d3-5996-a961-965ef94a7a1a"))
+	(via (at 158.857 83) (size 0.4) (drill 0.2) (layers "F.Cu" "B.Cu") (net 231) (uuid "b2bb1926-1cf8-5568-a6d5-f5f9a2909908"))
+	(segment (start 158.23 83) (end 158.857 83) (width 0.25) (layer "F.Cu") (net 231) (uuid "c2cad4cd-31ae-5ae2-b82c-d4fa48fe73bb"))
+	(via (at 158.857 81.5) (size 0.4) (drill 0.2) (layers "F.Cu" "B.Cu") (net 231) (uuid "5063bd2e-41e0-5ada-919b-dc48128ded31"))
+	(segment (start 158.23 81.5) (end 158.857 81.5) (width 0.25) (layer "F.Cu") (net 231) (uuid "c7748e49-3198-5929-b81c-5fce298cb291"))
+	(via (at 142.357 76.5) (size 0.4) (drill 0.2) (layers "F.Cu" "B.Cu") (net 231) (uuid "4e86cc89-3056-589d-8732-e708e39ddc0a"))
+	(segment (start 141.73 76.5) (end 142.357 76.5) (width 0.25) (layer "F.Cu") (net 231) (uuid "b40dfd68-d7a5-50e0-b9d7-f45de8cea54a"))
+	(via (at 140.357 71.25) (size 0.4) (drill 0.2) (layers "F.Cu" "B.Cu") (net 231) (uuid "ca9be85e-6833-52bb-a8ef-62f84509ae54"))
+	(segment (start 139.73 71.25) (end 140.357 71.25) (width 0.25) (layer "F.Cu") (net 231) (uuid "322263c1-5c2d-5d9b-a270-0fcac17139e0"))
+	(via (at 157.857 77) (size 0.4) (drill 0.2) (layers "F.Cu" "B.Cu") (net 231) (uuid "caa6ca8d-4e3e-549a-8055-1493c3fd5ca3"))
+	(segment (start 157.23 77) (end 157.857 77) (width 0.25) (layer "F.Cu") (net 231) (uuid "3cad009c-b124-54b8-bcfe-1fa1307d1b89"))
+	(via (at 142.357 75) (size 0.4) (drill 0.2) (layers "F.Cu" "B.Cu") (net 231) (uuid "504f81ee-dc31-5424-a446-3ada993bb876"))
+	(segment (start 141.73 75) (end 142.357 75) (width 0.25) (layer "F.Cu") (net 231) (uuid "63a0ddf6-cc8c-582a-91df-d068d2cd022d"))
+	(via (at 157.357 75.5) (size 0.4) (drill 0.2) (layers "F.Cu" "B.Cu") (net 231) (uuid "b72e12d0-bad5-5a79-8a22-8f59c474d68a"))
+	(segment (start 156.73 75.5) (end 157.357 75.5) (width 0.25) (layer "F.Cu") (net 231) (uuid "ef6e84f4-d6c1-57b0-b26a-86094ccdd5ed"))
+	(via (at 152.857 72.75) (size 0.4) (drill 0.2) (layers "F.Cu" "B.Cu") (net 231) (uuid "c7bead3e-6a2d-502f-9870-e2e29c2d436b"))
+	(segment (start 152.23 72.75) (end 152.857 72.75) (width 0.25) (layer "F.Cu") (net 231) (uuid "93879a09-6ed3-5d32-bf7d-6ebc86a9a3bf"))
+	(via (at 157.857 74) (size 0.4) (drill 0.2) (layers "F.Cu" "B.Cu") (net 231) (uuid "bfe30c7f-2c74-5b9d-9c0a-d557ce6b4dff"))
+	(segment (start 157.23 74) (end 157.857 74) (width 0.25) (layer "F.Cu") (net 231) (uuid "936bf50f-ab79-5f6c-be62-89c7c10b88d8"))
+	(via (at 155.357 72.5) (size 0.4) (drill 0.2) (layers "F.Cu" "B.Cu") (net 231) (uuid "937fd232-0404-5644-a51c-5e8af417e270"))
+	(segment (start 154.73 72.5) (end 155.357 72.5) (width 0.25) (layer "F.Cu") (net 231) (uuid "ea84c220-032e-53dd-91f9-fbc118a26562"))
+	(via (at 122.643 67.25) (size 0.4) (drill 0.2) (layers "F.Cu" "B.Cu") (net 291) (uuid "cec18c6d-77e2-5ae2-ade8-9e690ecba785"))
+	(segment (start 123.27 67.25) (end 122.643 67.25) (width 0.25) (layer "F.Cu") (net 291) (uuid "d88505af-6768-5672-8432-395fd4391ece"))
+	(via (at 124.857 67.25) (size 0.4) (drill 0.2) (layers "F.Cu" "B.Cu") (net 231) (uuid "a48e871a-3096-5cfc-b2d1-4e162badd978"))
+	(segment (start 124.23 67.25) (end 124.857 67.25) (width 0.25) (layer "F.Cu") (net 231) (uuid "c9bbbdcf-b965-5d6f-893a-40951a4ceacf"))
+	(via (at 99.357 75.25) (size 0.4) (drill 0.2) (layers "F.Cu" "B.Cu") (net 291) (uuid "91f53923-9e16-5015-a98d-8a5e984f9e78"))
+	(segment (start 98.73 75.25) (end 99.357 75.25) (width 0.25) (layer "F.Cu") (net 291) (uuid "4185986e-b7fe-5fe7-8199-e352d87c0d69"))
+	(via (at 97.143 75.25) (size 0.4) (drill 0.2) (layers "F.Cu" "B.Cu") (net 231) (uuid "03c77999-fa00-572e-a8f3-ca6942563d6e"))
+	(segment (start 97.77 75.25) (end 97.143 75.25) (width 0.25) (layer "F.Cu") (net 231) (uuid "2d8b963c-f154-554e-8585-830f9615fa44"))
 	(via (at 144.357 87.25) (size 0.4) (drill 0.2) (layers "F.Cu" "B.Cu") (net 231) (uuid "bf54f94c-53d0-5219-96ff-b018d81daf0f"))
 	(segment (start 143.73 87.25) (end 144.357 87.25) (width 0.25) (layer "F.Cu") (net 231) (uuid "13012d02-3c78-5d3d-8f7a-a004495a345b"))
-	(via (at 139.22 65) (size 0.4) (drill 0.2) (layers "F.Cu" "B.Cu") (net 231) (uuid "7a25e619-ebe9-5628-bad8-138d2884ec7f"))
-	(segment (start 139.9625 65) (end 139.22 65) (width 0.25) (layer "F.Cu") (net 231) (uuid "d7a7c2ab-a86a-5615-befa-b639d6c7f60d"))
+	(via (at 142.47 54.5) (size 0.4) (drill 0.2) (layers "F.Cu" "B.Cu") (net 231) (uuid "9d3155c2-32a9-5c19-acd7-3039515cbc76"))
+	(segment (start 143.2125 54.5) (end 142.47 54.5) (width 0.25) (layer "F.Cu") (net 231) (uuid "6352aacd-e14b-51d9-86cd-8c0ca158a286"))
 	(via (at 84.0938 59.4723) (size 0.4) (drill 0.2) (layers "F.Cu" "B.Cu") (net 231) (uuid "89231c1b-ec4d-5816-8d45-4ec27aa9b5c1"))
 	(segment (start 83.9 58) (end 84.0938 59.4723) (width 0.25) (layer "F.Cu") (net 231) (uuid "7f8af36b-ace1-59fa-bfae-65f4c5ad7839"))
 	(via (at 87.3388 59.7756) (size 0.4) (drill 0.2) (layers "F.Cu" "B.Cu") (net 231) (uuid "06eca4b9-8ba7-504f-ad01-4635988ee960"))
@@ -63955,102 +63955,102 @@
 	(segment (start 93.3125 95.45) (end 92.9494 96.079) (width 0.25) (layer "F.Cu") (net 231) (uuid "7c93dd55-ec39-5e57-b3c9-e48340696a56"))
 	(via (at 88.4494 96.579) (size 0.4) (drill 0.2) (layers "F.Cu" "B.Cu") (net 231) (uuid "34ce42ea-219a-5685-970f-6ea5fd023b38"))
 	(segment (start 88.8125 95.95) (end 88.4494 96.579) (width 0.25) (layer "F.Cu") (net 231) (uuid "74e46f4c-8d1f-5221-b978-3aeb3a3a9f78"))
-	(via (at 108.156 60.75) (size 0.4) (drill 0.2) (layers "F.Cu" "B.Cu") (net 291) (uuid "3dd40f17-6c40-50cc-b26d-c1cac8c7bfef"))
-	(segment (start 108.74 60.75) (end 108.156 60.75) (width 0.25) (layer "F.Cu") (net 291) (uuid "eba42f16-f79f-5445-b358-97be8c297f02"))
-	(via (at 122.8175 64.5) (size 0.4) (drill 0.2) (layers "F.Cu" "B.Cu") (net 231) (uuid "7378c0c2-4d75-5842-855c-1f32b4ba802b"))
-	(segment (start 122.075 64.5) (end 122.8175 64.5) (width 0.25) (layer "F.Cu") (net 231) (uuid "8386348d-5998-5aed-be66-0240393b1dbe"))
-	(via (at 133.344 64.5) (size 0.4) (drill 0.2) (layers "F.Cu" "B.Cu") (net 291) (uuid "cfa397be-e60c-5264-b21f-1fb0f0c95a03"))
-	(segment (start 132.76 64.5) (end 133.344 64.5) (width 0.25) (layer "F.Cu") (net 291) (uuid "e718ab72-4ee5-56f3-9f3d-61910de9beef"))
-	(via (at 143.344 81.25) (size 0.4) (drill 0.2) (layers "F.Cu" "B.Cu") (net 291) (uuid "5e23cc2c-aeef-5ecb-9f4a-aa38af51fdb4"))
-	(segment (start 142.76 81.25) (end 143.344 81.25) (width 0.25) (layer "F.Cu") (net 291) (uuid "80a3e168-81cf-53dc-9f06-d67af6696af5"))
-	(via (at 133.344 63) (size 0.4) (drill 0.2) (layers "F.Cu" "B.Cu") (net 291) (uuid "0dd28add-a118-5377-b658-1d30ddf2a8a6"))
-	(segment (start 132.76 63) (end 133.344 63) (width 0.25) (layer "F.Cu") (net 291) (uuid "dc8bc84d-3e1a-511d-9bf5-f79cab718c45"))
-	(via (at 110.75 100.344) (size 0.4) (drill 0.2) (layers "F.Cu" "B.Cu") (net 231) (uuid "73610eb7-7c21-54cb-81ea-dcbcb8a6ed81"))
-	(segment (start 110.75 99.76) (end 110.75 100.344) (width 0.25) (layer "F.Cu") (net 231) (uuid "ce0a3d2c-2929-5b7f-b76c-9afb3cd1021b"))
-	(via (at 119.344 67.75) (size 0.4) (drill 0.2) (layers "F.Cu" "B.Cu") (net 231) (uuid "341a5263-351e-5a6c-88cf-407b1205a961"))
-	(segment (start 118.76 67.75) (end 119.344 67.75) (width 0.25) (layer "F.Cu") (net 231) (uuid "0b3befdd-50ab-5a06-a6a6-6d82fd792b2a"))
-	(via (at 122.844 62.75) (size 0.4) (drill 0.2) (layers "F.Cu" "B.Cu") (net 291) (uuid "d3cd99ad-325f-5045-91ce-ee18524b7c39"))
-	(segment (start 122.26 62.75) (end 122.844 62.75) (width 0.25) (layer "F.Cu") (net 291) (uuid "a5ae4056-cc9d-5aeb-ac85-02754faaf9b1"))
-	(via (at 125.344 62.75) (size 0.4) (drill 0.2) (layers "F.Cu" "B.Cu") (net 231) (uuid "046fed46-685d-5027-b0f6-9b1cecf4b828"))
-	(segment (start 124.76 62.75) (end 125.344 62.75) (width 0.25) (layer "F.Cu") (net 231) (uuid "55d6ecf2-4654-5968-9f7a-dc7622dbce4f"))
-	(via (at 117.75 72.156) (size 0.4) (drill 0.2) (layers "F.Cu" "B.Cu") (net 231) (uuid "e2e3b028-4f0f-54f9-924c-4f4584a0d06b"))
-	(segment (start 117.75 72.74) (end 117.75 72.156) (width 0.25) (layer "F.Cu") (net 231) (uuid "9c849968-5242-53db-9a93-67b3a2c07411"))
-	(via (at 119.25 71.156) (size 0.4) (drill 0.2) (layers "F.Cu" "B.Cu") (net 231) (uuid "5e113ec6-1c41-5f63-8552-c73472800424"))
-	(segment (start 119.25 71.74) (end 119.25 71.156) (width 0.25) (layer "F.Cu") (net 231) (uuid "99278ba5-d3a5-59c8-a764-0271d881a7fe"))
-	(via (at 117.75 69.656) (size 0.4) (drill 0.2) (layers "F.Cu" "B.Cu") (net 231) (uuid "14bd92d4-4d68-5b97-b7f8-0e2bf4d1137a"))
-	(segment (start 117.75 70.24) (end 117.75 69.656) (width 0.25) (layer "F.Cu") (net 231) (uuid "3f7c52aa-e2c4-51af-9203-4a8d86c9ed2e"))
-	(via (at 120.75 69.656) (size 0.4) (drill 0.2) (layers "F.Cu" "B.Cu") (net 231) (uuid "1d324aa2-acb3-5035-94bb-ac951b310719"))
-	(segment (start 120.75 70.24) (end 120.75 69.656) (width 0.25) (layer "F.Cu") (net 231) (uuid "f1cbff45-c7ca-598d-ba5c-92b7e1f02525"))
-	(via (at 113 64.656) (size 0.4) (drill 0.2) (layers "F.Cu" "B.Cu") (net 231) (uuid "e77ab212-0215-598d-9336-ec6ec91786c1"))
-	(segment (start 113 65.24) (end 113 64.656) (width 0.25) (layer "F.Cu") (net 231) (uuid "ce3192e6-46f6-525e-9004-1cc63a8c3e7c"))
-	(via (at 119.25 68.656) (size 0.4) (drill 0.2) (layers "F.Cu" "B.Cu") (net 231) (uuid "c589c2cc-5665-56b6-b7f9-2a7fba4ad177"))
-	(segment (start 119.25 69.24) (end 119.25 68.656) (width 0.25) (layer "F.Cu") (net 231) (uuid "a9e8e2c0-1b3c-576b-96f8-e32b1bc49477"))
-	(via (at 111.5 64.656) (size 0.4) (drill 0.2) (layers "F.Cu" "B.Cu") (net 231) (uuid "c6a18ed4-ba15-508a-b20e-dd8f315ac491"))
-	(segment (start 111.5 65.24) (end 111.5 64.656) (width 0.25) (layer "F.Cu") (net 231) (uuid "b8042850-d7e1-5c8d-9c9f-7a1e9f3a28d2"))
-	(via (at 114.5 64.656) (size 0.4) (drill 0.2) (layers "F.Cu" "B.Cu") (net 231) (uuid "e6ddad36-81cc-513e-bf4e-390471be8ee1"))
-	(segment (start 114.5 65.24) (end 114.5 64.656) (width 0.25) (layer "F.Cu") (net 231) (uuid "f9d6d811-33d1-5852-8b48-f95c4db38fdd"))
-	(via (at 120.75 67.156) (size 0.4) (drill 0.2) (layers "F.Cu" "B.Cu") (net 231) (uuid "1086dd97-096d-54f3-aaba-a63678e91d76"))
-	(segment (start 120.75 67.74) (end 120.75 67.156) (width 0.25) (layer "F.Cu") (net 231) (uuid "48086fec-0382-543c-a92d-b7ef7ab61a77"))
-	(via (at 110 64.656) (size 0.4) (drill 0.2) (layers "F.Cu" "B.Cu") (net 231) (uuid "a22b4dc6-0ae2-5e5a-8a8a-c380e64c16e1"))
-	(segment (start 110 65.24) (end 110 64.656) (width 0.25) (layer "F.Cu") (net 231) (uuid "4a1c5304-541c-5fb9-9b1d-44455624b666"))
-	(via (at 122.75 65.656) (size 0.4) (drill 0.2) (layers "F.Cu" "B.Cu") (net 231) (uuid "2fd1e3c1-4e36-5b03-80d2-e94f6e173ef6"))
-	(segment (start 122.75 66.24) (end 122.75 65.656) (width 0.25) (layer "F.Cu") (net 231) (uuid "76d3795e-1432-596d-bf7b-23136379de30"))
-	(via (at 127.344 68.75) (size 0.4) (drill 0.2) (layers "F.Cu" "B.Cu") (net 231) (uuid "c834a2f7-7c18-57fb-99a4-acc6d6f4c9bd"))
-	(segment (start 126.76 68.75) (end 127.344 68.75) (width 0.25) (layer "F.Cu") (net 231) (uuid "14bedd4c-241f-534a-a684-ee5c600ab103"))
-	(via (at 125.844 67.25) (size 0.4) (drill 0.2) (layers "F.Cu" "B.Cu") (net 231) (uuid "8d92380a-04ba-5b61-8b78-e8124e30bf93"))
-	(segment (start 125.26 67.25) (end 125.844 67.25) (width 0.25) (layer "F.Cu") (net 231) (uuid "b4a77bd1-7051-5234-844c-e23b772f025b"))
-	(via (at 140.844 81.25) (size 0.4) (drill 0.2) (layers "F.Cu" "B.Cu") (net 291) (uuid "b80d03cb-aae5-5a0c-9c47-3178cc3c45ff"))
-	(segment (start 140.26 81.25) (end 140.844 81.25) (width 0.25) (layer "F.Cu") (net 291) (uuid "5687d27f-2218-5b74-8055-fe83f1a932ba"))
-	(via (at 142.344 79.75) (size 0.4) (drill 0.2) (layers "F.Cu" "B.Cu") (net 291) (uuid "37f6ddb7-11b8-5435-95f5-d1e6a78cd6df"))
-	(segment (start 141.76 79.75) (end 142.344 79.75) (width 0.25) (layer "F.Cu") (net 291) (uuid "b3500d4b-4b0f-5fa3-8609-0813e9d4809e"))
+	(via (at 106.656 62.25) (size 0.4) (drill 0.2) (layers "F.Cu" "B.Cu") (net 291) (uuid "f183904b-265e-5609-bd15-3c03fa795be0"))
+	(segment (start 107.24 62.25) (end 106.656 62.25) (width 0.25) (layer "F.Cu") (net 291) (uuid "ec3b89cc-77b6-544a-aa24-60ed90f1ed51"))
+	(via (at 123.8175 75) (size 0.4) (drill 0.2) (layers "F.Cu" "B.Cu") (net 231) (uuid "88c68ac4-9fa8-53a2-b56e-26d179c3dce3"))
+	(segment (start 123.075 75) (end 123.8175 75) (width 0.25) (layer "F.Cu") (net 231) (uuid "3fe66599-5627-599e-83ba-c856b87fa368"))
+	(via (at 135.344 68.25) (size 0.4) (drill 0.2) (layers "F.Cu" "B.Cu") (net 291) (uuid "d8bc39c2-f29f-5093-8451-cd481940fee2"))
+	(segment (start 134.76 68.25) (end 135.344 68.25) (width 0.25) (layer "F.Cu") (net 291) (uuid "bdca378a-8027-547f-a29c-74a8a3159ce5"))
+	(via (at 134.344 65.25) (size 0.4) (drill 0.2) (layers "F.Cu" "B.Cu") (net 291) (uuid "c42059d0-ee90-5ab0-ad93-dda961b57dc5"))
+	(segment (start 133.76 65.25) (end 134.344 65.25) (width 0.25) (layer "F.Cu") (net 291) (uuid "0193f816-aa52-5e51-99d5-facc93a1a5c4"))
+	(via (at 140.344 66.75) (size 0.4) (drill 0.2) (layers "F.Cu" "B.Cu") (net 291) (uuid "252cc440-bcc7-5144-adbb-5d5b91d1f6b6"))
+	(segment (start 139.76 66.75) (end 140.344 66.75) (width 0.25) (layer "F.Cu") (net 291) (uuid "6d74549f-4fe5-5abb-bbff-424a0a418d5c"))
+	(via (at 92.75 83.844) (size 0.4) (drill 0.2) (layers "F.Cu" "B.Cu") (net 231) (uuid "834a1b65-fc78-5584-aca3-734cef03f606"))
+	(segment (start 92.75 83.26) (end 92.75 83.844) (width 0.25) (layer "F.Cu") (net 231) (uuid "37392ccf-32fc-5372-8c46-6fd12faf6790"))
+	(via (at 127.344 67.25) (size 0.4) (drill 0.2) (layers "F.Cu" "B.Cu") (net 231) (uuid "9341f654-ec43-5610-90d8-37856921ce38"))
+	(segment (start 126.76 67.25) (end 127.344 67.25) (width 0.25) (layer "F.Cu") (net 231) (uuid "6649308f-c58a-550d-bda2-2cc34ec8e9a7"))
+	(via (at 121.844 60.25) (size 0.4) (drill 0.2) (layers "F.Cu" "B.Cu") (net 291) (uuid "b2fb3b50-54c0-56de-8367-15d49f66973c"))
+	(segment (start 121.26 60.25) (end 121.844 60.25) (width 0.25) (layer "F.Cu") (net 291) (uuid "535ebef2-2e18-529b-864f-3e9650ff1c86"))
+	(via (at 119.344 59.75) (size 0.4) (drill 0.2) (layers "F.Cu" "B.Cu") (net 231) (uuid "3930bffa-e3c5-5040-9e0e-7ba5623f12e1"))
+	(segment (start 118.76 59.75) (end 119.344 59.75) (width 0.25) (layer "F.Cu") (net 231) (uuid "4fbd5c7d-f8db-57b8-838f-c704e9c707fe"))
+	(via (at 117.75 69.656) (size 0.4) (drill 0.2) (layers "F.Cu" "B.Cu") (net 231) (uuid "2996fa2c-d501-54e3-be5b-f6b519cce77f"))
+	(segment (start 117.75 70.24) (end 117.75 69.656) (width 0.25) (layer "F.Cu") (net 231) (uuid "ea198d8c-5a9f-5071-b4b1-5c36c626d5c8"))
+	(via (at 119.25 68.656) (size 0.4) (drill 0.2) (layers "F.Cu" "B.Cu") (net 231) (uuid "144219a9-ef1b-552c-bb50-85cdec6c8656"))
+	(segment (start 119.25 69.24) (end 119.25 68.656) (width 0.25) (layer "F.Cu") (net 231) (uuid "129dfae9-f296-569a-ba65-de06ed4a4b3f"))
+	(via (at 117.75 67.156) (size 0.4) (drill 0.2) (layers "F.Cu" "B.Cu") (net 231) (uuid "685adbec-3824-558d-8a19-16ec7951efc9"))
+	(segment (start 117.75 67.74) (end 117.75 67.156) (width 0.25) (layer "F.Cu") (net 231) (uuid "07712c62-6b4b-5a06-95e8-4f9c79b683cb"))
+	(via (at 110.75 64.656) (size 0.4) (drill 0.2) (layers "F.Cu" "B.Cu") (net 231) (uuid "2fc5fa48-b880-545d-af17-265fffd3a70c"))
+	(segment (start 110.75 65.24) (end 110.75 64.656) (width 0.25) (layer "F.Cu") (net 231) (uuid "8f2f9e2b-3293-51f5-ba1c-461260b273bb"))
+	(via (at 120.75 67.156) (size 0.4) (drill 0.2) (layers "F.Cu" "B.Cu") (net 231) (uuid "1c6997c2-b668-5d0a-9cb6-8bb090ee5938"))
+	(segment (start 120.75 67.74) (end 120.75 67.156) (width 0.25) (layer "F.Cu") (net 231) (uuid "fcc9b90f-db19-59aa-8efa-358bec8fa6d8"))
+	(via (at 119.25 66.156) (size 0.4) (drill 0.2) (layers "F.Cu" "B.Cu") (net 231) (uuid "56fb261e-f439-515c-9d3f-c9b5910bb1f7"))
+	(segment (start 119.25 66.74) (end 119.25 66.156) (width 0.25) (layer "F.Cu") (net 231) (uuid "6b8b59d9-4917-56dd-8714-966b3905ebfd"))
+	(via (at 109.25 64.656) (size 0.4) (drill 0.2) (layers "F.Cu" "B.Cu") (net 231) (uuid "e6883004-bfaa-537d-af48-1f780715ada5"))
+	(segment (start 109.25 65.24) (end 109.25 64.656) (width 0.25) (layer "F.Cu") (net 231) (uuid "6045b39c-8650-59e5-9680-a0c68afac9f5"))
+	(via (at 113.5 62.156) (size 0.4) (drill 0.2) (layers "F.Cu" "B.Cu") (net 231) (uuid "4da88022-709d-5523-912d-78238a8fd579"))
+	(segment (start 113.5 62.74) (end 113.5 62.156) (width 0.25) (layer "F.Cu") (net 231) (uuid "8b9f396a-3ee9-5a57-ab52-ec4651afc4f7"))
+	(via (at 120.75 64.656) (size 0.4) (drill 0.2) (layers "F.Cu" "B.Cu") (net 231) (uuid "f5b4369a-c44c-59fc-a801-11dc4a6eba3a"))
+	(segment (start 120.75 65.24) (end 120.75 64.656) (width 0.25) (layer "F.Cu") (net 231) (uuid "6e9c4e24-2874-5110-8013-0b7377c9c7aa"))
+	(via (at 122.25 64.156) (size 0.4) (drill 0.2) (layers "F.Cu" "B.Cu") (net 231) (uuid "d4d600c7-4432-5f65-a254-7730132505cc"))
+	(segment (start 122.25 64.74) (end 122.25 64.156) (width 0.25) (layer "F.Cu") (net 231) (uuid "64638c18-74d1-51fe-afa4-d975f6d524c3"))
+	(via (at 123.75 64.156) (size 0.4) (drill 0.2) (layers "F.Cu" "B.Cu") (net 231) (uuid "65c459c6-cead-5fd2-ab1d-dd136e21141d"))
+	(segment (start 123.75 64.74) (end 123.75 64.156) (width 0.25) (layer "F.Cu") (net 231) (uuid "c96b3426-2dba-5bea-bc5a-726387ee7cca"))
+	(via (at 108.844 63.75) (size 0.4) (drill 0.2) (layers "F.Cu" "B.Cu") (net 231) (uuid "6e9a8667-e48a-576b-9d13-b4dd3d2c24e4"))
+	(segment (start 108.26 63.75) (end 108.844 63.75) (width 0.25) (layer "F.Cu") (net 231) (uuid "c3f79a7d-00bb-5868-8f48-6bb7191bb6ad"))
+	(via (at 132.844 73.25) (size 0.4) (drill 0.2) (layers "F.Cu" "B.Cu") (net 231) (uuid "ed8bbcf6-0707-5c0c-9f89-c808305dd7e7"))
+	(segment (start 132.26 73.25) (end 132.844 73.25) (width 0.25) (layer "F.Cu") (net 231) (uuid "49ad6cca-3022-5d28-8ee2-4b0f82ac768c"))
+	(via (at 135.844 81.75) (size 0.4) (drill 0.2) (layers "F.Cu" "B.Cu") (net 291) (uuid "a6905554-ebfa-5fdc-827f-a37ed2511cd0"))
+	(segment (start 135.26 81.75) (end 135.844 81.75) (width 0.25) (layer "F.Cu") (net 291) (uuid "d4f2ac7e-84ae-582f-b24b-22b19ee6faa8"))
+	(via (at 143.344 81.25) (size 0.4) (drill 0.2) (layers "F.Cu" "B.Cu") (net 291) (uuid "cc861011-ca69-5526-88c5-4bd48823dae0"))
+	(segment (start 142.76 81.25) (end 143.344 81.25) (width 0.25) (layer "F.Cu") (net 291) (uuid "7ee11810-6145-56e5-9632-15b2823a6bee"))
 	(via (at 116.844 71.25) (size 0.4) (drill 0.2) (layers "F.Cu" "B.Cu") (net 291) (uuid "9a73b517-6408-5171-9120-106531ddc9d1"))
 	(segment (start 116.26 71.25) (end 116.844 71.25) (width 0.25) (layer "F.Cu") (net 291) (uuid "2d2ceacb-3dec-5d30-a2ce-2ccb2fc774ba"))
-	(via (at 88.094 76.25) (size 0.4) (drill 0.2) (layers "F.Cu" "B.Cu") (net 231) (uuid "d9a3a31a-b6b5-55b3-8564-feda20fc8209"))
-	(segment (start 87.51 76.25) (end 88.094 76.25) (width 0.25) (layer "F.Cu") (net 231) (uuid "50f0d3fe-e9bd-5d10-9064-d7d899478fee"))
-	(via (at 138.344 69.75) (size 0.4) (drill 0.2) (layers "F.Cu" "B.Cu") (net 291) (uuid "933ae326-17d9-5f79-ae5d-aafb50c4db03"))
-	(segment (start 137.76 69.75) (end 138.344 69.75) (width 0.25) (layer "F.Cu") (net 291) (uuid "5c4a7450-95ab-5df8-a498-442df291dd75"))
-	(via (at 139.844 78.25) (size 0.4) (drill 0.2) (layers "F.Cu" "B.Cu") (net 231) (uuid "e2b010a1-891f-5373-a27b-9e601d0af3b3"))
-	(segment (start 139.26 78.25) (end 139.844 78.25) (width 0.25) (layer "F.Cu") (net 231) (uuid "b77f9b30-f022-5b3a-a75b-d8c7d7283f0c"))
-	(via (at 139.844 79.75) (size 0.4) (drill 0.2) (layers "F.Cu" "B.Cu") (net 291) (uuid "9ba2eb6a-c675-5c58-97e5-b84b1dc143bf"))
-	(segment (start 139.26 79.75) (end 139.844 79.75) (width 0.25) (layer "F.Cu") (net 291) (uuid "c2b9c3ac-e817-5f94-8601-5c006153ec4e"))
-	(via (at 122.344 72.75) (size 0.4) (drill 0.2) (layers "F.Cu" "B.Cu") (net 291) (uuid "55c6f1e0-e00d-5227-8326-afc7f0d0797d"))
-	(segment (start 121.76 72.75) (end 122.344 72.75) (width 0.25) (layer "F.Cu") (net 291) (uuid "2f7b403a-cc01-5e67-9249-8a07f3aab2d6"))
-	(via (at 142.344 78.25) (size 0.4) (drill 0.2) (layers "F.Cu" "B.Cu") (net 291) (uuid "cd549fd5-3a4d-59dd-800b-df4e28965434"))
-	(segment (start 141.76 78.25) (end 142.344 78.25) (width 0.25) (layer "F.Cu") (net 291) (uuid "32450c11-6b43-59b6-ac4e-ac45d685753e"))
-	(via (at 130.844 62.75) (size 0.4) (drill 0.2) (layers "F.Cu" "B.Cu") (net 291) (uuid "34e8953a-bea9-5a1a-8360-3fa80a6ab7b8"))
-	(segment (start 130.26 62.75) (end 130.844 62.75) (width 0.25) (layer "F.Cu") (net 291) (uuid "1031437f-b924-5841-be5d-30a7236bbb3d"))
+	(via (at 89.344 74.25) (size 0.4) (drill 0.2) (layers "F.Cu" "B.Cu") (net 231) (uuid "47254d2c-ab14-5491-bfd9-c1bad9f093af"))
+	(segment (start 88.76 74.25) (end 89.344 74.25) (width 0.25) (layer "F.Cu") (net 231) (uuid "bfd0778c-78e0-54e2-abe3-f7b9094ebb69"))
+	(via (at 137.844 72.75) (size 0.4) (drill 0.2) (layers "F.Cu" "B.Cu") (net 291) (uuid "d9d60571-fc35-5456-864f-b1ae3c2212f4"))
+	(segment (start 137.26 72.75) (end 137.844 72.75) (width 0.25) (layer "F.Cu") (net 291) (uuid "4820e4e0-289a-5d31-ab63-18ebf1cd025b"))
+	(via (at 140.844 81.25) (size 0.4) (drill 0.2) (layers "F.Cu" "B.Cu") (net 231) (uuid "81ebcc0f-fc84-5116-a9f9-0eeda3f5e533"))
+	(segment (start 140.26 81.25) (end 140.844 81.25) (width 0.25) (layer "F.Cu") (net 231) (uuid "f0e26478-fba3-503a-adf1-b47156e16a15"))
+	(via (at 142.344 79.5) (size 0.4) (drill 0.2) (layers "F.Cu" "B.Cu") (net 291) (uuid "bc5824d9-334a-5c69-a5c3-1c042c340ac1"))
+	(segment (start 141.76 79.5) (end 142.344 79.5) (width 0.25) (layer "F.Cu") (net 291) (uuid "d2b497b6-8081-5145-9b8f-0299205598ce"))
+	(via (at 122.344 70.25) (size 0.4) (drill 0.2) (layers "F.Cu" "B.Cu") (net 291) (uuid "1cc49507-d3fa-58d1-be42-fc949a53c905"))
+	(segment (start 121.76 70.25) (end 122.344 70.25) (width 0.25) (layer "F.Cu") (net 291) (uuid "1981028f-da84-59da-900d-d93a70ecc907"))
+	(via (at 142.344 78) (size 0.4) (drill 0.2) (layers "F.Cu" "B.Cu") (net 291) (uuid "467a4b46-9488-5dfa-8501-cf48a3c1a12e"))
+	(segment (start 141.76 78) (end 142.344 78) (width 0.25) (layer "F.Cu") (net 291) (uuid "875743b9-096e-5344-8f92-5e07dc4f063e"))
+	(via (at 134.844 66.75) (size 0.4) (drill 0.2) (layers "F.Cu" "B.Cu") (net 291) (uuid "069bf539-942c-571e-a375-d5f350362ec9"))
+	(segment (start 134.26 66.75) (end 134.844 66.75) (width 0.25) (layer "F.Cu") (net 291) (uuid "e1fd278f-b04b-5a25-8894-3db2354bd4ff"))
 	(via (at 66.344 63.5) (size 0.4) (drill 0.2) (layers "F.Cu" "B.Cu") (net 231) (uuid "712fc713-7fef-506d-852f-04ecff9f6e50"))
 	(segment (start 65.76 63.5) (end 66.344 63.5) (width 0.25) (layer "F.Cu") (net 231) (uuid "5044af97-277f-5d35-81f1-1286ff2873b4"))
 	(via (at 66.344 76.5) (size 0.4) (drill 0.2) (layers "F.Cu" "B.Cu") (net 231) (uuid "4daa6842-2cc3-5255-80db-12949719101f"))
 	(segment (start 65.76 76.5) (end 66.344 76.5) (width 0.25) (layer "F.Cu") (net 231) (uuid "b8034334-c680-5510-8516-d9d0db31932e"))
-	(via (at 88.094 74.75) (size 0.4) (drill 0.2) (layers "F.Cu" "B.Cu") (net 291) (uuid "4d441a1c-cfea-51d6-b687-c88b9a4e816d"))
-	(segment (start 87.51 74.75) (end 88.094 74.75) (width 0.25) (layer "F.Cu") (net 291) (uuid "07e1a3e0-8eb8-50bd-b916-d27730aefa08"))
-	(via (at 91.344 73.25) (size 0.4) (drill 0.2) (layers "F.Cu" "B.Cu") (net 291) (uuid "0bf3064e-c69c-5eb1-9a31-399fe5c93d1c"))
-	(segment (start 90.76 73.25) (end 91.344 73.25) (width 0.25) (layer "F.Cu") (net 291) (uuid "1f3de634-18ef-57d2-8b98-b9c3ac8e1fca"))
-	(via (at 76.094 76.75) (size 0.4) (drill 0.2) (layers "F.Cu" "B.Cu") (net 291) (uuid "7e4f9a71-cc78-5551-8940-4ed01f4f04d9"))
-	(segment (start 75.51 76.75) (end 76.094 76.75) (width 0.25) (layer "F.Cu") (net 291) (uuid "1dce94cd-0060-553f-b15d-3c70e3398743"))
+	(via (at 85.594 80.75) (size 0.4) (drill 0.2) (layers "F.Cu" "B.Cu") (net 291) (uuid "a1b92352-c413-56b7-b6ed-27aa688aa852"))
+	(segment (start 85.01 80.75) (end 85.594 80.75) (width 0.25) (layer "F.Cu") (net 291) (uuid "f16a1665-6d7a-5be0-b80b-388fad915c70"))
+	(via (at 87.094 76.75) (size 0.4) (drill 0.2) (layers "F.Cu" "B.Cu") (net 291) (uuid "f840c7be-68b2-5779-828b-684d343b42fb"))
+	(segment (start 86.51 76.75) (end 87.094 76.75) (width 0.25) (layer "F.Cu") (net 291) (uuid "d360491b-0552-5b58-8c26-2a88603376f0"))
+	(via (at 76.844 76.75) (size 0.4) (drill 0.2) (layers "F.Cu" "B.Cu") (net 291) (uuid "a613cd2e-d5f5-5ef1-b1d9-648fc56d4a02"))
+	(segment (start 76.26 76.75) (end 76.844 76.75) (width 0.25) (layer "F.Cu") (net 291) (uuid "caa876d9-033e-5771-85e5-abafaa13f760"))
 	(via (at 74.094 79) (size 0.4) (drill 0.2) (layers "F.Cu" "B.Cu") (net 291) (uuid "a7b01cca-eefe-59b0-a833-485e965e1f3e"))
 	(segment (start 73.51 79) (end 74.094 79) (width 0.25) (layer "F.Cu") (net 291) (uuid "9cf1454b-46c5-58d7-b238-7bf104cc5cec"))
-	(via (at 76.094 75.25) (size 0.4) (drill 0.2) (layers "F.Cu" "B.Cu") (net 291) (uuid "ca0463cf-40f7-570b-8290-a4894a958c99"))
-	(segment (start 75.51 75.25) (end 76.094 75.25) (width 0.25) (layer "F.Cu") (net 291) (uuid "a6b69ade-0c97-5165-be2c-4ea344dad105"))
-	(via (at 85.594 80.75) (size 0.4) (drill 0.2) (layers "F.Cu" "B.Cu") (net 291) (uuid "516b3f74-c110-5ea4-9fc2-149db540bb0b"))
-	(segment (start 85.01 80.75) (end 85.594 80.75) (width 0.25) (layer "F.Cu") (net 291) (uuid "9d345f28-22d0-5f78-96a2-c941da6d0c06"))
-	(via (at 140.406 63.25) (size 0.4) (drill 0.2) (layers "F.Cu" "B.Cu") (net 291) (uuid "787703c5-aac1-5ca4-9758-1ae07f8685c8"))
-	(segment (start 140.99 63.25) (end 140.406 63.25) (width 0.25) (layer "F.Cu") (net 291) (uuid "ca51bc23-2a9f-5797-bb48-f3982a8df9dd"))
+	(via (at 76.844 75.25) (size 0.4) (drill 0.2) (layers "F.Cu" "B.Cu") (net 291) (uuid "ad774a48-ced0-556e-8054-cf33acc835e6"))
+	(segment (start 76.26 75.25) (end 76.844 75.25) (width 0.25) (layer "F.Cu") (net 291) (uuid "6e6d4e00-b6ea-5737-a125-b75695d60deb"))
+	(via (at 85.594 79.25) (size 0.4) (drill 0.2) (layers "F.Cu" "B.Cu") (net 291) (uuid "225f7e34-34b3-5f08-a3d9-e7f85269dd83"))
+	(segment (start 85.01 79.25) (end 85.594 79.25) (width 0.25) (layer "F.Cu") (net 291) (uuid "7676bcc7-2aaf-554f-a51f-c8a0ba34f4a3"))
+	(via (at 143.656 52.75) (size 0.4) (drill 0.2) (layers "F.Cu" "B.Cu") (net 291) (uuid "6c3e6eed-655d-53f3-b92f-634cc37af881"))
+	(segment (start 144.24 52.75) (end 143.656 52.75) (width 0.25) (layer "F.Cu") (net 291) (uuid "d59ce25a-1c8e-543b-b3a7-35ff252917ee"))
 	(via (at 117.344 52.5) (size 0.4) (drill 0.2) (layers "F.Cu" "B.Cu") (net 231) (uuid "260f2cbd-39cd-5914-ab7f-a70301c90a22"))
 	(segment (start 116.76 52.5) (end 117.344 52.5) (width 0.25) (layer "F.Cu") (net 231) (uuid "ab0a1097-0957-5da2-9816-6c11f693a77b"))
-	(via (at 105.844 63.25) (size 0.4) (drill 0.2) (layers "F.Cu" "B.Cu") (net 291) (uuid "7062b56a-0364-59c8-8bf6-a62cb229f323"))
-	(segment (start 105.26 63.25) (end 105.844 63.25) (width 0.25) (layer "F.Cu") (net 291) (uuid "5a2574e5-fec5-563f-9232-179b0832b956"))
-	(via (at 107.344 57.25) (size 0.4) (drill 0.2) (layers "F.Cu" "B.Cu") (net 291) (uuid "51231500-5e81-5048-9e34-fb3049c70282"))
-	(segment (start 106.76 57.25) (end 107.344 57.25) (width 0.25) (layer "F.Cu") (net 291) (uuid "558e2f73-a0ca-5fd1-9ca6-f55c47606c9f"))
-	(via (at 111.844 57.75) (size 0.4) (drill 0.2) (layers "F.Cu" "B.Cu") (net 291) (uuid "b328037d-8f00-53c7-b242-c608a1ba2b9b"))
-	(segment (start 111.26 57.75) (end 111.844 57.75) (width 0.25) (layer "F.Cu") (net 291) (uuid "63866452-ea45-5be4-9f4e-59446982a042"))
-	(via (at 116.844 68.25) (size 0.4) (drill 0.2) (layers "F.Cu" "B.Cu") (net 291) (uuid "0d7744eb-8c16-55d6-afe7-4dd67be9417a"))
-	(segment (start 116.26 68.25) (end 116.844 68.25) (width 0.25) (layer "F.Cu") (net 291) (uuid "e6b1a45a-99dd-5e42-bd16-e10102d9d203"))
-	(via (at 117.344 63.75) (size 0.4) (drill 0.2) (layers "F.Cu" "B.Cu") (net 291) (uuid "58c15008-98e1-5334-afbf-0e6b62e7fc66"))
-	(segment (start 116.76 63.75) (end 117.344 63.75) (width 0.25) (layer "F.Cu") (net 291) (uuid "90bda0c8-ae94-5f82-8394-1246cd0c8b01"))
-	(via (at 116.844 69.75) (size 0.4) (drill 0.2) (layers "F.Cu" "B.Cu") (net 291) (uuid "77852554-0273-52c8-89ed-4cca931c24cc"))
-	(segment (start 116.26 69.75) (end 116.844 69.75) (width 0.25) (layer "F.Cu") (net 291) (uuid "1af85a81-58ca-514b-b520-0eb2bb679d7f"))
+	(via (at 105.844 64.75) (size 0.4) (drill 0.2) (layers "F.Cu" "B.Cu") (net 291) (uuid "6333e1cc-cee2-5096-b55d-3d5f432f3fc4"))
+	(segment (start 105.26 64.75) (end 105.844 64.75) (width 0.25) (layer "F.Cu") (net 291) (uuid "9876d7b0-5599-54f1-8169-b768cb2cec86"))
+	(via (at 111.344 63.75) (size 0.4) (drill 0.2) (layers "F.Cu" "B.Cu") (net 291) (uuid "eb6092e2-4873-57d6-897f-37510a61e63d"))
+	(segment (start 110.76 63.75) (end 111.344 63.75) (width 0.25) (layer "F.Cu") (net 291) (uuid "9eaddbc9-c3fd-5e21-a530-71e9f0626f39"))
+	(via (at 108.594 60.25) (size 0.4) (drill 0.2) (layers "F.Cu" "B.Cu") (net 291) (uuid "34fb6f1c-bb94-5194-8db9-61925196ee75"))
+	(segment (start 108.01 60.25) (end 108.594 60.25) (width 0.25) (layer "F.Cu") (net 291) (uuid "1fbb0041-2876-53f5-8507-fb40a324e238"))
+	(via (at 111.094 59.25) (size 0.4) (drill 0.2) (layers "F.Cu" "B.Cu") (net 291) (uuid "b1914b67-5c26-5bcb-8407-962d996b4565"))
+	(segment (start 110.51 59.25) (end 111.094 59.25) (width 0.25) (layer "F.Cu") (net 291) (uuid "dc13edce-1ef8-52aa-8c87-f73ee24538d5"))
+	(via (at 116.594 63.75) (size 0.4) (drill 0.2) (layers "F.Cu" "B.Cu") (net 291) (uuid "c16db1da-0def-5c8f-934d-a108e8c0b135"))
+	(segment (start 116.01 63.75) (end 116.594 63.75) (width 0.25) (layer "F.Cu") (net 291) (uuid "3480fab3-eae0-55e7-bd3c-0dff2dbb5a53"))
+	(via (at 116.844 66.75) (size 0.4) (drill 0.2) (layers "F.Cu" "B.Cu") (net 291) (uuid "8f160b4b-6102-59fd-a96e-c56c3c05cdb2"))
+	(segment (start 116.26 66.75) (end 116.844 66.75) (width 0.25) (layer "F.Cu") (net 291) (uuid "d46fd2cd-24f0-5ee8-9600-e9111da7931d"))
 	(via (at 84.156 69.75) (size 0.4) (drill 0.2) (layers "F.Cu" "B.Cu") (net 291) (uuid "2122303f-b3a8-5722-b519-d4c910de3e2f"))
 	(segment (start 84.74 69.75) (end 84.156 69.75) (width 0.25) (layer "F.Cu") (net 291) (uuid "c0947352-0fe8-5d66-a47b-f5fec5a85e82"))
 	(via (at 81.656 68) (size 0.4) (drill 0.2) (layers "F.Cu" "B.Cu") (net 291) (uuid "547d4a6c-82fa-5b79-8f51-767d7e703ec3"))
@@ -64183,44 +64183,44 @@
 	(segment (start 90.49 106.75) (end 89.906 106.75) (width 0.25) (layer "F.Cu") (net 291) (uuid "acf25dce-9f3b-5812-ab28-b9af281936dc"))
 	(via (at 88.094 106.75) (size 0.4) (drill 0.2) (layers "F.Cu" "B.Cu") (net 231) (uuid "211659e6-cfe0-5ec0-bd89-a00af472ff15"))
 	(segment (start 87.51 106.75) (end 88.094 106.75) (width 0.25) (layer "F.Cu") (net 231) (uuid "da78ab7c-421c-5dc9-b8e7-9e4dbd81202b"))
-	(via (at 85.594 78.25) (size 0.4) (drill 0.2) (layers "F.Cu" "B.Cu") (net 231) (uuid "1d79a30e-8bae-5b36-9a21-497d58d614ac"))
-	(segment (start 85.01 78.25) (end 85.594 78.25) (width 0.25) (layer "F.Cu") (net 231) (uuid "6f081e58-e31d-5233-b509-34559a8b6a6f"))
-	(via (at 133.344 66) (size 0.4) (drill 0.2) (layers "F.Cu" "B.Cu") (net 231) (uuid "b362fe36-dc79-50bb-8d98-8bcf5e760ae0"))
-	(segment (start 132.76 66) (end 133.344 66) (width 0.25) (layer "F.Cu") (net 231) (uuid "a8790ca4-d5af-5180-9a20-d484797a7283"))
-	(via (at 144.844 64.75) (size 0.4) (drill 0.2) (layers "F.Cu" "B.Cu") (net 231) (uuid "6e026bfe-9138-5114-ae87-d370ab60ac1d"))
-	(segment (start 144.26 64.75) (end 144.844 64.75) (width 0.25) (layer "F.Cu") (net 231) (uuid "8c5a1a79-e7c9-5489-980f-300cb44c952b"))
-	(via (at 145.094 63.25) (size 0.4) (drill 0.2) (layers "F.Cu" "B.Cu") (net 231) (uuid "42b5c8e4-a834-566d-aae0-832ddeef0913"))
-	(segment (start 144.51 63.25) (end 145.094 63.25) (width 0.25) (layer "F.Cu") (net 231) (uuid "3d9112d5-8605-55b8-b206-9c5ccb426b5e"))
-	(via (at 116.844 59.75) (size 0.4) (drill 0.2) (layers "F.Cu" "B.Cu") (net 231) (uuid "fcf9f99a-28f8-5f44-973a-b6080a6cc918"))
-	(segment (start 116.26 59.75) (end 116.844 59.75) (width 0.25) (layer "F.Cu") (net 231) (uuid "cdfbaa3a-4b14-5d79-94eb-ccbb072c6cad"))
-	(via (at 149.844 64.75) (size 0.4) (drill 0.2) (layers "F.Cu" "B.Cu") (net 231) (uuid "979d0824-d188-538f-a1b6-a6dba9ddcd15"))
-	(segment (start 149.26 64.75) (end 149.844 64.75) (width 0.25) (layer "F.Cu") (net 231) (uuid "7c26ca49-a04c-5618-88f8-43b647cc1073"))
-	(via (at 152.344 64.75) (size 0.4) (drill 0.2) (layers "F.Cu" "B.Cu") (net 231) (uuid "8a056dc6-e442-591d-957b-5ae4096118f7"))
-	(segment (start 151.76 64.75) (end 152.344 64.75) (width 0.25) (layer "F.Cu") (net 231) (uuid "f77ebb16-15b1-51ac-8278-075bdc184a5c"))
-	(via (at 114.344 59.75) (size 0.4) (drill 0.2) (layers "F.Cu" "B.Cu") (net 231) (uuid "153f974d-39ba-514f-b380-b774894123e5"))
-	(segment (start 113.76 59.75) (end 114.344 59.75) (width 0.25) (layer "F.Cu") (net 231) (uuid "0a81ac02-fa43-54f2-892b-cb1b27a1d0cd"))
-	(via (at 140.844 69.75) (size 0.4) (drill 0.2) (layers "F.Cu" "B.Cu") (net 231) (uuid "284fd930-9358-55e4-931b-69a509f4a02e"))
-	(segment (start 140.26 69.75) (end 140.844 69.75) (width 0.25) (layer "F.Cu") (net 231) (uuid "27f9c916-e530-58e7-a0aa-f1db07a324b5"))
-	(via (at 142.844 73.75) (size 0.4) (drill 0.2) (layers "F.Cu" "B.Cu") (net 231) (uuid "14bb6e18-5bbb-53de-9928-8f809c866cff"))
-	(segment (start 142.26 73.75) (end 142.844 73.75) (width 0.25) (layer "F.Cu") (net 231) (uuid "688ac711-f050-581d-b44e-940a76faae4d"))
-	(via (at 111.844 59.25) (size 0.4) (drill 0.2) (layers "F.Cu" "B.Cu") (net 231) (uuid "6145af00-322b-5e10-b560-41ee86e12f11"))
-	(segment (start 111.26 59.25) (end 111.844 59.25) (width 0.25) (layer "F.Cu") (net 231) (uuid "416b4093-c08a-5e54-a5da-bfdda73b3528"))
-	(via (at 142.844 72.25) (size 0.4) (drill 0.2) (layers "F.Cu" "B.Cu") (net 231) (uuid "f75f49e6-56ac-5860-b195-633ccb8e2257"))
-	(segment (start 142.26 72.25) (end 142.844 72.25) (width 0.25) (layer "F.Cu") (net 231) (uuid "a580ef4d-3aa2-5849-ae76-f2dd2f146547"))
-	(via (at 145.344 75.75) (size 0.4) (drill 0.2) (layers "F.Cu" "B.Cu") (net 231) (uuid "8c0ed08a-4cd4-51f0-b9c7-b11f3842558c"))
-	(segment (start 144.76 75.75) (end 145.344 75.75) (width 0.25) (layer "F.Cu") (net 231) (uuid "d0732037-9718-554c-a879-58571e864b7a"))
-	(via (at 107.844 60.25) (size 0.4) (drill 0.2) (layers "F.Cu" "B.Cu") (net 231) (uuid "866c3a9b-d701-549c-a4dd-9e798a16daa6"))
-	(segment (start 107.26 60.25) (end 107.844 60.25) (width 0.25) (layer "F.Cu") (net 231) (uuid "7ff0382a-e688-514d-a511-9364569e84f6"))
-	(via (at 136.344 65.25) (size 0.4) (drill 0.2) (layers "F.Cu" "B.Cu") (net 231) (uuid "dff60505-f96f-5c36-a27f-3df723c9fde7"))
-	(segment (start 135.76 65.25) (end 136.344 65.25) (width 0.25) (layer "F.Cu") (net 231) (uuid "ee02784f-1e46-55e1-ad68-41063623a744"))
-	(via (at 136.344 63.75) (size 0.4) (drill 0.2) (layers "F.Cu" "B.Cu") (net 231) (uuid "14821846-24c1-56da-9a55-93311338d93e"))
-	(segment (start 135.76 63.75) (end 136.344 63.75) (width 0.25) (layer "F.Cu") (net 231) (uuid "d2fd108f-3b54-532a-9f76-473524116005"))
-	(via (at 109.344 58.75) (size 0.4) (drill 0.2) (layers "F.Cu" "B.Cu") (net 231) (uuid "55c345bf-cfd3-54bd-8591-a6afaebbbc94"))
-	(segment (start 108.76 58.75) (end 109.344 58.75) (width 0.25) (layer "F.Cu") (net 231) (uuid "687ab188-b23b-581a-9848-88487880f434"))
-	(via (at 138.844 65.25) (size 0.4) (drill 0.2) (layers "F.Cu" "B.Cu") (net 231) (uuid "385a78ad-6abf-51c6-82f1-ea5bafa3c918"))
-	(segment (start 138.26 65.25) (end 138.844 65.25) (width 0.25) (layer "F.Cu") (net 231) (uuid "a411b031-ad63-57ab-914a-b80d4b236356"))
-	(via (at 141.344 68.25) (size 0.4) (drill 0.2) (layers "F.Cu" "B.Cu") (net 231) (uuid "bc4fbeb9-5607-56de-a292-be00b3a9436d"))
-	(segment (start 140.76 68.25) (end 141.344 68.25) (width 0.25) (layer "F.Cu") (net 231) (uuid "1bf9422a-b5a0-5d14-833b-009889ec3a1f"))
+	(via (at 84.344 74.25) (size 0.4) (drill 0.2) (layers "F.Cu" "B.Cu") (net 231) (uuid "e955c272-6082-5b8b-8495-8023b3a9941e"))
+	(segment (start 83.76 74.25) (end 84.344 74.25) (width 0.25) (layer "F.Cu") (net 231) (uuid "856c63f0-6a8a-571d-ad9a-b7dceead20a9"))
+	(via (at 119.344 61.25) (size 0.4) (drill 0.2) (layers "F.Cu" "B.Cu") (net 231) (uuid "a7ef365b-1257-57c9-acfe-f4830a8d0aaa"))
+	(segment (start 118.76 61.25) (end 119.344 61.25) (width 0.25) (layer "F.Cu") (net 231) (uuid "8840095d-2e63-58cd-b7b8-362356bd00b9"))
+	(via (at 142.844 66) (size 0.4) (drill 0.2) (layers "F.Cu" "B.Cu") (net 231) (uuid "48a243d1-0efd-5622-9954-26246dd17612"))
+	(segment (start 142.26 66) (end 142.844 66) (width 0.25) (layer "F.Cu") (net 231) (uuid "f6ae1258-67d8-5f35-9d2a-05d3c82cf15e"))
+	(via (at 137.844 66.75) (size 0.4) (drill 0.2) (layers "F.Cu" "B.Cu") (net 231) (uuid "0e42d412-e929-5aac-bc0c-227dcd7efe8a"))
+	(segment (start 137.26 66.75) (end 137.844 66.75) (width 0.25) (layer "F.Cu") (net 231) (uuid "61d4293e-81b4-584a-817f-b6d36fb522c5"))
+	(via (at 114.344 60.75) (size 0.4) (drill 0.2) (layers "F.Cu" "B.Cu") (net 231) (uuid "02000f57-9c5a-5fb3-865a-fff0dd5cb19d"))
+	(segment (start 113.76 60.75) (end 114.344 60.75) (width 0.25) (layer "F.Cu") (net 231) (uuid "c0997ed0-2015-553a-b85b-9beae8b7116e"))
+	(via (at 148.844 64.75) (size 0.4) (drill 0.2) (layers "F.Cu" "B.Cu") (net 231) (uuid "898d041c-a61b-5abd-ac07-f9f8289829f3"))
+	(segment (start 148.26 64.75) (end 148.844 64.75) (width 0.25) (layer "F.Cu") (net 231) (uuid "7c5bf289-e820-5fa3-a034-15ea24cf03af"))
+	(via (at 146.344 64.75) (size 0.4) (drill 0.2) (layers "F.Cu" "B.Cu") (net 231) (uuid "a71f800d-c416-5cc1-a790-e8be56553b00"))
+	(segment (start 145.76 64.75) (end 146.344 64.75) (width 0.25) (layer "F.Cu") (net 231) (uuid "2a41a862-017d-5d93-ad87-8cc98723a7d9"))
+	(via (at 106.344 61.75) (size 0.4) (drill 0.2) (layers "F.Cu" "B.Cu") (net 231) (uuid "0f63565a-bc73-5755-95e1-be63f6c7540b"))
+	(segment (start 105.76 61.75) (end 106.344 61.75) (width 0.25) (layer "F.Cu") (net 231) (uuid "c9f1cdf6-e36d-5385-a0a5-c2cad289b44f"))
+	(via (at 140.344 69.75) (size 0.4) (drill 0.2) (layers "F.Cu" "B.Cu") (net 231) (uuid "dcd4d4af-6c27-5c1c-9afa-12026c3f97aa"))
+	(segment (start 139.76 69.75) (end 140.344 69.75) (width 0.25) (layer "F.Cu") (net 231) (uuid "71bc2159-244e-5aaa-96a7-485db001963b"))
+	(via (at 136.844 65.25) (size 0.4) (drill 0.2) (layers "F.Cu" "B.Cu") (net 231) (uuid "8a3204eb-0da4-56f2-8d81-73e7e7870e5b"))
+	(segment (start 136.26 65.25) (end 136.844 65.25) (width 0.25) (layer "F.Cu") (net 231) (uuid "681ef7e6-3c1b-545d-a327-8208480278a8"))
+	(via (at 116.844 59.25) (size 0.4) (drill 0.2) (layers "F.Cu" "B.Cu") (net 231) (uuid "ea0b811b-6eba-52a6-b1f1-8c7733bd53bb"))
+	(segment (start 116.26 59.25) (end 116.844 59.25) (width 0.25) (layer "F.Cu") (net 231) (uuid "26af0523-1794-5244-a3e5-a9f9e6982aaf"))
+	(via (at 142.844 73.5) (size 0.4) (drill 0.2) (layers "F.Cu" "B.Cu") (net 231) (uuid "df6a5f45-b060-5beb-875d-e80a0c1b0046"))
+	(segment (start 142.26 73.5) (end 142.844 73.5) (width 0.25) (layer "F.Cu") (net 231) (uuid "7e680329-e44b-5ba7-a8c9-0b851b0ca000"))
+	(via (at 142.844 72) (size 0.4) (drill 0.2) (layers "F.Cu" "B.Cu") (net 231) (uuid "e778613d-c480-5484-86f8-fc52960ba705"))
+	(segment (start 142.26 72) (end 142.844 72) (width 0.25) (layer "F.Cu") (net 231) (uuid "7e92c1dc-c95a-5a75-84c0-75a1a07c6373"))
+	(via (at 111.844 60.75) (size 0.4) (drill 0.2) (layers "F.Cu" "B.Cu") (net 231) (uuid "20c7fbd3-6289-50fb-ac7b-4ad43a9d9814"))
+	(segment (start 111.26 60.75) (end 111.844 60.75) (width 0.25) (layer "F.Cu") (net 231) (uuid "6a16c979-1896-5607-bbb0-f9d2365c4a7d"))
+	(via (at 142.844 64.5) (size 0.4) (drill 0.2) (layers "F.Cu" "B.Cu") (net 231) (uuid "eac0a480-ee8e-5147-a05d-c9e448f9594e"))
+	(segment (start 142.26 64.5) (end 142.844 64.5) (width 0.25) (layer "F.Cu") (net 231) (uuid "7dbd7cca-639b-5440-a0c7-8c444d1d4805"))
+	(via (at 140.344 63.75) (size 0.4) (drill 0.2) (layers "F.Cu" "B.Cu") (net 231) (uuid "d0d91531-7d84-5e87-8ec0-02a8afe4d499"))
+	(segment (start 139.76 63.75) (end 140.344 63.75) (width 0.25) (layer "F.Cu") (net 231) (uuid "1e96aefe-ac3b-5087-8d0c-94e94ada7a3e"))
+	(via (at 113.594 59.25) (size 0.4) (drill 0.2) (layers "F.Cu" "B.Cu") (net 231) (uuid "e6a38030-f626-5cdc-b7b6-5aaa9173d9fc"))
+	(segment (start 113.01 59.25) (end 113.594 59.25) (width 0.25) (layer "F.Cu") (net 231) (uuid "6587b115-2035-5d4d-b990-457e70c0cc5f"))
+	(via (at 140.344 68.25) (size 0.4) (drill 0.2) (layers "F.Cu" "B.Cu") (net 231) (uuid "73681dd8-350d-5df3-a087-490325f6bed6"))
+	(segment (start 139.76 68.25) (end 140.344 68.25) (width 0.25) (layer "F.Cu") (net 231) (uuid "84c80dfd-329b-561e-b9e6-8c04fd893575"))
+	(via (at 136.844 63.75) (size 0.4) (drill 0.2) (layers "F.Cu" "B.Cu") (net 231) (uuid "406ac2e8-60b8-58b4-ad3c-f42a59f22f4b"))
+	(segment (start 136.26 63.75) (end 136.844 63.75) (width 0.25) (layer "F.Cu") (net 231) (uuid "8e845ecd-4940-5ae4-b3f8-dd13c8581ca5"))
 	(via (at 99.844 112.25) (size 0.4) (drill 0.2) (layers "F.Cu" "B.Cu") (net 231) (uuid "0cb3bcee-5aa1-5beb-9351-6490c9775917"))
 	(segment (start 99.26 112.25) (end 99.844 112.25) (width 0.25) (layer "F.Cu") (net 231) (uuid "02fe41cf-97cc-525e-9aba-99b5b211c268"))
 	(via (at 114.594 100.25) (size 0.4) (drill 0.2) (layers "F.Cu" "B.Cu") (net 231) (uuid "786f15fd-e942-58ce-bc6d-ef0a8c292314"))
@@ -64271,12 +64271,12 @@
 	(segment (start 145 78) (end 146.085 78) (width 0.25) (layer "F.Cu") (net 291) (uuid "31bc214f-c012-5042-80e6-10df573ad55d"))
 	(via (at 155.085 78) (size 0.4) (drill 0.2) (layers "F.Cu" "B.Cu") (net 231) (uuid "23ce3b7c-17e8-5c58-818d-d35ff61cc3fb"))
 	(segment (start 154 78) (end 155.085 78) (width 0.25) (layer "F.Cu") (net 231) (uuid "c3229300-f52a-5b9e-b6d4-95a3ba7545bb"))
-	(via (at 134.3044 71.8029) (size 0.4) (drill 0.2) (layers "F.Cu" "B.Cu") (net 231) (uuid "9f22da9a-3d7b-5ae5-b9a6-ab73c8695f49"))
-	(segment (start 134.5625 72.25) (end 134.3044 71.8029) (width 0.25) (layer "F.Cu") (net 231) (uuid "a628e0cc-dbd6-5c73-818d-1c3860170eec"))
-	(via (at 133.8028 73.15) (size 0.4) (drill 0.2) (layers "F.Cu" "B.Cu") (net 291) (uuid "bfcfe201-349c-5684-84c4-eb12deb965a4"))
-	(segment (start 134.5625 73.25) (end 133.8028 73.15) (width 0.25) (layer "F.Cu") (net 291) (uuid "db14c015-103e-5545-9c6a-c5c1485ef0b3"))
-	(via (at 139.6956 76.1971) (size 0.4) (drill 0.2) (layers "F.Cu" "B.Cu") (net 291) (uuid "b4e3114d-e443-5089-841a-f194c2a8af11"))
-	(segment (start 139.4375 75.75) (end 139.6956 76.1971) (width 0.25) (layer "F.Cu") (net 291) (uuid "c8254269-ad13-5edc-a801-e385b6f615e2"))
+	(via (at 133.8044 74.8029) (size 0.4) (drill 0.2) (layers "F.Cu" "B.Cu") (net 231) (uuid "d08ae442-caa5-58e0-af22-93d9050dbc08"))
+	(segment (start 134.0625 75.25) (end 133.8044 74.8029) (width 0.25) (layer "F.Cu") (net 231) (uuid "ea965d40-8054-5c9e-94da-52b715ee2490"))
+	(via (at 133.3028 76.15) (size 0.4) (drill 0.2) (layers "F.Cu" "B.Cu") (net 291) (uuid "023622eb-620e-5f15-af3f-fed4c354e9fa"))
+	(segment (start 134.0625 76.25) (end 133.3028 76.15) (width 0.25) (layer "F.Cu") (net 291) (uuid "0d424d35-7918-58e1-a53f-3fc66f89196c"))
+	(via (at 139.1956 79.1971) (size 0.4) (drill 0.2) (layers "F.Cu" "B.Cu") (net 291) (uuid "232fdde5-54f3-5261-a616-12b82e241a08"))
+	(segment (start 138.9375 78.75) (end 139.1956 79.1971) (width 0.25) (layer "F.Cu") (net 291) (uuid "85d52350-0684-589e-bf8e-8fa43e15559f"))
 	(via (at 105.5231 72.8294) (size 0.4) (drill 0.2) (layers "F.Cu" "B.Cu") (net 231) (uuid "5f0d1dec-82b0-587b-af8d-7fd1b858ab0e"))
 	(segment
 		(start 105.9125 72.155)
@@ -64345,14 +64345,14 @@
 	(segment (start 89.475 86.405) (end 90.1061 87.0361) (width 0.25) (layer "F.Cu") (net 231) (uuid "54f56e20-5b5c-570a-a9f5-0b4f7cb9953a"))
 	(via (at 90.1061 81.9639) (size 0.4) (drill 0.2) (layers "F.Cu" "B.Cu") (net 291) (uuid "ea81cded-6f90-5b26-a698-5b55fbaf66b6"))
 	(segment (start 89.475 82.595) (end 90.1061 81.9639) (width 0.25) (layer "F.Cu") (net 291) (uuid "12a46c60-e90a-5d1c-8685-e1d2cfbfdff1"))
-	(via (at 84.8006 76.129) (size 0.4) (drill 0.2) (layers "F.Cu" "B.Cu") (net 231) (uuid "6090ea53-95f3-5f27-a8df-271d176bed6d"))
-	(segment (start 84.4375 75.5) (end 84.8006 76.129) (width 0.25) (layer "F.Cu") (net 231) (uuid "97760834-73ba-5497-895f-b34345b212fe"))
-	(via (at 137.3939 62.0361) (size 0.4) (drill 0.2) (layers "F.Cu" "B.Cu") (net 231) (uuid "63cacef5-8c14-5552-9c4e-8b530cd9d324"))
-	(segment (start 138.025 61.405) (end 137.3939 62.0361) (width 0.25) (layer "F.Cu") (net 231) (uuid "6e75d158-33ed-5d4e-97e2-1f7513d36dc3"))
-	(via (at 126.3939 81.0361) (size 0.4) (drill 0.2) (layers "F.Cu" "B.Cu") (net 231) (uuid "0095df3c-27d9-5435-9efe-138d1a034e50"))
-	(segment (start 127.025 80.405) (end 126.3939 81.0361) (width 0.25) (layer "F.Cu") (net 231) (uuid "bc4a0fb1-fdb7-5733-b1f7-3efe7de4330f"))
-	(via (at 123.3939 75.0361) (size 0.4) (drill 0.2) (layers "F.Cu" "B.Cu") (net 231) (uuid "c7735a26-dcab-58af-ab4f-9a35597450d0"))
-	(segment (start 124.025 74.405) (end 123.3939 75.0361) (width 0.25) (layer "F.Cu") (net 231) (uuid "267ac292-8c23-56d6-8b71-6cdff0742162"))
+	(via (at 78.0506 66.629) (size 0.4) (drill 0.2) (layers "F.Cu" "B.Cu") (net 231) (uuid "62423de6-10fc-5ad2-ba27-2222bf908687"))
+	(segment (start 77.6875 66) (end 78.0506 66.629) (width 0.25) (layer "F.Cu") (net 231) (uuid "e809a5bf-51f7-55a1-b5d9-092b400586bd"))
+	(via (at 133.1439 62.5361) (size 0.4) (drill 0.2) (layers "F.Cu" "B.Cu") (net 231) (uuid "31c620c6-10e0-57ec-9e58-5ed9c1f95c85"))
+	(segment (start 133.775 61.905) (end 133.1439 62.5361) (width 0.25) (layer "F.Cu") (net 231) (uuid "df1f0560-898e-5d0f-8250-9802f7df2ba9"))
+	(via (at 125.8939 79.5361) (size 0.4) (drill 0.2) (layers "F.Cu" "B.Cu") (net 231) (uuid "6a539d19-06ff-5888-a6a7-6e49e2115e50"))
+	(segment (start 126.525 78.905) (end 125.8939 79.5361) (width 0.25) (layer "F.Cu") (net 231) (uuid "ebd5e115-7add-5150-8c7b-af6953895b15"))
+	(via (at 123.3939 73.5361) (size 0.4) (drill 0.2) (layers "F.Cu" "B.Cu") (net 231) (uuid "ad26f428-d94b-5113-a45e-1d6e35f5074e"))
+	(segment (start 124.025 72.905) (end 123.3939 73.5361) (width 0.25) (layer "F.Cu") (net 231) (uuid "8da8ccb0-697d-58b4-812d-44a841d76476"))
 	(via (at 61.3939 99.2339) (size 0.4) (drill 0.2) (layers "F.Cu" "B.Cu") (net 231) (uuid "c8e4471f-ff8e-5f95-a322-d6342e130e1b"))
 	(segment (start 62.025 99.865) (end 61.3939 99.2339) (width 0.25) (layer "F.Cu") (net 231) (uuid "ce26b179-a086-5594-8fb2-641d75bffcf5"))
 	(via (at 61.2376 101.7392) (size 0.4) (drill 0.2) (layers "F.Cu" "B.Cu") (net 291) (uuid "fea9c2e7-6030-50a3-8833-4715fb5fb404"))
@@ -64365,8 +64365,8 @@
 	(segment (start 150.6125 81.75) (end 149.6388 81.75) (width 0.25) (layer "F.Cu") (net 231) (uuid "d409fd03-e253-5d50-b70e-8c7cd79b107f"))
 	(via (at 153.8612 81.75) (size 0.4) (drill 0.2) (layers "F.Cu" "B.Cu") (net 291) (uuid "1b90ddbd-0535-5a3d-9f64-2d93d34f64ad"))
 	(segment (start 152.8875 81.75) (end 153.8612 81.75) (width 0.25) (layer "F.Cu") (net 291) (uuid "cf4c83b7-3ff7-508d-a94a-64b6f59e4e2a"))
-	(via (at 113.85 64.25) (size 0.4) (drill 0.2) (layers "F.Cu" "B.Cu") (net 231) (uuid "a11f3330-d159-5ebb-a414-755ef6edb905"))
-	(segment (start 113.85 63.35) (end 113.85 64.25) (width 0.25) (layer "F.Cu") (net 231) (uuid "461bbc40-77e8-5e29-a732-24cd545d0bda"))
-	(via (at 111.65 60.75) (size 0.4) (drill 0.2) (layers "F.Cu" "B.Cu") (net 231) (uuid "6892f3c7-c033-5f50-8e1e-d1df6500b959"))
-	(segment (start 111.65 61.65) (end 111.65 60.75) (width 0.25) (layer "F.Cu") (net 231) (uuid "8b36e750-86de-5af1-8e20-daa5d55a7f14"))
+	(via (at 123.85 79.75) (size 0.4) (drill 0.2) (layers "F.Cu" "B.Cu") (net 231) (uuid "b57fb84a-0d07-546b-814c-476bbbef05ea"))
+	(segment (start 123.85 78.85) (end 123.85 79.75) (width 0.25) (layer "F.Cu") (net 231) (uuid "145dc054-27fa-5d2f-a9a3-83e65571afb1"))
+	(via (at 121.65 76.25) (size 0.4) (drill 0.2) (layers "F.Cu" "B.Cu") (net 231) (uuid "aa9696ee-118a-5350-a525-8b7f175dfbd0"))
+	(segment (start 121.65 77.15) (end 121.65 76.25) (width 0.25) (layer "F.Cu") (net 231) (uuid "7a1fccdf-1328-5588-8d13-d0e84ae6bbf6"))
 )

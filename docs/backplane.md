@@ -72,7 +72,7 @@ Totals: **6 × +24 V, 16 × GND, 10 signals** (3 SMBus, 3 slot ID, PRESENT#, 3 r
 
 Rationale:
 
-* **+24 V on 6 contacts** = 9 A of contact rating against a 4.12 A worst case (below), and the pins sit
+* **+24 V on 6 contacts** = 9 A of contact rating against a 4.26 A worst case (below), and the pins sit
   at both ends of the connector so insertion force and current are spread.
 * **16 GND returns**, i.e. more ground than power, with **one GND in row c facing every row-a signal**
   (c5…c14). Every signal therefore has an adjacent return for its whole length through the connector.
@@ -93,8 +93,11 @@ instances shared one `NVCC_I2C` supply, which had to stay at 1.8 V for the PCA94
 was bit-banged on 3.3 V GPIO with the Linux `i2c-gpio` driver (~100 kHz, no DMA). The RT1062 has four
 LPI2Cs spread across pad banks that are all in the single 3.3 V `NVCC_GPIO`/`NVCC_EMC` domain, so the
 bus is a real peripheral again: 400 kHz, DMA, clock stretching, SMBus timeout. No level translator is
-needed and none is missing. It is the only I²C bus on the card now: the field analog bus on LPI2C1
-(`FIO_SCL`/`FIO_SDA`) went with the MCP4728 DACs it served, and `GPIO_SD_B1_04/05` are spare pads.
+needed and none is missing. It is one of two I²C buses on the card: the field analog bus on LPI2C1
+(`FIO_SCL`/`FIO_SDA`) went with the MCP4728 DACs it served (the 4-20 mA outputs are a PWM setpoint now,
+docs/field-io.md "4-20 mA outputs"), and `GPIO_SD_B1_04/05` carry the user-facing Qwiic bus of J4 instead
+(docs/field-io.md "I²C — two hardware LPI2C buses"), kept off this one so a hot-plugged sensor cannot
+hang the backplane management bus.
 
 ### Slot / board ID
 
@@ -215,22 +218,26 @@ along with the PMIC. See docs/requirements.md sec. 2.
 | MCU + PHY + flash + microSD + logic | 3.3 V | 0.7 A (2.3 W) | 0.113 A (85 % buck η) |
 | **12** × discrete output, at the per-channel budget | 24 V field | 12 × **0.3 A** | 3.600 A |
 | **16** × 4-20 mA in | 24 V field | 16 × 20 mA | 0.320 A |
+| **6** × 4-20 mA out | 24 V field | 6 × 20 mA | 0.120 A |
+| LM2904 supply rail (CJ431 shunt, 4 x 4k7 from the field rail) | 24 V field | 18 mA at 30 V | 0.018 A |
 | **18** × digital input, IEC Type 1 load | 24 V field | 18 × 4.40 mA | 0.079 A |
 | andon LEDs + indicators | 3.3 V | 30 mA | 0.010 A |
-| | | | **4.12 A** |
+| | | | **4.26 A** |
 
-6 contacts × 1.5 A = **9 A**, so **2.18× margin** on a worst case where all twelve outputs are on,
-all sixteen input loops are at 20 mA and all eighteen inputs are energised. That margin is what sets
-the per-channel output budget — see below. (The total was 4.24 A while the card had six 4-20 mA
-*outputs*; they were removed with their DAC and op-amp, and their 6 × 20 mA = 0.12 A went with
-them.)
+6 contacts × 1.5 A = **9 A**, so **2.11× margin** on a worst case where all twelve outputs are on,
+all sixteen input loops and all six output loops are at 20 mA, the op-amp rail is at its 30 V worst
+case and all eighteen inputs are energised. That margin is what sets the per-channel output budget —
+see below. (The total was 4.12 A in the intermediate build that had no 4-20 mA outputs, and 4.24 A
+with the first six; the new outputs, FlexPWM + LM2904 on an 8.6 V CJ431 rail, are in
+docs/field-io.md "4-20 mA outputs". The op-amp rail term is `ao_pwm.rail_currents(30 V)`, not a
+constant.)
 `tests/test_industrial.py::test_backplane_24v_contacts_cover_the_current_budget` recomputes the whole
-total from `N_DO` / `N_DI` / `N_AI` and fails if the contact count stops covering 2× it.
+total from `N_DO` / `N_DI` / `N_AI` / `N_AO` and the op-amp rail and fails if the contact count stops covering 2× it.
 
 **0.3 A per discrete output is a backplane number, not a FET number.** The HL2310A would do 2.4 A at
 100 °C and the SOT-23 package ~1.0 A thermally; what caps a channel is its share of the 4.5 A the
-six contacts allow at the 2× rule. 12 × 0.3 A = 3.6 A of that 4.5 A, with the loops, the inputs and
-the logic taking 0.52 A more. **One** channel may still be loaded to 1.0 A as long as the card
+six contacts allow at the 2× rule. 12 × 0.3 A = 3.6 A of that 4.5 A, with the loops, the op-amp rail, the inputs and
+the logic taking 0.66 A more. **One** channel may still be loaded to 1.0 A as long as the card
 total stays under budget — `test_the_do_channel_budget_is_what_the_contacts_allow` checks that the
 headroom is actually there.
 
@@ -243,11 +250,11 @@ populated or not.
 |---|---|---|
 | per 8P8C contact | **1.5 A** *(assumed — the drawing gives no rating)* | usual 8P8C figure |
 | per port, as built | ≤ 1.8 A (six discrete-output channels at 0.3 A) | the DO budget above |
-| whole card, worst case | **4.12 A** | the table above |
+| whole card, worst case | **4.26 A** | the table above |
 | F1 position | 0 Ω link, **no fuse fitted** | see *Open items* |
 
 A **5 A PTC or a 6.3 A slow-blow** in the F1 position between `P24V` and `P24V_FIELD` is the right
-part: above the 4.12 A worst case, below the 9 A the contacts can carry, and it protects every
+part: above the 4.26 A worst case, below the 9 A the contacts can carry, and it protects every
 field conductor on the card from one place. (It was a 4 A part when the card had six outputs; 12 ×
 0.3 A moved it up a size.) The 0 Ω is what ships today.
 
@@ -363,7 +370,7 @@ Interior: the one BGA — the RT1062, on F.Cu like every other part (single-side
 (52, 42); `board.FANOUT_APRON` keeps a 0.5 mm ring round its courtyard clear of every part for the
 fan-out, and `board.BGA_CHANNEL` reserves a 2.5 mm band beyond that for its two-terminal decoupling,
 which no multi-pin part may enter (docs/stackup.md "Decoupling around the BGA"). With the field
-block in place the F.Cu grid runs at ~82 % occupancy, which is why
+block in place the F.Cu grid runs at 84.3 % occupancy, which is why
 `Grid.R` dropped to 0.25 mm and `Grid.MARGIN` to 0.15 mm — see docs/stackup.md "Placement density".
 
 4 × M3 grounded mounting holes stay 4 mm in from each corner (`board.hole_centres()`).

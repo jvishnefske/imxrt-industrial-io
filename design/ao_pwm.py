@@ -40,7 +40,10 @@ FET_VGS_MAX = 20.0
 
 # the op-amp rail: CJ431 shunt regulator (JCET datasheet for C3113)
 CJ431 = dict(vref=2.5, vref_min=2.475, vref_max=2.525, iref_max=4e-6, ik_min=1.0e-3, vka_max=36.0,
-             ik_max=0.100)
+             ik_max=0.100,
+             # SOT-23: 300 mW at 25 C, R_thJA 417 C/W, Tj 150 C, operating -25..+85 C: the power it
+             # can dissipate at the top of its own temperature range
+             pd_25=0.300, rth_ja=417.0, tj_max=150.0, t_amb_max=85.0)
 RAIL_R1 = 10e3 + 1.5e3  # AO_REG -> AO_FB
 RAIL_R2 = 4.7e3         # AO_FB -> GND
 RAIL_N = 4              # 4k7 1206 in parallel
@@ -106,7 +109,9 @@ def settle_time(tol, c_scale=1 + C_TOL):
     y = 1 - (p2 e^(-p1 t) - p1 e^(-p2 t)) / (p2 - p1)."""
     p1, p2 = poles(c1=C_FILT * c_scale, c2=C_FILT * c_scale)
     lo, hi = 0.0, 1.0
-    err = lambda t: (p2 * math.exp(-p1 * t) - p1 * math.exp(-p2 * t)) / (p2 - p1)  # noqa: E731
+    def err(t):
+        return (p2 * math.exp(-p1 * t) - p1 * math.exp(-p2 * t)) / (p2 - p1)
+
     while err(hi) > tol:
         hi *= 2
     for _ in range(80):
@@ -187,6 +192,11 @@ def dissipation(v24=V24_MAX):
     i_load = N_OPA * OPA["icc_typ"]
     i_cj = i_total - i_load - vreg / (RAIL_R1 + RAIL_R2)
     return ((i_total / RAIL_N) ** 2 * 4700.0, i_cj * vreg, i_load ** 2 * RAIL_RD)
+
+
+def cj431_power_limit(t_amb=CJ431["t_amb_max"]):
+    """W the SOT-23 CJ431 may dissipate at ambient t_amb: (Tj max - T) / R_thJA."""
+    return min(CJ431["pd_25"], (CJ431["tj_max"] - t_amb) / CJ431["rth_ja"])
 
 
 def surge_current(v=V24_SURGE):

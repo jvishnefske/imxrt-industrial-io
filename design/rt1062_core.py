@@ -45,7 +45,7 @@ N_DO, N_DI, N_AI, N_AO, N_CAN = 12, 18, 16, 6, 2
 # except GPIO_AD_B0_12/13, which the boot ROM owns for the serial downloader -- so a single
 # contiguous 12-bit field and a single contiguous 18-bit field cannot both be had. The 18 inputs
 # get the contiguous one:
-#   DO0..11  = GPIO4_IO[10:0] + IO13   (mask 0x000020FF)
+#   DO0..11  = GPIO4_IO[10:0] + IO13   (mask 0x000027FF)
 #   DI0..17  = GPIO4_IO[31:14]         (mask 0xFFFFC000, contiguous)
 #
 # Which pad of each set carries which channel is then `fieldmap.assign`'s answer, not the index

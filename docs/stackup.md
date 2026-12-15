@@ -40,14 +40,14 @@ The plane roles used to be a plan in this file; they are copper now. `gen.board.
 | In2.Cu | signal | *(none -- the only inner signal layer)* | | |
 | In3.Cu | power | plane | `VDD_3V3` | whole board, 0.25 mm inside Edge.Cuts |
 | In3.Cu | power | island, priority 1 | `VDD_SOC` | one L-shaped outline: U1's SOC band of via sites + the box round L1 and C1..C7 (`gen.board.soc_island_rects`) |
-| F.Cu | signal | pour, priority 1 | `P24V_FIELD` | 78.3 x 34.3 mm over the field block |
+| F.Cu | signal | pour, priority 1 | `P24V_FIELD` | 79.9 x 69.9 mm bounding box: the field block, its twelve flyback diodes, R61 beside the buck and the four op-amp rail resistors R154..R157 |
 
 **Why In3 is the +3V3 plane and not In2.** The reason this used to give -- U1 on B.Cu, so its supply balls broke
 out downwards and In3 was one core nearer than In2 -- went with the bottom-side BGA (U1 is on F.Cu now, "Single-
 sided load" below). The reason that still holds is the one that prompted the change: In2 and In3 were both
 "signal/power" 0.1088 mm apart and 0.55 mm from the nearest plane, so a track on one was broadside-coupled to a
 track on the other with no reference plane between them. With In3 a plane, **In2 is the only inner signal layer**
-and it is referenced to the 3V3 plane 0.1088 mm from it -- a usable reference because the rail carries 136 pads'
+and it is referenced to the 3V3 plane 0.1088 mm from it -- a usable reference because the rail carries 153 pads'
 worth of decoupling. From F.Cu, a decoupling or fan-out via reaches In3 through In1 and In2; it is a through via
 either way (JLC standard vias, "Vias" below), so the plane's position does not change the drilled length, only
 where along the barrel the plane connects. Moving 3V3 to In2 now would buy nothing measured and would cost the
@@ -60,7 +60,7 @@ inside the land field, among the 3V3 vias, so the island is **one L-shaped zone*
 the band of via sites rows 5..7 (`gen.fanout.SOC_ROWS`) from the field's left edge to column 7, plus the box round
 the left-side caps and L1 ("Decoupling around the BGA" below). No `VDD_3V3` via may stand in that band
 (`gen.fanout.site_allowed`), and row 6, columns 0..4, is a `VDD_SOC`-only spine, so the fill stays one piece:
-**72.5 mm2 filled** (it was a 30.5 x 7 mm, 213 mm2 rectangle opposite the bottom-side BGA). The narrowest point is
+**79.1 mm2 filled** (it was a 30.5 x 7 mm, 213 mm2 rectangle opposite the bottom-side BGA). The narrowest point is
 the 0.70 mm neck between the foreign vias either side of the spine (2 x 0.65 - 2 x (0.20 + 0.10), the BGA-field
 plane clearance). For a 1 A core
 rail over a few mm of 0.5 oz copper that is roughly a 9 mOhm-class path -- an estimate from sheet resistance, not
@@ -71,24 +71,26 @@ earns one: `NVCC_PLL`, `PHY_VDD1V2`, `VDD_HIGH_CAP`, `VDD_SNVS_CAP` and `VDD_USB
 separate net on this variant -- it is tied straight to `VDD_3V3` with its own 220 nF + 1 uF, so the In3 plane
 already is its supply.
 
-**Why the 24 V rails are pours on F.Cu instead.** `P24V_FIELD`'s 25 pads span 76 x 64 mm (pad centres), about
+**Why the 24 V rails are pours on F.Cu instead.** `P24V_FIELD`'s 29 pads span 76 x 66 mm (pad centres), about
 half the board, so an In3 island would cost most of the 3V3 plane *and* put the field rail 0.1088 mm from the
 In2 signal layer -- and this rail is where the twelve D9..D20 SS210 freewheel diodes dump their inductive-load
 energy every time a digital output turns off (`DO{n}` anode, `P24V_FIELD` cathode, design/imx8nano.py), which
 is not current to run broadside to signals. Every one of its pads is on F.Cu anyway: J7's 12 through-hole
-field-supply contacts, those twelve diodes, and R61, the 0 ohm `P24V` -> `P24V_FIELD` link that is also the
-F1 fuse position. (The three TLV9302 op-amps and their 100 nF capacitors that used to hang on this rail went
-with the 4-20 mA outputs.) F.Cu is 1 oz against the inner 0.5 oz, so the same shape out there carries twice
+field-supply contacts, those twelve diodes, R61, the 0 ohm `P24V` -> `P24V_FIELD` link that is also the
+F1 fuse position, and R154..R157, the four 4k7 resistors that feed the six 4-20 mA outputs' LM2904 supply
+(a CJ431 shunt rail, docs/field-io.md "4-20 mA outputs"). (The three TLV9302 op-amps and their 100 nF
+capacitors that hung on this rail in the earlier circuit are not in the BOM.) F.Cu is 1 oz against the inner 0.5 oz, so the same shape out there carries twice
 the current. The pour's outline is the rectangle round the rail's pads, so it reaches from the field block back
-to R61 beside the buck. Its filled area was 1914 mm2 in 2 pieces on the double-sided board -- figure from the
-double-sided board, not re-measured.
+to R61 beside the buck and out to R154..R157. Its filled area is 3 502 mm2 in 1 piece on the generated board (KiCad `--refill-zones`; it was 1914 mm2 in
+2 pieces on the double-sided board, a different pad set).
 
 `BP_24V` (the backplane feed: J6's six 24 V contacts to D6, 7 pads over 38 x 11 mm) and `P24V` (D6 to the
 TPS5430's VIN, the TVS, the input capacitors and R61, 7 pads over 16 x 14 mm) are F.Cu pours too, for a
 measured reason recorded in `gen.board.ISLANDS`: on the first routed board the router took `BP_24V` across
 In2 as a 0.31 mm track with a 0.55 mm narrowest cross-section, good for 0.47 A at a 10 C rise, against a
-worst-case card draw that was then 4.24 A and is 4.12 A now (the six 20 mA output loops are gone). IPC-2221
-wants 2.21 mm of 1 oz outer copper for 4.24 A, and
+worst-case card draw that was then 4.24 A and is 4.26 A now (the six 4-20 mA outputs are back, with their
+op-amp rail; docs/backplane.md "Current budget at 24 V"). IPC-2221 wants about 2.2 mm of 1 oz outer copper for
+that (2.21 mm, the figure the test uses, is the 4.24 A one), and
 `tests/test_pcb.py::test_every_24v_rail_is_an_outer_pour_wide_enough_for_its_current` still holds each pour to
 that width. The three F.Cu pours overlap (D6 has a pad on two of them), so they carry distinct priorities,
 smallest area highest.
@@ -114,16 +116,16 @@ every fan-out via a Power-class clearance error and refill the planes at 0.10 ev
 
 **The zones are emitted unfilled.** A fill is a derived artefact, like a routed board: KiCad computes it
 (`kicad-cli pcb drc --refill-zones`, which is how `tools/check.sh` runs DRC, and which also writes a filled copy
-to `build/imx8nano.filled.kicad_pcb` for inspection). Filled areas on the generated board: In1 GND 9277 mm2,
-In4 GND 9277 mm2 and In3 +3V3 9033 mm2 of a 9900 mm2 sheet, each **one** piece, the balance being pad, hole and
-fan-out-via clearances; the `VDD_SOC` island 72.5 mm2. (Each plane figure dropped ~55 mm2 when J6 adopted its
+to `build/imx8nano.filled.kicad_pcb` for inspection). Filled areas on the generated board: In1 GND 9201 mm2,
+In4 GND 9201 mm2 and In3 +3V3 8865 mm2 of a 9900 mm2 sheet, each **one** piece, the balance being pad, hole and
+fan-out-via clearances; the `VDD_SOC` island 79.1 mm2. (Each plane figure dropped ~55 mm2 when J6 adopted its
 DigiKey model footprint: 16 netless row-b holes plus slightly larger drills -- docs/backplane.md "Backplane
-interface".) The connector hole fields do not cut any plane in two. DRC on the generated board: **0 errors**.
+interface".) The connector hole fields do not cut any plane in two. DRC on the generated board: **0 errors**, 476 warnings (silk overlap and silk over copper, 73 dangling vias and 5 silk-to-edge); ERC 0.
 
 **No isolated copper.** Before the fan-out was generated, DRC reported four `isolated_copper` warnings on In3:
-neither `VDD_3V3` nor `VDD_SOC` has a through-hole pad anywhere (136 and 18 pads, all SMD), so until something
+neither `VDD_3V3` nor `VDD_SOC` has a through-hole pad anywhere (153 and 18 pads, all SMD), so until something
 dropped a via there was nothing on In3 for the fill to connect to. The generated fan-out now drops vias into every
-plane: 36 plane vias (18 GND, 12 `VDD_3V3`, 6 `VDD_SOC`), i.e. 54 via-to-plane landings counting both GND planes,
+plane: 35 plane vias (19 GND, 10 `VDD_3V3`, 6 `VDD_SOC`), i.e. 54 via-to-plane landings counting both GND planes,
 and every one of them lands on the **main** piece of its plane -- inside the land field the fill only passes between
 diagonal vias, so a via walled in by foreign vias would land on a stranded scrap.
 `tests/test_pcb.py::test_the_zones_fill_the_planes` asserts the fill areas, no `isolated_copper` at all and the
@@ -138,7 +140,7 @@ The guard that travels with the design is `tests/test_pcb.py::test_no_tracks_on_
 
 ## Single-sided load (assembly impact -- read before ordering)
 
-**All 477 footprints are on F.Cu, U1 included; nothing is on B.Cu.** U1, the RT1062 MAPBGA-196 (10 x 10 mm,
+**All 513 footprints are on F.Cu, U1 included; nothing is on B.Cu.** U1, the RT1062 MAPBGA-196 (10 x 10 mm,
 0.65 mm pitch), moved from B.Cu to F.Cu in commit 4608e31, so the card is a single-sided load and can go through
 JLCPCB **Economic PCBA** (one placement side; docs/economy-bom.md "Does the board qualify").
 `tests/test_pcb.py::test_no_footprint_and_no_item_on_the_bottom_side` fails if any footprint or any footprint item
@@ -184,7 +186,7 @@ small-via option selected on the order. **The amount is not known here**: the or
 minimum, the ring (0.10) is the page's "0.1mm larger" rule exactly, and nothing goes down to the 0.1 / 0.15 mm
 holes the page also prices up.
 
-The Power class keeps **0.6 / 0.3**. It carries the 24 V rails (4.24 A worst case, docs/backplane.md "Current
+The Power class keeps **0.6 / 0.3**. It carries the 24 V rails (4.26 A worst case, docs/backplane.md "Current
 budget at 24 V") where the router stitches pours and rail tracks; a 0.3 mm barrel carries roughly 1.5 x the current
 of a 0.2 mm one at the same plating, so the larger via means fewer vias per amp. Plane-pad and fan-out vias of the
 `VDD_*` rails are the standard 0.40 / 0.20 -- each carries one pad's share, well under that.
@@ -199,7 +201,7 @@ via size, the surcharge and the no-via-in-pad rule for the order page.
 ## BGA fan-out
 
 `tools/gen/fanout.py` plans a **dog-bone fan-out** for U1 and `gen.board` emits it as copper on the generated
-board: 107 vias and their 0.10 mm F.Cu stubs. The geometry (mm), `gen.fanout.geometry_margins()`:
+board: 108 vias and their 0.10 mm F.Cu stubs. The geometry (mm), `gen.fanout.geometry_margins()`:
 
 | | |
 |---|---|
@@ -223,15 +225,15 @@ for the 0.8 mm-pitch LFBGA196); NXP's PBGA guidance (AN5126) puts the land at ab
 the land (JLC: "Pad size:soldermask opening can be 1:1"). Still a convention: docs/pin-data.md gap 1 stays open.
 
 **Escape check.** A max-flow model over F.Cu, In2.Cu and B.Cu on a PITCH/3 (0.2167 mm) lattice, all three layers
-at once, proves **all 130 signal balls escape**: 59 on F.Cu, 54 by via to In2, 17 by via to B.Cu. 21 balls are
-unconnected. Every GND, `VDD_3V3` and `VDD_SOC` ball has a via into its plane; 103 of the 169 sites are used (the
-other four of the 107 vias are the corner GND balls' vias just outside the field). The lattice only under-counts
+at once, proves **all 134 signal balls escape**: 61 on F.Cu, 55 by via to In2, 18 by via to B.Cu. 17 balls are
+unconnected. Every GND, `VDD_3V3` and `VDD_SOC` ball has a via into its plane; 104 of the 169 sites are used (the
+other four of the 108 vias are the corner GND balls' vias just outside the field). The lattice only under-counts
 real copper, so a plan that escapes there has margin.
 
 **The plan is cached.** The site assignment is a seeded local search (about 30 s), so it lives in
-`data/u1_fanout.csv` (`python -m gen fanout`, `just fanout`); seed 2 is the one that reached 130/130.
+`data/u1_fanout.csv` (`python -m gen fanout`, `just fanout`); seed 2 is the one that reached 134/134.
 `gen.fanout.load` refuses a cache whose nets no longer match the schematic. `tests/test_fanout.py` checks the
-geometry against the JLC numbers, the escape model, the cached plan (130/130), that the board copper is exactly the
+geometry against the JLC numbers, the escape model, the cached plan (134/134), that the board copper is exactly the
 plan, and the via policy.
 
 **Clearance inside the field.** The Power / Eth / USB netclasses ask 0.15 mm, which a site via (0.1046 to the land)
@@ -242,7 +244,8 @@ via-to-plane landings is on the main piece of its plane, and the `VDD_SOC` vias 
 
 ## Decoupling around the BGA
 
-With U1 on F.Cu there is no shadow to put caps in, so `gen.board` books three rings round the 11 x 11 mm courtyard:
+With U1 on F.Cu there is no shadow to put caps in, so `gen.board` books two zones round the 11 x 11 mm courtyard and leaves the rest of the board to the ordinary
+placer:
 
 * **`FANOUT_APRON`, 0.5 mm**, clear of every part. The courtyard is already 1.15 mm beyond the outer lands, so the
   F.Cu escape of rings 0/1 and the corner vias have 1.65 mm of free copper.
@@ -252,7 +255,6 @@ With U1 on F.Cu there is no shadow to put caps in, so `gen.board` books three ri
   terminal C or R of 0402..0805 size (`DECAP_MAX_PADS` / `DECAP_MAX_AREA`) aimed at a rail of U1 (a zone net, or a
   net only bypass parts touch, `is_bypass`). `::test_the_bga_decoupling_stands_in_its_band`,
   `::test_multi_pin_parts_keep_out_of_the_decoupling_band`.
-* the rest of the board.
 
 `decap_band_target` aims each rail's k-th cap at the rail's k-th outermost ball, projected radially onto the band.
 A cap stands radially, rail pad towards the package, when its length fits the band depth, otherwise tangentially.
@@ -261,9 +263,18 @@ above and below the island's spine), because that is where the In3 `VDD_SOC` isl
 (the on-chip DCDC's inductor, `DCDC_LP` -> `VDD_SOC`) is seated left of the band level with its `DCDC_LP` balls
 M1/M2.
 
-Result: **28 caps in the band** -- the same count as stood in the processor's shadow on the double-sided board --
-21 `VDD_3V3` + 7 `VDD_SOC`; by side left 8, top 7, bottom 7, right 6; the nearest cap courtyard is 0.77 mm from
-U1's courtyard.
+Result, measured off the generated board (U1 at `gen.board.BGA_ROT` = 0): **28 caps in the band** -- the same
+count as stood in the processor's shadow on the double-sided board -- 21 `VDD_3V3` (C8..C28) + 7 `VDD_SOC`
+(C1..C7); by side left 8, top 6, bottom 7, right 7, plus one two-pad resistor (R10, top); the nearest cap
+courtyard is 0.77 mm from U1's courtyard.
+
+**What the band holds, and in what order.** The eight LDO-output caps (`VDD_HIGH_CAP`, `VDD_SNVS_CAP`,
+`VDD_USB_CAP`, `NVCC_PLL`; C29..C36) are the first into it (`gen.board` `band_rank`: they are the rails that are
+nothing but their capacitors, with no plane behind them), then the plane decouplers in source order. In source
+order alone the LDO caps came last and spilled out of the band, 11.5-19.5 mm from their balls; ranked first they
+stand 2.6-7.3 mm from them, and it is some of the 21 HDG 3V3 decouplers that spill instead (2.7-14.2 mm,
+median 6.1; docs/hdg-verification.md, HDG Table 2). L1 is seated straight after the BGA, left of the band.
+These are measured, not designed.
 
 **The loop is longer, and that is the honest cost of single-sided.** It is cap -> via -> plane -> the ball's
 dog-bone via, with the cap 1.65..4.15 mm from the land field. On the double-sided board the same caps were one via
@@ -327,7 +338,7 @@ them as "In2 is a low-40s layer, not a 50 ohm one". **Nothing on this board is r
 impedance on In2, and nothing should be without JLC's field solver**: confirm every value with JLC's
 impedance calculator (they will adjust trace width). Return paths on In2 run in the 3V3 plane, not in
 GND, so a signal that must change layer between F.Cu and In2 needs a nearby 3V3-to-GND decoupling cap
-(there are 136 3V3 pads' worth) rather than a stitching via. The BGA escape at 0.65 mm pitch with 0.31 mm lands
+(there are 153 3V3 pads' worth) rather than a stitching via. The BGA escape at 0.65 mm pitch with 0.31 mm lands
 and 0.40 mm site vias is "BGA fan-out" above.
 
 ## Known gaps
@@ -343,8 +354,9 @@ Placement is no longer "a first-fit starting arrangement only": `place_all` runs
 first-fit and then four refinement sweeps, and `tools/place_metric.py` scores the result (see
 *Placement optimisation*). It is still a **generated** placement, not a reviewed one — nothing in
 this repo knows about thermal spreading, EMC zoning or the mechanical clearances of a populated
-rack, and the measurement to watch is the escape balance of U1's ring: its busiest side (the left,
-50 nets) stands at 0.91 of its track capacity.
+rack, and the measurement to watch is the escape balance of U1's ring: its busiest side (the right,
+58 nets) stands at 1.05 of its track capacity at the Default pitch (`tools/place_metric.py`; an estimate from
+net bounding boxes, not the max-flow check, which passes 134/134).
 
 The DIN 41612 header uses `imx8nano:DIN41612_C2_8609_Horizontal`, generated from the Amphenol
 86094327313755ELF's own DigiKey EDA model (all three rows drilled, 1.0922 mm holes — see
@@ -374,25 +386,26 @@ Ethernet magjack and the debug header were fitted; dropping both returned 393 mm
 header another 56) (docs/field-io.md "What fits in 100 x 100" has the measured table, and
 `tests/test_pcb.py::test_the_published_area_budget_is_the_measured_one` holds it to the board).
 
-As built: **477 footprints, all of them on F.Cu, 81.9 % of the outline consumed** (`tools/area_budget.py`:
-8 190 mm2; "everything else" 468 parts, 3 548 mm2, 35.5 %). With U1 on the bottom it was 476 on F.Cu at 80.6 %,
-plus the processor on B.Cu at 1.3 %; U1 now counts on F.Cu, and the generated placement still fits the outline
-without expanded-area placement or kopt compression. (453 / 452 / 79.2 % before the JLC-basic rework added 24 small
-parts, docs/economy-bom.md.)
+As built: **513 footprints, all of them on F.Cu, 84.3 % of the outline consumed** (`tools/area_budget.py`:
+8 433 mm2; connectors and mounting 4 586 mm2, 45.9 %; "everything else" 505 parts, 3 847 mm2, 38.5 %). The
+generated placement still fits the outline without expanded-area placement or kopt compression, and the board
+is 372 nets. History: with U1 on the bottom it was 476 on F.Cu at 80.6 %, plus the processor on B.Cu at 1.3 %;
+477 / 81.9 % single-sided before the Qwiic connector, the single inductor and the six 4-20 mA outputs came
+back; 453 / 452 / 79.2 % before the JLC-basic rework added 24 small parts (docs/economy-bom.md).
 
 The board used to be full in the literal sense: the ceiling measured about 84 %, and every
 field-channel allocation reaching the 12th port raised `RuntimeError: board full`. Dropping the
 magjack and the debug header moved the limit from the board to the connector: on the double-sided
 board `12 / 24 / 16 / 6` (DO / DI / AI / AO), 58 channels on all twelve ports, placed at 82.0 %
-(figure from the double-sided board, not re-measured; that allocation includes the six 4-20 mA
-outputs, which this build no longer has).
+(figure from the double-sided board, not re-measured; that allocation had 24 digital inputs where this build
+has 18, on one more port than the 11 populated here).
 
 Three changes in `gen.board` were needed to seat everything at all, and all three are improvements
 in their own right:
 
 * **`Grid.R` 0.5 -> 0.25 mm.** Cell quantisation rounds every courtyard up to whole cells. On a
   board that is a third 0402s (1.86 x 0.94 mm) that was costing ~15 % of the area outright. The same
-  arithmetic now sizes the decoupling ring.
+  arithmetic now sizes the decoupling band.
 * **`Grid.MARGIN` 0.25 -> 0.15 mm.** A KiCad courtyard already carries its assembly clearance, so
   this is pure extra gap; 0.15 mm is still a visible one.
 * *(history, double-sided board)* **`bbox()` read `B.CrtYd` as well as `F.CrtYd`.** A footprint
@@ -572,29 +585,36 @@ they were, and the area budget is unchanged (placement does not change a courtya
 The one number that got worse in that optimisation was the escape balance: the right-hand side of
 U1's ring carried 49 of the 129 escaping nets against 40 before, 0.89 of its capacity -- the
 4-20 mA group being pulled toward the ADC columns. On the last double-sided board it had reached
-1.09 (right, 60 nets). On the single-sided board, with U1 turned 180 degrees and the field block
-re-allocated to match, the worst side is the left at 0.91 (50 nets). It is still the first thing
+1.09 (right, 60 nets). On the current single-sided board (U1 at `BGA_ROT` = 0, the field block
+re-allocated to match, `tools/place_metric.py`) the worst side is the right at 1.05 (58 nets; left 0.46,
+top 0.66, bottom 0.26), the worst figure so far -- an estimate from net bounding boxes, while the max-flow
+escape of the generated fan-out passes 134/134. It is still the first thing
 to look at if a later change makes the escape worse rather than better.
 
 ## Routing
 
-The generated board carries U1's fan-out (107 vias and their F.Cu stubs) and is otherwise unrouted,
+The generated board carries U1's fan-out (108 vias and their F.Cu stubs) and is otherwise unrouted,
 and stays that way: `just pcb` is the source and
 `kicad/imx8nano.routed.kicad_pcb` is a derived artefact, committed only so a reviewer can open the
-result without a two-hour run. **`tools/route.sh` is how it was made** — fixed seeds, fixed wall
+result without a two-hour run (there is none at the moment, see Status). **`tools/route.sh` is how it was made** — fixed seeds, fixed wall
 clocks, one kopt pass after another, no manual step and no KiCad GUI. Re-running it on the same
-generated board with the same kopt (0.2.0) reproduces the committed file.
+generated board with the same kopt (0.2.0) reproduces the file it wrote.
 `tests/test_routed.py::test_the_router_moves_only_what_it_may` holds a routed board to the generated
 one: same footprints, none changed side, only `kopt.toml` `[place]` movable refs moved and by at most
 `[gate] max_move`, the frozen refs not moved, none outside the outline.
 
-**Status: no routed board is committed on this branch.** The single-sided board has been routed with stock
-kopt 0.2.0 (`../kopt/result/bin/kopt`) through `tools/route.sh`, output kept under `build/` and not committed.
+**Status: the board is unrouted, and no routed board is committed on this branch.** `kicad/imx8nano.routed.*`
+was deleted because the schematic changed under it (Qwiic connector, one inductor, the 4-20 mA outputs back:
+513 footprints and 372 nets now, against 477 and 360 when the routes below were made). `nix develop -c just
+kopt` (about 2 h, `tools/route.sh`) is the next job. The generated board has 0 DRC errors and 476 warnings
+(silk, dangling vias) and 499 unconnected items before routing. The routes below were made with stock
+kopt 0.2.0 (`../kopt/result/bin/kopt`) on that earlier single-sided board, output kept under `build/` and not
+committed, and are **history of a board that no longer matches the netlist**.
 Everything below the table of what the board asks -- the pass orderings and their counts under "The passes" --
 was measured on the previous, double-sided board (U1 on B.Cu, router-assigned via sites, 0.3 / 0.15 mm vias) and
 describes that board, not this one.
 
-### The single-sided routes (2026-12-13)
+### The single-sided routes (2026-12-13; the 477-footprint, 360-net board, history)
 
 Two runs of the same `tools/route.sh`, open connections by KiCad's count (the `--nets`-limited first passes
 report the capped whole-board figure, 499):
@@ -624,18 +644,18 @@ two P24V_FIELD (the F.Cu pour is cut into 15 pieces by crossing tracks). The len
 (flexspi, rmii, usb, sdio: open members).
 
 **The board does not route to zero open connections.** It is a router-and-density result, not a fan-out one: the
-escape plan proves all 130 signal balls can leave the package, and the open nets end everywhere on the board.
+escape plan proves all 134 signal balls can leave the package, and the open nets end everywhere on the board.
 
 ### What the board asks of a router, and what it can give
 
 | | |
 |---|---|
-| signal nets to route | 283 (of 360; the rest are the four zone nets) -- double-sided board |
+| signal nets to route | 283 (of 360; the rest are the four zone nets) -- double-sided board; the generated board has 372 nets, not re-counted |
 | pads | 1 492 -- double-sided board |
 | **routing layers** | **3** — F.Cu, In2.Cu, B.Cu |
 | plane layers (no tracks allowed) | 3 — In1/In4 GND, In3 +3V3 |
 | vias | **plain through vias only**, 0.40 mm / 0.20 mm drill (JLC small-via option, surcharge accepted), no via-in-pad ("Vias"); `kicad/kopt.toml` region `U1-fanout` holds the router to the same via and 0.10 mm clearance/width inside a 0.5 mm margin round U1 |
-| the hard part | U1: a 196-ball 0.65 mm MAPBGA on F.Cu, 130 signal balls to get out -- its fan-out is generated, not routed ("BGA fan-out"), and `[place]` / `[spread]` in `kopt.toml` freeze U1, J2, J6, J7 and the holes |
+| the hard part | U1: a 196-ball 0.65 mm MAPBGA on F.Cu, 134 signal balls to get out -- its fan-out is generated, not routed ("BGA fan-out"), and `[place]` / `[spread]` in `kopt.toml` freeze U1, J2, J6, J7 and the holes |
 
 Three routing layers for a full-grid 14 × 14 BGA is the binding constraint, and it is worth stating
 plainly: the usual rule of thumb is about one signal layer per two ball rows beyond the outermost
@@ -645,8 +665,8 @@ spends In1, In3 and In4 on planes. Everything below is what that costs.
 Geometrically the escape does fit, and on this board it is proved rather than argued: the site
 between four 0.65 mm-pitch balls is 0.4596 mm from each; a 0.40 mm via there leaves 0.1046 mm to a
 0.31 mm land against the 0.10 mm BGA clearance, a 0.1 mm track runs between two adjacent lands in
-the 0.34 mm gap with 0.12 mm either side, and the max-flow check of `gen.fanout` shows all 130
-signal balls escaping over F.Cu / In2 / B.Cu with 103 of the 169 sites used ("BGA fan-out"). *(On
+the 0.34 mm gap with 0.12 mm either side, and the max-flow check of `gen.fanout` shows all 134
+signal balls escaping over F.Cu / In2 / B.Cu with 104 of the 169 sites used ("BGA fan-out"). *(On
 the double-sided board the numbers were a 0.3 mm via, 0.30 mm lands, 0.16 mm and 0.125 mm, and the
 169 sites were the router's to hand out -- which is where it ran out of room for all of them at
 once.)*

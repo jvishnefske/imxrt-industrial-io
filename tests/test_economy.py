@@ -164,7 +164,8 @@ def test_the_placed_inductors_hold_the_tps5430_selection_rules_at_the_load_limit
         # not (ripple 46 % of the load at that corner, which is inside the peak-current check below)
         assert buck_comp.l_min(vin, vout, 0.3, i_out=buck_comp.I_LOAD_LIMIT) <= r["l"]
         assert 10e-6 <= r["l"] <= 100e-6, "inside the range the datasheet says the part is used with"
-        worst = lambda i: buck_comp.i_peak(vin, vout, i_out=i, l_out=low, f_sw=400e3)  # noqa: E731
+        def worst(i, low=low):
+            return buck_comp.i_peak(vin, vout, i_out=i, l_out=low, f_sw=400e3)
         # at the regulator's full 3 A the part FAILS its margin -- said out loud, not hidden
         assert worst(buck_comp.I_OUT_MAX) == pytest.approx(3.57, abs=0.01)
         assert r["isat"] < worst(buck_comp.I_OUT_MAX), "3.2 A < 3.57 A: not a 3 A inductor"

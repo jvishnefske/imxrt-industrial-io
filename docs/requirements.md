@@ -6,11 +6,14 @@ Status legend: **[V]** verified from a primary document committed or cited in th
 This is the `rt1062` branch: the same industrial rack I/O controller as the i.MX 8M Nano board
 (tag `imx8mn-100x100-v1`), with the application processor replaced by a microcontroller. The
 backplane and andon sections are unchanged in function; see docs/backplane.md and
-docs/field-io.md. The field I/O is 12 DO, 18 DI, 16 4-20 mA inputs, 2 CAN and 2 RS-422 — 46 field
-channels. **The six 4-20 mA outputs are gone**: the MCP4728 DAC and TLV9302 op-amp that made them
-were removed (JLC's basic and preferred libraries hold no DAC and no op-amp that tolerates the
-24 V rail's 36.7 V), and with them the field I2C bus on LPI2C1 (`FIO_SCL`/`FIO_SDA`) and the two
-`DAC_LDAC` GPIOs; those four pads are spare. The processor-side decisions are below.
+docs/field-io.md. The field I/O is 12 DO, 18 DI, 16 4-20 mA inputs, 6 4-20 mA outputs, 2 CAN and 2 RS-422 — 52
+channels plus the two buses, on 11 of the 12 ports. **The six 4-20 mA outputs** went when the
+MCP4728 DAC and TLV9302 op-amp that made them were removed (JLC's basic and preferred libraries
+hold no DAC and no op-amp that tolerates the 24 V rail's 36.7 V), and **came back** as a FlexPWM
+setpoint, an LM2904 (JLC preferred) on an 8.6 V CJ431 (basic) rail and an HL2310A sink
+(docs/field-io.md "4-20 mA outputs"). The old field I2C bus on LPI2C1 (`FIO_SCL`/`FIO_SDA`) and
+the two `DAC_LDAC` GPIOs did not come back: LPI2C1 on `GPIO_SD_B1_04/05` is the Qwiic bus on J4, and
+the six PWM pads are the setpoints. The processor-side decisions are below.
 
 ## 1. Processor
 
@@ -42,13 +45,13 @@ One switching stage and the processor's own DCDC. There is **no 5 V rail** on th
 
 | rail | V | A | source | notes |
 |---|---|---|---|---|
-| `BP_24V` / `P24V` | 19.2-30 | 4.12 worst case (docs/backplane.md) | DIN 41612 backplane, 6 contacts | input Schottky + SMBJ33CA TVS (docs/backplane.md) |
+| `BP_24V` / `P24V` | 19.2-30 | 4.2-4.3 worst case (docs/backplane.md) | DIN 41612 backplane, 6 contacts | input Schottky + SMBJ33CA TVS (docs/backplane.md) |
 | `VDD_3V3` | 3.324 nominal | 0.7 [E] | TPS5430 buck from P24V | DCDC_IN, VDD_HIGH_IN, VDD_SNVS_IN, VDDA_ADC_3P3, NVCC_EMC/GPIO/SD0/SD1, PHY, flash, field I/O |
 | `VDD_SOC` | 1.15 at 528 MHz [V: DS Table 10] | 0.11 [V: DS Table 12, "DCDC_IN max power for chip at 95 C"] | on-chip DCDC + 10 uH (L1, FNR6045S100MT C168076, the same part as the buck's L2) | DCDC_LP -> L1 -> VDD_SOC_IN, DCDC_SENSE feeds back |
 | `VDD_HIGH_CAP` 2.5, `VDD_SNVS_CAP` 1.1, `VDD_USB_CAP` 3.0, `NVCC_PLL` 1.1 | — | — | on-chip LDOs | **capacitors only, never driven** [V: DS sec. 4.2.2] |
 
 3.3 V budget [E]: MCU 0.15 (DCDC_IN 0.11 + VDD_HIGH_IN), PHY 0.07, QSPI flash 0.02, microSD 0.10
-peak, 4 andon LEDs + power LED 0.055, 2 magjack LEDs 0.022 (**not fitted — see sec. 8**), 2 x RS-422 0.03, ADC 0.01 (**this term still includes the DAC and op-amp that are no longer fitted; not re-estimated**),
+peak, 4 andon LEDs + power LED 0.055, 2 magjack LEDs 0.022 (**not fitted — see sec. 8**), 2 x RS-422 0.03, ADC 0.01 (**not re-estimated**; the 4-20 mA output stage — PWM filter, LM2904s, CJ431 rail, sinks — runs from `P24V_FIELD`, not from 3.3 V, so the 3.3 V budget is unchanged by the outputs coming back),
 pull-ups and straps 0.02, field-input dividers 0.01 => about 0.49 A typical, 0.7 A design point.
 The TPS5430 is a 3 A part.
 
