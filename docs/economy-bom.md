@@ -152,6 +152,8 @@ Class as read from JLCPCB on 2026-12-11.
 | USB-C TYPE-C-31-M-12 | C165948 | extended | kept | owner's decision. JLC has no basic or preferred connector of any kind |
 | microSD 104031-0811 | C585350 | extended | kept | owner's decision. No basic or preferred connector |
 | SM04B-SRSS-TB | C160404 | extended | added | the Qwiic / STEMMA QT connector J4 (I2C, LPI2C1), at the owner's request. It had been removed as the console header; there is no basic or preferred 4-pin 1.0 mm connector at JLC |
+| LM2904DR2G | C18229 | preferred | added | the 4-20 mA loop driver, 3 packages for six outputs; the LM358 die in the -40…+105 °C grade. Replaces the TLV9302 (C882648, extended). Runs on an 8.6 V rail, not the field rail (see "4-20 mA outputs") |
+| CJ431 | C3113 | basic | added | shunt regulator for that 8.6 V rail. SOT-23 pin 1 REF, 2 cathode, 3 anode |
 | 10uH FNR6045S100MT | C168076 | extended | replaced | was two lines (10uH SWPA4030S C38117, 15uH SWPA6045S C83374; neither is listed by JLC now) and then PNLS6045-100M C2849537. One part on both converters, at the owner's part number (see "One inductor"). Exception: the basic/preferred inductors are multilayer chips rated 3–50 mA |
 | LED KT-0603R | C2286 | basic | kept | basic |
 | 15p | C1548 | basic | kept | basic |

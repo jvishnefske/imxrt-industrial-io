@@ -25,6 +25,11 @@ NEW_PARTS = {
                 "DCDC wants 4.7-10 uH, Isat > 1 A, ESR < 0.2 Ohm (HDG sec.3) and the TPS5430 "
                 "takes 10 uH at 3.3 V out (design/buck_comp.py). The imx6 set's 15 uH and 10 uH "
                 "Sunlord lines (C83374, C38117) are no longer in JLC's library",
+    # --- the 4-20 mA loop driver and its supply: nothing like them in the i.MX6 set ---
+    "C18229": "LM2904DR2G dual op-amp (JLC preferred): the 4-20 mA loop driver; the imx6 set has no "
+              "op-amp at all",
+    "C3113": "CJ431 adjustable shunt reference (JLC basic): the 8.6 V supply of the LM2904s, because "
+             "their 32 V absolute maximum is too close to the 30 V field rail",
     # --- connectors the i.MX6 board does not have (docs/backplane.md, docs/field-io.md) ---
     "C464622": "Amphenol 86094327313755ELF DIN 41612 C/2 backplane header",
     "C2942265": "Glgnet 45048-99M111, the 12-port (2 x 6) shielded 8P8C block the field I/O is "

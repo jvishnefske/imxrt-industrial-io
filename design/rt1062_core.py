@@ -33,9 +33,10 @@ import fieldmap
 #   * 24 V  -- N_DO x DO_CHANNEL_A has to fit the backplane's six 24 V contacts
 #              (docs/backplane.md "Current budget at 24 V"), which is what sets the published
 #              0.3 A per channel rather than any FET limit.
-# There are no 4-20 mA OUTPUTS: the six the card had needed an MCP4728 DAC and a TLV9302 op-amp,
-# two JLC extended lines, and went with them (docs/economy-bom.md "What was removed").
-N_DO, N_DI, N_AI, N_CAN = 12, 18, 16, 2
+# The six 4-20 mA OUTPUTS are filtered PWM into an LM2904 loop driver (docs/field-io.md "4-20 mA
+# outputs"): the MCP4728 DAC and the TLV9302 they had were two JLC extended lines, and the DAC has no
+# basic or preferred equivalent at all, so the setpoint comes straight from six FlexPWM pads.
+N_DO, N_DI, N_AI, N_AO, N_CAN = 12, 18, 16, 6, 2
 
 # ------------------------------------------------------- field digital I/O pads
 # Both directions live entirely in the EMC bank, i.e. entirely in GPIO4, so each direction is one
@@ -54,6 +55,22 @@ N_DO, N_DI, N_AI, N_CAN = 12, 18, 16, 2
 # so firmware reads the channel order out of docs/rt1062-pinmap.md rather than assuming it.
 DO_PADS = fieldmap.assign("DO", [f"GPIO_EMC_{i:02d}" for i in range(11)] + ["GPIO_EMC_13"])
 DI_PADS = fieldmap.assign("DI", [f"GPIO_EMC_{i}" for i in range(14, 32)])
+
+# ------------------------------------------------------- 4-20 mA output setpoints: FlexPWM pads
+# One PWM pad per output, 12-bit at 36.6 kHz (150 MHz IPG clock / 4096), then a two-pole RC filter
+# (design/ao_pwm.py). Each A/B pair is one FlexPWM submodule, so the two channels of a pair share a
+# counter and the three pairs are independent timebases: FLEXPWM3 module 2 (A2/B2), FLEXPWM1
+# module 3 and FLEXPWM2 module 3. These are the only six PWM-capable pads the pin map leaves free
+# (GPIO_AD_B0_11 is JTAG_TRSTB and shares FLEXPWM1_PWMB03 with GPIO_EMC_39; GPIO_B1_14/15 are
+# FLEXPWM4 A2/A3 but are neither a pair nor free of the XBAR inputs the BGA's escape needs, and
+# LPI2C1's SD_B1 pair went to the Qwiic bus). Which pad drives which port contact is
+# `fieldmap.assign`'s answer, like the other groups.
+AO_PWM = {   # pad -> (ALT number, function)
+    "GPIO_EMC_33": (1, "FLEXPWM3_PWMA02"), "GPIO_EMC_34": (1, "FLEXPWM3_PWMB02"),
+    "GPIO_EMC_38": (1, "FLEXPWM1_PWMA03"), "GPIO_EMC_39": (1, "FLEXPWM1_PWMB03"),
+    "GPIO_AD_B0_00": (0, "FLEXPWM2_PWMA03"), "GPIO_AD_B0_01": (0, "FLEXPWM2_PWMB03"),
+}
+AO_PADS = fieldmap.assign("AO", list(AO_PWM))
 
 # ------------------------------------------------------- on-chip ADC inputs
 # (pad, ALT5 GPIO name, which ADC channel it is). An ADC input on this part is NOT an IOMUXC ALT
@@ -173,6 +190,10 @@ PINMAP = {
     "GPIO_B0_03": ("CAN1_RX", "ALT2 FLEXCAN1_RX", "field CAN bus 1 receive"),
     "GPIO_AD_B0_02": ("CAN2_TX", "ALT0 FLEXCAN2_TX", "field CAN bus 2 transmit (port 2)"),
     "GPIO_AD_B0_03": ("CAN2_RX", "ALT0 FLEXCAN2_RX", "field CAN bus 2 receive"),
+    # --- 4-20 mA outputs: one FlexPWM pad each, filtered to the loop driver's setpoint ---
+    **{pad: (f"AO{i}_PWM", f"ALT{AO_PWM[pad][0]} {AO_PWM[pad][1]}",
+             f"4-20 mA output {i} setpoint, 12-bit PWM")
+       for i, pad in enumerate(AO_PADS)},
     # --- 4-20 mA inputs on the on-chip 12-bit ADCs (ADC_PADS above) ---
     **{pad: (f"AI{i}_S", f"ALT5 {gpio}", f"4-20 mA input {i} shunt tap, {ch}")
        for i, (pad, gpio, ch) in enumerate(ADC_PADS[:N_AI])},

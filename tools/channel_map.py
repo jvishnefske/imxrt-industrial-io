@@ -10,7 +10,7 @@ takes inside its group -- is solved exactly at import time by `fieldmap.assign`.
     channel_map.py --search        every contiguous layout, best first, with the cost of each
     channel_map.py --ports         the port map (what docs/field-io.md "Port allocation" prints)
 
-Objective: total ball-to-contact Manhattan distance, summed over every channel of the three groups
+Objective: total ball-to-contact Manhattan distance, summed over every channel of the four groups
 that have an MCU pad each (DO, DI, AI). (The 4-20 mA outputs, when the card had them, were never
 in it -- an AO channel's MCU end was a DAC on the I2C bus, not a pad.)
 
@@ -39,13 +39,14 @@ NATURAL = {
     "DO": [f"GPIO_EMC_{i:02d}" for i in range(11)] + ["GPIO_EMC_13"],
     "DI": [f"GPIO_EMC_{i}" for i in range(14, 32)],
     "AI": [f"GPIO_AD_B1_{i:02d}" for i in range(16)],
+    "AO": list(rc.AO_PWM),
 }
-SIZE = {"DO": rc.N_DO, "DI": rc.N_DI, "AI": rc.N_AI}
+SIZE = {"DO": rc.N_DO, "DI": rc.N_DI, "AI": rc.N_AI, "AO": rc.N_AO}
 BUS_PORTS = (1, 2)
 NPORTS = 12
 # The layout the generated board had before this search: groups in the brief's priority order,
 # starting at port 3 and running through the block.
-AS_GENERATED = {"DO": (3, 4), "DI": (5, 6, 7), "AI": (8, 9, 10)}
+AS_GENERATED = {"DO": (3, 4), "DI": (5, 6, 7), "AI": (8, 9, 10), "AO": (11,)}
 
 
 def cost(group, ports, pads=None, assign=True):
@@ -75,10 +76,10 @@ def runs(n, avail):
 
 def search(assign=True):
     """[(cost, {group: ports})] over every contiguous layout, best first."""
-    need = {g: -(-SIZE[g] // fieldmap.CONTACTS) for g in ("DO", "DI", "AI")}
+    need = {g: -(-SIZE[g] // fieldmap.CONTACTS) for g in ("DO", "DI", "AI", "AO")}
     free = set(range(3, NPORTS + 1))
     # cost(group, ports) does not depend on the other groups, so cache it per (group, ports)
-    c = {(g, p): cost(g, p, assign=assign) for g in ("DO", "DI", "AI")
+    c = {(g, p): cost(g, p, assign=assign) for g in ("DO", "DI", "AI", "AO")
          for p in runs(need[g], free)}
     out = []
     for do in runs(need["DO"], free):
@@ -86,8 +87,10 @@ def search(assign=True):
         for di in runs(need["DI"], f1):
             f2 = f1 - set(di)
             for ai in runs(need["AI"], f2):
-                tot = c[("DO", do)] + c[("DI", di)] + c[("AI", ai)]
-                out.append((tot, {"DO": do, "DI": di, "AI": ai}))
+                f3 = f2 - set(ai)
+                for ao in runs(need["AO"], f3):
+                    tot = c[("DO", do)] + c[("DI", di)] + c[("AI", ai)] + c[("AO", ao)]
+                    out.append((tot, {"DO": do, "DI": di, "AI": ai, "AO": ao}))
     out.sort(key=lambda t: (round(t[0], 6), sorted(t[1].items())))
     return out
 
@@ -95,7 +98,7 @@ def search(assign=True):
 def port_table():
     lines = ["| port | row | carries | contacts 1..6 |", "|---|---|---|---|"]
     fn = {}
-    for g, fmt in (("DO", "DO{}"), ("DI", "DI{}"), ("AI", "AI{}")):
+    for g, fmt in (("DO", "DO{}"), ("DI", "DI{}"), ("AI", "AI{}"), ("AO", "AO{}")):
         for ch, (p, cn) in enumerate(fieldmap.slots(g, SIZE[g])):
             fn.setdefault(p, {})[cn] = fmt.format(ch)
     fn[1] = {1: "TXA_P", 2: "TXA_N", 3: "RXA_P", 4: "CAN1_H", 5: "CAN1_L", 6: "RXA_N"}
@@ -122,14 +125,14 @@ if __name__ == "__main__":
         res = search()
         print(f"{len(res)} contiguous layouts; best {a.top} (bus on ports {BUS_PORTS}):")
         for tot, lay in res[:a.top]:
-            print(f"  {tot:8.1f} mm  " + "  ".join(f"{g}{lay[g]}" for g in ("DO", "DI", "AI")))
+            print(f"  {tot:8.1f} mm  " + "  ".join(f"{g}{lay[g]}" for g in ("DO", "DI", "AI", "AO")))
         print()
     chosen = {g: tuple(p) for g, p in fieldmap.GROUP_PORTS.items() if g != "bus"}
-    print(f"{'layout':<44}{'DO':>9}{'DI':>9}{'AI':>9}{'total':>10}")
+    print(f"{'layout':<44}{'DO':>9}{'DI':>9}{'AI':>9}{'AO':>9}{'total':>10}")
     for name, lay, asg in (("as generated, channel i on pad i", AS_GENERATED, False),
                            ("as generated ports, pads assigned", AS_GENERATED, True),
                            ("chosen (design/fieldmap.GROUP_PORTS)", chosen, True)):
-        cs = [cost(g, lay[g], assign=asg) for g in ("DO", "DI", "AI")]
+        cs = [cost(g, lay[g], assign=asg) for g in ("DO", "DI", "AI", "AO")]
         print(f"{name:<44}" + "".join(f"{c:9.1f}" for c in cs) + f"{sum(cs):10.1f}")
     print("\nports: " + "  ".join(f"{g} {tuple(p)}" for g, p in fieldmap.GROUP_PORTS.items())
           + f"  spare {fieldmap.SPARE_PORTS}")

@@ -2,7 +2,7 @@
 
 **10 of 12 ports, 46 channels**: 2 bus ports (RS-422 full duplex + CAN each), 12 discrete outputs,
 18 discrete inputs, 16 × 4-20 mA in. The six 4-20 mA outputs the card used to carry are removed
-(see *4-20 mA outputs: removed*). Every port carries the same +24 V on contact 7 and GND on
+(see *4-20 mA outputs*). Every port carries the same +24 V on contact 7 and GND on
 contact 8.
 
 Connector: **Shenzhen Glgnet 45048-99M111**, title `5931-Q-S-K11-2x6-L-8C-99(G/G)`, LCSC
@@ -588,7 +588,7 @@ bounce, not a bandwidth limit for a 24 V input.
 | | channels | silicon |
 |---|---|---|
 | in | **16** (AI0–AI15 on ports 7, 8, 9) | **on-chip**: 11 on ADC1, 5 on ADC2 |
-| out | **none** | removed — see *4-20 mA outputs: removed* below |
+| out | **none** | removed — see *4-20 mA outputs* below |
 
 There is no external ADC and, since the outputs went, no DAC: the analog side of this card is the
 sixteen shunts and the MCU's own converters.
@@ -709,41 +709,138 @@ current into the pad as well; at 120 Ω it no longer does, but the dominant faul
 the 120 Ω shunt itself — 24 V on an `AIn` contact puts 200 mA through it either way, which is
 *Open items* #9 and was never the series resistor's job.
 
-## 4-20 mA outputs: removed
+## 4-20 mA outputs: filtered PWM, an LM2904 and an 8.6 V rail
 
-The card carried **six 4-20 mA current-sink outputs** (AO0–AO5, port 6) until the half-extended BOM
-rework. There are none now: no `N_AO`, no `AOn` nets, nothing on port 6's signal contacts.
+Six outputs, AO0–AO5 on **port 6**, back on parts JLC does not charge a feeder fee for. They were
+an MCP4728 DAC and a TLV9302 op-amp, both extended, and went away in the half-extended rework
+(docs/economy-bom.md "What was removed"). They are back at the owner's request ("replace DAC and op
+amp with basic or promotional") as a new circuit. **It has not been built, simulated or measured**:
+every number below is arithmetic from datasheet limits (`design/ao_pwm.py`, held by
+`tests/test_industrial.py`).
 
-**What was there.** Two MCP4728 quad 12-bit I²C DACs (LCSC C478093) on a field I²C bus
-(`FIO_SCL` / `FIO_SDA`, LPI2C1), each with its own GPIO-driven LDAC (`DAC_LDAC0` / `DAC_LDAC1`);
-three TLV9302 dual op-amps (LCSC C882648) supplied from the 24 V field rail; and six HL2310A
-low-side sinks, each regulating the loop against a 60 Ω sense resistor (2 × 120 Ω) with a 2 × 10 kΩ
-gate divider.
+```
+                                     AO_VCC 8.0 V
+FlexPWM pad ─┬─ 1k5 ─ A ─ 1k5 ─ SET ─┤+ LM2904 ├─ OUT ─ 1k5 ─ gate  HL2310A ─ drain = AOn (port 6 contact)
+          100k      │        │       │-         │ 100n            source = SNS ─┬─ 120R ─ GND
+            │      1u       1u       └─ SNS ────┴─────────────────────────────┴─ 120R ─ GND
+           GND      │        │
+                   GND      GND
+```
 
-**Why it went.** The MCP4728 and the TLV9302 were two JLC *extended* lines, and JLC's basic and
-preferred libraries hold no DAC and no op-amp that tolerates the ≥ 36.7 V this rail needs. The
-RT1062 has no DAC of its own, so there was no cheaper part to fall back on. See
-docs/economy-bom.md.
+| part | LCSC | JLC class (live, 2026-12-14) | why |
+|---|---|---|---|
+| LM2904DR2G × 3 | C18229 | **preferred** | dual op-amp; the LM358 die in the −40…+105 °C grade |
+| CJ431 × 1 | C3113 | **basic** | the shunt regulator that makes the op-amps' 8.6 V rail |
+| 4k7 1206, 1k5, 1u, 100k, 120R, 10k, 100n | existing lines | basic | everything else is more of what the card already has |
 
-**What is left on the board.**
+**The DAC.** No DAC is basic or preferred: a sweep of all 1 586 parts JLC lists in those two classes
+(351 basic, 1 235 preferred) found none, and no digital potentiometer either. MCP4725, MCP4728,
+MCP4822, MCP4921, DAC5571/8571, DAC7311, AD5693, MAX5216, MCP41010 are all extended. The RT1062 has
+no DAC on chip. The setpoint is therefore the **duty cycle of a FlexPWM pad**, averaged by two RC
+stages. An R-2R ladder on GPIO was not taken: it needs matched 20 kΩ parts that are not in the BOM,
+and ten GPIOs a channel.
 
-* **Port 6 is a spare**: contacts 1–6 unconnected, contact 7 = +24 V and contact 8 = GND as on
-  every port.
-* **Four MCU pads are spare and unconnected**: `GPIO_SD_B1_04` / `GPIO_SD_B1_05` (were LPI2C1
-  `FIO_SCL` / `FIO_SDA`) and `GPIO_AD_B0_00` / `GPIO_AD_B0_01` (were `DAC_LDAC0` / `DAC_LDAC1`).
-* **HL2310A placed quantity fell from 18 to 12**; all twelve are discrete outputs (Q1–Q12).
-* The sixteen 4-20 mA **inputs** are unchanged.
+**The pads.** Six free pads carry FlexPWM: `GPIO_EMC_33/34` (FLEXPWM3 module 2, A/B), `GPIO_EMC_38/39`
+(FLEXPWM1 module 3) and `GPIO_AD_B0_00/01` (FLEXPWM2 module 3). Each A/B pair shares one submodule
+counter and the three pairs are independent timebases. This took every PWM-capable pad the pin map
+had left (`design/rt1062_core.py` `AO_PWM`); six pads remain spare, none of them PWM. Which pad drives which port-6 contact is
+`fieldmap.assign`'s answer, like the other groups.
 
-**What it would take to bring them back.** Either a new circuit that stays inside the basic and
-preferred libraries — a PWM + RC setpoint from the MCU and an LM2904 (preferred) on its own ~12 V
-CJ431 shunt rail, which **nobody has designed or verified** — or accepting the two extended lines
-again, +$6.14 per order on JLC Economic.
+### Resolution
 
-The full analysis of the removed circuit — gate-drive compliance on a 3.3 V versus a 24 V op-amp
-supply, the gate divider and the HL2310A's ±20 V `Vgs` limit, the 875 Ω worst-case loop, DAC
-re-addressing through LDAC — is in this file at commit `52faf8e` (*Outputs — DAC + ground-referenced
-current sink*). The four tests in `tests/test_industrial.py` that held its numbers were removed
-with the circuit.
+12-bit PWM: 150 MHz IPG clock / 4096 counts = **36.6 kHz**. The setpoint is 3.324 V × duty, and the
+loop current is the setpoint over the 60 Ω sense (2 × 120 Ω):
+
+| quantity | value |
+|---|---|
+| one PWM code | 3.324 V / 4096 = 0.812 mV = **13.5 µA** |
+| duty at 4 / 20 / 22 mA | 7.2 % / 36.1 % / 39.7 % |
+| codes across 4–20 mA | 16 mA / 13.5 µA = **1 183 = 10.2 bits** (target: 10 bits) |
+| setpoint needed at the over-range | 1.32 V; the op-amp reaches V+ − 1.7 V = 6.3 V |
+
+The target is met with 15 % to spare, not by much. Only 36 % of the PWM range is used, because the
+sense resistor was sized for the MCP4728's 2.048 V reference; a larger sense resistor would use more
+of it and cost compliance. A fractional-edge PWM (FlexPWM FRACVAL, five more bits) is available to
+firmware and not relied on here.
+
+### The filter: ripple and settling
+
+Two RC stages, 1k5 + 1u each (X5R, derated for DC bias and tolerance in the ripple figure, taken at
+nominal + 20 % in the settling figure). Poles at **40.5 Hz and 278 Hz** (loaded cascade).
+
+| | value | against |
+|---|---|---|
+| ripple at the setpoint, worst case | **0.069 mV pp** (fundamental of a 50 % square wave through the smallest capacitors) | 0.81 mV per code: 0.08 LSB |
+| settling, 0 → 20 mA, to half a 12-bit LSB | **38 ms** | to half a 10-bit LSB: 32 ms |
+| bias current through the two 1k5 | 250 nA max × 3 kΩ = 0.75 mV = 12.5 µA | LM2904 input bias, max |
+
+Single-stage was rejected: at 4u7 a single 1k5 stage leaves about 6 mV of ripple, seven LSB. 4u7 in
+two stages settles to half a 12-bit LSB in 181 ms with 0.008 mV of ripple; 1u was chosen because 38 ms
+is a more useful process output and the ripple is already a tenth of a code. The 100k pull-down at
+each pad costs 0.05 % (the driver's ~50 Ω against 100k) and makes the setpoint 0 mA until firmware
+configures the pad (the pad is high impedance, with a keeper, out of reset).
+
+### Accuracy, uncalibrated and calibrated
+
+| source | size | in current |
+|---|---|---|
+| gain: the PWM swings 0 to the 3V3 rail (3.324 V ±3 %) and the sense is two 1 % resistors | ±4 % of the setting | 0.4 mA at 10 mA |
+| LM2904 input offset (25 °C / over temperature) | 7 mV / 10 mV through 60 Ω | 117 µA / 167 µA = 0.73 % / 1.04 % of the 16 mA span |
+| input bias × filter resistance | 12.5 µA | 0.08 % of span |
+| **worst case, uncalibrated, 12 mA** | 0.66 mA | 4.1 % of span; **8.5 % of the reading at 4 mA** |
+
+That is not an output anyone would ship uncalibrated, and the MCP4728 it replaces, with its own 2.048 V reference, was better on gain. **A two-point calibration per channel at commissioning** removes gain and
+offset: the offset trim is 12 codes at 10 mV, inside the PWM's resolution (13.5 µA a code), and the gain
+trim is a multiplier on the duty. What calibration does not remove is drift:
+
+* LM2904 offset drift 7 µV/°C: over a 65 K excursion 0.46 mV = **7.6 µA, 0.05 % of span**.
+* The 3V3 rail's own variation with temperature and load. The PWM is referenced to it, so a calibration
+  done at one rail voltage is wrong by the rail's change; the rail's temperature behaviour is **not
+  quantified here** and is bounded only by the ±3 % design tolerance. If that matters, the sixteen
+  4-20 mA *inputs* are ratiometric to the same rail (the ADC reference is `VDDA_ADC_3P3`, the same
+  net), so an output looped back into an input at commissioning measures the current independently of
+  the rail; or a second calibration point per temperature.
+* Resistor tolerance and temperature coefficient of the 60 Ω sense (two 1 % parts).
+
+### Why the op-amps are on an 8.6 V rail and not on the field rail
+
+The LM358 and LM2904 are 3–32 V parts with an **absolute maximum of 32 V**. The field rail runs to
+30 V in service (IEC 61131-2) and its SMBJ33CA TVS does not conduct until 36.7 V, so there is a
+32–36.7 V band in which nothing protects them, and no TVS fits between a 30 V working rail and a 32 V
+limit (this was the objection that removed the outputs the first time). So they do not run from it:
+
+* **AO_REG**: a CJ431 (2.5 V ±1 % reference, 1 mA minimum cathode current, 36 V, 100 mA) set by
+  10k + 1k5 over 4k7 to 2.5 × (1 + 11.5/4.7) = **8.64 V** (8.36–8.92 V over reference and resistor
+  tolerance), fed from `P24V_FIELD` through four 4k7 1206 in parallel (1.175 kΩ).
+* **AO_VCC**: AO_REG through 120 Ω, with 1u and 3 × 100n on it. A TL431-class part is not stable with
+  capacitance straight on its cathode; the 120 Ω isolates it. The op-amps see 8.0 V.
+
+| | 19.2 V in | 24 V | 30 V | 53.3 V (TVS clamp) |
+|---|---|---|---|---|
+| current from the field rail | 9.0 mA | 13.1 mA | 18.2 mA | 38 mA |
+| into the CJ431 (op-amps at their worst, 1.4 mA each) | 4.3 mA (min 1.0) | 8.4 mA | 13.5 mA | ≈ 33 mA (max 100) |
+| each 4k7 1206 | | 50 mW | 97 mW | (a surge, microseconds) |
+| CJ431 | | 82 mW | 126 mW | |
+
+The CJ431 therefore keeps its minimum current at the lowest rail with the worst reference, and
+nothing is over a rating at the top; the op-amp's 32 V limit is never approached because the supply
+cannot exceed about 9 V whatever the field rail does. The CJ431's range is −25…+85 °C (JLC listing),
+narrower than the LM2904's. The 24 V budget (docs/backplane.md) grows by the rail's 18 mA.
+
+**Headroom.** The gate needs 3.33 V at 22 mA (1.32 V of sense plus the HL2310A's 2.0 V maximum
+Vgs(th)); the LM2904 output reaches V+ − 1.7 V = 6.3 V. That is why the 2 × 10k gate divider the 30 V
+version needed (to keep an open loop inside the FET's ±20 V Vgs limit) is gone: an open loop drives
+the gate to the rail, 8.7 V at most. A 1k5 stopper sits between the op-amp and the gate, and the 100n
+from the output to the sense node is the loop compensation, as before. **The loop's stability with the
+LM2904 (GBW about 1 MHz, an onsemi plot, not a tabulated figure) is not simulated.** Input
+common mode is 0 to V+ − 1.7 V, so ground sensing works; the inputs never exceed 1.4 V.
+
+**Compliance** is unchanged from the 30 V version: 20 mA into 500 Ω leaves 8 V across the FET at the
+IEC 61131-2 minimum rail; the worst-case loop at the full 20 mA is 875 Ω; a shorted loop puts 0.58 W in
+the SOT-23 (`tests/test_industrial.py::test_the_loop_reaches_20ma_into_500_ohms_with_margin`).
+
+**Not safe by hardware:** the setpoint is not limited. A PWM stuck at 100 % commands 3.3 V / 60 Ω =
+55 mA. Firmware must clamp the duty at 40 % (22 mA); the pull-down only covers reset.
 
 ## I²C — two hardware LPI2C buses
 

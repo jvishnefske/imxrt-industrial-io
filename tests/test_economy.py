@@ -30,6 +30,8 @@ NOT_BASIC = {
     "C7420347": ("preferred", "HL2310A 60 V 3 A N-FET. The basic N-FETs are the 2N7002 (115 mA) "
                               "and the AO3400A (30 V, below the 53.3 V TVS clamp)"),
     "C12084": ("preferred", "SN65HVD230 3.3 V CAN transceiver; the basic library has no CAN part"),
+    "C18229": ("preferred", "LM2904DR2G, the 4-20 mA loop driver: LM358DR2G (basic) is the same die "
+                            "at 0-70 C, so the -40..+105 C grade is the preferred one"),
     "C19077587": ("preferred", "SMBJ33CA 24 V rail TVS; the basic TVS parts stop at 6.5 V standoff"),
     "C7420376": ("preferred", "SRV05-4 USB ESD array; the basic library has no low-capacitance "
                               "array (PSM712 is 75 pF)"),
@@ -96,6 +98,15 @@ def test_every_non_basic_line_is_declared_with_its_reason():
     for lcsc, (cls, why) in NOT_BASIC.items():
         assert rows[lcsc]["jlc_class"] == cls, (lcsc, rows[lcsc]["jlc_class"], cls)
         assert len(why) > 20, lcsc
+
+
+def test_the_4_20ma_parts_are_not_extended():
+    """The owner's rule for the DAC and the op-amp: basic or promotional (preferred) parts only.
+    The MCP4728 (C478093) and the TLV9302 (C882648) are extended and stay out; the replacements
+    are the LM2904 (preferred) and, for its 8.6 V rail, the CJ431 (basic)."""
+    rows = {r["lcsc"]: r["jlc_class"] for r in _bom()}
+    assert rows["C18229"] == "preferred" and rows["C3113"] == "basic"
+    assert not {"C478093", "C882648"} & set(rows)
 
 
 def test_the_extended_smt_lines_are_the_seven_that_are_left():

@@ -891,7 +891,7 @@ def test_drc_runs(tmp_path):
 # an estimate and they may not drift from the doc.
 AREA_BUDGET = {"the 12-port field block": 2973, "DIN 41612 backplane header": 1064,
                "microSD + USB-C": 293}
-AREA_TOTAL_PCT = 79.8   # 437 footprints: the Qwiic connector, its parts and the pogo footprint on 78.3 %
+AREA_TOTAL_PCT = 84.3   # 513 footprints: 433 + the Qwiic connector and the pogo footprint (79.8 %) + the six 4-20 mA outputs
 AREA_CONNECTORS_PCT = 45.9
 
 
