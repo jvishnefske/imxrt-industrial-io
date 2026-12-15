@@ -152,7 +152,7 @@ Class as read from JLCPCB on 2026-12-11.
 | USB-C TYPE-C-31-M-12 | C165948 | extended | kept | owner's decision. JLC has no basic or preferred connector of any kind |
 | microSD 104031-0811 | C585350 | extended | kept | owner's decision. No basic or preferred connector |
 | SM04B-SRSS-TB | C160404 | extended | added | the Qwiic / STEMMA QT connector J4 (I2C, LPI2C1), at the owner's request. It had been removed as the console header; there is no basic or preferred 4-pin 1.0 mm connector at JLC |
-| 10uH PNLS6045-100M | C2849537 | extended | replaced | was two lines: 10uH SWPA4030S C38117 and 15uH SWPA6045S C83374, neither still listed by JLC. One part on both converters (see "One inductor"). Exception: the basic/preferred inductors are multilayer chips rated 3–50 mA |
+| 10uH FNR6045S100MT | C168076 | extended | replaced | was two lines (10uH SWPA4030S C38117, 15uH SWPA6045S C83374; neither is listed by JLC now) and then PNLS6045-100M C2849537. One part on both converters, at the owner's part number (see "One inductor"). Exception: the basic/preferred inductors are multilayer chips rated 3–50 mA |
 | LED KT-0603R | C2286 | basic | kept | basic |
 | 15p | C1548 | basic | kept | basic |
 | 100n | C1525 | basic | kept | basic |
@@ -211,7 +211,7 @@ Extended, SMT, $3.07 each on Economic — 7 lines, $21.49:
 | C165948 | USB-C receptacle | kept by the owner's decision; JLC has no basic or preferred connector of any kind |
 | C585350 | microSD socket | kept by the owner's decision; same |
 | C160404 | SM04B-SRSS-TB | the Qwiic / STEMMA QT connector J4, asked for by the owner. Every 4-pin 1.0 mm SH-style connector at JLC is extended (a live sweep of about 1 100 hits found no basic or preferred one; the clones also have a different land) |
-| C2849537 | 10 µH PNLS6045-100M | the only basic/preferred inductors are multilayer chips of 3–50 mA; both converters need a power inductor |
+| C168076 | 10 µH FNR6045S100MT | the only basic/preferred inductors are multilayer chips of 3–50 mA; both converters need a power inductor |
 
 Extended, through-hole: C464622 (DIN 41612), C2942265 (12-port RJ45 block). `tools/fab.py` already
 keeps both out of the JLC BOM and CPL (`imx8nano-bom-manual.csv`): they overhang the board edge
@@ -219,54 +219,84 @@ and are fitted by hand, so they cost no JLC fee either way.
 
 ## What changed in the circuit
 
-### One inductor: PNLS6045-100M on both converters
+### One inductor: FNR6045S100MT (C168076) on both converters
 
-The owner's instruction was "use the same inductor part for all switching". The card has two
-switching converters: the RT1062's on-chip DCDC (L1, `DCDC_LP` → `VDD_SOC`) and the TPS5430
-(L2, `BUCK_PH` → `VDD_3V3`). They had a 10 µH SWPA4030S (C38117) and a 15 µH SWPA6045S (C83374).
+The owner's instruction was "use the same inductor part for all switching", and then "use one
+inductor part number C168076". The card has two switching converters: the RT1062's on-chip DCDC
+(L1, `DCDC_LP` → `VDD_SOC`) and the TPS5430 (L2, `BUCK_PH` → `VDD_3V3`). They had a 10 µH
+SWPA4030S (C38117) and a 15 µH SWPA6045S (C83374), neither of which JLC lists any more, and then
+the DMBJ PNLS6045-100M (C2849537, 4.5 A). That is the same 6 × 6 mm 10 µH extended line with a lower
+saturation current, so **the swap saves nothing in fees** (one extended line before and after) and
+costs 1.3 A of saturation current; it is done because it is the owner's part number.
 
-**Neither of those is in JLC's library any more** — `tools/jlc_class.py` returned "NOT LISTED"
-for both on 2026-12-12, where the first pass had recorded them as extended the day before — so
-both had to be replaced whatever the instruction. The Sunlord SWPA family as a whole is listed
-only as "AP"-prefixed clones with 0–444 in stock (SWPA6045S100: 0).
+The part: **cjiang FNR6045S100MT, LCSC C168076.** JLC class *extended* (read live 2026-12-14; package
+"SMD,6x6mm"; 35 176 in stock, against 9 840 for the PNLS6045). The datasheet is the cjiang FNR-series
+catalogue, 6045 row, which gives two columns:
 
-The part: **DMBJ PNLS6045-100M, LCSC C2849537.** 10 µH ± 20 % at 100 kHz, DCR 57 mΩ ± 30 %
-(74 mΩ max), saturation current 4.5 A (inductance down ≤ 30 %), magnetically shielded,
-6.0 × 6.0 × 4.5 mm, −40…+85 °C, 9 905 in stock at JLC. From the manufacturer's datasheet
-(Dongguan Zhenbaojia, the PDF JLC serves for the part) and JLC's listing, which agree.
+| | typical | guaranteed (used here) |
+|---|---|---|
+| L at 100 kHz, 1 V | 10 µH ± 20 % | |
+| DCR | 48 mΩ | **62 mΩ max** |
+| Isat, L down ~30 % | 3.5 A | **3.2 A** |
+| Irms, 40 K rise from 20 °C | 2.7 A | **2.45 A** |
+| SRF | | 15 MHz min |
+
+LCSC's parametric listing (2.7 A, 3.5 A, 62 mΩ) mixes the typical currents with the maximum DCR.
+−40…+125 °C including self-heating; 6.0 × 6.0 ± 0.3 × 4.5 max mm. The catalogue has no L-versus-
+current curve for the 6045 (curves exist only for the 2520 parts) and no core-loss data, so
+inductance at 3 A or 3.5 A is not known — only that it has fallen ~30 % at the saturation current.
 
 | requirement | source | needs | this part |
 |---|---|---|---|
 | on-chip DCDC inductance | HDG sec. 3 | 4.7–10 µH | 10 µH (8–12 with tolerance) |
-| on-chip DCDC saturation | HDG sec. 3 | > 1 A | 4.5 A |
-| on-chip DCDC ESR | HDG sec. 3 | < 0.2 Ω | 0.074 Ω max |
-| TPS5430 minimum inductance | SLVS632 eq. (4), 28.8 V in, 3.3 V, 3 A, 500 kHz | 9.74 µH at K_IND = 0.2; 6.49 µH at K_IND = 0.3 | 10 µH nominal, 8 µH at −20 % |
+| on-chip DCDC saturation | HDG sec. 3 | > 1 A | 3.2 A |
+| on-chip DCDC ESR | HDG sec. 3 | < 0.2 Ω | 0.062 Ω max |
+| TPS5430 minimum inductance | SLVS632 eq. (4), 28.8 V in, 3.3 V, 500 kHz | at 3 A: 9.74 µH (K_IND 0.2), 6.49 µH (0.3); at the 2 A load limit: 14.6 / 9.74 µH | 10 µH nominal clears 0.3 at 2 A, 8 µH at −20 % does not (ripple 46 % of the load at that corner) |
 | TPS5430 inductor range | SLVS632 sec. 7.2.1.2.4.1 | "10 µH to 100 µH" | 10 µH — the bottom of it |
-| TPS5430 peak current | SLVS632 eq. (6) | 3.37 A at 3 A out; 3.57 A with L −20 % and f_sw at its 400 kHz minimum | 4.5 A saturation, 26 % above the worst corner |
-| TPS5430 RMS current | SLVS632 eq. (5) | 3.01 A at 3 A out | **not published** (see below) |
+| TPS5430 peak current | SLVS632 eq. (6), worst corner: 28.8 V, L −20 %, 400 kHz | 3.57 A at 3 A out; **2.57 A at 2 A out; 1.50 A at the card's 0.93 A** | **3.2 A: 11 % BELOW the 3 A peak, 20 % above the 2 A peak**, 2.1 × the card's own |
+| TPS5430 RMS current | SLVS632 eq. (5) | 3.01 A at 3 A; 2.01 A at 2 A | **2.45 A: fails at 3 A, holds at 2 A** |
 
-`design/buck_comp.py` holds equations (4)–(6); `tests/test_economy.py` reproduces the
-datasheet's own example with them (12.5 µH, 3.31 A) and then runs them on this part.
+**The finding, as numbers.** Re-deriving the TPS5430's inductor selection with this part: the 10 µH
+*value* is unchanged, so the loop compensation below and the eight output capacitors are unchanged
+(F_LC, the zeros and the pole depend on L and Co only). What fails is the *current*. At the
+regulator's full 3 A the worst-corner peak is 3.57 A against 3.2 A, and the RMS current 3.01 A
+against 2.45 A: this is not a 3 A inductor. It was one before (4.5 A, a 26 % margin). It was
+applied as asked, and the compensating change is a load limit: **the 3.3 V rail is limited to 2.0 A**
+(`buck_comp.I_LOAD_LIMIT`, derived by `buck_comp.i_load_limit()` as Isat / 1.2 less the worst-corner
+ripple half-swing = 2.10 A, rounded down), where the peak is 2.57 A (20 % under Isat), the RMS is
+2.01 A and the copper loss 0.25 W. The card's own worst case is 0.93 A — the 0.7 A design point
+plus the Qwiic cable's 226 mA — so the limit costs nothing the card uses; it only removes the
+regulator's headroom above 2 A. Other changes that would restore a 3 A rating, none made: a
+12 × 12 mm part (SXN SMDRI127-100MT, C9904, 9 A, 150 mm² instead of 44), or a larger value (with
+a 3.2 A part the 3 A worst-corner peak only gets under Isat when L at −20 % is 22.8 µH or more,
+about 29 µH nominal, which is not a 6 × 6 mm part either). The TPS5430's switching frequency is
+fixed by the part and cannot be raised.
 
-**What this part does not do, stated because the margin above could be read as more than it is.**
+`design/buck_comp.py` holds equations (4)–(6), the inductor's ratings (`INDUCTORS`, keyed by LCSC
+number) and `i_load_limit`; `tests/test_economy.py::test_the_placed_inductors_hold_the_tps5430_selection_rules_at_the_load_limit`
+reads the PLACED parts, takes each one's value from its BOM string and its ratings from that
+table, and asserts the numbers in this section — including that the part fails at 3 A.
+
+**What this part does not do, stated because the margins above could be read as more than they are.**
 
 * The TPS5430's cycle-by-cycle current limit is 4.0 / 5.0 / 6.0 A (min / typ / max). The
-  inductor saturates at 4.5 A, inside that window, so into a dead short it can saturate before
-  the limit trips. The datasheet does not ask for more — its own example is a 3.4 A part on the
-  same 3 A design — and the 15 µH this replaces saturated at 2.5–2.7 A. Nothing 6 × 6 mm at JLC
-  clears 6 A at 10 µH; the parts that do are 12 × 12 mm (SXN SMDRI127-100MT, C9904, 9 A).
-* **The datasheet gives no temperature-rise current.** At the full 3 A the part dissipates
-  0.51–0.67 W, and whether a 6 × 6 mm body takes that continuously is unverified. The card does
-  not ask it to: the 3.3 V rail's design point is 0.7 A (docs/requirements.md), where the
-  inductor carries a 1.07 A peak and dissipates 28–36 mW. **This is a 0.7 A design on a 3 A
-  regulator, not a 3 A supply**, and it was before: the 15 µH part was rated 2.05 A.
-* −40…+85 °C, "consumer grade" in JLC's listing.
+  inductor saturates at 3.2 A, below even the minimum, so into a dead short it saturates before
+  the limit trips and the current rises faster than the limit assumes (its inductance has fallen
+  by a third or more). The 4.5 A part this replaces saturated inside that window; this one is
+  outside it, 1.3 A lower. The datasheet's own example is a 3.4 A inductor on the same 3 A design.
+  Nothing was simulated or short-circuit tested.
+* The on-chip DCDC wants 4.7–10 µH: this part is 10 µH ± 20 %, so up to 12 µH, as the PNLS6045 was.
+* The datasheet publishes an Irms (2.45 A), which the PNLS6045 did not, so the thermal question has
+  a number now; it is the *rise* rating (40 K), not a derating at the card's ambient.
+* No L-versus-I data, so the inductance in the saturation region is not known.
+* −40…+125 °C including self-heating, a wider range than the PNLS6045's −40…+85 °C.
 
-The footprint is unchanged: the stock `Inductor_SMD:L_Sunlord_SWPA6045S` (pads 1.7 × 5.7 mm at
-± 2.25). The part's own EasyEDA land is 2.2 × 5.72 mm at ± 2.5 — the same inner edge and the
-same length, 0.5 mm more toe — and the datasheet's terminal is ≤ 1.65 × ≤ 5.0 mm, which the
-stock pad covers. L1 uses the same footprint now, so the on-chip DCDC's inductor grew from
-4 × 4 to 6 × 6 mm.
+The footprint is the stock `Inductor_SMD:L_Sunlord_SWPA6045S` (pads 1.7 × 5.7 mm at ± 2.25, a
+2.8 mm gap). The datasheet's recommended land is the same: gap 2.8, pad 1.7 × 5.7. The body
+(6.0 ± 0.3) fits the stock courtyard (± 3.35 × ± 3.25). L1 uses the same footprint, so the on-chip
+DCDC's inductor is 6 × 6 mm as it was. The CPL rotation offset in `tools/jlc_rotations.csv` was
+checked against EasyEDA's C2849537; for C168076 it is the same footprint and it was not checked
+against JLC's own orientation (two nonpolar pads: electrically irrelevant, 3D preview only).
 
 ### Buck output filter: ceramics + TI's compensation network, re-derived for 10 µH
 

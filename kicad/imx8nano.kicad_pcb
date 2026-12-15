@@ -27995,7 +27995,7 @@
 				(font (size 1 1) (thickness 0.15))
 			)
 		)
-		(property "Value" "10uH PNLS6045-100M"
+		(property "Value" "10uH FNR6045S100MT"
 			(at 0 3.95 0)
 			(layer "F.Fab")
 			(effects
@@ -28146,7 +28146,7 @@
 				(font (size 1 1) (thickness 0.15))
 			)
 		)
-		(property "Value" "10uH PNLS6045-100M"
+		(property "Value" "10uH FNR6045S100MT"
 			(at 0 3.95 0)
 			(layer "F.Fab")
 			(effects

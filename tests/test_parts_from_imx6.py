@@ -21,7 +21,7 @@ NEW_PARTS = {
               "the imx6 design boots from SD and has only a 2 Mbit SST25 for U-Boot",
     "C32346": "Epson Q13FC1350000400 32.768 kHz crystal for RTC_XTALI/XTALO; the imx6 design has "
               "no 32 kHz crystal (its PMIC generates the RTC clock)",
-    "C2849537": "DMBJ PNLS6045-100M 10 uH 4.5 A, the one inductor of both converters: the on-chip "
+    "C168076": "cjiang FNR6045S100MT 10 uH 3.2 A, the one inductor of both converters: the on-chip "
                 "DCDC wants 4.7-10 uH, Isat > 1 A, ESR < 0.2 Ohm (HDG sec.3) and the TPS5430 "
                 "takes 10 uH at 3.3 V out (design/buck_comp.py). The imx6 set's 15 uH and 10 uH "
                 "Sunlord lines (C83374, C38117) are no longer in JLC's library",

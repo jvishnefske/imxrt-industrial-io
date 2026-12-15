@@ -42,15 +42,15 @@ NOT_BASIC = {
     "C585350": ("extended", "microSD socket; no basic or preferred connector"),
     "C160404": ("extended", "SM04B-SRSS-TB, the Qwiic / STEMMA QT connector J4; every 4-pin 1 mm SH-style "
                             "part at JLC is extended (live sweep of ~1 100 hits, docs/economy-bom.md)"),
-    "C2849537": ("extended", "PNLS6045-100M 10 uH 4.5 A, the one inductor of both converters; the "
-                             "basic and preferred inductors are multilayer chips of 3-50 mA"),
+    "C168076": ("extended", "FNR6045S100MT 10 uH 3.2 A, the one inductor of both converters; the "
+                            "basic and preferred inductors are multilayer chips of 3-50 mA"),
     # --- extended, through-hole: hand-soldered, no feeder to load ---
     "C464622": ("extended", "Amphenol DIN 41612 C/2 backplane header (THT)"),
     "C2942265": ("extended", "Glgnet 12-port RJ45 block (THT)"),
 }
 PASSIVE = ("R", "C", "L", "D", "Y", "FB")
 # The passives and discretes that could not be made basic. Anything else in PASSIVE must be basic.
-PASSIVE_EXCEPTIONS = {"C19077587", "C70590", "C2849537"}
+PASSIVE_EXCEPTIONS = {"C19077587", "C70590", "C168076"}
 # What the card pays a feeder fee for on Economic PCBA: the extended lines that go through the
 # pick-and-place. The two through-hole connectors are extended too, but hand-fitted
 # (tools/fab.py MANUAL_REFS), so they load no feeder.
@@ -59,8 +59,9 @@ EXTENDED_SMT_MAX = 7
 # Lines this rework removed. None may come back as a BOM line without the count above moving.
 REMOVED = {"C478093": "MCP4728 DAC, with the six 4-20 mA outputs",
            "C882648": "TLV9302 op-amp, with the six 4-20 mA outputs",
-           "C38117": "SWPA4030S 10 uH -> the shared PNLS6045-100M (and no longer listed by JLC)",
-           "C83374": "SWPA6045S 15 uH -> the shared PNLS6045-100M (and no longer listed by JLC)"}
+           "C38117": "SWPA4030S 10 uH -> the shared FNR6045S100MT (and no longer listed by JLC)",
+           "C83374": "SWPA6045S 15 uH -> the shared FNR6045S100MT (and no longer listed by JLC)",
+           "C2849537": "PNLS6045-100M 10 uH 4.5 A -> FNR6045S100MT C168076 (owner's part number)"}
 
 
 def _bom():
@@ -101,7 +102,7 @@ def test_the_extended_smt_lines_are_the_seven_that_are_left():
     """The number Economic PCBA bills: 7 lines x $3.07. MCU, PHY, 24 MHz crystal, USB-C, microSD,
     the Qwiic connector and the one inductor. (Six before the Qwiic connector was asked for.)"""
     ext = {c for c, (cls, _why) in NOT_BASIC.items() if cls == "extended"} - EXTENDED_THT
-    assert ext == {"C2990557", "C89763", "C70590", "C165948", "C585350", "C160404", "C2849537"}
+    assert ext == {"C2990557", "C89763", "C70590", "C165948", "C585350", "C160404", "C168076"}
     assert len(ext) == EXTENDED_SMT_MAX
     rows = {r["lcsc"] for r in _bom()}
     assert not rows & set(REMOVED), rows & set(REMOVED)
@@ -111,9 +112,9 @@ def test_one_inductor_part_serves_both_converters(m):
     """Owner's rule: the same inductor part on every switching converter. One BOM line, two placed,
     one on the RT1062's on-chip DCDC and one on the TPS5430."""
     rows = [r for r in _bom() if r["ref_class"] == "L"]
-    assert len(rows) == 1 and rows[0]["lcsc"] == "C2849537", rows
+    assert len(rows) == 1 and rows[0]["lcsc"] == "C168076", rows
     ls = [p for p in m.parts if p.ref.startswith("L")]
-    assert {p.lcsc for p in ls} == {"C2849537"}
+    assert {p.lcsc for p in ls} == {"C168076"}
     assert sorted(frozenset(p.nets.values()) for p in ls) == sorted(
         [frozenset({"DCDC_LP", "VDD_SOC"}), frozenset({"BUCK_PH", "VDD_3V3"})])
     # HDG sec. 3 for the on-chip DCDC: 4.7-10 uH, Isat > 1 A, ESR < 0.2 Ohm
@@ -121,35 +122,60 @@ def test_one_inductor_part_serves_both_converters(m):
     assert buck_comp.L_ISAT > 1.0 and buck_comp.L_DCR_MAX < 0.2
 
 
-def test_the_inductor_is_inside_the_tps5430_selection_rules():
-    """SLVS632 sec. 7.2.1.2.4.1, at the worst input (28.8 V, 24 V + 20 %) and the regulator's full
-    3 A -- four times what the board draws.
+def _uh(value):
+    """'10uH FNR6045S100MT' -> 1e-5"""
+    return float(re.match(r"([\d.]+)uH", value).group(1)) * 1e-6
+
+
+def test_the_placed_inductors_hold_the_tps5430_selection_rules_at_the_load_limit(m):
+    """SLVS632 sec. 7.2.1.2.4.1, read off the PLACED parts: each placed L's value comes from its BOM
+    value string and its ratings from buck_comp.INDUCTORS by LCSC number, at the worst input
+    (28.8 V, 24 V + 20 %), the inductance at -20 % and the oscillator at its 400 kHz minimum.
 
     Reproduces the datasheet's own example first (12.5 uH, 3.003 A, 3.31 A), so the equations are
-    the datasheet's; then: 10 uH is above L_MIN for K_IND = 0.2 at nominal and for K_IND = 0.3 at
-    the bottom of its tolerance; it is inside the 10-100 uH the datasheet says the part is used
-    with; and its saturation current is above the peak at 3 A with the inductance at -20 % and
-    the oscillator at its 400 kHz minimum."""
+    the datasheet's. Then the finding of the C168076 swap, stated as numbers: 10 uH is the right
+    VALUE (L_MIN, K_IND, the 10-100 uH range) but the 3.2 A saturation current is NOT enough for
+    the regulator's full 3 A: the worst-corner peak is 3.57 A and Irms 3.0 A against 2.45 A. The
+    card is therefore limited to the load the part holds with 20 % margin, I_LOAD_LIMIT = 2.0 A,
+    which is more than twice what the card draws (0.7 A design point + 0.226 A Qwiic)."""
     assert buck_comp.l_min(19.8, 5.0, 0.2) == pytest.approx(12.5e-6, rel=0.01)
     # (equation (5) as printed gives 3.0054 A for the datasheet's own numbers; it prints 3.003)
     assert buck_comp.i_rms(19.8, 5.0, l_out=15e-6) == pytest.approx(3.003, abs=0.003)
     assert buck_comp.i_peak(19.8, 5.0, l_out=15e-6) == pytest.approx(3.31, abs=0.005)
     vin, vout = 28.8, 3.3
-    low = buck_comp.L_OUT * (1 - buck_comp.L_TOL)
-    assert buck_comp.l_min(vin, vout, 0.2) <= buck_comp.L_OUT, buck_comp.l_min(vin, vout, 0.2)
-    assert buck_comp.l_min(vin, vout, 0.3) <= low, buck_comp.l_min(vin, vout, 0.3)
-    assert 10e-6 <= buck_comp.L_OUT <= 100e-6
-    assert buck_comp.i_peak(vin, vout) == pytest.approx(3.365, abs=0.005)
-    assert buck_comp.i_rms(vin, vout) == pytest.approx(3.007, abs=0.005)
-    worst = buck_comp.i_peak(vin, vout, l_out=low, f_sw=400e3)
-    assert worst == pytest.approx(3.57, abs=0.01)
-    assert buck_comp.L_ISAT > 1.2 * worst, "20 % of saturation margin at the worst corner"
-    # ... and what it does NOT do, stated so nobody reads the margin as more than it is: the
-    # part saturates inside the TPS5430's 4-6 A current-limit window, like the 15 uH it replaces
-    # (2.5 A). A dead short takes the inductor past Isat before the cycle-by-cycle limit trips.
-    assert buck_comp.I_LIMIT[0] < buck_comp.L_ISAT < buck_comp.I_LIMIT[1]
-    # the board's own load: CCM above ~0.3 A, and 1.07 A peak at the 0.7 A design point
-    assert buck_comp.i_peak(vin, vout, i_out=0.7) < 0.25 * buck_comp.L_ISAT
+    placed = [p for p in m.parts if p.ref.startswith("L")]
+    assert len(placed) == 2
+    for p in placed:
+        r = buck_comp.INDUCTORS[p.lcsc]                       # KeyError: a part nobody has rated
+        assert _uh(p.value) == pytest.approx(r["l"]), (p.ref, p.value)
+        low = r["l"] * (1 - r["tol"])
+        # K_IND = 0.3 at the load limit needs 9.74 uH: the nominal part clears it, the -20 % part does
+        # not (ripple 46 % of the load at that corner, which is inside the peak-current check below)
+        assert buck_comp.l_min(vin, vout, 0.3, i_out=buck_comp.I_LOAD_LIMIT) <= r["l"]
+        assert 10e-6 <= r["l"] <= 100e-6, "inside the range the datasheet says the part is used with"
+        worst = lambda i: buck_comp.i_peak(vin, vout, i_out=i, l_out=low, f_sw=400e3)  # noqa: E731
+        # at the regulator's full 3 A the part FAILS its margin -- said out loud, not hidden
+        assert worst(buck_comp.I_OUT_MAX) == pytest.approx(3.57, abs=0.01)
+        assert r["isat"] < worst(buck_comp.I_OUT_MAX), "3.2 A < 3.57 A: not a 3 A inductor"
+        assert r["irms"] < buck_comp.i_rms(vin, vout, i_out=buck_comp.I_OUT_MAX)
+        # at the load limit it holds 20 % saturation margin and the RMS rating
+        lim = buck_comp.I_LOAD_LIMIT
+        assert lim <= buck_comp.i_load_limit(r["isat"]) < lim + 0.1, buck_comp.i_load_limit(r["isat"])
+        assert r["isat"] >= buck_comp.SAT_MARGIN * worst(lim) - 1e-9
+        assert r["irms"] > buck_comp.i_rms(vin, vout, i_out=lim)
+        # the card's worst case (0.7 A design point + the Qwiic cable's 226 mA) is far inside
+        card = 0.7 + 0.226
+        assert card < lim / 2 + 0.05
+        assert r["isat"] > 2 * worst(card), "better than 2x"
+        assert r["dcr_max"] < 0.2, "HDG sec. 3 for the on-chip DCDC: ESR < 0.2 Ohm"
+        assert r["isat"] > 1.0, "HDG sec. 3: Isat > 1 A"
+    # DCM boundary and K_IND at the load limit, nominal part: ripple / load, <= 0.3 as asked
+    ripple = vout * (vin - vout) / (vin * buck_comp.L_OUT * buck_comp.F_SW)
+    assert ripple / buck_comp.I_LOAD_LIMIT == pytest.approx(0.29, abs=0.01)
+    # ... and what it does NOT do: the part saturates below the TPS5430's 4-6 A current limit, so a
+    # dead short takes the inductor past Isat before the cycle-by-cycle limit trips -- by more than
+    # the 4.5 A part it replaces (docs/economy-bom.md "One inductor")
+    assert buck_comp.L_ISAT < buck_comp.I_LIMIT[0]
 
 
 def test_every_passive_is_basic_or_a_declared_exception():

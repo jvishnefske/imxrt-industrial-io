@@ -42,12 +42,26 @@ tests/test_economy.py reads them back out of the design and runs these functions
 """
 import math
 
-L_OUT = 10e-6           # PNLS6045-100M (DMBJ, LCSC C2849537), +/-20 %
-L_TOL = 0.20
-L_ISAT = 4.5            # A, the part's saturation current (inductance down <= 30 %)
-L_DCR_MAX = 0.057 * 1.3  # Ohm: the datasheet gives 57 mOhm +/-30 %
+# The inductor, by LCSC number: tests/test_economy.py reads the PLACED parts and looks each one up
+# here, so a different part number on the board fails until its ratings are entered.
+INDUCTORS = {
+    "C168076": dict(mpn="FNR6045S100MT", maker="cjiang", l=10e-6, tol=0.20,   # at 100 kHz, 1 V
+                    isat=3.2, isat_typ=3.5, irms=2.45, irms_typ=2.7, dcr_max=0.062, dcr_typ=0.048),
+}
+L_OUT = INDUCTORS["C168076"]["l"]
+L_TOL = INDUCTORS["C168076"]["tol"]
+# Ratings from the cjiang FNR-series catalogue, 6045 row, which gives a typical and a guaranteed
+# column: Isat 3.5 / 3.2 A (inductance down ~30 %), Irms 2.7 / 2.45 A (40 K rise), DCR 48 / 62 mOhm.
+# LCSC's parametric listing mixes the typical currents with the maximum DCR. The design uses the
+# guaranteed column, so every margin below is against 3.2 A and 2.45 A, not 3.5 and 2.7.
+L_ISAT = INDUCTORS["C168076"]["isat"]        # A, saturation current, guaranteed column (3.5 typical)
+L_ISAT_TYP = INDUCTORS["C168076"]["isat_typ"]
+L_IRMS = INDUCTORS["C168076"]["irms"]        # A, rated RMS for a 40 K rise (2.7 typical)
+L_DCR_MAX = INDUCTORS["C168076"]["dcr_max"]  # Ohm (48 mOhm typical)
+SAT_MARGIN = 1.2        # the card keeps 20 % between the worst-corner peak and Isat
 F_SW = 500e3            # TPS5430 oscillator, 400 / 500 / 600 kHz
 I_OUT_MAX = 3.0         # A: the regulator's rating. The board's own load is ~0.7 A.
+I_LOAD_LIMIT = 2.0      # A: what the 3.2 A inductor allows (i_load_limit below); 0.93 A is the card's worst
 I_LIMIT = (4.0, 5.0, 6.0)   # A: high-side peak current limit, min / typ / max
 VREF = 1.221            # TPS5430 VSENSE reference, V
 F_LC_MAX = 7000.0       # SLVS632 sec. 7.2.3.2.1
@@ -125,3 +139,15 @@ def i_rms(v_in_max, v_out, i_out=I_OUT_MAX, l_out=L_OUT, f_sw=F_SW):
 def i_peak(v_in_max, v_out, i_out=I_OUT_MAX, l_out=L_OUT, f_sw=F_SW):
     """Equation (6): the 1.6 is 2 x the same 0.8 derating."""
     return i_out + v_out * (v_in_max - v_out) / (1.6 * v_in_max * l_out * f_sw)
+
+
+def i_load_limit(isat=None, margin=SAT_MARGIN, v_in_max=28.8, v_out=3.3, l_tol=L_TOL):
+    """The largest DC load for which the worst-corner peak current stays `margin` below Isat.
+
+    Worst corner as the datasheet's equation (6) allows it: the highest input (24 V + 20 %), the
+    inductance at its tolerance floor and the oscillator at its 400 kHz minimum. The ripple term
+    does not depend on the load, so the limit is Isat / margin less that ripple half-swing."""
+    isat = L_ISAT if isat is None else isat
+    ripple_half = i_peak(v_in_max, v_out, i_out=0.0, l_out=L_OUT * (1 - l_tol), f_sw=400e3)
+    return isat / margin - ripple_half
+
