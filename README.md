@@ -28,11 +28,12 @@ outputs end on unpopulated DNP pads (TP1…TP8). There is **no usable ENET link 
 magnetics, no Bob-Smith network, no impedance work done on the pair stubs. Where Ethernet leaves the
 board is deliberately still open.
 
-**Debug: DNP pads, not a connector.** SWD comes out on TP9…TP15 — 3V3, SWDIO, SWCLK, POR_B, ONOFF,
-WAKEUP, GND, in the order the deleted 7-pin JST-SH had them. VREF is **3.3 V** (`NVCC_GPIO`; the
-i.MX 8M Nano's was 1.8 V). No SWO. The LPUART1 console is on two more DNP pads in the same cluster,
-TP16 (TX) and TP17 (RX); the JST-SH console header is gone. Flashing is unchanged: ROM serial
-downloader over USB-C.
+**Debug: a Tag-Connect footprint and DNP pads, not a connector.** SWD comes out on J5, a Tag-Connect
+TC2050-IDC-NL pogo footprint (copper only, no BOM line). VREF is **3.3 V** (`NVCC_GPIO`; the
+i.MX 8M Nano's was 1.8 V). No SWO. The LPUART1 console is on test pads TP16 (TX) and TP17 (RX), with
+GND on TP15 and 3V3 on TP9; the JST-SH console header is gone. Flashing is unchanged: ROM serial
+downloader over USB-C. J4 is now a Qwiic / STEMMA QT connector (I2C on LPI2C1). See
+[docs/field-io.md](docs/field-io.md) "Debug and console access".
 
 **The backplane header overhangs the card edge.** J6 is placed on its card-edge datum per FCI
 drawing C-8609-2003 rev G, so 7.44 mm of its 11.1 mm housing hangs off the rear edge and only the
@@ -139,9 +140,10 @@ JLCPCB's smallest without a surcharge, and there is no via-in-pad. DRC errors fa
   (`tests/test_pcb.py::test_every_part_is_on_the_top_side`).
 * **Board conditions: met as generated.** 6 layers, 1.6 mm, JLC06161H-3313, 100 × 100 mm, 0402 the
   smallest part, BGA pitch 0.65 mm.
-* **Extended lines: 6 SMT**, $3.07 each = $18.42 per order on Economic — the MIMXRT1062CVL5B
+* **Extended lines: 7 SMT**, $3.07 each = $21.49 per order on Economic — the MIMXRT1062CVL5B
   (C2990557), KSZ8081RNBCA (C89763), the 24 MHz crystal (C70590), USB-C (C165948), microSD
-  (C585350) and the PNLS6045-100M inductor (C2849537). It was 10. The two through-hole connectors
+  (C585350), the Qwiic connector SM04B-SRSS-TB (C160404, added at the owner's request) and the
+  FNR6045S100MT inductor (C168076). It was 10. The two through-hole connectors
   (C464622, C2942265) are extended too and are hand-fitted.
 * **Routing: not done.** The board is unrouted; `tools/route.sh` (about 2 h) has not been run on
   the single-sided placement, and the double-sided board it was last run on did not reach zero open

@@ -91,15 +91,21 @@
 #                              survives the 30 V field rail.  Port 6 is spare; so are the two
 #                              LPI2C1 pads and the two LDAC GPIOs.  6 HL2310A, 12 x 10k, 12 x 120R
 #                              and 9 capacitors went with them (shared lines, no line change).
-#   -1  10uH SWPA4030S + 15uH SWPA6045S -> ONE 10uH PNLS6045-100M, C2849537, extended.  The same
+#   -1  10uH SWPA4030S + 15uH SWPA6045S -> ONE 10uH inductor, extended.  The same
 #                              inductor on the RT1062's on-chip DCDC and on the TPS5430 (owner:
 #                              "use the same inductor part for all switching").  Neither Sunlord
 #                              number is in JLC's library any more, so both had to change anyway.
+#                              It was first PNLS6045-100M C2849537 (4.5 A); it is now the owner's
+#                              cjiang FNR6045S100MT, C168076 (Isat 3.2 A, Irms 2.45 A guaranteed).
+#                              Same land, same extended class, same line count: the swap saves no
+#                              fee.  The 3.2 A Isat limits the 3.3 V load to 2.0 A, not 3 A
+#                              (docs/backplane.md, design/buck_comp.py I_LOAD_LIMIT).
 #                              The TPS5430 compensation is re-derived for 10 uH: 8 x 10u/50V out
 #                              instead of 6, R1/R2/R3/C7 rebuilt from 1k5, 10k, 120R and 220n --
 #                              all existing lines.
 # 5 extended lines -- half of 10 -- is not reached: the owner keeps USB-C, microSD and an extended
-# inductor, which with the MCU, the PHY and the 24 MHz crystal is six.
+# inductor, which with the MCU, the PHY and the 24 MHz crystal is six (seven with the Qwiic
+# connector below).
 # Lowered, because four lines really went away.
 #
 # Qwiic connector, 43 -> 44 (owner request, docs/economy-bom.md):

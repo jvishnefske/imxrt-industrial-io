@@ -4,9 +4,10 @@
 (design.md "Naming"). The processor core is `design/rt1062_core.py`, the backplane / field I/O
 sections are in `design/imx8nano.py`.
 
-Result: **43 unique BOM lines** (itemised in bom/budget.txt; 6 of them JLC extended SMT lines),
-**433 footprints** (412 with an LCSC number + 17 DNP pads + 4 grounded M3 holes) and **332 nets** on
-the generated PCB, all assembled parts on F.Cu. The board is **unrouted**. ERC (not re-run for
+Result: **44 unique BOM lines** (itemised in bom/budget.txt; 7 of them JLC extended SMT lines),
+**437 footprints** (the assembled parts with an LCSC number, the J5 Tag-Connect pogo footprint, 14 DNP
+pads and 4 grounded M3 holes) on the generated PCB, all assembled parts on F.Cu. The net count was
+not re-counted after the Qwiic connector and the pogo footprint went in (it was 332 before). The board is **unrouted**. ERC (not re-run for
 this doc update): **0 errors, 0 non-ignored warnings**. The listed-but-ignored warnings are
 `lib_symbol_issues` + `footprint_link_issues`: the generated `gen:` symbols and the `imx8nano:`
 footprint are not in a library table yet; resolve when the sym/fp libs are installed in the project.
@@ -65,11 +66,13 @@ unverified items" and in the owning doc's "Open items".
   compensated for an ESR capacitor; this board uses the datasheet's ceramic-output network instead
   (SLVS632 Fig. 7-11, design/buck_comp.py), re-derived for the 10 uH inductor, with 8 x 10u/50V.
   **Needs a load-step check on the bench.**
-- **PNLS6045-100M** (DMBJ, C2849537), L1 on the on-chip DCDC and L2 on the TPS5430: two-terminal,
-  no polarity. Fitted on the stock `L_Sunlord_SWPA6045S` land (pads 1.7 x 5.7 at +/-2.25; the
-  part's EasyEDA land is 2.2 x 5.72 at +/-2.5, datasheet terminal <= 1.65 x <= 5.0). The datasheet
-  gives Isat (4.5 A) but **no temperature-rise current**; and Isat is inside the TPS5430's
-  4.0-6.0 A current-limit window, so the part saturates on a dead short. See docs/backplane.md.
+- **FNR6045S100MT** (cjiang, C168076), L1 on the on-chip DCDC and L2 on the TPS5430: two-terminal,
+  no polarity. Fitted on the stock `L_Sunlord_SWPA6045S` land (pads 1.7 x 5.7 at +/-2.25), which is
+  identical to the datasheet's recommended land (gap 2.8, pad 1.7 x 5.7). The datasheet gives Isat
+  3.2 A and Irms 2.45 A (guaranteed; 3.5 / 2.7 A typical) but **no L-versus-current curve and no
+  core-loss data** for the 6045; Isat is inside the TPS5430's 4.0-6.0 A current-limit window, so a
+  hard short can saturate the part before the limit trips, and it is **not a 3 A inductor**: the
+  3.3 V load is limited to 2.0 A (`I_LOAD_LIMIT`, `design/buck_comp.py`; docs/backplane.md).
 - **SP3485EN-L/TR** [MaxLinear SP3485 pin table]: 1 RO, 2 /RE, 3 DE, 4 DI, 5 GND, 6 A, 7 B, 8 VCC.
   Two per RS-422 port: driver (DE = /RE = 3V3) and receiver (DE = /RE = DI = GND).
 - *(removed)* ~~**MCP4728T-E/UN**~~ and ~~**TLV9302IDR**~~: the DAC and the 40 V op-amp of the six
@@ -140,13 +143,15 @@ unverified items" and in the owning doc's "Open items".
   pads carry what a jack would want (3V3 chip-side, GND line-side), and nothing else about the line
   side -- transformer, common-mode choke, terminations, pair impedance past the pads -- exists.
 - **The DNP pads have never been probed** and no probe/fixture clearance check was done around
-  either cluster (TP1..TP8, TP9..TP17). They were placed on an anchor grid, not to a fixture
-  drawing.
-- **The console is two bare pads** (TP16 TXD, TP17 RXD; GND on TP15, 3V3 on TP9). There is no
+  either cluster (TP1..TP8, TP9 and TP13..TP17), and no Tag-Connect cable has been seated on the
+  J5 pogo footprint. They were placed on an anchor grid, not to a fixture drawing.
+- **The console is two bare pads** (TP16 TXD, TP17 RXD; GND on TP15, 3V3 on TP9;
+  docs/field-io.md "Debug and console access"). There is no
   connector pin order left to verify, and no keyed connector to stop TXD/RXD being swapped by hand.
 - **Buck inductor at the bottom of the TPS5430's range** (10 uH of 10-100 uH), ripple 0.57 A p-p at
   24 V; loop compensation re-derived but **not simulated or measured**, and continuous 3 A in the
-  inductor is thermally unverified (no Irms in its datasheet).
+  inductor is over its rating (3.01 A RMS against the 2.45 A Irms, peak 3.57 A against the 3.2 A
+  Isat at the worst corner), which is why the 3.3 V load is limited to 2.0 A.
 - **Decoupling distance on the single-sided load** has not been simulated or measured
   (docs/hdg-verification.md open item 9a).
 - **USB-C CC Rd 4k7 rather than the spec 5k1** (inside the +/-20 % window, kept from the previous BOM).
