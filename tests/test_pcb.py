@@ -508,7 +508,8 @@ def test_j6_housing_overhangs_the_rear_edge_on_the_card_edge_datum(tree):
     A DIN 41612 right-angle male is a card-edge part: FCI drawing C-8609-2003 rev G dimensions the
     hole pattern from the PCB front edge (row a 5.3, mounting hole 2.54 in front of it) and the
     mating face from the hole centres (10.2), so the mating face sits 7.44 mm BEYOND the laminate
-    and only 3.66 mm of the 11.1 mm body lands on it. The owner's production card (MS1.5 ADL 5500)
+    and the rest of the housing (about 5 mm, scaled off the plan view; the drawing prints no
+    depth) lands on it. The owner's production card (MS1.5 ADL 5500)
     is built that way and so is the backplane that receives it.
 
     Up to the previous commit this board made the mating face flush instead, which put the whole
@@ -531,9 +532,10 @@ def test_j6_housing_overhangs_the_rear_edge_on_the_card_edge_datum(tree):
     # 2. the housing really does hang off it, by the drawing's amount
     face = Y + min(y for _, y in _graphic_pts(f, rot, "F.Fab"))
     assert -face == pytest.approx(S["overhang"], abs=0.05), (round(face, 3), S["overhang"])
-    assert S["overhang"] == 7.44 and S["body_depth"] == 11.1, "literals, so the spec cannot drift"
-    on_board = S["body_depth"] - S["overhang"]
-    assert on_board == pytest.approx(3.66, abs=1e-9), on_board
+    assert S["overhang"] == 7.44 and S["body_height"] == 11.1, "literals, so the spec cannot drift"
+    # 11.1 is the housing HEIGHT above the board (FCI C-8609-2003 TERMINATION section), not its
+    # depth along the mating axis, so no "body on the laminate" figure is derived from it.
+    assert "body_depth" not in S and "body_on_board" not in S
 
     # 3. every dimensioned feature sits at its drawing distance behind the edge
     pads = {pd[1]: (float(sexp.find1(pd, "at")[1]), float(sexp.find1(pd, "at")[2]),
@@ -551,6 +553,12 @@ def test_j6_housing_overhangs_the_rear_edge_on_the_card_edge_datum(tree):
     near_pad = Y + min(y - h / 2 for _, y, h in pads.values())
     assert near_pad >= board.RULES["min_copper_edge_clearance"], round(near_pad, 3)
     assert near_pad > 1.0, "tails and mounting holes keep real clearance to the routed edge"
+    # the flange holes: drill EDGE to board edge, 2.76 - 2.9/2 = 1.31 mm at the DigiKey model's
+    # 2.8956 mm bore (the drawing's own window is 2.8 +0.1/-0 at +/-0.1 position: 1.26 worst case)
+    for pd in sexp.find(f, "pad"):
+        if pd[2] == "np_thru_hole":
+            dia = float(sexp.find1(pd, "size")[1])
+            assert Y + float(sexp.find1(pd, "at")[2]) - dia / 2 >= 1.3, pd[1]
 
 
 def test_j7_overhangs_the_front_edge_on_the_hole_clearance_datum(tree):

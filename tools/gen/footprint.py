@@ -252,7 +252,8 @@ def emit_rj45_2x6(S=RJ45_2X6):
 #         |                               |<-2.54->|<---- 5.3 --->|<--- 5.08 ---->|
 #         |<-------------- 10.2 ------------------>|              |               |
 #         |<------------------------ 12.74 ----------------------->|              |
-#         |<---------- body 11.1 deep ---------->|  (3.66 of it on the laminate)
+#         (11.1 is the connector HEIGHT above the board, not a depth along the mating axis: the
+#          TERMINATION section dimensions it perpendicular to the board)
 #
 #   PCB front edge -> row a         5.3  +/-0.1    [dimensioned, PCB LAYOUT view]
 #   row a          -> hole centre   2.54 +/-0.1    [dimensioned, PCB LAYOUT view]
@@ -289,7 +290,7 @@ DIN41612_C2_8609 = dict(
     dk_drill=1.0922, dk_pad_dia=1.6002, dk_npth_dia=2.8956,
     body_len=54.0,               # "54 max" overall, including both flanges
     shroud_len=44.6,             # +0.2/-0
-    body_depth=11.1,             # "11.1 MAX"; measured 11.18 off the calibrated plan view
+    body_height=11.1,            # "11.1 MAX": height above the board (TERMINATION section), NOT depth
     tail=3.0,                    # +0.3/-0.4 solder tail below the seating plane (3.2 +/-0.1 tip)
     tail_dia=0.65,               # "0.65 MAX"
     mating_screw="M2.5",
@@ -301,9 +302,7 @@ DIN41612_C2_8609["overhang"] = round(
     DIN41612_C2_8609["face_to_hole"] - DIN41612_C2_8609["edge_to_hole"], 6)            # 7.44
 DIN41612_C2_8609["face_to_row_a"] = round(
     DIN41612_C2_8609["face_to_hole"] + DIN41612_C2_8609["row_a_to_hole"], 6)           # 12.74
-# how much of the 11.1 mm body actually lands on the laminate
-DIN41612_C2_8609["body_on_board"] = round(
-    DIN41612_C2_8609["body_depth"] - DIN41612_C2_8609["overhang"], 6)                  # 3.66
+
 
 
 # Everything the generator draws besides the pads, in this board's frame (a1 at the origin, the

@@ -301,8 +301,10 @@ hole 2.54 ±0.1 in front of it) and the plan view dimensions the mating face **f
 card edge → mating face = 10.2 − (5.3 − 2.54) = 7.44 mm
 ```
 
-So **7.44 mm of the 11.1 mm housing hangs off the laminate** and only the flanges and the tail field
-— 3.66 mm, 33 % of the body — land on it. The backplane receptacle swallows the overhanging shroud
+So **7.44 mm of housing hangs off the laminate** and the flanges, the tail field and the rear of the
+body land on it (about 5 mm of body, scaled off the plan view — the drawing prints no depth; its
+11.1 mm is the connector *height* above the board, which an earlier revision of this note misread as
+the depth). The backplane receptacle swallows the overhanging shroud
 when the card seats. That is how the owner's card is built and what the backplane expects.
 
 This board made the mating face *flush* until the `main` port of the card-edge work, which put the
