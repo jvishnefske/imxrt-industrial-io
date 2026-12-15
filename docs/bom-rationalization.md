@@ -1,20 +1,26 @@
 # BOM rationalization
 
-**Reference i.MX6 BOM: ~115 unique lines. This board: 43** (see ../bom/unique_parts.csv). By ref
-class: U 8, D 9 (5 LEDs + 4 diodes), C 10, R 8, J 4, L 1, Y 2, Q 1. By JLC class: 31 basic,
-4 preferred, 6 extended SMT (MIMXRT1062CVL5B C2990557, KSZ8081RNBCA C89763, 24 MHz crystal C70590,
-USB-C C165948, microSD C585350, PNLS6045-100M inductor C2849537) and 2 extended through-hole,
-hand-fitted (DIN header C464622, RJ45 block C2942265).
+**Reference i.MX6 BOM: ~115 unique lines. This board: 44** (see ../bom/unique_parts.csv). By ref
+class: U 8, D 9 (5 LEDs + 4 diodes), C 10, R 8, J 5, L 1, Y 2, Q 1. By JLC class: 31 basic,
+4 preferred, 7 extended SMT (MIMXRT1062CVL5B C2990557, KSZ8081RNBCA C89763, 24 MHz crystal C70590,
+USB-C C165948, microSD C585350, the Qwiic connector SM04B-SRSS-TB C160404, FNR6045S100MT inductor
+C168076) and 2 extended through-hole, hand-fitted (DIN header C464622, RJ45 block C2942265).
 
 It was 47 until four lines came off: the console header SM04B-SRSS-TB (C160404), the MCP4728 DAC
 (C478093), the TLV9302 op-amp (C882648), and one of the two inductors (10 µH SWPA4030S C38117 and
-15 µH SWPA6045S C83374 became the single 10 µH PNLS6045-100M C2849537). That took the extended SMT
-lines from 10 to 6. **It cost the six 4-20 mA outputs** — no DAC and no op-amp tolerant of the
-24 V rail exists in JLC's basic or preferred library — and the plug-in console connector.
+15 µH SWPA6045S C83374 became a single 10 µH inductor, first the PNLS6045-100M C2849537, now the
+cjiang FNR6045S100MT C168076). That took the extended SMT lines from 10 to 6. **It cost the six
+4-20 mA outputs** — no DAC and no op-amp tolerant of the 24 V rail exists in JLC's basic or
+preferred library — and the plug-in console connector.
+
+Then one line came back at the owner's request: SM04B-SRSS-TB (C160404) as J4, the Qwiic / STEMMA QT
+connector (I2C on LPI2C1). That makes **44 lines and 7 extended SMT lines**. The Tag-Connect pogo
+footprint J5 is copper, not a part, so it adds no line.
 
 The i.MX 8M Nano variant of the same board was 46 lines. At the fork this board was **+1 line and
-−53 placed parts** (265 → 212 footprints); it places 433 footprints today (412 with an LCSC number,
-17 DNP pads, 4 mounting holes). `bom/budget.txt` itemises the moves line by line and says why.
+−53 placed parts** (265 → 212 footprints); it places 437 footprints today (14 DNP pads, 4 mounting
+holes, the J5 pogo footprint, which has no LCSC number, and the assembled parts, which do).
+`bom/budget.txt` itemises the moves line by line and says why.
 
 ## Rules and justification
 
@@ -36,8 +42,9 @@ The i.MX 8M Nano variant of the same board was 46 lines. At the fork this board 
   built values; the REXT and feedback strings want 1 % reels.
 - **Power: one switching stage.** TPS5430 straight from the backplane 24 V to 3.3 V. The RT1062's
   core rail comes from its own on-chip DCDC with one 10 µH inductor — **the same part as the
-  TPS5430's**, DMBJ PNLS6045-100M (C2849537, 10 µH, Isat 4.5 A, DCR 57 mΩ ±30 %), so both
-  converters share one inductor line. That replaces the i.MX 8M
+  TPS5430's**, cjiang FNR6045S100MT (C168076, 10 µH, Isat 3.2 A / Irms 2.45 A guaranteed, DCR 62 mΩ
+  max), so both converters share one inductor line. That Isat is not a 3 A buck inductor, so the 3.3 V
+  rail is limited to 2.0 A (docs/backplane.md); the card's own worst case is 0.93 A. That replaces the i.MX 8M
   Nano's PCA9450 PMIC (6 bucks, 5 LDOs), its 5 × 2.2 µH inductors, its 5 × 22 µF buck-output caps
   and the whole 0.8 V/1.1 V/1.8 V rail set. The 5 V intermediate rail is gone with it.
 - **Memory: none.** 1 MB of on-chip RAM replaces the LPDDR4 x32 and its 1.1 V/1.8 V rails, ZQ/ODT
@@ -47,14 +54,15 @@ The i.MX 8M Nano variant of the same board was 46 lines. At the fork this board 
   `10u` 0603.
 - **Added:** MIMXRT1062CVL5B, KSZ8081RNBCA, W25Q128JVSIQ (the part has no internal flash), a
   32.768 kHz crystal, `220n`, `4u7`, `2M` and a 10 µH inductor (first the SWPA4030S C38117, which
-  JLCPCB no longer lists; now the PNLS6045-100M shared with the buck).
-- **Connectors, now 4:** USB-C, microSD, DIN 41612 C/2 (backplane, now the …755ELF the owner's
-  card carries — C464622) and the one 12-port field block. The RJ45 magjack (C54408), the JST-SH
-  7-pin SWD header (C160406) and the JST-SH 4-pin LPUART1 console header (C160404) were **removed
-  and replaced by unpopulated DNP test pads**, which are copper rather than BOM lines: TP1…TP8 for
-  the PHY's MDI pairs, centre taps and LED outputs, TP9…TP15 for SWD/reset/ONOFF/WAKEUP/VREF/GND,
-  TP16/TP17 for the console TXD/RXD — 17 pads in all. See `bom/budget.txt` for the itemised
-  history (26 → 52 → 49 → 47, then 43).
+  JLCPCB no longer lists; then the PNLS6045-100M; now the FNR6045S100MT shared with the buck).
+- **Connectors, now 5:** USB-C, microSD, the Qwiic / STEMMA QT connector J4 (SM04B-SRSS-TB, C160404,
+  added at the owner's request), DIN 41612 C/2 (backplane, now the …755ELF the owner's card carries
+  — C464622) and the one 12-port field block. The RJ45 magjack (C54408), the JST-SH 7-pin SWD header
+  (C160406) and the JST-SH 4-pin LPUART1 console header were **removed and replaced by copper, not
+  BOM lines**: TP1…TP8 for the PHY's MDI pairs, centre taps and LED outputs, the Tag-Connect pogo
+  footprint J5 for SWD, and test pads TP9, TP13…TP15 for 3V3/ONOFF/WAKEUP/GND and TP16/TP17 for the
+  console TXD/RXD — 14 pads in all (docs/field-io.md "Debug and console access"). See
+  `bom/budget.txt` for the itemised history (26 → 52 → 49 → 47 → 43, then 44).
 - **Field analog outputs: none.** The MCP4728 DAC and the TLV9302 op-amp were both extended lines
   with no basic or preferred substitute, and the six 4-20 mA outputs they made were removed with
   them, along with the field I²C bus and six HL2310A sink FETs (18 → 12 placed, all discrete
@@ -75,7 +83,7 @@ Looked up for this branch (as of 2026-12-05 unless the row says otherwise, all v
 | KSZ8081RNBCA-TR | **C89763** | 633 in stock, USD 0.73 | LCSC product page |
 | W25Q128JVSIQ | **C97521** | JLC **basic**, SOIC-8-208mil | JLCPCB part page |
 | Q13FC1350000400 32.768 kHz | **C32346** | JLC basic, SMD3215-2P | LCSC / JLCPCB part page |
-| DMBJ PNLS6045-100M 10 µH | **C2849537** | JLC **extended**, 9 905 in stock on 2026-12-12; 10 µH ±20 %, Isat 4.5 A, DCR 57 mΩ ±30 %, 6.0 × 6.0 × 4.5 mm. Replaces C38117 and C83374, both "NOT LISTED" by `tools/jlc_class.py` on 2026-12-12 | JLCPCB part page / part datasheet |
+| cjiang FNR6045S100MT 10 µH | **C168076** | JLC **extended**, 35 176 in stock on 2026-12-14; 10 µH ±20 %, Isat 3.2 A and Irms 2.45 A guaranteed (3.5 / 2.7 A typical), DCR 62 mΩ max (48 typical), 6.0 × 6.0 × 4.5 mm max. Replaces C38117 and C83374 (both "NOT LISTED" by `tools/jlc_class.py` on 2026-12-12) and the PNLS6045-100M C2849537 | JLCPCB part page / cjiang FNR-series catalogue |
 
 Remaining plausibility concerns, carried over: `C52923`'s voltage rating must be ≥ 10 V
 (the `1u` on `USB_VBUS` sees 5 V and HDG Table 2 asks for a 10 V part); the 24 MHz crystal is now `C70590`, CL 12 pF against the 15p loads; `C34499` is an **assumption** for the requested

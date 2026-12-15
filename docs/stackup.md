@@ -445,9 +445,10 @@ The "built" column is read from the generated single-sided board. The output net
 re-derived for the 10 uH inductor (design/buck_comp.py, docs/economy-bom.md): **eight** 10 uF / 50 V
 1206 output capacitors (six behind the old 15 uH), a feedback divider of **nine** resistors (R1 three
 parts, R2 four, R3 two -- built from lines the BOM already has) and **six** compensation capacitors.
-L2 is the same part as L1 now, the DMBJ PNLS6045-100M (C2849537, 10 uH), on the same
-`Inductor_SMD:L_Sunlord_SWPA6045S` footprint the 15 uH used, so the inductor's seat and the
-arithmetic around it below are unchanged.
+L2 is the same part as L1 now, the cjiang FNR6045S100MT (C168076, 10 uH; it replaced the DMBJ
+PNLS6045-100M, C2849537), on the same `Inductor_SMD:L_Sunlord_SWPA6045S` footprint the 15 uH used
+(the part's own recommended land is identical to it), so the inductor's seat and the arithmetic
+around it below are unchanged.
 
 The relaxations are measured impossibilities, not taste. On the 0.25 mm placement grid U6's
 courtyard books x 24..32, y 23..29 (centre (28, 26), margin 0.25), and three collisions follow:

@@ -27,7 +27,7 @@ pattern,offset_deg,source
 # Measured 2026-12-09: JLC's own EasyEDA footprint of each LCSC part (easyeda2kicad) vs ours, pads
 # matched by number, polarity matched by pin NAME (A/K), best of 0/90/180/270. offset 0 = JLC's
 # footprint already has the KiCad orientation. Still confirm in the pre-order 3D preview.
-^L_Sunlord_SWPA6045S,0,2026-12-12 vs EasyEDA C2849537 (PNLS6045-100M: pad 1 at -x on both; 2 pads; nonpolar)
+^L_Sunlord_SWPA6045S,0,nonpolar two-pad part; offset 0 verified 2026-12-12 vs EasyEDA C2849537 (PNLS6045-100M: pad 1 at -x on both); C168076 (FNR6045S100MT) is the same footprint but unverified against JLC's own EasyEDA orientation (electrically irrelevant; 3D preview only)
 ^D_SOD-323,0,measured vs EasyEDA C191023 (K=pad1 on both)
 ^D_SMA$,0,measured vs EasyEDA C14996 (K=pad1 on both)
 ^D_SMB$,0,measured vs EasyEDA C83325 (bidirectional TVS; nonpolar)

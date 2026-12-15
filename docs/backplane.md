@@ -20,7 +20,7 @@ Class 2 is also the better part for a plant: 200 operations + 4 days SO₂ indus
 200 operations, against class 3's 50 operations with no SO₂ exposure. It is the better-stocked one
 too — LCSC **C464622** has 64 in the extended library where C464658 has 0.
 
-The swap left the unique BOM line count unchanged (the count itself is 43 today, `bom/unique_parts.csv`).
+The swap left the unique BOM line count unchanged (the count itself is 44 today, `bom/unique_parts.csv`).
 
 Footprint: **generated from the part's own EDA model** — DigiKey
 <https://www.digikey.com/en/models/1525750>, the Ultra Librarian `CONN_86094327313755ELF_AMP`,
@@ -125,28 +125,46 @@ along with the PMIC. See docs/requirements.md sec. 2.
   imx6 reference design uses four of. 5.5–36 V in, 3 A, 500 kHz internal high-side FET, external catch
   diode. `EN` is left floating = always enabled (internal pull-up current source); it must **not** be
   tied to the 24 V rail.
-* **L2 = 10 µH** (DMBJ PNLS6045-100M, LCSC **C2849537**: 10 µH ±20 %, DCR 57 mΩ ±30 % = 74 mΩ max,
-  Isat 4.5 A at ≤ 30 % inductance drop, shielded, 6.0 × 6.0 × 4.5 mm on the stock
-  `L_Sunlord_SWPA6045S` land). It is **the same part as L1 on the RT1062's on-chip DCDC** — one
-  inductor line for both converters. It replaces the 15 µH SWPA6045S (C83374), which JLCPCB no
-  longer lists. The datasheet says *"inductor values for use with the TPS5430 are in the range of
-  10 µH to 100 µH"*, so 10 µH is the **bottom of the range**: SLVS632L eq. 4 at 28.8 V in, 3.3 V
+* **L2 = 10 µH** (cjiang FNR6045S100MT, LCSC **C168076**, JLC extended: 10 µH ±20 % at 100 kHz 1 V,
+  DCR 48 mΩ typ / **62 mΩ max**, **Isat 3.2 A guaranteed** (3.5 A typ; inductance down ~30 %),
+  **Irms 2.45 A guaranteed** (2.7 A typ; 40 K rise from 20 °C ambient), SRF 15 MHz min, −40…+125 °C
+  including self-heating, shielded, 6.0 × 6.0 ± 0.3 × 4.5 max mm). Its recommended land (2.8 mm gap,
+  1.7 × 5.7 mm pads) is identical to the stock `L_Sunlord_SWPA6045S` footprint. The design uses the
+  guaranteed column, not the 3.5 / 2.7 A typical figures LCSC's listing shows. It is **the same part
+  as L1 on the RT1062's on-chip DCDC** — one inductor line for both converters. It replaces the
+  15 µH SWPA6045S (C83374), which JLCPCB no longer lists, and the DMBJ PNLS6045-100M (C2849537,
+  4.5 A, 57 mΩ) that stood in between; the swap saves no extended-line fee (both are extended, same
+  land, same count). The datasheet says *"inductor values for use with the TPS5430 are in the range
+  of 10 µH to 100 µH"*, so 10 µH is the **bottom of the range**: SLVS632L eq. 4 at 28.8 V in, 3.3 V
   out, 3 A, 500 kHz gives L_MIN = 9.74 µH for K_IND = 0.2 and 6.49 µH for K_IND = 0.3
   (`design/buck_comp.py`).
   * Ripple is `Vout·(1−D)/(L·f) = 3.3 × 0.8625 / (10 µ × 500 k) = 0.57 A` p-p at 24 V in and
     0.58 A at 28.8 V. It was 0.38 A with 15 µH; the higher ripple is the price of the single
-    inductor line.
+    inductor line. The loop compensation (R1/R2/R3/C6/C7/C4 and the eight 10u/50V output capacitors,
+    below) does not move: L is still 10 µH ±20 %, so F_LC and the zeros are unchanged.
   * At the **0.7 A design point** (the board's own load is about 0.49 A typical) the peak is
     1.07 A by eq. 6, and the converter stays in continuous conduction above about 0.29 A of load.
-    The part dissipates 28–36 mW there (57–74 mΩ).
-  * At the regulator's **full 3 A**: I_PK = 3.365 A (eq. 6), I_RMS = 3.007 A (eq. 5); the worst
-    corner (L −20 %, f_sw 400 kHz) is 3.57 A peak. Isat 4.5 A is 26 % above that.
+    The part dissipates 26–33 mW there (48–62 mΩ).
+  * **This is not a 3 A inductor.** At the regulator's **full 3 A**: I_PK = 3.365 A (eq. 6),
+    I_RMS = 3.007 A (eq. 5); the worst corner (Vin 28.8 V, L −20 % = 8 µH, f_sw 400 kHz) is
+    **3.57 A peak, which exceeds the 3.2 A Isat by 11 %**, and 3.01 A RMS is over the 2.45 A Irms.
+    The 10 µH *value* is right and the *current* is not. The compensating change is a **load limit:
+    the 3.3 V rail is limited to `I_LOAD_LIMIT` = 2.0 A** (`design/buck_comp.py`, from
+    `i_load_limit()`: Isat / 1.2 less the worst-corner ripple half-swing). At 2.0 A the worst-corner
+    peak is 2.57 A against the 2.67 A (= 3.2 / 1.2) that keeps a 20 % saturation margin, Irms is
+    2.01 A against 2.45 A, and the part dissipates up to 0.25 W (62 mΩ). K_IND at 2 A nominal is
+    0.29. The card's own worst case is **0.93 A** (the 0.7 A design point plus the 0.226 A Qwiic
+    cable), worst-corner peak 1.50 A, i.e. Isat is 2.1× that — the limit costs the card nothing; it
+    only removes the regulator's headroom above 2 A.
   * **Limits of that margin, stated plainly.** The TPS5430's high-side current limit is
     4.0 / 5.0 / 6.0 A min/typ/max, so on a dead short the inductor saturates *inside* the
-    current-limit window — as the 15 µH part did (2.5–2.7 A Isat). No 6 × 6 mm 10 µH part at JLC
-    clears 6 A; the ones that do are 12 × 12 mm (e.g. SXN SMDRI127-100MT, C9904, 9 A). And the
-    PNLS6045 datasheet publishes **no temperature-rise (Irms) current**, only Isat, so continuous
-    3 A (0.51–0.67 W in the part) is **unverified thermally**.
+    current-limit window (Isat 3.2 A here, 1.3 A lower than the PNLS6045's 4.5 A; the 15 µH part
+    had 2.5–2.7 A): a hard short can saturate it before the cycle-by-cycle limit trips. No 6 × 6 mm
+    10 µH part at JLC clears 6 A; the ones that do are 12 × 12 mm (e.g. SXN SMDRI127-100MT, C9904,
+    9 A). Unlike the PNLS6045, this datasheet does publish an Irms, so continuous load is checked
+    thermally on paper (2.01 A at the limit, under 2.45 A); but the catalogue has **no
+    L-versus-current curve for the 6045 and no core-loss data**, so the inductance at 2 A or 3 A is
+    unknown — only that it has fallen ~30 % at the saturation current.
 * **Minimum on-time** is the tightest spec on this converter now: `D ≈ 3.3/24 = 13.75 %`, so
   **275 ns** at 500 kHz against the TPS5430's roughly 200 ns minimum controllable on-time. It
   depends on Vin and Vout only, so the inductor change did not move it.
@@ -263,13 +281,14 @@ edge belongs entirely to the field I/O block; the other three carry everything e
 * **left edge** (x = 0): USB-C J2 (rotated 270° so its opening faces −x) and the microSD J3
   (anchored on the edge, rotated 90°, slot facing −x; an inserted card overhangs the edge by
   3.2 mm), both between the rear M3 keep-out (y ≤ 8) and the relocated front one (y 63.5…71.5).
-  The LPUART1 console JST-SH header J4 that used to sit here is gone — the console is on pads
-  TP16/TP17 in the debug cluster on the right edge;
+  The LPUART1 console JST-SH header J4 that used to sit here is gone — the console is on test pads
+  TP16/TP17 in the debug cluster on the right edge (docs/field-io.md "Debug and console access");
+  J4 is now the Qwiic / STEMMA QT connector, on the right edge as well;
 * **right edge** (x = 100): the two **DNP pad clusters** — TP1…TP8 (PHY MDI breakout, centre taps
-  and LED outputs) at x 85…94, y 27…30, and TP9…TP17 (SWD, reset, ONOFF/WAKEUP, VREF/3V3, GND,
-  and the LPUART1 console on TP16 = TXD / TP17 = RXD; nine pads in rows of 4 + 4 + 1 at 3 mm
-  pitch from (85, 38)) — plus the andon LED stack beside the field block at x ≈ 97, y 71…83. This strip
-  held the Ethernet magjack until J1 was removed; the pads inherited its area.
+  and LED outputs) at x 85…94, y 27…30, and the debug cluster TP9, TP13…TP17 (3V3, ONOFF, WAKEUP, GND,
+  and the LPUART1 console on TP16 = TXD / TP17 = RXD; six pads in rows of 4 + 2 at 3 mm
+  pitch from (85, 38)), with the Tag-Connect SWD footprint J5 at (93, 15.5) — plus the andon LED stack beside the field
+  block at x ≈ 97, y 71…83. This strip held the Ethernet magjack until J1 was removed; the pads inherited its area.
 
 ### The mounting holes had to move
 

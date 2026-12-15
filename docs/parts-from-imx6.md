@@ -35,8 +35,8 @@ re-verified against `data/imx6_parts.csv` on the `rt1062` branch:
 | USB-C TYPE-C-31-M-12 | USB_C_Receptacle_HRO | C165948 | `TYPE-C-31-M-12` ×2 |
 | ~~HR911130A RJ45~~ | RJ45_Hanrun_HR911130A | C54408 | **no longer used** — J1 removed, MDI pairs on DNP pads |
 | microSD 104031-0811 | microSD_HC_Molex | C585350 | `104031-0811` |
-| ~~SM04B-SRSS-TB~~ | JST_SH_SM04B | C160404 | **no longer used** — J4 removed, LPUART1 console on DNP pads TP16/TP17 |
-| ~~SM07B-SRSS-TB~~ | JST_SH_SM07B | C160406 | **no longer used** — J5 removed, SWD on DNP pads |
+| SM04B-SRSS-TB | JST_SH_SM04B | C160404 | **reused for a different job** — it left as the LPUART1 console header (console now on test pads TP16/TP17) and came back at the owner's request as J4, the Qwiic / STEMMA QT connector (I2C on LPI2C1); extended |
+| ~~SM07B-SRSS-TB~~ | JST_SH_SM07B | C160406 | **no longer used** — the 7-pin SWD header is gone; SWD is on J5, the Tag-Connect TC2050-IDC-NL pogo footprint (copper only, no BOM line) |
 
 Dropped from that list on the `rt1062` branch: `10u` C_0603 (C19702, nothing uses it any more),
 `2.2uH` SWPA4020S (C83423, the PMIC's buck inductor), and the `25MHz` crystal (C9006, the RTL8201F's
@@ -69,14 +69,13 @@ Dropped from that list on the `rt1062` branch: `10u` C_0603 (C19702, nothing use
 | KSZ8081RNBCA-TR | QFN-32-1EP 5x5 | C89763 | extended | imx6 uses an RTL8211E gigabit PHY. The KSZ8081 is the PHY `~/src/middleware/firmware-imxrt` already drives on the MIMXRT1050-EVKB, so the board needs no new PHY driver |
 | W25Q128JVSIQ | SOIC-8 5.3x5.3 | C97521 | **basic** | the RT1062 has no internal flash and boots from FlexSPI; imx6 boots from SD and carries only a 2 Mbit SST25 for U-Boot |
 | 32.768kHz Q13FC1350000400 | Crystal_SMD_3215-2Pin | C32346 | **basic** | imx6 has no 32 kHz crystal (its PMIC generates the RTC clock) |
-| 10uH PNLS6045-100M (DMBJ) | L_Sunlord_SWPA6045S | C2849537 | extended | **the one inductor of both converters** (2 placed): L1 on the on-chip DCDC, which needs 4.7–10 µH, Isat > 1 A, ESR < 0.2 Ω (HDG sec. 3) and gets 10 µH, 4.5 A, 74 mΩ max; L2 on the TPS5430, which takes 10 µH at 3.3 V out (`design/buck_comp.py`). It replaces the 10 µH SWPA4030S (C38117) and the imx6 set's 15 µH SWPA6045S (C83374), **neither of which JLCPCB lists any more**. The imx6 set's two other 10 µH parts (C5189958, C136244) use local `rex:` footprints with no KiCad stock equivalent |
+| 10uH FNR6045S100MT (cjiang) | L_Sunlord_SWPA6045S | C168076 | extended | **the one inductor of both converters** (2 placed): L1 on the on-chip DCDC, which needs 4.7–10 µH, Isat > 1 A, ESR < 0.2 Ω (HDG sec. 3) and gets 10 µH, 3.2 A, 62 mΩ max; L2 on the TPS5430, which takes 10 µH at 3.3 V out but, at 3.2 A Isat, only to a 2.0 A load (`design/buck_comp.py`). It replaces the PNLS6045-100M (C2849537, 4.5 A), the 10 µH SWPA4030S (C38117) and the imx6 set's 15 µH SWPA6045S (C83374); **JLCPCB lists neither Sunlord part any more**. The imx6 set's two other 10 µH parts (C5189958, C136244) use local `rex:` footprints with no KiCad stock equivalent |
 
-Note on the inductor footprint: the PNLS6045-100M is not a Sunlord part but is fitted on the stock
-KiCad `Inductor_SMD:L_Sunlord_SWPA6045S` land (pads 1.7 × 5.7 mm at ±2.25 mm). The part's EasyEDA
-land is 2.2 × 5.72 mm at ±2.5 mm — same inner edge, same length — and the datasheet's terminal is
-≤ 1.65 mm wide × ≤ 5.0 mm long, so the stock land covers it. Body 6.0 × 6.0 × 4.5 mm. This is the
-one `L` line on the board and the one commodity line that is not an imx6-set part; it is declared
-in `NEW_PARTS` for that reason.
+Note on the inductor footprint: the FNR6045S100MT is not a Sunlord part but is fitted on the stock
+KiCad `Inductor_SMD:L_Sunlord_SWPA6045S` land (pads 1.7 × 5.7 mm at ±2.25 mm). The cjiang catalogue's
+recommended land (gap 2.8 mm, pad 1.7 × 5.7 mm) is identical to it, so the stock footprint is the
+part's own land. Body 6.0 × 6.0 ± 0.3 × 4.5 mm max. This is the one `L` line on the board and the one
+commodity line that is not an imx6-set part; it is declared in `NEW_PARTS` for that reason.
 
 ## New lines added for the industrial features
 
@@ -121,7 +120,7 @@ C13585 is used because it is the basic one.
 | LED KT-0805W white | LED_0805 | C34499 | **basic** | same; **LCSC number assumed** from the requested `c3499` |
 
 Removed from these tables: the 15 µH SWPA6045S buck inductor (C83374, imx6's `15uH`; replaced by
-the shared PNLS6045-100M in the processor-core table above), and the MCP4728T-E/UN DAC (C478093)
+the shared FNR6045S100MT in the processor-core table above), and the MCP4728T-E/UN DAC (C478093)
 and TLV9302IDR op-amp (C882648), both extended, which went with the six 4-20 mA outputs. None of
 the three is in `bom/unique_parts.csv` any more.
 
@@ -156,7 +155,7 @@ Realised from values already on the BOM instead, to keep the line count down:
   **unverified** for `Crystal_SMD_3225-4Pin` (24 MHz). The `RJ45_Hanrun_HR911130A` case is closed by
   deletion — the magjack is off the card, `gen.board.STUB_SIZE` is empty and `just pcb` no longer
   prints `WARNING placeholder footprints`.
-* Three lines above are struck through: C54408 (magjack), C160406 (7-pin JST) and C160404 (4-pin
-  console JST). None is in
-  `bom/unique_parts.csv` any more; the rows are kept here because this file is the imx6-reuse audit
-  trail, and "we reused it, then stopped" is part of that record.
+* Two lines above are struck through: C54408 (magjack) and C160406 (7-pin JST). Neither is in
+  `bom/unique_parts.csv` any more (C160404, the 4-pin JST-SH, is: as the Qwiic connector J4); the
+  rows are kept here because this file is the imx6-reuse audit trail, and "we reused it, then
+  stopped" is part of that record.

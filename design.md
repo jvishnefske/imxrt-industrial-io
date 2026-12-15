@@ -1,11 +1,11 @@
 # design.md: the industrial rack I/O controller — **i.MX RT1062 variant**
 
 Goal: a KiCad project, generated from Python, with a minimum unique BOM and every commodity part
-taken from the imx6 reference design's JLCPCB-basic set. Reference BOM ~115 lines → **43**
+taken from the imx6 reference design's JLCPCB-basic set. Reference BOM ~115 lines → **44**
 (`bom/unique_parts.csv`).
 
 Tooling: `nix develop --extra-experimental-features 'nix-command flakes' -c just check`
-(pytest + BOM budget + ERC + PCB regeneration + DRC summary). Budget: `bom/budget.txt` (43, itemised).
+(pytest + BOM budget + ERC + PCB regeneration + DRC summary). Budget: `bom/budget.txt` (44, itemised).
 **The schematic and PCB are generated** — edit `design/rt1062_core.py` (processor) or
 `design/imx8nano.py` (board), then `just sch` / `just pcb` / `just pinmap`. Never hand-edit
 `kicad/*.kicad_sch` or `kicad/*.kicad_pcb`.
@@ -41,12 +41,14 @@ pads for field I/O.
 
 **Power** (docs/backplane.md): backplane 24 V → series Schottky + SMBJ33CA TVS → **TPS5430 → 3.3 V
 in one stage**. The processor's core rail comes from its own on-chip DCDC (3.3 V in, 10 µH external
-inductor, 1.15 V out). **Both converters use one inductor line**: DMBJ PNLS6045-100M (C2849537),
-10 µH ±20 %, Isat 4.5 A, DCR 57 mΩ, shielded, 6.0 × 6.0 × 4.5 mm — L1 on the on-chip DCDC, L2 on the
-TPS5430. It replaces the 10 µH SWPA4030S (C38117) and the 15 µH SWPA6045S (C83374), neither of
-which JLCPCB lists any more. The TPS5430 output network is re-derived for 10 µH, the bottom of the
-datasheet's 10–100 µH range (eight 10 µF output capacitors; ripple 0.58 A p-p at 28.8 V against
-0.38 A with 15 µH; open items 10b and 10c). There is **no 5 V rail**: the PMIC is gone and USB-C is device-only, so
+inductor, 1.15 V out). **Both converters use one inductor line**: cjiang FNR6045S100MT (C168076),
+10 µH ±20 %, Isat 3.2 A and Irms 2.45 A guaranteed (3.5 / 2.7 A typical), DCR 62 mΩ max (48 typical),
+shielded, 6.0 × 6.0 × 4.5 mm — L1 on the on-chip DCDC, L2 on the TPS5430. It replaces the 10 µH
+SWPA4030S (C38117), the 15 µH SWPA6045S (C83374) and then the DMBJ PNLS6045-100M (C2849537, 4.5 A).
+**It is not a 3 A inductor**, so the 3.3 V load is limited to 2.0 A (`I_LOAD_LIMIT` in
+`design/buck_comp.py`, docs/backplane.md), not the regulator's 3 A. The TPS5430 output network is
+re-derived for 10 µH, the bottom of the datasheet's 10–100 µH range (eight 10 µF output capacitors;
+ripple 0.58 A p-p at 28.8 V against 0.38 A with 15 µH; open items 10b and 10c). There is **no 5 V rail**: the PMIC is gone and USB-C is device-only, so
 nothing needs one. Consequence: USB-C can no longer bench-power the board.
 
 **Boot** (docs/requirements.md sec. 5): **W25Q128JVSIQ QSPI NOR on FlexSPI A** (JLC basic), with
@@ -62,17 +64,19 @@ come back on a later revision without touching the MAC — but **there is no usa
 build**: no magnetics, no Bob-Smith network, and no impedance work on the pair stubs. Where Ethernet
 leaves the board (a magjack, or two pairs on a wider backplane connector) is deliberately open.
 
-**Debug — DNP pads, not a connector**: SWD (the RT1060 defaults to SWD) on **TP9…TP15**: 3V3, SWDIO,
-SWCLK, POR_B, ONOFF, WAKEUP, GND, in the order the deleted 7-pin JST-SH (SM07B-SRSS-TB, C160406) had
-them, so an existing fly-lead harness still maps 1:1. **VREF is 3.3 V** — the RT1062 has one I/O
-domain and `NVCC_GPIO` = `VDD_3V3`, so TP9 is both the probe's level reference and the 3V3 service
-pad. (On the i.MX 8M Nano `NVCC_JTAG` was the 1.8 V bank, so there VREF had to be a separate 1.8 V
-pad; this is the one place the two builds' debug pads differ.) No SWO: it needs `JTAG_TDO` on
-`GPIO_AD_B0_10`, which carries `PHY_INT_B`. **The LPUART1 console is two more DNP pads** in the same
-cluster, TP16 (`CONSOLE_TXD`) and TP17 (`CONSOLE_RXD`); the 4-pin JST-SH console header
-(SM04B-SRSS-TB, C160404) is gone, and with it one JLC extended line. Ground is TP15 and 3V3 is TP9.
-The 10k pull-ups on both lines stay, because LPUART1 is also the ROM serial-download UART. The
-board has 17 DNP pads in all (TP1…TP17). Flashing is unaffected — ROM serial downloader over USB-C.
+**Debug — a Tag-Connect footprint and DNP pads, not a connector** (docs/field-io.md "Debug and
+console access" is the canonical description; this is the summary). SWD (the RT1060 defaults to
+SWD) is on **J5**, a Tag-Connect TC2050-IDC-NL pogo footprint: copper and three alignment holes, no
+BOM line, ARM Cortex Debug 10-pin order. **VREF is 3.3 V** — the RT1062 has one I/O domain and
+`NVCC_GPIO` = `VDD_3V3`, so J5 pin 1 is the `VDD_3V3` net. (On the i.MX 8M Nano `NVCC_JTAG` was the
+1.8 V bank, so there VREF had to be a separate 1.8 V pad; this is the one place the two builds' debug
+pins differ.) No SWO: it needs `JTAG_TDO` on `GPIO_AD_B0_10`, which carries `PHY_INT_B`. **The
+LPUART1 console is on test pads TP16 (`CONSOLE_TXD`) and TP17 (`CONSOLE_RXD`)**, with GND on TP15
+and 3V3 on TP9, ONOFF and WAKEUP on TP13/TP14; the original 4-pin JST-SH console header is gone. The
+10k pull-ups on both lines stay, because LPUART1 is also the ROM serial-download UART. The board has
+14 DNP pads in all (TP1…TP8, TP9, TP13…TP17). Flashing is unaffected — ROM serial downloader over
+USB-C. **Qwiic / STEMMA QT connector J4** (SM04B-SRSS-TB, C160404, I2C on LPI2C1) took the console
+header's slot at the owner's request, so the line the console header left is back: 44 lines, 7 of them JLC extended SMT.
 
 **One 3.3 V I/O domain**: every pad bank (`NVCC_GPIO`, `NVCC_EMC`, `NVCC_SD0`, `NVCC_SD1`) is at
 3.3 V, so there is no level translation anywhere and the backplane SMBus (LPI2C4) is a **hardware
@@ -143,7 +147,7 @@ overhangs the rear edge — the one documented exception to "every courtyard sta
 The board is designed to be easy for `~/src/middleware/firmware-imxrt` (read-only reference) to
 support. What ports unchanged:
 
-* LPUART1 console on `GPIO_AD_B0_12`/`13` (on DNP pads TP16/TP17 now, not a header).
+* LPUART1 console on `GPIO_AD_B0_12`/`13` (on test pads TP16/TP17 now, not a header; docs/field-io.md "Debug and console access").
 * KSZ8081 PHY on RMII with the MAC driving `ENET_REF_CLK`; PHY reset on **GPIO1_IO09** and PHY
   interrupt on **GPIO1_IO10**, which are the same GPIO lines `board_pins::imxrt::evkb` documents.
 * MDIO address **2**, which `enet.rs`'s probe expects.
@@ -238,20 +242,30 @@ in the doc that owns it.
 10. **TPS5430 minimum on-time** is the tightest spec on the converter: 275 ns at a 13.75 % duty cycle
     against roughly 200 ns. Pinned by a test, not measured on hardware. It depends on Vin and Vout
     only, so the change to a 10 µH inductor did not move it.
-10b. **The buck inductor saturates inside the TPS5430's current-limit window.** The PNLS6045-100M's
-    Isat is 4.5 A (inductance drop ≤ 30 %); the regulator's high-side limit is 4.0 / 5.0 / 6.0 A
-    min/typ/max, so on a dead short the inductor can saturate before the limit trips — as the 15 µH
-    it replaces also did (2.5–2.7 A Isat). At the regulator's full 3 A the peak is 3.365 A, 3.57 A
-    at the worst corner (L −20 %, 400 kHz), and 4.5 A is 26 % above that; the board's own design
-    point is 0.7 A. No 6 × 6 mm 10 µH part at JLC clears 6 A; the ones that do are 12 × 12 mm
+10b. **The buck inductor is not a 3 A inductor, and it saturates inside the TPS5430's current-limit
+    window.** The FNR6045S100MT's Isat is 3.2 A guaranteed (3.5 A typical; inductance down ~30 %).
+    At the regulator's full 3 A the peak is 3.365 A, and 3.57 A at the worst corner (Vin 28.8 V,
+    L −20 % = 8 µH, 400 kHz), which **exceeds Isat by 11 %**; Irms is 3.01 A against 2.45 A. The
+    10 µH *value* is right, the *current* is not, so the 3.3 V load is limited to
+    `I_LOAD_LIMIT` = 2.0 A (docs/backplane.md): worst-corner peak 2.57 A against the 2.67 A
+    (= 3.2 / 1.2) that keeps a 20 % saturation margin, Irms 2.01 A, copper loss 0.25 W. The card's
+    own worst case is 0.93 A (0.7 A design point + 0.226 A Qwiic cable), worst-corner peak 1.50 A,
+    so Isat is 2.1× that. The regulator's high-side limit is 4.0 / 5.0 / 6.0 A min/typ/max, so on a
+    dead short the inductor still saturates before the cycle-by-cycle limit trips — as the 15 µH it
+    replaced also did (2.5–2.7 A Isat) and as the PNLS6045-100M did at 4.5 A; this part's Isat is
+    1.3 A lower. No 6 × 6 mm 10 µH part at JLC clears 6 A; the ones that do are 12 × 12 mm
     (e.g. SXN SMDRI127-100MT, C9904, 9 A).
-10c. **The inductor has no published temperature-rise current, and the re-derived loop is not
-    simulated.** The datasheet gives Isat only, so continuous 3 A (0.51–0.67 W in the part at
-    57–74 mΩ) is unverified thermally; at the 0.7 A design point it dissipates 28–36 mW. The
-    compensation network was re-derived for 10 µH by the datasheet procedure (design/buck_comp.py:
-    F_LC 4.64 kHz, Vout 3.324 V nominal) and has been neither simulated nor measured: a load-step
-    test on the first board is required. TI's exact Figure 7-11 operating point (15 µH) is no
-    longer what is built.
+10c. **The loop is not simulated, and the inductor's thermal and L-versus-current behaviour are
+    taken from a catalogue row.** The datasheet does publish an Irms (2.7 A typical, 2.45 A
+    guaranteed, 40 K rise from 20 °C ambient), which holds at the 2 A limit (2.01 A) and not at
+    3 A. DCR is 48 mΩ typical / 62 mΩ max, so the part dissipates 0.19–0.25 W at 2 A (0.43–0.56 W
+    at 3 A, over the rating) and 26–33 mW at the 0.7 A design point. The catalogue has **no
+    L-versus-current curve for the 6045 and no core-loss data**: inductance at 2 A or 3 A is not
+    known, only that it has fallen ~30 % at 3.2 A. The compensation network was re-derived for
+    10 µH by the datasheet procedure (design/buck_comp.py: F_LC 4.64 kHz, Vout 3.324 V nominal) and
+    is unchanged by the part swap, since L is still 10 µH ±20 %; it has been neither simulated nor
+    measured: a load-step test on the first board is required. TI's exact Figure 7-11 operating
+    point (15 µH) is no longer what is built.
 11. **The 24 V TVS clamps at 53.3 V, above the TPS5430's 40 V VIN absolute maximum.** No 600 W TVS
     stands off a 19.2–30 V rail and clamps below 40 V. Every *diode* on a 24 V node is 100 V (SS210),
     so the buck IC is the single remaining part under-rated against its own clamp. The mitigation is
@@ -298,10 +312,11 @@ in the doc that owns it.
     on DNP pads, so this build has an Ethernet PHY and **no working Ethernet port**. A magjack (or
     whatever terminates them) brings its own transformer, common-mode choke and terminations; none of
     that is on this card and the `Eth` netclass's 100 Ω geometry is not carried through to the pads.
-18f. **The debug and console pads have never been probed.** TP9…TP17 are the right nets at the right voltage on
-    paper. No probe has been clipped to them, and no clearance check was done for a probe body, a
-    pogo fixture or a tack-on connector around the cluster — they were placed on an anchor grid, not
-    to a fixture drawing. Same for TP1…TP8.
+18f. **The debug and console pads have never been probed.** TP9, TP13…TP17 and the Tag-Connect
+    footprint J5 are the right nets at the right voltage on paper. No probe has been clipped to the
+    pads, no Tag-Connect cable has been seated on J5, and no clearance check was done for a probe
+    body, a pogo fixture or a tack-on connector around them — the pads were placed on an anchor
+    grid, not to a fixture drawing. Same for TP1…TP8.
 19. **No series protection on the 4-20 mA shunts**: 24 V applied to an `AIn` pin puts 4.8 W into a
     120 Ω 0402. Same exposure as the MS1 reference.
 20. **Analog accuracy is not budgeted end to end** and nothing is calibrated.

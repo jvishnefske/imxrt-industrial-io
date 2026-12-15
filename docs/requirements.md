@@ -44,7 +44,7 @@ One switching stage and the processor's own DCDC. There is **no 5 V rail** on th
 |---|---|---|---|---|
 | `BP_24V` / `P24V` | 19.2-30 | 4.12 worst case (docs/backplane.md) | DIN 41612 backplane, 6 contacts | input Schottky + SMBJ33CA TVS (docs/backplane.md) |
 | `VDD_3V3` | 3.324 nominal | 0.7 [E] | TPS5430 buck from P24V | DCDC_IN, VDD_HIGH_IN, VDD_SNVS_IN, VDDA_ADC_3P3, NVCC_EMC/GPIO/SD0/SD1, PHY, flash, field I/O |
-| `VDD_SOC` | 1.15 at 528 MHz [V: DS Table 10] | 0.11 [V: DS Table 12, "DCDC_IN max power for chip at 95 C"] | on-chip DCDC + 10 uH (L1, PNLS6045-100M C2849537, the same part as the buck's L2) | DCDC_LP -> L1 -> VDD_SOC_IN, DCDC_SENSE feeds back |
+| `VDD_SOC` | 1.15 at 528 MHz [V: DS Table 10] | 0.11 [V: DS Table 12, "DCDC_IN max power for chip at 95 C"] | on-chip DCDC + 10 uH (L1, FNR6045S100MT C168076, the same part as the buck's L2) | DCDC_LP -> L1 -> VDD_SOC_IN, DCDC_SENSE feeds back |
 | `VDD_HIGH_CAP` 2.5, `VDD_SNVS_CAP` 1.1, `VDD_USB_CAP` 3.0, `NVCC_PLL` 1.1 | — | — | on-chip LDOs | **capacitors only, never driven** [V: DS sec. 4.2.2] |
 
 3.3 V budget [E]: MCU 0.15 (DCDC_IN 0.11 + VDD_HIGH_IN), PHY 0.07, QSPI flash 0.02, microSD 0.10
@@ -57,16 +57,27 @@ TPS5430's roughly 200 ns minimum — the tightest spec on the converter, pinned 
 `tests/test_industrial.py::test_buck_minimum_on_time_has_margin`. The catch diode dissipates about
 0.37 W instead of the 0.9 W it did on the 5 V rail, because the output current is lower.
 
-The inductor is **L2 = 10 uH, DMBJ PNLS6045-100M (LCSC C2849537)**: 10 uH +/-20 %, DCR 57 mOhm
-+/-30 % (74 mOhm max), Isat 4.5 A, 6.0 x 6.0 x 4.5 mm — the same part as L1 on the on-chip DCDC,
-so the board has one inductor line. It replaces the 15 uH SWPA6045S (C83374), which JLCPCB no
-longer lists. 10 uH is the bottom of the datasheet's 10-100 uH range (SLVS632L eq. 4: L_MIN
-9.74 uH for K_IND 0.2 at 28.8 V in, 3 A). Ripple is 0.57 A p-p at 24 V in and 0.58 A at 28.8 V
-(0.38 A with the 15 uH). At the 0.7 A design point the peak is 1.07 A; at the regulator's full 3 A
-it is 3.365 A, 3.57 A at the worst corner (L -20 %, 400 kHz), and Isat is 26 % above that.
-**Not met / not verified**: the TPS5430 current limit is 4.0 / 5.0 / 6.0 A min/typ/max, so the
-inductor saturates inside the current-limit window on a dead short (as the 15 uH did), and the
-part's datasheet gives no temperature-rise current, so continuous 3 A is unverified thermally.
+The inductor is **L2 = 10 uH, cjiang FNR6045S100MT (LCSC C168076)**: 10 uH +/-20 %, DCR 48 mOhm
+typ / 62 mOhm max, Isat 3.2 A guaranteed (3.5 A typ), Irms 2.45 A guaranteed (2.7 A typ, 40 K rise
+from 20 C ambient), SRF 15 MHz min, 6.0 x 6.0 x 4.5 mm max, on the stock `L_Sunlord_SWPA6045S` land
+(the datasheet's recommended land is identical) — the same part as L1 on the on-chip DCDC, so the
+board has one inductor line. The design uses the guaranteed column, not the typical figures LCSC's
+listing shows. It replaces the 15 uH SWPA6045S (C83374), which JLCPCB no longer lists, and the
+DMBJ PNLS6045-100M (C2849537, 4.5 A, 57 mOhm). 10 uH is the bottom of the datasheet's 10-100 uH
+range (SLVS632L eq. 4: L_MIN 9.74 uH for K_IND 0.2 at 28.8 V in, 3 A). Ripple is 0.57 A p-p at 24 V
+in and 0.58 A at 28.8 V (0.38 A with the 15 uH); the compensation network and the eight output
+capacitors are unchanged, since L is still 10 uH +/-20 %. At the 0.7 A design point the peak is
+1.07 A; at the regulator's full 3 A it is 3.365 A, and 3.57 A at the worst corner (Vin 28.8 V,
+L -20 % = 8 uH, 400 kHz), which **exceeds Isat by 11 %**, with 3.01 A RMS against 2.45 A. **This
+part is not a 3 A inductor**: the 10 uH value is right and the current is not, so the 3.3 V load
+is limited to `I_LOAD_LIMIT` = 2.0 A (`design/buck_comp.py`; docs/backplane.md). At 2 A the
+worst-corner peak is 2.57 A (20 % margin to Isat is 2.67 A), RMS 2.01 A, copper loss 0.25 W at
+62 mOhm; the card's own worst case is 0.93 A (0.7 A design point plus the 0.226 A Qwiic cable),
+worst-corner peak 1.50 A, so Isat is 2.1x that. **Not met / not verified**: the TPS5430 current
+limit is 4.0 / 5.0 / 6.0 A min/typ/max, so the inductor (3.2 A, 1.3 A lower than the PNLS6045)
+saturates inside the current-limit window and a hard short can saturate it before the
+cycle-by-cycle limit trips; and the datasheet has no L-versus-current curve for the 6045 and no
+core-loss data, so inductance at load is only known to be ~30 % down at Isat.
 
 The output filter is **8 x 10u/50V 1206, all ceramic** (77.6 uF derated; about 117.6 uF effective
 with the rail's decoupling, F_LC = 4.64 kHz against the datasheet's 7 kHz limit). There is no
@@ -140,28 +151,32 @@ microSD on USDHC1 stays as removable media, not as a boot device (`BOOT_CFG` sel
 ## 7. Debug and USB
 
 > **SUPERSEDED (the connector, not the signals).** The 7-pin JST-SH is no longer fitted. The same
-> seven signals come out on **unpopulated DNP pads TP9…TP15**, in the header's own pin order, so a
-> fly-lead harness built for it still maps 1:1. A test pad is copper, not a BOM line, so this
-> removed a line (C160406) rather than replacing one. The requirement below stands as the signal
-> set; only "on a 7-pin JST-SH" is out of date.
+> signals come out on **J5, a Tag-Connect TC2050-IDC-NL pogo footprint** (SWDIO, SWCLK, POR_B as
+> nRESET, 3V3 as VTref, GND; copper and alignment holes, no BOM line), with ONOFF and WAKEUP on DNP
+> test pads TP13/TP14. A footprint is copper, not a BOM line, so this removed a line (C160406)
+> rather than replacing one. The requirement below stands as the signal set; only "on a 7-pin
+> JST-SH" is out of date. Pin table and pad positions: docs/field-io.md "Debug and console access".
 >
 > The pad voltage domain, which this section used to leave as an open "[E]", is settled: **3.3 V**.
 > The RT1062 has a single I/O domain and `NVCC_GPIO` = `VDD_3V3`, so SWD here is 3.3 V logic and
-> TP9 serves as both the probe's VREF and the 3V3 service pad. (The i.MX 8M Nano's `NVCC_JTAG` was
-> the 1.8 V bank, which is why that build needed a separate 1.8 V VREF pad.)
+> J5 pin 1 (VTref) is the `VDD_3V3` net. (The i.MX 8M Nano's `NVCC_JTAG` was the 1.8 V bank, which
+> is why that build needed a separate 1.8 V VREF pad.)
 >
 > Never probed — see design.md assumption 18f.
 >
-> **The 4-pin console JST-SH (J4, SM04B-SRSS-TB, C160404) is no longer fitted either.** LPUART1
-> comes out on DNP pads **TP16 (CONSOLE_TXD) and TP17 (CONSOLE_RXD)** in the same debug cluster
-> (TP9…TP17, nine pads); the header's other two pins were GND and 3V3, which TP15 and TP9 already
-> are. The 10k pull-ups stay, because LPUART1 is also the ROM serial-download UART. The board has
-> 17 DNP pads in total (TP1…TP17). What is lost is the plug-in connector: the console is two pads.
+> **The 4-pin console JST-SH is no longer fitted either.** LPUART1 comes out on DNP test pads
+> **TP16 (CONSOLE_TXD) and TP17 (CONSOLE_RXD)** in the debug cluster (TP9, TP13…TP17, six pads);
+> the header's other two pins were GND and 3V3, which TP15 and TP9 already are. The 10k pull-ups
+> stay, because LPUART1 is also the ROM serial-download UART. The board has 14 DNP pads in total
+> (TP1…TP8, TP9, TP13…TP17). What is lost is the plug-in connector: the console is two pads.
+> The header's reference, J4, is now the Qwiic / STEMMA QT connector (SM04B-SRSS-TB, C160404, I2C
+> on LPI2C1, added at the owner's request).
 
-* **SWD** on a 7-pin JST-SH (SM07B-SRSS-TB): 3V3, SWDIO, SWCLK, POR_B, ONOFF, WAKEUP, GND.
+* **SWD** originally on a 7-pin JST-SH (SM07B-SRSS-TB: 3V3, SWDIO, SWCLK, POR_B, ONOFF, WAKEUP, GND),
+  now on the J5 pogo footprint (above).
   RT1050/RT1060 silicon defaults to SWD [V: HDG sec. 5]. No SWO — see docs/rt1062-pinmap.md gap 2.
 * **LPUART1 console**, originally on a 4-pin JST-SH (SM04B-SRSS-TB: GND, 3V3, TXD, RXD), now on
-  DNP pads TP16/TP17 (above). The same port the ROM
+  DNP test pads TP16/TP17 (above). The same port the ROM
   serial downloader polls, with the 10k pull-ups HDG Table 8 #1 asks for.
 * **USB OTG1 device** on USB-C (TYPE-C-31-M-12), shunted by an SRV05-4 ESD array. `USB_OTG1_VBUS` feeds the
   on-chip `LDO_USB` directly with 1 uF [V: HDG Table 2] — not a sense divider, which is what the
@@ -205,7 +220,7 @@ the design places against the guide's minimum quantities, so this is not a budge
 * Microchip KSZ8081MNX/KSZ8081RNB Rev.1.4 19-Aug-2015
   (`ww1.microchip.com/downloads/en/devicedoc/ksz8081mnx-rnb.pdf`) — PHY pins and straps
 * LCSC product records for C2990557, C89763, C97521, C32346; JLCPCB / datasheet record for
-  C2849537 (PNLS6045-100M, 2026-12-12)
+  C168076 (cjiang FNR-series catalogue, 6045 row, 2026-12-14)
 * `~/src/middleware/firmware-imxrt` and `~/src/middleware/board-pins` — the firmware this board
   must run, read-only
 * **Not read**: IMXRT1060IEC (the industrial datasheet), IMXRT1060RM (the reference manual's IOMUXC
