@@ -41,26 +41,21 @@ from gen.footprint import RJ45_2X6, rj45_2x6_pads  # noqa: E402
 # layout that keeps each group on consecutive ports -- the harness is labelled per port, so a group
 # scattered across the block is a wiring error waiting to happen. tools/channel_map.py --search.
 #
-#   best contiguous   DI 3-5, AI 8-10, DO 11-12   2 288 mm
-#   chosen            DI 3-5, AI 7-9,  DO 10-11   2 308 mm   (second best)
-#   as generated      DO 3-4, DI 5-7, AI 8-10     2 444 mm
+#   best contiguous   DI 3-5, AO 6, DO 8-9, AI 10-12   2 756 mm   <- chosen
+#   same, AO 3        DO 11-12 / DI 8-10 / AI 4-6         2 794 mm
+#   as generated      DO 3-4, DI 5-7, AI 8-10, AO 11      2 945 mm
+#   previous choice   DI 3-5, AI 7-9, DO 10-11, AO 6      3 002 mm   (searched for BGA_ROT = 180)
 #
-# The eighteen digital inputs win the upper row because they are the biggest group. This is the
-# layout for U1 on F.Cu at gen.board.BGA_ROT = 180. While U1 was on B.Cu (ball map mirrored in y)
-# the best was DI 3-5, DO 8-9, AI 10-12 at 2 257 mm; kept under the new orientation that layout
-# costs 2 371 mm, so the two lower-row groups swapped ends: the ADC-capable pads (ADC_PADS) are
-# on the package's left-hand columns now, and the 4-20 mA inputs follow them.
-#
-# Second best rather than best, for 20 mm (0.9 %): it leaves ports 6 and 12 spare, and those two
-# are ONE COLUMN of the block -- port 6 sits directly over port 12. An upper and a lower port in
-# the same column share one guard lane behind the connector (gen.board.GUARD_LANE), which is what
-# sets the floor on how close a protection part can stand to its contact; with the end column
-# empty, and the andon stack and the front M3 keep-out beside it, nothing has to queue there.
-# Measured on the generated board (tools/path_metric.py, contact to protection part, worst
-# channel): DO 26.0 mm against 30.0 for the 2 288 mm layout, AI 33.9 against 36.3.
-# Port 6 carried the six 4-20 mA outputs until they were removed (docs/economy-bom.md).
-GROUP_PORTS = {"bus": (1, 2), "DI": (3, 4, 5), "AI": (7, 8, 9), "DO": (10, 11)}
-SPARE_PORTS = (6, 12)
+# The eighteen digital inputs win the upper row because they are the biggest group. With the
+# 4-20 mA outputs back (their MCU end is a PWM pad again, so AO is in the objective now) and U1 at
+# BGA_ROT = 0, the search returns the layout the card had on its B.Cu U1: the six outputs fill port
+# 6, which completes the upper row (ports 1-6), and the lower row is DO 8-9, AI 10-12 with port 7
+# spare. The sixteen 4-20 mA inputs take the lower right because the ADC-capable pads (ADC_PADS)
+# are on U1's right-hand columns, and the PWM pads are on its left and top edges, near port 6.
+# Port 7 is the spare, not 12: the two spare ports of the previous layout (6 and 12, one column,
+# which shared a guard lane) are down to one, and it is no longer under or over anything busy.
+GROUP_PORTS = {"bus": (1, 2), "DI": (3, 4, 5), "AO": (6,), "DO": (8, 9), "AI": (10, 11, 12)}
+SPARE_PORTS = (7,)
 CONTACTS = 6             # signal contacts per port; 7 and 8 are the common +24 V / GND pair
 
 

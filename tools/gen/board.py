@@ -1208,6 +1208,28 @@ def place_all(comps, mods, nets):
         ox2, oy2 = origin_of(r)
         return (ox2 + dx, oy2 + dy)
 
+    # The on-chip DCDC's inductor (L1) is the largest part on the VDD_SOC rail and sets how far the
+    # In3 VDD_SOC island reaches (soc_island_rects stretches it over every VDD_SOC pad), so it is
+    # seated straight after the BGA, before any other big part can take the strip left of the band.
+    # Seated late it landed 18 mm from the package, and the island then covered two RS-422 chips and
+    # their 3V3 decoupling, whose 3V3 pads had no plane to land a via on.
+    for r in sorted(comps):
+        if r in pos or not r.startswith("L"):
+            continue
+        rn = {n for n, nodes in nets.items() if any(x == r for x, _p in nodes)}
+        bgas = [x for x in pos if x in comps and is_bga(comps[x]["fp"])]
+        if fanout.SOC_NET in rn and "DCDC_LP" in rn and bgas:
+            b = bgas[0]
+            cyl = pad_point(b, pads_on[(b, "DCDC_LP")])[1]
+            half = (bbs[b][2] - bbs[b][0]) / 2
+            w2 = (bbs[r][2] - bbs[r][0]) / 2
+            tgt = (pos[b][0] - half - FANOUT_APRON - BGA_CHANNEL - Grid.MARGIN - w2, cyl)
+            box = (0.5, pos[b][1] - 2 * half, pos[b][0] - half - FANOUT_APRON - BGA_CHANNEL,
+                   pos[b][1] + 2 * half)
+            pos[r] = gf.place(tgt, bbs[r], margin=Grid.MARGIN, edge=0.5, honour_reserved=True,
+                              inside=box)
+            slots[r] = (gf, bbs[r], Grid.MARGIN, 0.5, True, box)
+
     windows = {}
     for o, members in sorted(clusters.items()):
         if o not in anchor:   # an owner below the `big` threshold still aims like one

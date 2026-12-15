@@ -115,5 +115,18 @@
 #    0  SRV05-4 (x2)           the second array is ESD protection for SDA/SCL: same line as USB's.
 #    0  4k7, 0R, 1u            the pull-ups, the F2 0R position and the connector's 1u reuse lines.
 # The Tag-Connect pogo footprint J5 is copper, not a part: no line.
+#
+# 4-20 mA outputs back, on JLC free parts only, 44 -> 46 (owner request: "replace DAC and op amp with
+# basic or promotional"; docs/field-io.md "4-20 mA outputs"). The MCP4728 and TLV9302 stay gone:
+#   +1  LM2904DR2G            C18229, PREFERRED (no fee).  3 x dual: the loop driver.  Runs on an
+#                              8.6 V rail, not the 30 V field rail: 32 V abs max vs a TVS that only
+#                              conducts from 36.7 V.
+#   +1  CJ431                 C3113, BASIC.  The shunt regulator that makes that 8.6 V rail.
+#    0  the DAC               no DAC is basic or preferred (live sweep of all 1 586 such parts): the
+#                              setpoint is a FlexPWM pad and two RC stages from lines already here
+#                              (1k5, 1u, 100k).
+#    0  everything else       6 more HL2310A, 12 x 120R sense, 4 x 4k7 1206, 10k, 4k7, 1k5, 100n, 1u:
+#                              all shared lines.
+# Extended SMT lines stay at 7.
 
-44
+46

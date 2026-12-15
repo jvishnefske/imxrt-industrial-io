@@ -51,7 +51,9 @@ K = dict(mcu=bom_key("MIMXRT1062"), phy=bom_key("KSZ8081"), flash=bom_key("W25Q1
          # ONE inductor line for both converters: L1 on the RT1062's on-chip DCDC (rt1062_core)
          # and L2 on the TPS5430 below (docs/economy-bom.md "One inductor")
          ind=bom_key("10uH"), led=bom_key("LED KT-0603R"),
-         j4=bom_key("SM04B"),                        # the Qwiic / STEMMA QT connector (J4)
+         j4=bom_key("SM04B"),
+         # 4-20 mA outputs: LM2904 loop driver on an 8.6 V CJ431 shunt rail (docs/field-io.md)
+         opa=bom_key("LM2904"), shunt=bom_key("CJ431"),                        # the Qwiic / STEMMA QT connector (J4)
          # industrial I/O (docs/backplane.md, docs/field-io.md)
          buck=bom_key("TPS5430"), din=bom_key("86094327313755ELF"), rjf=bom_key("45048-99M111"),
          fet=bom_key("HL2310A"), fly=bom_key("SS210"),
@@ -461,11 +463,65 @@ for _i, (_p, _uart) in enumerate((("A", "RS422A"), ("B", "RS422B"))):
 #      150 ns). 120 R + the 120 R shunt is 240 R at worst, so sample time stays firmware's choice
 #      rather than a board constraint. 120 R x 4u7 puts the anti-alias corner at 282 Hz, where
 #      4k7 x 100n had it at 339 Hz (docs/field-io.md).
-# There are NO 4-20 mA outputs on this card any more. The six it had were an MCP4728 DAC (the
-# RT1062 has none on chip) into a TLV9302 40 V op-amp driving an HL2310A current sink -- two JLC
-# extended lines with no basic or preferred equivalent that works on a 30 V rail, which is the
-# whole reason they went: docs/economy-bom.md "What was removed". Port 6, the two LPI2C1 pads and
-# the two LDAC GPIOs they used are spare.
+# Out: six outputs, each a ground-referenced low-side current sink on the 24 V field rail:
+#      FlexPWM pad -> 100k pull-down (a pad that has not been configured yet reads 0) -> two RC
+#      stages, 1k5 + 1u each -> AOn_SET -> LM2904 non-inverting input -> 1k5 gate stopper -> HL2310A
+#      gate; the source is the sense node AOn_SNS (2 x 120R = 60R to GND) fed back to the inverting
+#      input, and the loop current is AOn_SET / 60 R: 20 mA needs 1.20 V of setpoint, 3.324 V x
+#      duty. design/ao_pwm.py holds the arithmetic: 12-bit PWM at 36.6 kHz, 1183 codes across
+#      4-20 mA (10.2 bits, 13.5 uA a code), ripple 0.1 mV, settling to half a 12-bit LSB in about 40 ms.
+#      The op-amp is NOT on the field rail. LM358/LM2904 are rated 32 V absolute maximum and the
+#      field rail runs to 30 V with a TVS that starts to conduct at 36.7 V, so there is a 32-36.7 V
+#      band in which nothing protects them. They run from AO_VCC instead: a CJ431 shunt regulator
+#      (Vref 2.5 V, 36 V, basic) set to 8.6 V by 10k + 1k5 over 4k7, fed from P24V_FIELD through
+#      four 4k7 1206 in parallel (1.175 kOhm) and decoupled behind a 120R (a TL431-class part is not
+#      stable with capacitance straight on its cathode). The loop driver needs VOH of 3.4 V
+#      (1.32 V of sense at 22 mA + 2.0 V of Vgs(th)) and the LM2904 gives V+ -1.7 V = 6.1 V, so the
+#      2 x 10k gate divider the 30 V version needed (to keep Vgs inside +/-20 V on an open loop) is
+#      gone: an open loop drives the gate to 6.1 V at most.
+N_AO = rt1062_core.N_AO
+opn = ic("LM2904", "U", ["1|OUTA:output", "2|INA_N:input", "3|INA_P:input", "4|VM:power_in",
+                         "5|INB_P:input", "6|INB_N:input", "7|OUTB:output", "8|VP:power_in"])
+shn = ic("CJ431", "U", ["1|REF:input", "2|K:passive", "3|A:passive"])
+AO_Y = band(rows_for(N_AO, 2) + N_AO + 1)      # the rail row, the op-amp rows, one row a channel
+# the supply rail: AO_REG is the regulated cathode node, AO_VCC the decoupled op-amp supply
+for _k in range(4):
+    res("4k7 1206", "P24V_FIELD", "AO_REG", (60 + 12 * _k, AO_Y))
+place(K["shunt"], uref(), "CJ431", shn, {"REF": "AO_FB", "K": "AO_REG", "A": "GND"}, (60 + 60, AO_Y))
+res("10k", "AO_REG", "AO_FA", (60 + 84, AO_Y))                   # R1 = 10k + 1k5 = 11.5k
+res("1k5", "AO_FA", "AO_FB", (60 + 96, AO_Y))
+res("4k7", "AO_FB", "GND", (60 + 108, AO_Y))                      # R2: Vreg = 2.5 x (1 + 11.5/4.7)
+res("120R", "AO_REG", "AO_VCC", (60 + 120, AO_Y))                # isolates the cathode from the caps
+cap("AO_VCC", "1u", (60 + 132, AO_Y))
+N_OPA = rows_for(N_AO, 2)            # two channels per LM2904
+for _k in range(N_OPA):
+    _a, _b = 2 * _k, 2 * _k + 1
+    place(K["opa"], uref(), "LM2904", opn,
+          {"VP": "AO_VCC", "VM": "GND",
+           "INA_P": f"AO{_a}_SET", "INA_N": f"AO{_a}_SNS", "OUTA": f"AO{_a}_GATE",
+           **({"INB_P": f"AO{_b}_SET", "INB_N": f"AO{_b}_SNS", "OUTB": f"AO{_b}_GATE"}
+              if _b < N_AO else {})},
+          (60 + 144, AO_Y + ROW_H * _k),
+          TODO="3-32 V (abs max 32 V) on AO_VCC = 8.6 V, never on the 30 V field rail. Inputs are "
+               "within 1.3 V of GND, inside the 0 to V+ -1.7 V common mode. Vos 7 mV max, 10 mV "
+               "over temperature = 0.73 % / 1.0 % of the 16 mA span through the 60 R sense; "
+               "calibratable at the PWM duty (docs/field-io.md)")
+    cap("AO_VCC", "100n", (60 + 204, AO_Y + ROW_H * _k))
+for _i in range(N_AO):
+    _y = AO_Y + ROW_H * (_i + rows_for(N_AO, 2))
+    # setpoint: PWM -> 1k5 + 1u -> 1k5 + 1u -> AOn_SET. 100k to GND at the pad: the pad is
+    # high-impedance until firmware configures it, and a floating setpoint is not a 0 mA setpoint
+    res("100k", f"AO{_i}_PWM", "GND", (60, _y))
+    res("1k5", f"AO{_i}_PWM", f"AO{_i}_F", (72, _y))
+    cap(f"AO{_i}_F", "1u", (84, _y))
+    res("1k5", f"AO{_i}_F", f"AO{_i}_SET", (96, _y))
+    cap(f"AO{_i}_SET", "1u", (108, _y))
+    place(K["fet"], f"Q{rt1062_core.N_DO + 1 + _i}", "HL2310A", fetn,
+          {"G": f"AO{_i}_GR", "S": f"AO{_i}_SNS", "D": f"AO{_i}"}, (120, _y))
+    res("1k5", f"AO{_i}_GATE", f"AO{_i}_GR", (144, _y))          # gate stopper
+    cap(f"AO{_i}_GATE", "100n", (156, _y), net2=f"AO{_i}_SNS")   # loop compensation
+    res("120R", f"AO{_i}_SNS", "GND", (168, _y))                 # 2 x 120R = 60R sense
+    res("120R", f"AO{_i}_SNS", "GND", (180, _y))
 N_AI = rt1062_core.N_AI
 AX = 60
 AI_Y = band(rows_for(N_AI))
@@ -526,13 +582,14 @@ RJ_V, RJ_G = "P24V_FIELD", "GND"
 # takes is design/fieldmap.GROUP_PORTS, searched over the contiguous layouts for the shortest total
 # ball-to-contact distance; the per-channel contact inside those ports is fieldmap.slots, and the
 # MCU pad that goes with it is fieldmap.assign (see design/fieldmap.py and docs/field-io.md).
-# Ports 1 and 2 stay the two bus ports and port 7 is the spare.
+# Ports 1 and 2 stay the two bus ports, port 6 is the 4-20 mA outputs and port 7 is the spare.
 PORT_FN = {
     # pairs 1-2 TX, 3-6 RX, 4-5 CAN: each bus on its own twisted pair
     1: {1: "TXA_P", 2: "TXA_N", 3: "RXA_P", 4: "CAN1_H", 5: "CAN1_L", 6: "RXA_N"},
     2: {1: "TXB_P", 2: "TXB_N", 3: "RXB_P", 4: "CAN2_H", 5: "CAN2_L", 6: "RXB_N"},
 }
-for _g, _n, _fmt in (("DO", N_DO, "DO{}"), ("DI", N_DI, "DI{}_FLD"), ("AI", N_AI, "AI{}")):
+for _g, _n, _fmt in (("DO", N_DO, "DO{}"), ("DI", N_DI, "DI{}_FLD"), ("AI", N_AI, "AI{}"),
+                     ("AO", N_AO, "AO{}")):
     for _ch, (_p, _c) in enumerate(fieldmap.slots(_g, _n)):
         PORT_FN.setdefault(_p, {})[_c] = _fmt.format(_ch)
 assert set(PORT_FN) <= set(range(1, RJ_PORTS + 1))
@@ -602,7 +659,7 @@ for i in range(4):   # footprint positions at the board corners are set in gen/b
 
 # The buck output is sensed (FB) not driven, the on-chip DCDC output arrives through an inductor, and
 # the backplane/USB inputs have no power_out pin: flag them.
-FLAGS = ["GND", "VDD_3V3", "VDD_SOC", "BP_24V", "P24V", "P24V_FIELD", "USB_VBUS"]
+FLAGS = ["GND", "VDD_3V3", "VDD_SOC", "BP_24V", "P24V", "P24V_FIELD", "USB_VBUS", "AO_VCC"]
 
 
 def write(outdir=ROOT / "kicad", name="imx8nano"):

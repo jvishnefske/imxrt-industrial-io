@@ -10,6 +10,9 @@ from pathlib import Path
 import pytest
 
 ROOT = Path(__file__).resolve().parents[1]
+import sys  # noqa: E402
+sys.path.insert(0, str(ROOT / "design"))
+import ao_pwm  # noqa: E402
 # On-chip 12-bit ADC, IMXRT1060CEC Rev.1 Tables 54 and 55. VREFH = VDDA = VDDA_ADC_3P3 = 3.3 V.
 VREF_ADC = 3.3
 ADC_BITS = 12
@@ -50,6 +53,11 @@ PART_RATING = {
     "C7420347": dict(mpn="HL2310A", vds=60.0, id_25=3.0, id_100=2.4,        # SOT-23 logic-level N-FET
                      vgs_max=20.0, vgs_th_max=2.0),
     "C9864": dict(mpn="TPS5430DDAR", vin_max=36.0, vin_abs=40.0, vref=1.221, ton_min_ns=200.0),
+    # onsemi LM258/LM358/LM2904 datasheet, the PDF LCSC serves for C18229: 3-32 V single supply,
+    # abs max 32 V. design/ao_pwm.py OPA carries the rest of the numbers.
+    "C18229": dict(mpn="LM2904DR2G", vs_min=3.0, vs_abs=32.0),
+    # JCET CJ431: Vka max 36 V, Ik 1-100 mA, Vref 2.5 V +/-1 %
+    "C3113": dict(mpn="CJ431", vka_max=36.0, vref=2.5),
     "C32677": dict(mpn="PSM712-LF-T7", vwm_pos=12.0, vwm_neg=7.0),          # RS-422 / CAN pair array
     "C12084": dict(mpn="SN65HVD230", vcc_min=3.0, vcc_max=3.6,              # 3.3 V CAN transceiver
                    vbus_abs_min=-4.0, vbus_abs_max=16.0),
@@ -150,7 +158,8 @@ def field_24v_budget(m):
     di_a = m.N_DI * 24.0 / (DI_R_TOP + DI_R_BOT)     # the Type 1 wetting current is real load now
     return (V3V3 * BOARD_3V3_A / BUCK_EFF / 24.0      # MCU + PHY + logic through the buck
             + m.N_DO * DO_CHANNEL_A                  # discrete outputs, all on
-            + m.N_AI * LOOP_A                        # every 4-20 mA transmitter is fed from +24V_FIELD
+            + (m.N_AI + m.N_AO) * LOOP_A             # every 4-20 mA loop is fed from +24V_FIELD
+            + ao_pwm.rail_currents(V24_MAX)[0]       # the LM2904 supply: shunt rail, worst case
             + di_a + 0.01)                           # digital inputs + the 3V3 indicators
 
 
@@ -160,7 +169,7 @@ def test_backplane_24v_contacts_cover_the_current_budget(m):
     The logic side is smaller than on the i.MX 8M Nano board: one 3.3 V rail at ~0.7 A instead of a
     5 V rail feeding a PMIC and LPDDR4, which is what buys the extra field channels."""
     budget_a = field_24v_budget(m)
-    assert 4.1 < budget_a < 4.2, round(budget_a, 3)
+    assert 4.2 < budget_a < 4.3, round(budget_a, 3)
     n = sum(1 for v in m.BP_PINOUT.values() if v == "BP_24V")
     assert n * 1.5 >= 2 * budget_a, (n, round(budget_a, 3))
 
@@ -386,18 +395,20 @@ def test_nothing_can_overdrive_the_fet_gates(m, by_ref):
     """Two different gate drives, two different reasons they are safe.
 
     The discrete outputs are driven by a 3.3 V GPIO, which cannot reach Vgs(max) at all. The
-    analog-output loop driver had to move to the 24 V field rail to make its gate drive -- see
-    test_the_loop_driver_is_on_the_field_rail_not_on_3v3 -- and the 24 V rail *would* exceed
-    Vgs(max), so it goes through a divider instead."""
+    4-20 mA loop driver is an LM2904 on AO_VCC, an 8.6 V shunt rail: its output can reach at most
+    V+ with nothing on it, so an open loop (the routine 4-20 mA fault) puts at most 8.7 V on the
+    gate against Vgs(max) = 20 V. On the 30 V field rail that would have needed the 2 x 10k divider
+    the TLV9302 version had; the low rail is what removed it."""
     vgs_max = _rating(by_ref["Q1"])["vgs_max"]
     assert V3V3_MAX < vgs_max, (V3V3_MAX, vgs_max)
     for i in range(m.N_DO):
         assert resistors_between(m, f"DO{i}_G", f"DO{i}_GR") == [120.0], i
-    assert V24_MAX > vgs_max, "which is why the loop driver's gate is divided, not direct"
-    # (the 4-20 mA loop driver that did -- a TLV9302 on the field rail, through a 2 x 10k
-    # divider -- is gone with the outputs; every FET gate on the card is a 3.3 V GPIO now)
     gates = {p.nets["1"] for p in m.parts if p.lcsc == "C7420347"}
-    assert gates == {f"DO{i}_GR" for i in range(m.N_DO)}, sorted(gates)
+    assert gates == ({f"DO{i}_GR" for i in range(m.N_DO)}
+                     | {f"AO{i}_GR" for i in range(m.N_AO)}), sorted(gates)
+    vreg_max = ao_pwm.v_reg(vref=ao_pwm.CJ431["vref_max"], iref=ao_pwm.CJ431["iref_max"]) * (1 + 2 * ao_pwm.R_TOL)
+    assert vreg_max < vgs_max - 5.0, ("an open loop drives the gate to the rail", vreg_max)
+    assert V24_MAX > vgs_max, "which is why the op-amp is NOT on the field rail"
 
 
 # --------------------------------------------------------------- discrete inputs
@@ -600,29 +611,150 @@ def test_the_twelve_bit_resolution_is_stated_in_milliamps(m):
     assert VREF_ADC / 2 ** ADC_ENOB_MIN / 120 * 1e6 / ads_ua > 20, "~24x coarser, stated as such"
 
 
-def test_there_are_no_4_20ma_outputs(m, core):
-    """The six 4-20 mA outputs are gone, on purpose (docs/economy-bom.md "What was removed"):
-    they needed an MCP4728 DAC -- the RT1062 has none -- and a TLV9302, a 40 V op-amp on the 24 V
-    field rail, and JLC has neither a basic nor a preferred part for either job. This pins the
-    removal as a whole: no DAC, no op-amp, no sink stage, no setpoint net, no I2C bus that only
-    served the DACs, and the pads all of it used handed back as spares. If the outputs come back,
-    delete this test deliberately and restore the ones it replaced from git history
-    (test_analog_output_sink_fits_the_dac_range and the four after it, at 52faf8e)."""
-    assert not hasattr(m, "N_AO") and not hasattr(core, "N_AO")
+def test_the_4_20ma_outputs_use_only_jlc_free_parts(m, core):
+    """The outputs are back on parts JLC does not charge a feeder for. The MCP4728 DAC (extended;
+    no DAC of any kind is basic or preferred) and the TLV9302 (extended) stay gone: the setpoint is
+    a FlexPWM pad and two RC stages, the loop driver an LM2904 (PREFERRED) on a CJ431 (BASIC) rail.
+    Every part of the chain is read off the placed design."""
+    import csv
+    cls = {r["lcsc"]: r["jlc_class"] for r in csv.DictReader(open(ROOT / "bom/unique_parts.csv"))}
+    assert m.N_AO == 6, "one full six-contact port of current outputs"
     for lcsc in ("C478093", "C882648"):
         assert not [p.ref for p in m.parts if p.lcsc == lcsc], lcsc
+    assert cls["C18229"] == "preferred" and cls["C3113"] == "basic"
+    opa = [p for p in m.parts if p.lcsc == "C18229"]
+    assert len(opa) == (m.N_AO + 1) // 2 == ao_pwm.N_OPA, "one dual op-amp per two current outputs"
+    assert [p for p in m.parts if p.lcsc == "C3113"] and len([p for p in m.parts if p.lcsc == "C3113"]) == 1
     nets = {n for p in m.parts for n in p.nets.values()}
-    assert not sorted(n for n in nets if n.startswith(("AO", "DAC_", "FIO_"))), "no AO net left"
-    # every HL2310A that is left is a discrete output
-    assert len([p for p in m.parts if p.lcsc == "C7420347"]) == m.N_DO
-    # nothing but the 4-20 mA inputs, the DO flybacks and the port contacts on the field rail
-    on_field = sorted({p.ref[0] for p in m.parts if "P24V_FIELD" in p.nets.values()})
-    assert on_field == ["#", "D", "J", "R"] or on_field == ["D", "J", "R"], on_field
-    # the pads: the two LDAC GPIOs are unassigned again; LPI2C1 on GPIO_SD_B1_04/05, the old field
-    # analog bus, is the Qwiic connector's bus now (test_the_qwiic_connector_*)
-    for pad in ("GPIO_AD_B0_00", "GPIO_AD_B0_01"):
-        assert pad not in core.PINMAP, (pad, core.PINMAP.get(pad))
-    assert core.PINMAP["GPIO_SD_B1_04"][0] == "QWIIC_SCL"
+    assert not [n for n in nets if n.startswith(("DAC_", "FIO_"))], "no DAC and no field I2C bus"
+    # each output: PWM pad -> 100k pull-down, 1k5 + 1u, 1k5 + 1u -> SET -> op-amp (+)
+    for i in range(m.N_AO):
+        (pad,) = pads_for(core, f"AO{i}_PWM")
+        alt, fn = core.PINMAP[pad][1].split()
+        assert "FLEXPWM" in fn, (i, fn)
+        assert resistors_between(m, f"AO{i}_PWM", "GND") == [100e3], i
+        assert resistors_between(m, f"AO{i}_PWM", f"AO{i}_F") == [ao_pwm.R_FILT], i
+        assert resistors_between(m, f"AO{i}_F", f"AO{i}_SET") == [ao_pwm.R_FILT], i
+        for node in (f"AO{i}_F", f"AO{i}_SET"):
+            caps = [p for p in m.parts if p.ref.startswith("C") and set(p.nets.values()) == {node, "GND"}]
+            assert len(caps) == 1 and caps[0].value == "1u", (node, [c.value for c in caps])
+        q = [p for p in m.parts if p.nets == {"1": f"AO{i}_GR", "2": f"AO{i}_SNS", "3": f"AO{i}"}]
+        assert len(q) == 1 and q[0].lcsc == "C7420347", f"AO{i} sink FET"
+        assert resistors_between(m, f"AO{i}_SNS", "GND") == [120.0, 120.0], "2 x 120R = 60R sense"
+        assert resistors_between(m, f"AO{i}_GATE", f"AO{i}_GR") == [1500.0], "gate stopper"
+        amps = [o for o in opa if o.nets["3"] == f"AO{i}_SET" or o.nets["5"] == f"AO{i}_SET"]
+        assert len(amps) == 1, i
+        o = amps[0]
+        pin = "3" if o.nets["3"] == f"AO{i}_SET" else "5"
+        assert o.nets["2" if pin == "3" else "6"] == f"AO{i}_SNS", "feedback from the sense node"
+        assert o.nets["1" if pin == "3" else "7"] == f"AO{i}_GATE"
+    # six distinct PWM pads, A/B pairs sharing a submodule: three timebases for six channels
+    fns = sorted(core.PINMAP[p][1].split()[1] for p in core.AO_PADS)
+    assert fns == ["FLEXPWM1_PWMA03", "FLEXPWM1_PWMB03", "FLEXPWM2_PWMA03", "FLEXPWM2_PWMB03",
+                   "FLEXPWM3_PWMA02", "FLEXPWM3_PWMB02"], fns
+    assert ao_pwm.bits(ao_pwm.codes_across()) >= ao_pwm.BITS_TARGET, "10 bits across 4-20 mA"
+    # the two pads the DAC's LDACs used are back to spare only if nothing else took them: the PWM
+    # pads are GPIO_AD_B0_00/01 and the pin map's PWM pads are all free pads
+    for pad in core.AO_PWM:
+        assert pad not in core.RESERVED
+
+
+def test_the_pwm_setpoint_meets_the_10_bit_target_and_the_filter_holds_it(m):
+    """design/ao_pwm.py on the placed filter: 12-bit PWM at 36.6 kHz is 1183 codes across 4-20 mA
+    (10.2 bits, 13.5 uA a code); the two-pole 1k5 + 1u filter leaves 0.07 mV of ripple at the
+    smallest capacitance and settles a 0-20 mA step to half a 12-bit LSB in 38 ms."""
+    assert ao_pwm.f_pwm() == pytest.approx(36.62e3, rel=1e-3)
+    assert ao_pwm.lsb_amps() == pytest.approx(13.5e-6, rel=0.01)
+    assert ao_pwm.codes_across() == pytest.approx(1183, abs=1)
+    assert 10.0 < ao_pwm.bits(ao_pwm.codes_across()) < 10.3
+    # the filter values ao_pwm assumes are the ones placed
+    r = resistors_between(m, "AO0_PWM", "AO0_F")[0]
+    assert r == ao_pwm.R_FILT
+    c = [p for p in m.parts if p.ref.startswith("C") and set(p.nets.values()) == {"AO0_F", "GND"}][0]
+    assert c.value == "1u" and ao_pwm.C_FILT == 1e-6
+    # ripple: well under half a 12-bit LSB (0.81 mV), so the PWM does not eat the resolution
+    assert ao_pwm.ripple_pp() < 0.5 * ao_pwm.lsb_volts() / 4, ao_pwm.ripple_pp()
+    assert ao_pwm.ripple_pp() == pytest.approx(68.5e-6, rel=0.02)
+    # settling: 38 ms to half a 12-bit LSB; to half a 10-bit LSB (the target) much less
+    assert ao_pwm.settle_half_lsb() == pytest.approx(0.038, rel=0.05)
+    assert ao_pwm.settle_half_lsb(bits_=10) < ao_pwm.settle_half_lsb()
+    # 20 mA must be reachable at the 3V3 low corner, and so must the 22 mA over-range
+    assert ao_pwm.duty(ao_pwm.I_OVER) < 0.45 and ao_pwm.duty(ao_pwm.I_OVER, vdd=3.3 * 0.97) < 0.45
+    # the 100k pull-down costs nothing: the driver's ~50 ohm against 100k
+    assert 50.0 / 100e3 < 1e-3
+
+
+def test_the_loop_driver_is_on_a_shunt_rail_not_on_the_field_rail(m):
+    """LM358/LM2904 are rated 32 V absolute maximum and the field rail runs to 30 V with a TVS that
+    starts to conduct at 36.7 V, so a 32-36.7 V band exists in which nothing protects them: they run
+    from AO_VCC, an 8.6 V CJ431 rail fed from P24V_FIELD through four 4k7 1206."""
+    opa = [p for p in m.parts if p.lcsc == "C18229"]
+    o = PART_RATING["C18229"]
+    for part in opa:
+        assert part.nets["8"] == "AO_VCC" and part.nets["4"] == "GND", "pin 8 V+, pin 4 V-"
+        assert "P24V_FIELD" not in part.nets.values()
+    # the rail: CJ431 K = AO_REG, A = GND, REF on the 11.5k / 4k7 divider
+    (cj,) = [p for p in m.parts if p.lcsc == "C3113"]
+    assert cj.nets == {"1": "AO_FB", "2": "AO_REG", "3": "GND"}, "pin 1 REF, 2 CATHODE, 3 ANODE"
+    top = resistors_between(m, "AO_REG", "AO_FA") + resistors_between(m, "AO_FA", "AO_FB")
+    assert sorted(top) == [1500.0, 10000.0] and resistors_between(m, "AO_FB", "GND") == [4700.0]
+    assert sum(top) == ao_pwm.RAIL_R1 and ao_pwm.RAIL_R2 == 4700.0
+    feed = resistors_between(m, "P24V_FIELD", "AO_REG")
+    assert feed == [4700.0] * ao_pwm.RAIL_N
+    assert resistors_between(m, "AO_REG", "AO_VCC") == [ao_pwm.RAIL_RD]
+    # the numbers: Vreg, its corners, the supply inside the op-amp and the shunt's ratings
+    assert ao_pwm.v_reg(iref=2e-6) == pytest.approx(8.64, abs=0.02)
+    hi = ao_pwm.v_reg(vref=ao_pwm.CJ431["vref_max"], iref=ao_pwm.CJ431["iref_max"]) * 1.02
+    lo = ao_pwm.v_reg(vref=ao_pwm.CJ431["vref_min"]) * 0.98
+    assert o["vs_min"] < lo and hi < o["vs_abs"] / 3, (lo, hi)
+    assert hi < PART_RATING["C3113"]["vka_max"]
+    # CJ431 keeps its 1 mA minimum at the lowest field rail with the op-amps at their worst
+    assert ao_pwm.rail_ok_at_minimum()
+    # ... and at the other end nothing is over its rating: 30 V in service, 53.3 V at the TVS clamp
+    r_each, cj_w, rd_w = ao_pwm.dissipation(V24_MAX)
+    assert r_each < 0.25 * 0.5, "1206 at 250 mW, derated by half"
+    assert cj_w < 0.2, "SOT-23, about 0.3 W at 25 C"
+    assert ao_pwm.surge_current() < 0.5 * PART_RATING["C3113"].get("ik_max", 0.1)
+    # headroom: the gate needs 3.3 V at 22 mA, the output reaches V+ - 1.7 V
+    assert ao_pwm.vcc_at(ao_pwm.rail_currents(24.0)[0] - ao_pwm.rail_currents(24.0)[1]) - ao_pwm.OPA["voh_drop"] \
+        > ao_pwm.vgs_needed() + 2.0
+
+
+def test_analog_output_sink_fits_the_pwm_range(m):
+    """20 mA through the 60 R sense is 1.20 V of setpoint, 36 % duty of the 3V3 swing; the 22 mA
+    over-range (1.32 V) is 40 %. Both are inside the 0 to V+ - 1.7 V common mode of the op-amp."""
+    rs = ao_pwm.R_SENSE
+    assert rs == 60.0 and LOOP_A * rs == pytest.approx(1.2)
+    assert LOOP_A * rs < ao_pwm.vcc_at(0.005) - ao_pwm.OPA["voh_drop"]
+    assert ao_pwm.duty(LOOP_A) == pytest.approx(0.361, abs=0.001)
+
+
+def test_the_loop_reaches_20ma_into_500_ohms_with_margin(m):
+    """The compliance question. It was never the drain: at 20 mA into 500 R the FET still has volts
+    of Vds even at the IEC 61131-2 minimum rail."""
+    v_sense_fs = LOOP_A * ao_pwm.R_SENSE
+    v_load = LOOP_A * 500.0
+    fet = PART_RATING["C7420347"]
+    for rail, want_min_margin in ((V24_MIN, 7.0), (24.0, 12.0)):
+        vds = rail - v_load - v_sense_fs
+        assert vds >= want_min_margin and vds < fet["vds"], (rail, vds)
+    r_max_min_rail = (V24_MIN - v_sense_fs - 0.5) / LOOP_A
+    assert round(r_max_min_rail) == 875, "1.75x the 500 R requirement at the worst-case rail"
+    assert round((V24_MAX - v_sense_fs) * LOOP_A, 3) == 0.576, "0.58 W in a SOT-23 into a shorted loop"
+
+
+def test_the_uncalibrated_accuracy_is_what_the_doc_says(m):
+    """The honest accuracy figures docs/field-io.md publishes. Uncalibrated, the output is a
+    3V3-referenced PWM through a 1 % sense resistor and an op-amp with 7 mV (10 mV hot) of offset:
+    gain +/-4 %, offset 0.73 % of span, bias 12 uA. After a two-point calibration the offset and
+    gain are trimmed at the PWM duty (13.5 uA a code), which leaves the drift."""
+    assert ao_pwm.offset_error() * 1e6 == pytest.approx(117, abs=1)
+    assert ao_pwm.offset_error() / ao_pwm.span() == pytest.approx(0.0073, abs=1e-4)
+    assert ao_pwm.bias_error() * 1e6 == pytest.approx(12.5, abs=0.1)
+    assert ao_pwm.gain_error() == pytest.approx(0.04)
+    assert ao_pwm.worst_error(0.012) / ao_pwm.span() == pytest.approx(0.0412, abs=0.001)
+    # the offset trim fits inside the PWM range: 10 mV is 12 codes
+    assert ao_pwm.OPA["vos_max_temp"] / ao_pwm.lsb_volts() < 13
 
 
 # --------------------------------------------------------------- RS-422
@@ -744,7 +876,7 @@ def test_one_twelve_port_block_replaces_the_four_single_jacks(m, by_ref):
     # 96 signal pads + 24 LED pads + 4 shield tabs
     assert len(j7.nets) == 96 + 24 + 4
     # 24 LED pins + every signal contact no channel landed on
-    spare = 12 * 6 - (m.N_DO + m.N_DI + m.N_AI + 2 * 6)
+    spare = 12 * 6 - (m.N_DO + m.N_DI + m.N_AI + m.N_AO + 2 * 6)
     assert sum(1 for v in j7.nets.values() if v == "NC") == 24 + spare, "LEDs + unused contacts"
 
 
@@ -791,14 +923,14 @@ def test_the_two_bus_ports_put_each_bus_on_its_own_twisted_pair(m):
 # group takes is design/fieldmap.GROUP_PORTS -- searched for the shortest total ball-to-contact
 # distance (tools/channel_map.py), not assigned in brief order -- so this test reads it from there
 # rather than repeating it, and pins down the properties that must hold whatever the search says.
-PORT_GROUPS = [("DO", 12), ("DI", 18), ("AI", 16)]
+PORT_GROUPS = [("DO", 12), ("DI", 18), ("AI", 16), ("AO", 6)]
 
 
 def test_the_channel_ports_carry_whole_channel_groups(m):
     """Each group owns whole ports and fills contacts 1..6 of them in reading order, so port n
     contact c is always one known channel. No port mixes two functions, and no group is split
     across non-consecutive ports (a scattered group is a field-wiring error waiting to happen)."""
-    counts = {"DO": m.N_DO, "DI": m.N_DI, "AI": m.N_AI}
+    counts = {"DO": m.N_DO, "DI": m.N_DI, "AI": m.N_AI, "AO": m.N_AO}
     seen = {}
     for fn, n in PORT_GROUPS:
         assert counts[fn] == n, (fn, counts[fn], n)
@@ -850,12 +982,12 @@ def test_the_shield_is_grounded_and_the_led_pins_are_not_connected(m, by_ref):
 def test_populated_channel_counts_match_the_published_allocation(m):
     """The brief allows fewer channels than contacts if 100 x 100 mm will not hold them; this pins
     what was actually built so docs/field-io.md cannot drift from it."""
-    assert (m.N_DO, m.N_DI, m.N_AI, m.N_CAN) == (12, 18, 16, 2)
+    assert (m.N_DO, m.N_DI, m.N_AI, m.N_AO, m.N_CAN) == (12, 18, 16, 6, 2)
     populated = sum(1 for p in range(1, m.RJ_PORTS + 1)
                     if any(_port(m, p)[n] != "NC" for n in range(1, 7)))
-    assert populated == 10, "10 of 12: ports 6 and 12 are spare (docs/field-io.md)"
+    assert populated == 11, "11 of 12: port 7 is the spare (docs/field-io.md)"
     signal_contacts = sum(1 for (p, n), v in m.RJ_PINOUT.items() if n <= 6 and v != "NC")
-    assert signal_contacts == 58 == 2 * 6 + 12 + 18 + 16
+    assert signal_contacts == 64 == 2 * 6 + 12 + 18 + 16 + 6
 
 
 

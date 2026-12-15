@@ -171,7 +171,8 @@ def test_both_sets_of_reserved_pads_were_actually_spent(core):
     # genuine spare capacity is what is in neither set: every IOMUXC pad the board never names
     pads = {n for n in (row["name"] for row in B.load_balls()) if n.startswith("GPIO_")}
     spare = pads - set(core.PINMAP) - set(r) - set(core.BT_CFG_PADS)
-    assert len(spare) >= 8, sorted(spare)
+    # eight before the Qwiic bus took GPIO_SD_B1_04/05 and the 4-20 mA PWM took six more; six are left
+    assert len(spare) >= 6, sorted(spare)
     assert "GPIO_AD_B0_11" in spare, "JTAG_TRSTB must stay unconnected (HDG Table 10)"
 
 
