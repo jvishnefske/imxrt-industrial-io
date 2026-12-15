@@ -1,7 +1,0 @@
-(version 1)
-(rule "plane clearance outside the BGA"
-  (condition "(A.Type == 'Zone' && !B.intersectsCourtyard('U1')) || (B.Type == 'Zone' && !A.intersectsCourtyard('U1'))")
-  (constraint clearance (min 0.2mm)))
-(rule "U1 fan-out clearance"
-  (condition "A.intersectsCourtyard('U1') && B.intersectsCourtyard('U1')")
-  (constraint clearance (min 0.1mm)))

@@ -880,9 +880,9 @@ def test_drc_runs(tmp_path):
 # them off the generated board. They are the argument for the port allocation, so they may not be
 # an estimate and they may not drift from the doc.
 AREA_BUDGET = {"the 12-port field block": 2973, "DIN 41612 backplane header": 1064,
-               "microSD + USB-C + console header": 349}
-AREA_TOTAL_PCT = 81.9   # 80.6 with U1 on B.Cu; on F.Cu it adds its 11 x 11 mm courtyard
-AREA_CONNECTORS_PCT = 46.4
+               "microSD + USB-C": 293}
+AREA_TOTAL_PCT = 78.3   # 433 footprints: no 4-20 mA output stage, no console header, one inductor
+AREA_CONNECTORS_PCT = 45.9
 
 
 def test_the_published_area_budget_is_the_measured_one():
@@ -900,7 +900,7 @@ def test_the_published_area_budget_is_the_measured_one():
     # just under half. It was 51.8 % while the Ethernet magjack was fitted; dropping J1 and J5 for
     # DNP pads handed 393 mm2 back and the console header another 56.
     assert m["connectors"] > 0.45 * m["outline"]
-    assert pct > 79.0, round(pct, 2)
+    assert pct > 77.0, round(pct, 2)
     assert m["n_back"] == 0 and m["back_area"] == 0, "single-sided load: nothing on B.Cu"
 
 
