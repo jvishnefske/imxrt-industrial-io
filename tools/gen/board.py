@@ -561,15 +561,19 @@ ANCHORS = {  # footprint-name prefix -> target centre (board mm); everything els
 # Mirrors ETH_PADS / DEBUG_PADS in design/rt1062_core.py; tests/test_pcb.py asserts both clusters
 # are placed, are on F.Cu and keep their pitch.
 TP_PITCH = 3.0
-TP_CLUSTERS = {"eth": (1, 8, 4, (85.0, 27.0)), "debug": (9, 9, 4, (85.0, 38.0))}
+# The debug cluster is TP9 (3V3), TP13/TP14 (ONOFF, WAKEUP), TP15 (GND) and the console TP16/TP17;
+# TP10..TP12 (SWDIO, SWCLK, nRESET) are gone because the same three signals are pads 2, 4 and 10 of
+# the Tag-Connect pogo footprint J5 now. Slots are the cluster's grid positions, refdes -> slot.
+TP_CLUSTERS = {"eth": ((1, 2, 3, 4, 5, 6, 7, 8), 4, (85.0, 27.0)),
+               "debug": ((9, 13, 14, 15, 16, 17), 4, (85.0, 38.0))}
 
 
 def tp_anchors():
     """{refdes: (centre, rotation, edge)} for the DNP pad clusters."""
     out = {}
-    for first, n, cols, (x0, y0) in TP_CLUSTERS.values():
-        for i in range(n):
-            out[f"TP{first + i}"] = ((x0 + TP_PITCH * (i % cols), y0 + TP_PITCH * (i // cols)), 0, None)
+    for refs, cols, (x0, y0) in TP_CLUSTERS.values():
+        for i, n in enumerate(refs):
+            out[f"TP{n}"] = ((x0 + TP_PITCH * (i % cols), y0 + TP_PITCH * (i // cols)), 0, None)
     return out
 
 
@@ -592,9 +596,20 @@ REF_ANCHOR = {
     # anchored part it was free for `refine` to move, and with the processor on F.Cu the pull of
     # the six SD nets walked it to mid-board, slot facing the backplane header.
     "J3": ((7.2, 47.0), 90, "left"),
+    # Qwiic connector: JST SH side entry, opening at +y like the USB-C jack, so rotation 90 aims it
+    # at +x and the cable leaves the right edge. Right edge, below the DNP pad clusters.
+    "J4": ((95.0, 56.0), 90, "right"),
+    # Tag-Connect pogo footprint J5: copper only, no part to overhang; long axis along the right
+    # edge so the cable's plug head (courtyard 12.4 x 6.7 mm) stands over the laminate and the
+    # cable can leave towards the edge. Outside the BGA band (U1 is at (52, 42)), above the pads.
+    "J5": ((93.0, 15.5), 90, None),
     **tp_anchors(),
 }
 EDGE_TOL = 2.0          # mm: how far a mating face may sit inside its board edge
+# Footprints whose pads keep a bigger clearance than the netclass to every other net's copper: the
+# Tag-Connect pogo pads want 0.020 in (0.508 mm) of nothing around each contact, or the spring pin
+# lands on a via's rim (footprint.TC2050["clearance"]). The generated plane-pad vias honour it.
+PAD_KEEPOUT = {"J5": 0.508}
 
 # Card-edge connectors, whose position on their edge is COMPUTED and asserted, never searched: a
 # gap there is not a tolerance, it is a mis-built card. Both are right-angle parts that hang their

@@ -104,7 +104,7 @@ def test_the_cached_plan_matches_the_board_and_escapes_every_signal_ball(tree):
     assert len(balls) == 196
     plan = fanout.load(balls)
     e = plan.escape()
-    assert e["escaped"] == e["demand"] == 126, e
+    assert e["escaped"] == e["demand"] == 128, e
     assert e["stuck"] == []
     for b, net in balls.items():
         cls = fanout.classify(net)

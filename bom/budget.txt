@@ -101,4 +101,13 @@
 # 5 extended lines -- half of 10 -- is not reached: the owner keeps USB-C, microSD and an extended
 # inductor, which with the MCU, the PHY and the 24 MHz crystal is six.
 # Lowered, because four lines really went away.
-43
+#
+# Qwiic connector, 43 -> 44 (owner request, docs/economy-bom.md):
+#   +1  SM04B-SRSS-TB          C160404, extended.  J4, the Qwiic / STEMMA QT I2C connector on LPI2C1.
+#                              It had left as the console header; this is a different job for the
+#                              same part.  No JLC basic or preferred 4-pin 1.0 mm connector exists.
+#    0  SRV05-4 (x2)           the second array is ESD protection for SDA/SCL: same line as USB's.
+#    0  4k7, 0R, 1u            the pull-ups, the F2 0R position and the connector's 1u reuse lines.
+# The Tag-Connect pogo footprint J5 is copper, not a part: no line.
+
+44

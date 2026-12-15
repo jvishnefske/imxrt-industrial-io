@@ -262,8 +262,17 @@ class Board:
                     if gap(shp, it.shape) < VIA_PAD_GAP - EPS:     # mask web, own net included
                         return False
                 if it.net != net or not it.net:
-                    if shared and gap(shp, it.shape) < self.clearance(net, it.net, shp, it.shape) - EPS:
+                    need = self.clearance(net, it.net, shp, it.shape)
+                    if it.kind == "pad" and it.ref in board.PAD_KEEPOUT:
+                        need = max(need, board.PAD_KEEPOUT[it.ref])
+                    if shared and gap(shp, it.shape) < need - EPS:
                         return False
+                    # a foreign (or unplated) hole goes through every layer: the new copper keeps
+                    # min_hole_clearance from its drill edge (KiCad "hole_clearance"; the Tag-Connect
+                    # alignment holes are the case that found it)
+                    if it.kind == "pad" and it.hole is not None and not it.shape.poly:
+                        if gap(shp, Shape(it.shape.a, r=it.hole / 2)) < R["min_hole_clearance"] - EPS:
+                            return False
                     if hole is not None and it.kind == "track":
                         if gap(Shape(shp.a, r=hole / 2), it.shape) < R["min_hole_clearance"] - EPS:
                             return False

@@ -40,6 +40,8 @@ NOT_BASIC = {
                            "32.768 kHz, the only preferred one 11.0592 MHz"),
     "C165948": ("extended", "USB-C receptacle; JLC has no basic or preferred connector at all"),
     "C585350": ("extended", "microSD socket; no basic or preferred connector"),
+    "C160404": ("extended", "SM04B-SRSS-TB, the Qwiic / STEMMA QT connector J4; every 4-pin 1 mm SH-style "
+                            "part at JLC is extended (live sweep of ~1 100 hits, docs/economy-bom.md)"),
     "C2849537": ("extended", "PNLS6045-100M 10 uH 4.5 A, the one inductor of both converters; the "
                              "basic and preferred inductors are multilayer chips of 3-50 mA"),
     # --- extended, through-hole: hand-soldered, no feeder to load ---
@@ -53,10 +55,9 @@ PASSIVE_EXCEPTIONS = {"C19077587", "C70590", "C2849537"}
 # pick-and-place. The two through-hole connectors are extended too, but hand-fitted
 # (tools/fab.py MANUAL_REFS), so they load no feeder.
 EXTENDED_THT = {"C464622", "C2942265"}
-EXTENDED_SMT_MAX = 6
+EXTENDED_SMT_MAX = 7
 # Lines this rework removed. None may come back as a BOM line without the count above moving.
-REMOVED = {"C160404": "SM04B-SRSS-TB console header -> DNP pads TP16/TP17",
-           "C478093": "MCP4728 DAC, with the six 4-20 mA outputs",
+REMOVED = {"C478093": "MCP4728 DAC, with the six 4-20 mA outputs",
            "C882648": "TLV9302 op-amp, with the six 4-20 mA outputs",
            "C38117": "SWPA4030S 10 uH -> the shared PNLS6045-100M (and no longer listed by JLC)",
            "C83374": "SWPA6045S 15 uH -> the shared PNLS6045-100M (and no longer listed by JLC)"}
@@ -96,11 +97,11 @@ def test_every_non_basic_line_is_declared_with_its_reason():
         assert len(why) > 20, lcsc
 
 
-def test_the_extended_smt_lines_are_the_six_that_are_left():
-    """The number Economic PCBA bills: 6 lines x $3.07. MCU, PHY, 24 MHz crystal, USB-C, microSD
-    and the one inductor."""
+def test_the_extended_smt_lines_are_the_seven_that_are_left():
+    """The number Economic PCBA bills: 7 lines x $3.07. MCU, PHY, 24 MHz crystal, USB-C, microSD,
+    the Qwiic connector and the one inductor. (Six before the Qwiic connector was asked for.)"""
     ext = {c for c, (cls, _why) in NOT_BASIC.items() if cls == "extended"} - EXTENDED_THT
-    assert ext == {"C2990557", "C89763", "C70590", "C165948", "C585350", "C2849537"}
+    assert ext == {"C2990557", "C89763", "C70590", "C165948", "C585350", "C160404", "C2849537"}
     assert len(ext) == EXTENDED_SMT_MAX
     rows = {r["lcsc"] for r in _bom()}
     assert not rows & set(REMOVED), rows & set(REMOVED)

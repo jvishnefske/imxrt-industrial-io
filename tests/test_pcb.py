@@ -498,8 +498,8 @@ def test_edge_connectors_reach_their_board_edge(tree):
                         "left": px - w / 2, "right": board.BOARD_X - (px + w / 2)}[want[2]]
                 assert dist >= clr, (ref, pd[1], round(dist, 3))
         checked += 1
-    assert checked == 4, \
-        f"expected the DIN header + the 12-port field block + USB-C + microSD, checked {checked}"
+    assert checked == 5, \
+        f"expected the DIN header, the 12-port block, USB-C, microSD and the Qwiic connector, checked {checked}"
 
 
 def test_j6_housing_overhangs_the_rear_edge_on_the_card_edge_datum(tree):
@@ -684,7 +684,8 @@ def test_every_flush_connector_is_actually_flush(tree):
 
 # ---------------------------------------------------------------- DNP pad clusters
 def test_dnp_pad_clusters_land_on_their_anchors(tree):
-    """TP1..TP17 replace the Ethernet magjack, the SWD header and the console header. They are only worth anything if
+    """TP1..TP17 (less the TP10..TP12 that moved to the pogo footprint J5) replace the Ethernet
+    magjack, the SWD header and the console header. They are only worth anything if
     they are where the design says: the MDI breakout beside the PHY, the debug pads in a block a
     probe can reach. Anchored placement, so assert the anchor, the pitch and the side."""
     ox, oy = board.ORIGIN
@@ -698,7 +699,7 @@ def test_dnp_pad_clusters_land_on_their_anchors(tree):
                     len(sexp.find(f, "pad")), f)
     want = board.tp_anchors()
     assert set(tps) == set(want), sorted(set(tps) ^ set(want))
-    assert len(tps) == 17
+    assert len(tps) == 14, sorted(tps)       # TP1..TP17 less TP10..TP12 (SWD is on J5)
     for ref, (x, y, side, npads, f) in tps.items():
         assert (x, y) == pytest.approx(want[ref][0]), (ref, (x, y), want[ref][0])
         assert side == "F.Cu", ref
@@ -707,12 +708,12 @@ def test_dnp_pad_clusters_land_on_their_anchors(tree):
         attr = sexp.find1(f, "attr")
         assert attr and "exclude_from_pos_files" in attr[1:] and "exclude_from_bom" in attr[1:], ref
     # clusters hold their pitch: nearest neighbour in each cluster is exactly TP_PITCH away
-    for first, n, cols, _ in board.TP_CLUSTERS.values():
-        for i in range(n):
-            a = tps[f"TP{first + i}"]
-            d = [abs(a[0] - tps[f"TP{first + j}"][0]) + abs(a[1] - tps[f"TP{first + j}"][1])
-                 for j in range(n) if j != i]
-            assert min(d) == pytest.approx(board.TP_PITCH), (first + i, sorted(d)[:3])
+    for refs, _cols, _ in board.TP_CLUSTERS.values():
+        for i in refs:
+            a = tps[f"TP{i}"]
+            d = [abs(a[0] - tps[f"TP{j}"][0]) + abs(a[1] - tps[f"TP{j}"][1])
+                 for j in refs if j != i]
+            assert min(d) == pytest.approx(board.TP_PITCH), (i, sorted(d)[:3])
 
 
 def test_the_mdi_pads_are_close_enough_to_the_phy_to_be_a_breakout(tree):
@@ -732,13 +733,14 @@ def test_the_mdi_pads_are_close_enough_to_the_phy_to_be_a_breakout(tree):
 
 
 def test_the_removed_connectors_are_not_on_the_board(tree):
-    """J1 (HR911130A magjack), J5 (SM07B JST-SH SWD header) and J4 (SM04B JST-SH console header)
-    are gone -- footprint and all. So are the MCP4728 (MSOP-10) and the three TLV9302."""
+    """J1 (the HR911130A magjack) is gone, footprint and all; the old J4 console header and J5 SWD
+    header are gone too, and their refdes now belong to the Qwiic connector (J4, SM04B, a different
+    function: I2C) and the Tag-Connect pogo footprint (J5, no part). So are the MCP4728 (MSOP-10),
+    the three TLV9302 and both Sunlord inductors."""
     refs = {_ref(f) for f in sexp.find(tree, "footprint")}
-    assert not refs & {"J1", "J4", "J5"}, sorted(refs & {"J1", "J4", "J5"})
+    assert "J1" not in refs
     names = {f[1] for f in sexp.find(tree, "footprint")}
-    assert not [n for n in names if "HR911130A" in n or "JST_SH" in n or "MSOP-10" in n], \
-        sorted(names)
+    assert not [n for n in names if "HR911130A" in n or "MSOP-10" in n], sorted(names)
     values = {next(p[2] for p in sexp.find(f, "property") if p[1] == "Value")
               for f in sexp.find(tree, "footprint")}
     assert not [v for v in values if "MCP4728" in v or "TLV9302" in v or "SWPA" in v], sorted(values)
@@ -836,7 +838,7 @@ def test_edge_connector_courtyards_do_not_collide(tree):
         if pts:
             spans[ref] = (X + min(x for x, _ in pts), Y + min(y for _, y in pts),
                           X + max(x for x, _ in pts), Y + max(y for _, y in pts))
-    assert set(spans) == {"J2", "J3", "J6", "J7"}, sorted(spans)
+    assert set(spans) == {"J2", "J3", "J4", "J6", "J7"}, sorted(spans)
     for a, ba in spans.items():
         for b, bb in spans.items():
             if a >= b:
@@ -889,7 +891,7 @@ def test_drc_runs(tmp_path):
 # an estimate and they may not drift from the doc.
 AREA_BUDGET = {"the 12-port field block": 2973, "DIN 41612 backplane header": 1064,
                "microSD + USB-C": 293}
-AREA_TOTAL_PCT = 78.3   # 433 footprints: no 4-20 mA output stage, no console header, one inductor
+AREA_TOTAL_PCT = 79.8   # 437 footprints: the Qwiic connector, its parts and the pogo footprint on 78.3 %
 AREA_CONNECTORS_PCT = 45.9
 
 
@@ -1356,3 +1358,110 @@ def test_guards_cover_every_protection_part():
     assert "U1" not in plan
     assert by_ref == {"U": 10, "D": 68, "Q": 12, "R": 124}, by_ref
     assert len(plan) == 214
+
+
+# ---------------------------------------------------------------- J4 Qwiic and J5 pogo footprint
+def _fp(tree, ref):
+    return next(f for f in sexp.find(tree, "footprint") if _ref(f) == ref)
+
+
+def test_the_pogo_footprint_is_on_the_board_with_every_pad_netted_or_declared_open(tree):
+    """J5: ten Tag-Connect contacts on F.Cu, outside the BGA band, inside the outline. Every pad
+    has a net except SWO (6), the key position (7) and TDI (8), which are declared open (no MCU pad to wire: docs/field-io.md
+    "Debug and console access") and carry KiCad's unconnected-* nets."""
+    ox, oy = board.ORIGIN
+    f = _fp(tree, "J5")
+    assert _side(f) == "F.Cu"
+    pads = {p[1]: p for p in sexp.find(f, "pad") if p[2] == "smd"}
+    assert sorted(pads, key=int) == [str(i) for i in range(1, 11)]
+    got = {n: (sexp.find1(p, "net")[2] if sexp.find1(p, "net") else "") for n, p in pads.items()}
+    named = {"1": "VDD_3V3", "2": "SWDIO", "3": "GND", "4": "SWCLK", "5": "GND", "9": "GND",
+             "10": "POR_B"}
+    for n, want in named.items():
+        assert got[n] == want, (n, got[n])
+    for n in ("6", "7", "8"):         # SWO, the key position, TDI
+        assert got[n] == "" or got[n].startswith("unconnected-"), (n, got[n])
+    # placed: the long axis along the right edge, plug head inside the outline, clear of U1
+    at = sexp.find1(f, "at")
+    X, Y = float(at[1]) - ox, float(at[2]) - oy
+    pts = _courtyard(f, float(at[3]))
+    x0, x1 = X + min(x for x, _ in pts), X + max(x for x, _ in pts)
+    y0, y1 = Y + min(y for _, y in pts), Y + max(y for _, y in pts)
+    assert 0 < x0 and x1 <= board.BOARD_X - 2.0 and 0 < y0 and y1 < board.BOARD_Y, (x0, y0, x1, y1)
+    assert board.BOARD_X - x1 <= 8.0, "within reach of a cable from the right edge"
+    ux, uy = board.ANCHORS["BGA-196"]
+    assert min(abs(x0 - ux), abs(x1 - ux)) > 5.5 + 2.5 + 0.5 + 6, "outside U1's apron and band"
+    # no part of the card's own is under the plug head (the courtyard test also covers this)
+    for g in sexp.find(tree, "footprint"):
+        if _ref(g) == "J5" or g[1].startswith("MountingHole"):
+            continue
+        gat = sexp.find1(g, "at")
+        gp = _courtyard(g, float(gat[3]) if len(gat) > 3 else 0.0)
+        if not gp:
+            continue
+        gx, gy = float(gat[1]) - ox, float(gat[2]) - oy
+        ax0, ax1 = gx + min(x for x, _ in gp), gx + max(x for x, _ in gp)
+        ay0, ay1 = gy + min(y for _, y in gp), gy + max(y for _, y in gp)
+        assert not (min(x1, ax1) - max(x0, ax0) > 0.01 and min(y1, ay1) - max(y0, ay0) > 0.01), _ref(g)
+
+
+def test_nothing_foreign_comes_within_tag_connects_clearance_of_the_pogo_pads(tree):
+    """Tag-Connect's rule: no other track or signal within 0.020 in (0.508 mm) of a contact pad,
+    and no track or via between the two pad rows."""
+    ox, oy = board.ORIGIN
+    f = _fp(tree, "J5")
+    at = sexp.find1(f, "at")
+    X, Y, rot = float(at[1]), float(at[2]), float(at[3])
+    pads = {}
+    for p in sexp.find(f, "pad"):
+        if p[2] != "smd":
+            continue
+        a, sz = sexp.find1(p, "at"), sexp.find1(p, "size")
+        dx, dy = board.rotate_pt(float(a[1]), float(a[2]), rot)
+        n = sexp.find1(p, "net")
+        pads[p[1]] = (X + dx, Y + dy, float(sz[1]) / 2, n[2] if n else "")
+    rows_lo = min(py for px, py, r, n in pads.values()), max(py for px, py, r, n in pads.values())
+    clr = footprint.TC2050["clearance"]
+    # copper of every other footprint, and every via and track
+    items = []
+    for g in sexp.find(tree, "footprint"):
+        if _ref(g) == "J5":
+            continue
+        gat = sexp.find1(g, "at")
+        grot = float(gat[3]) if len(gat) > 3 else 0.0
+        for p in sexp.find(g, "pad"):
+            a, sz = sexp.find1(p, "at"), sexp.find1(p, "size")
+            if not a or not sz:
+                continue
+            dx, dy = board.rotate_pt(float(a[1]), float(a[2]), grot)
+            n = sexp.find1(p, "net")
+            items.append((float(gat[1]) + dx, float(gat[2]) + dy,
+                          max(float(sz[1]), float(sz[2])) / 2, n[2] if n else "?"))
+    for v in sexp.find(tree, "via"):
+        a, sz, n = sexp.find1(v, "at"), sexp.find1(v, "size"), sexp.find1(v, "net")
+        items.append((float(a[1]), float(a[2]), float(sz[1]) / 2, str(n[1])))
+    names = {str(c[1]): c[2] for c in tree[1:]
+             if isinstance(c, list) and c and c[0] == "net" and len(c) > 2}
+    for (x, y, r, net) in items:
+        for n, (px, py, pr, pnet) in pads.items():
+            d = math.hypot(x - px, y - py) - r - pr
+            same = bool(pnet) and (net == pnet or names.get(net) == pnet)
+            if not same:
+                assert d >= clr - 1e-6, (n, round(d, 3), (round(x - ox, 2), round(y - oy, 2)))
+    # ... and no via between the two rows (the strip the footprint keeps clear)
+    px = [p[0] for p in pads.values()]
+    for v in sexp.find(tree, "via"):
+        a = sexp.find1(v, "at")
+        assert not (min(px) <= float(a[1]) <= max(px) and rows_lo[0] <= float(a[2]) <= rows_lo[1]), a
+
+
+def test_the_qwiic_connector_is_a_single_sided_edge_part_on_the_right_edge(tree):
+    ox, oy = board.ORIGIN
+    f = _fp(tree, "J4")
+    assert _side(f) == "F.Cu" and board.REF_ANCHOR["J4"][2] == "right"
+    pads = {p[1]: sexp.find1(p, "net")[2] for p in sexp.find(f, "pad") if sexp.find1(p, "net")}
+    assert [pads[str(i)] for i in range(1, 5)] == ["GND", "QWIIC_3V3", "QWIIC_SDA", "QWIIC_SCL"]
+    at = sexp.find1(f, "at")
+    pts = _courtyard(f, float(at[3]))
+    x1 = float(at[1]) - ox + max(x for x, _ in pts)
+    assert abs(x1 - board.BOARD_X) <= board.EDGE_TOL, "the mating face is at the right edge"
