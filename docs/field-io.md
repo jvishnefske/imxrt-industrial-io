@@ -745,15 +745,18 @@ re-addressing through LDAC — is in this file at commit `52faf8e` (*Outputs —
 current sink*). The four tests in `tests/test_industrial.py` that held its numbers were removed
 with the circuit.
 
-## I²C — one hardware LPI2C bus
+## I²C — two hardware LPI2C buses
 
-| bus | pads | ALT | pull-ups |
-|---|---|---|---|
-| backplane SMBus | `GPIO_EMC_12` SMBCLK, `GPIO_EMC_11` SMBDAT | ALT2 LPI2C4 | 4k7 to 3V3 |
+| bus | pads | ALT | pull-ups | what is on it |
+|---|---|---|---|---|
+| backplane SMBus | `GPIO_EMC_12` SMBCLK, `GPIO_EMC_11` SMBDAT | ALT2 LPI2C4 | 4k7 to 3V3 | the backplane (DIN 41612) |
+| Qwiic | `GPIO_SD_B1_04` QWIIC_SCL, `GPIO_SD_B1_05` QWIIC_SDA | ALT2 LPI2C1 | 4k7 to 3V3 | J4, the Qwiic / STEMMA QT connector |
 
-**The field I²C bus is gone.** `FIO_SCL` / `FIO_SDA` (LPI2C1 on `GPIO_SD_B1_04` / `GPIO_SD_B1_05`)
-existed only to reach the two MCP4728 DACs and went with the 4-20 mA outputs (see *4-20 mA outputs:
-removed*). Both pads are spare and unconnected, and their two 4k7 pull-ups left with the bus.
+**There is no field I²C bus.** `FIO_SCL` / `FIO_SDA` (LPI2C1 on the same two pads) existed only to
+reach the MCP4728 DACs; the 4-20 mA outputs are a filtered PWM setpoint now (*4-20 mA outputs*), and
+the pads carry the user-facing Qwiic bus instead. J4 is a different bus from the backplane SMBus on
+purpose: a hot-plugged sensor must not be able to hang the backplane management bus. The other
+LPI2C1 pads, `GPIO_AD_B1_00/01`, are ADC inputs, which is why the SD_B1 alternates are the ones used.
 
 On the i.MX 8M Nano variant all four of the SoC's hardware I²C instances shared one `NVCC_I2C`
 supply that had to stay at 1.8 V for the PCA9450 PMIC, so its 3.3 V buses were bit-banged on GPIO
@@ -765,8 +768,8 @@ DMA, clock stretching and SMBus timeout, with zero level translators and zero BO
 functions rather than plain GPIO.
 
 The LPI2C3 pair this section used to list as a reserved third bus (`GPIO_EMC_21` / `GPIO_EMC_22`)
-is not available: both pads are digital inputs (`rt1062_core.DI_PADS`). A second bus would go back
-on the two spare LPI2C1 pads.
+is not available: both pads are digital inputs (`rt1062_core.DI_PADS`). A third bus would have to
+come from `GPIO_B0_04/05` (LPI2C2), which are boot straps.
 
 ## CAN pad reservation, after the fact
 
@@ -861,6 +864,70 @@ buses; here one 42-pad bank holds thirty channels and every bus is a hardware pe
 above has exactly one pad and no pad carries two nets;
 `tests/test_rt1062.py::test_no_pad_is_used_twice` covers the whole package.
 
+## Debug and console access
+
+Nothing here is a part: no connector sits on the card for debug or console, so none of it is a BOM
+line or a CPL row.
+
+### Console (LPUART1, also the ROM serial downloader)
+
+| access | where | nets | notes |
+|---|---|---|---|
+| **test pads** | TP16 / TP17, with GND on TP15 and 3V3 on TP9 (one 3 mm cluster) | `CONSOLE_TXD` GPIO_AD_B0_12 / `CONSOLE_RXD` GPIO_AD_B0_13, 3.3 V logic | the JST-SH console header's four pins, as pads; both lines keep a 10k pull-up to 3V3 (a floating RX reads as a start bit) |
+| **ROM serial downloader** | the same two pads (HDG Table 8) | | with BOOT_MODE set for serial download; USB-C J2 reaches the same ROM loader, which is the normal way to program a blank card |
+| RJ45 | **not provided** | | see below |
+
+**Why the console is not on a spare RJ45 port.** The request allowed either. The pin convention
+would allow it: every port carries +24 V on contact 7 and GND on contact 8, so contacts 1-6 of the
+spare port 12 are free signals. It was not done because (1) a bare 3.3 V UART on a field connector,
+one contact from +24 V on every cable, is one miswired patch cord from putting 24 V on the MCU;
+the AI/DI front end (120 R + two 1N5819WS clamps) would be needed on both lines, and a UART at
+115 200 baud through 120 R and clamps is fine but it is six more parts and two more nets crossing
+the card, from the middle of the board to the front edge, for a function the pads already serve;
+(2) the console is a bring-up tool, used with the lid off, and the pogo footprint below already
+brings 3V3, GND and reset to a probe; (3) port 12 is the other half of port 6's column, which the
+placer keeps empty to leave the guard lane free (`fieldmap.GROUP_PORTS`). If a field-reachable
+console is wanted, put TXD/RXD on port 12 contacts 1-2 behind that front end.
+
+### SWD / JTAG pogo footprint J5 (Tag-Connect TC2050-IDC-NL)
+
+Ten copper pads at 1.27 mm and three 0.99 mm alignment holes (`footprint.TC2050`; 12.4 x 6.7 mm
+plug-head courtyard; no solder paste; no foreign copper within 0.508 mm of a pad, held by
+`board.PAD_KEEPOUT`), on F.Cu at the right edge at (93, 15.5), long axis along the edge. The pad
+numbers are the ARM Cortex Debug 10-pin numbers, because the cable wires pad n to IDC pin n:
+
+| pad | ARM name | net | MCU pad | note |
+|---|---|---|---|---|
+| 1 | VTref | `VDD_3V3` | | NVCC_GPIO is 3.3 V, so SWD is 3.3 V logic |
+| 2 | SWDIO / TMS | `SWDIO` | GPIO_AD_B0_06, ALT0 JTAG_TMS | |
+| 3 | GND | `GND` | | |
+| 4 | SWCLK / TCK | `SWCLK` | GPIO_AD_B0_07, ALT0 JTAG_TCK | |
+| 5 | GND | `GND` | | |
+| 6 | SWO / TDO | open | JTAG_TDO = GPIO_AD_B0_10 | **not wired**: that pad is `PHY_INT_B` |
+| 7 | key | open | | the cable's key position; copper, unwired |
+| 8 | TDI | open | JTAG_TDI = GPIO_AD_B0_09 | **not wired**: that pad is `PHY_RST_B` |
+| 9 | GNDDetect | `GND` | | |
+| 10 | nRESET | `POR_B` | | the RT1062's power-on-reset input |
+
+SWO and TDI are open because the RT1062's TDO/TDI pads are given to the KSZ8081's INTRP and RESET
+lines so the MIMXRT1050-EVKB firmware profile ports unchanged. SWD (two wires) is the RT1060's
+default debug port, so the only thing lost is SWO trace; moving the PHY lines would be a firmware
+change. `tests/test_industrial.py::test_the_pogo_footprint_wires_the_arm_10_pin_swd_pinout` pins the
+table; `tests/test_pcb.py` checks every pad is netted or declared open, the placement, and the
+0.508 mm clearance on the generated board. Tag-Connect's cable does not connect pins 5 and 9 on
+the plain TC2050-IDC-050 (the "-ALL" variant does); the card puts GND on both anyway.
+
+### Qwiic / STEMMA QT connector J4
+
+JST SM04B-SRSS-TB (C160404), side entry, right edge at (95, 56), cable leaving the right edge.
+Pin order is SparkFun's: 1 GND, 2 3V3, 3 SDA, 4 SCL. LPI2C1 (above); 4k7 pull-ups; the second
+SRV05-4 array (one channel per line, rail pin on 3V3) as ESD protection, the same array and
+mechanism the USB data lines use. **3V3 budget:** the supply goes through F2, a 0R position like F1
+on the 24 V side (fit a PTC or fuse to turn it into a limit) and 1u at the connector; the Qwiic
+cable's own conservative figure is 226 mA (SparkFun), on top of the card's 0.7 A design point:
+0.93 A on a 3 A regulator (31 %), under the half-rating SparkFun's FAQ recommends and inside the
+inductor's limit (docs/economy-bom.md "One inductor").
+
 ## Andon stack
 
 Four 0805 LEDs on F.Cu, now in the 6 mm strip right of the field block (`board.REF_ANCHOR` D2–D5),
@@ -950,14 +1017,11 @@ C34499 `whiteLEDSMD`). The BOM carries the real MPNs.
     no magnetics, no Bob-Smith network, no termination, and the `Eth` netclass's 100 Ω pair geometry
     is not carried through to the pads. Deciding where Ethernet leaves the board — a magjack on a
     later revision, or two pairs on a wider backplane connector — is deferred, not resolved.
-19. **The debug header and the console header are gone and the pads have never been probed.** The
-    SM07B-SRSS-TB (C160406) was removed for DNP pads TP9…TP15, same seven signals in the same
-    order, and the console's SM04B-SRSS-TB (J4, C160404) for TP16 (`CONSOLE_TXD`) and TP17
-    (`CONSOLE_RXD`) in the same cluster, with GND on TP15 and 3V3 on TP9. LPUART1 is also the boot
-    ROM's serial-download UART, so the console now needs a probe or a tacked-on wire. They are the
-    right nets
-    at 3.3 V on paper; no probe has been clipped to them, and no clearance check was done for a probe
-    body, a pogo fixture or a tack-on connector around either cluster.
+19. **The debug and console headers are gone and the pads have never been probed.** SWD is the
+    pogo footprint J5 and the console is TP16/TP17 (*Debug and console access*); the Qwiic connector
+    took the console header's slot. They are the right nets at 3.3 V on paper; no probe has been
+    clipped to them and no Tag-Connect cable has been seated on J5, and no clearance check was done
+    for a probe body or a cable around either.
 20. **Two ports are spare and neither has been taken.** See *Where the ceiling is, measured*: on
     the double-sided board 12 DO / 24 DI / 16 AI / 6 AO placed at 82.0 %. The build is now 46
     channels on 10 ports at 78.3 %, and no fuller allocation has been placed on the single-sided

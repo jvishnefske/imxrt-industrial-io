@@ -45,7 +45,10 @@ def main(argv=None):
         # generated beside the BGA so gen.board.load_mod() finds it under build/imx8nano.pretty
         dn = Path(args.o).parent / f'{footprint.DIN41612_C2_8609["name"]}.kicad_mod'
         dn.write_text(footprint.emit_din41612_c2())
-        print(args.o); print(rj); print(dn)
+        # the Tag-Connect pogo footprint (no part, no BOM line): see footprint.TC2050
+        tc = Path(args.o).parent / f'{footprint.TC2050["name"]}.kicad_mod'
+        tc.write_text(footprint.emit_tc2050_nl())
+        print(args.o); print(rj); print(dn); print(tc)
     elif args.cmd == "erc":
         out = args.o or str(Path(args.sch).with_suffix(".erc.json"))
         n, _ = kicli.run_erc(args.sch, out, ignore=set(filter(None, args.ignore.split(','))))

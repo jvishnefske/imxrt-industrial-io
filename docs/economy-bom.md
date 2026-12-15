@@ -35,12 +35,12 @@ number of lines of any kind.
 
 | | before (f956d88) | first pass (46232b0) | now |
 |---|---|---|---|
-| unique BOM lines | 47 | 47 | **43** |
+| unique BOM lines | 47 | 47 | **44** |
 | basic | 29 | 31 | 31 |
 | preferred extended (free on Economic) | 2 | 4 | 4 |
-| extended, SMT (fee each) | 14 | 10 | **6** |
+| extended, SMT (fee each) | 14 | 10 | **7** (6 before the Qwiic connector) |
 | extended, through-hole (hand-fitted, not on the JLC BOM) | 2 | 2 | 2 |
-| Economic feeder fees, SMT lines × $3.07 | $42.98 | $30.70 | **$18.42** |
+| Economic feeder fees, SMT lines × $3.07 | $42.98 | $30.70 | **$21.49** |
 | ... if the two THT connectors were put on the JLC order and charged | $49.12 | $36.84 | $24.56 |
 | Standard feeder fees, SMT lines × $1.53 | $68.85 (45) | $68.85 (45) | $62.73 (41) |
 | assembly sides | 2 (U1 on B.Cu) | 2 (U1 on B.Cu) | **1** |
@@ -151,6 +151,7 @@ Class as read from JLCPCB on 2026-12-11.
 | 32.768kHz | C32346 | basic | kept | basic |
 | USB-C TYPE-C-31-M-12 | C165948 | extended | kept | owner's decision. JLC has no basic or preferred connector of any kind |
 | microSD 104031-0811 | C585350 | extended | kept | owner's decision. No basic or preferred connector |
+| SM04B-SRSS-TB | C160404 | extended | added | the Qwiic / STEMMA QT connector J4 (I2C, LPI2C1), at the owner's request. It had been removed as the console header; there is no basic or preferred 4-pin 1.0 mm connector at JLC |
 | 10uH PNLS6045-100M | C2849537 | extended | replaced | was two lines: 10uH SWPA4030S C38117 and 15uH SWPA6045S C83374, neither still listed by JLC. One part on both converters (see "One inductor"). Exception: the basic/preferred inductors are multilayer chips rated 3–50 mA |
 | LED KT-0603R | C2286 | basic | kept | basic |
 | 15p | C1548 | basic | kept | basic |
@@ -200,7 +201,7 @@ the one C2849537. `tests/test_economy.py::REMOVED` keeps all five off the BOM.
 Preferred (no fee on Economic): HL2310A C7420347, SN65HVD230DR C12084, SMBJ33CA C19077587,
 SRV05-4 C7420376.
 
-Extended, SMT, $3.07 each on Economic — 6 lines, $18.42:
+Extended, SMT, $3.07 each on Economic — 7 lines, $21.49:
 
 | LCSC | part | why it stays |
 |---|---|---|
@@ -209,6 +210,7 @@ Extended, SMT, $3.07 each on Economic — 6 lines, $18.42:
 | C70590 | 24 MHz crystal | basic crystals are 8, 12, 16, 25 MHz and 32.768 kHz; the RT1062 ROM and SDK need 24 MHz |
 | C165948 | USB-C receptacle | kept by the owner's decision; JLC has no basic or preferred connector of any kind |
 | C585350 | microSD socket | kept by the owner's decision; same |
+| C160404 | SM04B-SRSS-TB | the Qwiic / STEMMA QT connector J4, asked for by the owner. Every 4-pin 1.0 mm SH-style connector at JLC is extended (a live sweep of about 1 100 hits found no basic or preferred one; the clones also have a different land) |
 | C2849537 | 10 µH PNLS6045-100M | the only basic/preferred inductors are multilayer chips of 3–50 mA; both converters need a power inductor |
 
 Extended, through-hole: C464622 (DIN 41612), C2942265 (12-port RJ45 block). `tools/fab.py` already
@@ -395,6 +397,13 @@ shunt-regulated rail (CJ431 is basic) instead of the TLV9302 — about 7 mV of o
 span through the 60 Ω sense, against 0.29 %), PWM ripple to filter, and a rail to verify. Nobody
 has designed or tested it. Bringing them back *with* two extended lines is `git revert` and
 $6.14 per order.
+
+### The console header is gone, and the connector slot is the Qwiic connector
+
+(Superseding the paragraph below: the SM04B-SRSS-TB came back as J4, but as the Qwiic / STEMMA QT
+I2C connector on LPI2C1, with no UART on it. The console is still TP16/TP17; docs/field-io.md
+"Debug and console access" has the access table and says why it is not on a spare RJ45 port. This
+is the seventh extended SMT line, C160404.)
 
 ### What was removed: the console header
 

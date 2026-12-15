@@ -51,6 +51,7 @@ K = dict(mcu=bom_key("MIMXRT1062"), phy=bom_key("KSZ8081"), flash=bom_key("W25Q1
          # ONE inductor line for both converters: L1 on the RT1062's on-chip DCDC (rt1062_core)
          # and L2 on the TPS5430 below (docs/economy-bom.md "One inductor")
          ind=bom_key("10uH"), led=bom_key("LED KT-0603R"),
+         j4=bom_key("SM04B"),                        # the Qwiic / STEMMA QT connector (J4)
          # industrial I/O (docs/backplane.md, docs/field-io.md)
          buck=bom_key("TPS5430"), din=bom_key("86094327313755ELF"), rjf=bom_key("45048-99M111"),
          fet=bom_key("HL2310A"), fly=bom_key("SS210"),
@@ -196,12 +197,27 @@ def testpad(ref, net, pos, note):
     return parts[-1]
 
 
+# ---------------------------------------------------------------- pogo-pin debug footprint
+# A footprint with no part on it: the Tag-Connect cable brings its own contacts. Symbol Conn_10,
+# pad n = IDC pin n. in_bom no + dnp yes and the footprint's own (attr exclude_from_bom
+# exclude_from_pos_files), so it is off the BOM and the CPL the same three ways a test pad is.
+TC2050_FP = "imx8nano:TC2050-IDC-NL_2x05_P1.27mm"
+
+
+def pogo(ref, pins, pos, note):
+    """`pins` = {pad number: net}; pad 7 is the key position (copper, unwired); anything unlisted is NC."""
+    nets = {str(n): pins.get(str(n), "NC") for n in range(1, 11)}      # pin 7: the key, NC
+    parts.append(Part(ref, "Conn_10", "TC2050-IDC-NL", TC2050_FP, nets=nets, pos=pos,
+                      in_bom=False, dnp=True, fields={"Note": note}))
+    return parts[-1]
+
+
 # =============================================================== processor core
 mcu_rows = B.load_balls()
 mcu_sym = symbol.build_symbol(mcu_rows)
 symbols[mcu_sym.name] = mcu_sym
 ctx = types.SimpleNamespace(add=add, cap=cap, res=res, row=row, ic=ic, place=place,
-                            inductor=inductor, testpad=testpad, TP_FP=TP_FP,
+                            inductor=inductor, testpad=testpad, TP_FP=TP_FP, pogo=pogo,
                             K=K, parts=parts, symbols=symbols,
                             mcu_rows=mcu_rows, mcu_sym=mcu_sym)
 PINMAP = rt1062_core.build(ctx)
@@ -541,6 +557,37 @@ place(K["rjf"], "J7", "RJ45_2x6_12port", rjf,
       TODO="24 LED pins (2 green LEDs in each upper jack) left unconnected: no GPIOs remain and a "
            "permanently-on indicator would cost 12 resistors for no diagnostic value "
            "(docs/field-io.md 'Port LEDs')")
+
+# =============================================================== Qwiic / STEMMA QT connector (J4)
+# JST SH 1.0 mm 4-pin, side entry -- the Qwiic family's connector (SparkFun Qwiic pinout, verified
+# against sparkfun.com/qwiic: 1 GND, 2 3V3, 3 SDA, 4 SCL; the SM04B-SRSS-TB's pad 1 is its -x end).
+# It is the user bus, LPI2C1 on GPIO_SD_B1_04/05; the backplane SMBus (LPI2C4) is a different bus
+# and the 4-20 mA outputs are filtered PWM, so no field bus shares it. It replaces the console
+# header J4 the card had (the console is on TP16/TP17 now, docs/field-io.md).
+#   pull-ups   2 x 4k7 to 3V3 (the line the SMBus pull-ups and the CC Rd already use): 3.3 V / 4k7 =
+#              0.70 mA, well under the 3 mA I2C sink limit; rise time 0.8473 x 4k7 x Cbus is 300 ns
+#              at Cbus = 75 pF, so the 100 kHz-class Qwiic cable chain is fine and 400 kHz needs a
+#              short one.
+#   ESD        a second SRV05-4 (the USB data lines' array, a line the BOM already has): one 1 pF
+#              channel on SCL, one on SDA, the rail pin on 3V3 so the steering diodes clamp to the
+#              rail and to ground. Two channels are left open.
+#   3V3        through F2, a 0R position exactly like F1 on the 24 V side (fit a PTC or fuse to
+#              limit a fault), and 1u at the connector. The Qwiic cable's own conservative limit is
+#              226 mA (SparkFun); the card's 3V3 design point is 0.7 A on a 3 A buck, so the
+#              connector adds at most 0.226 A of the 0.77 A headroom the inductor leaves at the
+#              worst corner (docs/economy-bom.md "One inductor").
+QX, QY = 60, band(2)
+add(K["j4"], "J4", "Conn_4",
+    {"1": "GND", "2": "QWIIC_3V3", "3": "QWIIC_SDA", "4": "QWIIC_SCL"}, (QX, QY),
+    TODO="Qwiic pinout 1 GND 2 3V3 3 SDA 4 SCL; pad 1 is the SM04B's -x end")
+res("0R", "VDD_3V3", "QWIIC_3V3", (QX + 40, QY), Note="F2 position: fit a PTC/fuse to limit the Qwiic 3V3")
+cap("QWIIC_3V3", "1u", (QX + 52, QY))
+res("4k7", "QWIIC_SCL", "VDD_3V3", (QX + 64, QY))
+res("4k7", "QWIIC_SDA", "VDD_3V3", (QX + 76, QY))
+_qesd = ic("SRV05-4", "U", ["1|IO1:passive", "2|GND:power_in", "3|IO2:passive",
+                            "4|IO3:passive", "5|VCC:power_in", "6|IO4:passive"])
+place(K["esd"], uref(), "SRV05-4", _qesd,
+      {"IO1": "QWIIC_SCL", "IO2": "QWIIC_SDA", "GND": "GND", "VCC": "VDD_3V3"}, (QX + 100, QY))
 
 # power flags (ERC drivers for nets without a power_out pin)
 symbols["PWR_FLAG"] = SymbolDef("PWR_FLAG", "#FLG", {1: Unit([Pin("1", "pwr", "power_out", 0, 0, 90, 0)],

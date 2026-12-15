@@ -401,3 +401,81 @@ def emit_din41612_c2(S=DIN41612_C2_8609):
              '(scale (xyz 1 1 1)) (rotate (xyz 0 0 180)))')
     L.append(")")
     return "\n".join(L) + "\n"
+
+
+# ---------------------------------------------------------------------------------------------
+# Tag-Connect TC2050-IDC-NL: the 10-pin spring-pin (pogo) debug footprint, "no legs" version.
+#
+# This is copper and holes only -- no component stands on it, so it has no BOM line, no CPL row and
+# no LCSC number. The plug is the TC2050-IDC-NL cable, a six-dollar tool that is not part of the
+# card. Geometry from Tag-Connect's own drawing (TC2050-IDC-NL_Datasheet_8.pdf, sheet 1):
+#
+#   contact pads      0.031 in +/-0.003  = 0.787 mm, bare copper, no paste
+#   pitch             1.27 mm, the two rows +/-0.635 mm either side of the centreline
+#   alignment holes   0.039 in +/-0.003  = 0.991 mm, non-plated, three of them: one at x = -3.81 on
+#                     the centreline and two at x = +3.81, y = +/-1.016 (0.040 in)
+#   keep-out          no track or via between the two pad rows; no other track or signal within
+#                     0.020 in (0.508 mm) of a contact pad; no solder paste on the pads
+#
+# The tool's own pin numbers are a U: pads 1..5 along y = +0.635 left to right, pads 10..6 along
+# y = -0.635 left to right (10 above 1, 6 above 5), pin 1 next to the single alignment hole. The
+# cable wires plug pad n to IDC pin n, so the pad numbers ARE the ARM Cortex Debug 10-pin numbers
+# (docs/field-io.md "Debug and console access"). The same numbers and coordinates as KiCad's stock
+# Connector:Tag-Connect_TC2050-IDC-NL_2x05_P1.27mm_Vertical, which tests/test_gen.py compares with.
+TC2050 = dict(
+    name="TC2050-IDC-NL_2x05_P1.27mm",
+    fp="imx8nano:TC2050-IDC-NL_2x05_P1.27mm",
+    pitch=1.27, row_y=0.635, pad_dia=0.7874, hole_dia=0.9906,
+    holes=((-3.81, 0.0), (3.81, -1.016), (3.81, 1.016)),
+    # the plug head, which is wider than the pattern: 0.49 in x 0.265 in (sheet 2). It is the
+    # courtyard, so the placer keeps every part out from under the cable's plug.
+    head_w=12.446, head_d=6.731,
+    clearance=0.508,                 # pad to any other copper
+)
+
+
+def tc2050_pads(S=TC2050):
+    """[(number, x, y)] in the footprint frame: 1..5 on y = +row_y, 10..6 on y = -row_y."""
+    p = S["pitch"]
+    return ([(str(i + 1), (i - 2) * p, S["row_y"]) for i in range(5)]
+            + [(str(10 - i), (i - 2) * p, -S["row_y"]) for i in range(5)])
+
+
+def emit_tc2050_nl(S=TC2050):
+    """Emit the TC2050-IDC-NL footprint (see TC2050 for the sources)."""
+    hw, hd = S["head_w"] / 2, S["head_d"] / 2
+    L = [f'(footprint {q(S["name"])} (version {FP_VERSION}) (generator "imx8nano-gen") '
+         '(generator_version "0.1")', '(layer "F.Cu")',
+         '(descr "Tag-Connect TC2050-IDC-NL, 10-pin 1.27 mm spring-pin footprint without legs: '
+         'copper pads and three alignment holes, no part. Generated from the Tag-Connect drawing by '
+         'tools/gen/footprint.py")',
+         '(tags "Tag-Connect TC2050 pogo pin debug SWD no legs")',
+         "(attr exclude_from_pos_files exclude_from_bom)",
+         '(property "Reference" "REF**" (at 0 -4.2 0) (layer "F.SilkS") '
+         '(effects (font (size 1 1) (thickness 0.15))))',
+         f'(property "Value" {q(S["name"])} (at 0 4.2 0) (layer "F.Fab") '
+         '(effects (font (size 1 1) (thickness 0.15))))']
+    # silk: the bevelled outline of the contact field (x +/-5.08, y +/-2.05 in the stock footprint)
+    # and the pin-1 tick, on the 1.27 mm pad grid so it never crosses a pad
+    for (x0, y0), (x1, y1) in (((-5.08, -0.65), (-3.1, -2.05)), ((-5.08, 0.65), (-5.08, -0.65)),
+                               ((-3.1, -2.05), (4.48, -2.05)), ((-3.1, 2.05), (-5.08, 0.65)),
+                               ((4.48, -2.05), (5.08, -1.45)), ((4.48, 2.05), (-3.1, 2.05)),
+                               ((4.48, 2.05), (5.08, 1.45)), ((5.08, -1.45), (5.08, 1.45)),
+                               ((-3.175, 1.27), (-3.175, 0.635)), ((-2.54, 1.27), (-3.175, 1.27))):
+        L.append(f'(fp_line (start {num(x0)} {num(y0)}) (end {num(x1)} {num(y1)}) '
+                 '(stroke (width 0.12) (type solid)) (layer "F.SilkS"))')
+    L.append(f'(fp_rect (start {num(-2.54)} {num(-S["row_y"])}) (end {num(2.54)} {num(S["row_y"])}) '
+             '(stroke (width 0.1) (type dash)) (fill none) (layer "Cmts.User"))')
+    L.append('(fp_text user "no track or via between the rows; 0.508 mm to other copper" '
+             '(at 0 3.2 0) (layer "Cmts.User") (effects (font (size 0.5 0.5) (thickness 0.1))))')
+    L.append(f'(fp_rect (start {num(-hw)} {num(-hd)}) (end {num(hw)} {num(hd)}) '
+             '(stroke (width 0.05) (type solid)) (fill none) (layer "F.CrtYd"))')
+    for n_, x, y in tc2050_pads(S):
+        L.append(f'(pad {q(n_)} smd circle (at {num(x)} {num(y)}) '
+                 f'(size {num(S["pad_dia"])} {num(S["pad_dia"])}) (layers "F.Cu" "F.Mask"))')
+    for x, y in S["holes"]:
+        L.append(f'(pad "" np_thru_hole circle (at {num(x)} {num(y)}) '
+                 f'(size {num(S["hole_dia"])} {num(S["hole_dia"])}) (drill {num(S["hole_dia"])}) '
+                 '(layers "F&B.Cu" "*.Mask"))')
+    L.append(")")
+    return "\n".join(L) + "\n"

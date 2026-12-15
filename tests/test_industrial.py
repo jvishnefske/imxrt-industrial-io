@@ -618,9 +618,11 @@ def test_there_are_no_4_20ma_outputs(m, core):
     # nothing but the 4-20 mA inputs, the DO flybacks and the port contacts on the field rail
     on_field = sorted({p.ref[0] for p in m.parts if "P24V_FIELD" in p.nets.values()})
     assert on_field == ["#", "D", "J", "R"] or on_field == ["D", "J", "R"], on_field
-    # the pads: LPI2C1 on GPIO_SD_B1_04/05 and the two LDAC GPIOs are unassigned again
-    for pad in ("GPIO_SD_B1_04", "GPIO_SD_B1_05", "GPIO_AD_B0_00", "GPIO_AD_B0_01"):
+    # the pads: the two LDAC GPIOs are unassigned again; LPI2C1 on GPIO_SD_B1_04/05, the old field
+    # analog bus, is the Qwiic connector's bus now (test_the_qwiic_connector_*)
+    for pad in ("GPIO_AD_B0_00", "GPIO_AD_B0_01"):
         assert pad not in core.PINMAP, (pad, core.PINMAP.get(pad))
+    assert core.PINMAP["GPIO_SD_B1_04"][0] == "QWIIC_SCL"
 
 
 # --------------------------------------------------------------- RS-422
@@ -860,7 +862,7 @@ def test_populated_channel_counts_match_the_published_allocation(m):
 # --------------------------------------------------------------- removed connectors, DNP pads
 # The signal set the SM07B-SRSS-TB (J5) carried, pad for pad. VREF and the 3V3 service rail are the
 # same net on this part -- NVCC_GPIO is 3.3 V -- so the seven pins are six distinct nets.
-DEBUG_NETS = {"VDD_3V3", "SWDIO", "SWCLK", "POR_B", "ONOFF", "WAKEUP", "GND"}
+DEBUG_NETS = {"VDD_3V3", "ONOFF", "WAKEUP", "GND", "CONSOLE_TXD", "CONSOLE_RXD"}   # the TP pads
 # The four MDI contacts of the deleted HR911130A (J1), its two centre taps, the PHY's two LEDs.
 ETH_PAD_NETS = {"ETH_TXP", "ETH_TXN", "ETH_RXP", "ETH_RXN", "VDD_3V3", "GND",
                 "ETH_LED_G", "ETH_LED_Y"}
@@ -870,33 +872,88 @@ def _pads(m):
     return [p for p in m.parts if p.ref.startswith("TP")]
 
 
-def test_the_magjack_and_the_jtag_header_are_gone(m, by_ref):
-    """J1 (HR911130A, C54408) and J5 (SM07B-SRSS-TB, C160406) are off this card and off the BOM."""
-    assert "J1" not in by_ref and "J5" not in by_ref, sorted({"J1", "J5"} & set(by_ref))
+def test_the_magjack_and_the_old_headers_are_gone(m, by_ref):
+    """J1 (HR911130A, C54408) and the SM07B SWD header (C160406) are off this card and off the BOM;
+    the SM04B (C160404) is back, but as the Qwiic connector J4, not as the console header."""
+    assert "J1" not in by_ref
     for lcsc in ("C54408", "C160406"):
         assert not [p for p in m.parts if p.lcsc == lcsc], lcsc
     import csv
     rows = list(csv.DictReader(open(ROOT / "bom/unique_parts.csv", newline="")))
     assert not [r for r in rows if r["lcsc"] in ("C54408", "C160406")], \
         "and not left as a dead row in bom/unique_parts.csv either"
-    # the remaining connectors: USB-C, microSD, the DIN header, the block
+    # the connectors: USB-C, microSD, Qwiic, the pogo footprint, the DIN header, the block
     conns = sorted(p.ref for p in m.parts if p.ref.startswith("J"))
-    assert conns == ["J2", "J3", "J6", "J7"], conns
+    assert conns == ["J2", "J3", "J4", "J5", "J6", "J7"], conns
 
 
-def test_the_console_header_is_two_dnp_pads(m, by_ref, core):
-    """J4 (SM04B-SRSS-TB, C160404, a JLC extended part) went the way of the debug header: LPUART1
-    comes out on TP16 / TP17, next to the 3V3 and GND pads the debug cluster already has. The
-    pads keep the 10k pull-ups, because LPUART1 is also the ROM's serial-download UART (HDG
-    Table 8) and a floating RX reads as a start bit."""
-    assert "J4" not in by_ref
-    assert not [p for p in m.parts if p.lcsc == "C160404"]
+def test_the_console_is_on_test_pads_not_a_header(m, by_ref, core):
+    """The JST-SH console header is gone: LPUART1 comes out on TP16 / TP17, next to the 3V3 and
+    GND pads (TP9 / TP15) that were its other two pins. The pads keep the 10k pull-ups, because
+    LPUART1 is also the ROM's serial-download UART (HDG Table 8) and a floating RX reads as a start
+    bit. It is NOT on an RJ45 port (docs/field-io.md "Debug and console access" says why)."""
+    assert by_ref["J4"].lcsc == "C160404" and by_ref["J4"].value == "SM04B-SRSS-TB"
+    assert set(by_ref["J4"].nets.values()) == {"GND", "QWIIC_3V3", "QWIIC_SDA", "QWIIC_SCL"}, \
+        "J4 is the Qwiic connector now, with no UART on it"
     pads = {p.ref: p.nets["1"] for p in _pads(m)}
     assert pads["TP16"] == "CONSOLE_TXD" and pads["TP17"] == "CONSOLE_RXD"
     assert pads["TP9"] == "VDD_3V3" and pads["TP15"] == "GND", "the header's other two pins"
     for net, fn in (("CONSOLE_TXD", "LPUART1_TX"), ("CONSOLE_RXD", "LPUART1_RX")):
         assert fn in core.PINMAP[pads_for(core, net)[0]][1], net
         assert {net, NVCC_GPIO1} in _two_pin_nets(m, "10k"), net
+    # not on the field block: no J7 contact carries a console net
+    assert not {n for n in by_ref["J7"].nets.values() if n.startswith("CONSOLE")}
+
+
+def test_the_qwiic_connector_is_i2c_on_lpi2c1_with_protection(m, by_ref, core):
+    """J4: JST SH 4-pin, SparkFun Qwiic pin order 1 GND, 2 3V3, 3 SDA, 4 SCL. LPI2C1 on
+    GPIO_SD_B1_04/05 (the pads the field analog bus used; LPI2C4 is the backplane SMBus, a
+    different bus). 4k7 pull-ups from the line the board already has, the USB array's twin as ESD
+    protection, and the 3V3 through the F2 0R position with the cable's 226 mA as its budget."""
+    j4 = by_ref["J4"]
+    assert j4.nets == {"1": "GND", "2": "QWIIC_3V3", "3": "QWIIC_SDA", "4": "QWIIC_SCL"}
+    assert j4.footprint.endswith("JST_SH_SM04B-SRSS-TB_1x04-1MP_P1.00mm_Horizontal")
+    for net, fn in (("QWIIC_SCL", "LPI2C1_SCL"), ("QWIIC_SDA", "LPI2C1_SDA")):
+        (pad,) = pads_for(core, net)
+        assert fn in core.PINMAP[pad][1], (net, core.PINMAP[pad])
+        assert {net, "VDD_3V3"} in _two_pin_nets(m, "4k7"), net
+    # not the backplane bus, not the (removed) field analog bus
+    assert not {"SMBCLK", "SMBDAT"} & set(j4.nets.values())
+    # ESD: the second SRV05-4, one channel on each line, rail pin on 3V3
+    esd = [p for p in m.parts if p.lcsc == "C7420376"]
+    assert len(esd) == 2
+    q = next(p for p in esd if "QWIIC_SDA" in p.nets.values())
+    assert q.nets["1"] == "QWIIC_SCL" and q.nets["3"] == "QWIIC_SDA"
+    assert q.nets["2"] == "GND" and q.nets["5"] == "VDD_3V3"
+    # 3V3: only through the F2 position, a 0R, so a fuse or PTC can replace it
+    assert resistors_between(m, "VDD_3V3", "QWIIC_3V3") == [0.0]
+    assert all("QWIIC_3V3" not in p.nets.values() or p.ref in ("J4",) or p.value in ("0R", "1u")
+               for p in m.parts)
+    # budget: the cable's conservative limit, on top of the 0.7 A design point, inside the buck
+    qwiic_a, board_a = 0.226, BOARD_3V3_A
+    assert board_a + qwiic_a < 3.0 * 0.5, "under half the TPS5430's rating, as the Qwiic FAQ asks"
+    # 4k7 pull-up current and the rise time it allows
+    assert V3V3 / 4700.0 < 3e-3, "under the 3 mA I2C sink limit"
+    assert 0.8473 * 4700.0 * 75e-12 < 300e-9, "300 ns rise (Fast-mode 400 kHz) at 75 pF"
+
+
+def test_the_pogo_footprint_wires_the_arm_10_pin_swd_pinout(m, by_ref, core):
+    """J5 is the Tag-Connect TC2050-IDC-NL footprint, 10 pads in the ARM Cortex Debug order the
+    cable wires 1:1. It is copper: no BOM line, no CPL row, no LCSC. SWO and TDI have no net
+    because their pads (JTAG_TDO / JTAG_TDI = GPIO_AD_B0_10 / _09) are PHY_INT_B / PHY_RST_B."""
+    j5 = by_ref["J5"]
+    assert j5.footprint == "imx8nano:TC2050-IDC-NL_2x05_P1.27mm"
+    assert j5.in_bom is False and j5.dnp is True and not j5.lcsc
+    assert j5.nets == {"1": "VDD_3V3", "2": "SWDIO", "3": "GND", "4": "SWCLK", "5": "GND",
+                       "6": "NC", "7": "NC", "8": "NC", "9": "GND", "10": "POR_B"}
+    assert core.PINMAP["GPIO_AD_B0_06"][1] == "ALT0 JTAG_TMS" and core.PINMAP["GPIO_AD_B0_07"][1] == "ALT0 JTAG_TCK"
+    assert core.PINMAP["GPIO_AD_B0_10"][0] == "PHY_INT_B" and core.PINMAP["GPIO_AD_B0_09"][0] == "PHY_RST_B"
+    # VTref is the card's one I/O rail, and nRESET is the MCU's own power-on-reset input
+    assert core.POWER_NET["NVCC_GPIO"] == "VDD_3V3" and core.SIGNAL_NET["POR_B"] == "POR_B"
+    nets = _nodes(m)
+    for n in ("SWDIO", "SWCLK", "POR_B"):
+        assert ("J5", {"SWDIO": "2", "SWCLK": "4", "POR_B": "10"}[n]) in nets[n]
+        assert len(nets[n]) >= 2, n
 
 
 def test_the_phy_and_everything_that_serves_it_survived(m, by_ref, core):
@@ -931,7 +988,7 @@ def test_every_dnp_pad_is_off_the_bom_and_off_the_cpl(m):
     """A test pad is copper, not a part. in_bom no AND dnp yes, so neither spelling of 'skip this'
     can be the only thing keeping it off the BOM, and no LCSC is needed or implied."""
     pads = _pads(m)
-    assert len(pads) == 17, sorted(p.ref for p in pads)
+    assert len(pads) == 14, sorted(p.ref for p in pads)    # TP1..TP17 less TP10..TP12 (SWD is on J5)
     for p in pads:
         assert p.in_bom is False, p.ref
         assert p.dnp is True, p.ref
@@ -966,28 +1023,19 @@ def test_the_mdi_pairs_end_on_pads_so_erc_and_the_future_jack_both_work(m, by_re
         assert len(nets[n]) == 2, (n, nets[n])            # PHY sink pin and its pad
 
 
-def test_the_debug_pads_carry_the_whole_old_header(m, by_ref, core):
-    """Same seven signals the JST-SH had, in its own pin order, so an existing fly-lead harness
-    still maps 1:1."""
+def test_the_debug_pads_are_what_the_pogo_footprint_does_not_carry(m, by_ref, core):
+    """The old JST-SH header's seven signals: SWDIO, SWCLK and nRESET moved to the pogo footprint
+    J5, VREF is J5 pin 1 and TP9, GND is TP15 and J5's three grounds, ONOFF / WAKEUP stay as pads."""
     dbg = {p.ref: next(iter(p.nets.values())) for p in _pads(m)
-           if p.ref in {f"TP{i}" for i in range(9, 16)}}
-    assert len(dbg) == 7
+           if p.ref in {f"TP{i}" for i in range(9, 18)}}
+    assert set(dbg) == {"TP9", "TP13", "TP14", "TP15", "TP16", "TP17"}, sorted(dbg)
     assert set(dbg.values()) == DEBUG_NETS, sorted(dbg.values())
-    assert [dbg[f"TP{i}"] for i in range(9, 16)] == \
-        ["VDD_3V3", "SWDIO", "SWCLK", "POR_B", "ONOFF", "WAKEUP", "GND"], "J5 pin order"
     # VREF is 3V3 here, and that is the one thing that differs from the i.MX 8M Nano build, where
     # NVCC_JTAG was the 1.8 V bank and VREF needed a pad of its own. Getting it wrong cooks a probe.
     assert core.POWER_NET["NVCC_GPIO"] == "VDD_3V3"
     assert "VDD_1P8" not in set(core.POWER_NET.values())
-    assert dbg["TP9"] == "VDD_3V3", "one pad is both the probe reference and the 3V3 service pad"
-    # reset is the MCU's own POR_B, not a net invented for the pads
-    nets = _nodes(m)
-    assert core.SIGNAL_NET["POR_B"] == "POR_B"
-    assert len(nets["POR_B"]) >= 2
-    for n in ("SWDIO", "SWCLK"):
-        assert len(nets[n]) >= 2, n
-        assert pads_for(core, n), n
-    # no SWO pad: JTAG_TDO's pad carries PHY_INT_B on this board
+    assert dbg["TP9"] == "VDD_3V3" and by_ref["J5"].nets["1"] == "VDD_3V3"
+    # no SWO pad net: JTAG_TDO's pad carries PHY_INT_B on this board
     assert "SWO" not in dbg.values()
     assert core.PINMAP["GPIO_AD_B0_10"][0] == "PHY_INT_B"
 

@@ -129,6 +129,8 @@ RT1052 the crate documents (HDG sec.1), so its pad/GPIO/ALT rules carry over unc
 | `DO7_G` | H5 | `GPIO_EMC_06` | ALT5 GPIO4_IO06 | field digital out 7 gate |
 | `DO8_G` | C2 | `GPIO_EMC_09` | ALT5 GPIO4_IO09 | field digital out 8 gate |
 | `DO9_G` | H3 | `GPIO_EMC_08` | ALT5 GPIO4_IO08 | field digital out 9 gate |
+| `QWIIC_SCL` | P2 | `GPIO_SD_B1_04` | ALT2 LPI2C1_SCL | Qwiic I2C clock (J4 pin 4) |
+| `QWIIC_SDA` | N3 | `GPIO_SD_B1_05` | ALT2 LPI2C1_SDA | Qwiic I2C data (J4 pin 3) |
 | `RS422A_RXD` | B11 | `GPIO_B1_01` | ALT2 LPUART4_RX | RS-422 port A receiver output |
 | `RS422A_TXD` | A11 | `GPIO_B1_00` | ALT2 LPUART4_TX | RS-422 port A driver input |
 | `RS422B_RXD` | D14 | `GPIO_B1_13` | ALT1 LPUART5_RX | RS-422 port B receiver output |
@@ -223,14 +225,13 @@ field digital I/O, so they fan out towards the field-I/O area of the board.
 
 ## Spare pads
 
-14 of the 124 IOMUXC pads are unused and unconnected:
+12 of the 124 IOMUXC pads are unused and unconnected:
 
 | bank | spare pads |
 |---|---|
 | EMC | `GPIO_EMC_32` (D5), `GPIO_EMC_33` (C4), `GPIO_EMC_34` (D4), `GPIO_EMC_35` (E5), `GPIO_EMC_38` (D6), `GPIO_EMC_39` (B7) |
 | AD_B0 | `GPIO_AD_B0_00` (M14), `GPIO_AD_B0_01` (H10), `GPIO_AD_B0_11` (G10), `GPIO_AD_B0_15` (L10) |
 | B1 | `GPIO_B1_14` (C14), `GPIO_B1_15` (B14) |
-| SD_B1 | `GPIO_SD_B1_04` (P2), `GPIO_SD_B1_05` (N3) |
 
 ## Known gaps
 

@@ -359,3 +359,41 @@ def test_din41612_silk_stops_at_the_laminate():
     assert seen, "there is silkscreen to be wrong about"
     fab = _rect(tree, "F.Fab")
     assert fab[1] == pytest.approx(-S["face_to_row_a"], abs=0.05), "F.Fab still reaches the face"
+
+
+# ---------------------------------------------------------------- Tag-Connect TC2050-IDC-NL
+def test_tc2050_footprint_matches_the_tag_connect_drawing():
+    """Every number is Tag-Connect's own (TC2050-IDC-NL_Datasheet_8.pdf, sheet 1) and the stock KiCad
+    Connector footprint's: 0.031 in pads, 1.27 mm pitch, rows +/-0.635, three 0.039 in alignment
+    holes, the plug head 0.49 x 0.265 in as the courtyard."""
+    tree = sexp.parse(footprint.emit_tc2050_nl())
+    pads = {p[1]: p for p in sexp.find(tree, "pad") if p[2] == "smd"}
+    assert sorted(pads, key=int) == [str(i) for i in range(1, 11)], "ten contacts (pad 7 is the cable's key position, still copper)"
+    xy = {n: (float(sexp.find1(p, "at")[1]), float(sexp.find1(p, "at")[2])) for n, p in pads.items()}
+    # the U numbering: 1..5 along the +y row left to right, 10..6 along the -y row left to right
+    for i in range(5):
+        assert xy[str(i + 1)] == pytest.approx(((i - 2) * 1.27, 0.635))
+        assert xy[str(10 - i)] == pytest.approx(((i - 2) * 1.27, -0.635))
+    for p in pads.values():
+        assert float(sexp.find1(p, "size")[1]) == pytest.approx(0.787, abs=0.001)    # 0.031 in
+        assert [l for l in sexp.find1(p, "layers")[1:]] == ["F.Cu", "F.Mask"], "no paste, nothing on B.Cu"
+    holes = [p for p in sexp.find(tree, "pad") if p[2] == "np_thru_hole"]
+    assert sorted((float(sexp.find1(h, "at")[1]), float(sexp.find1(h, "at")[2])) for h in holes) == \
+        pytest.approx(sorted([(-3.81, 0.0), (3.81, -1.016), (3.81, 1.016)]))
+    assert all(float(sexp.find1(h, "drill")[1]) == pytest.approx(0.991, abs=0.001) for h in holes)   # 0.039 in
+    attr = sexp.find1(tree, "attr")
+    assert "exclude_from_bom" in attr[1:] and "exclude_from_pos_files" in attr[1:], "a footprint, not a part"
+    from gen import board
+    b = board.bbox(tree)
+    assert (b[2] - b[0], b[3] - b[1]) == pytest.approx((12.446, 6.731), abs=0.001), "the plug head"
+    # nothing on a bottom layer: the card is a single-sided load
+    for node in sexp.walk(tree, "layer"):
+        assert not node[1].startswith("B."), node
+    # the same footprint every Tag-Connect user has: compare with KiCad's stock one when it is there
+    stock = next(iter(Path("/nix/store").glob(
+        "*kicad-footprints*/share/kicad/footprints/Connector.pretty/"
+        "Tag-Connect_TC2050-IDC-NL_2x05_P1.27mm_Vertical.kicad_mod")), None)
+    if stock is not None:
+        st = {p[1]: (float(sexp.find1(p, "at")[1]), float(sexp.find1(p, "at")[2]))
+              for p in sexp.find(sexp.parse(stock.read_text()), "pad") if p[1]}
+        assert st == pytest.approx(xy)

@@ -24,6 +24,7 @@ R,100k,Resistor_SMD:R_0402_1005Metric,C25741,12,Y,100k,basic,field digital-out g
 R,2M,Resistor_SMD:R_0603_1608Metric,C22976,1,Y,imx6 2M,basic,XTALI bias to GND; HDG Table 4 asks for 2.2 M and 2 M is the nearest value in the imx6 set
 U,TPS5430DDAR,Package_SO:TI_SO-PowerPAD-8_ThermalVias,C9864,1,Y,imx6 4x TPS5430,basic,24V backplane input -> 3.3V 3A buck
 U,SP3485EN-L/TR,Package_SO:SOIC-8_3.9x4.9mm_P1.27mm,C8963,4,Y,imx6 SP3485EN,basic,"RS-422 on JLC basic: two half-duplex 3.3 V RS-485 transceivers per port, one strapped as the driver (DE = /RE = 3V3) and one as the receiver (DE = /RE = GND); 4 x 1k5 fail-safe bias per receive pair"
+J,SM04B-SRSS-TB,Connector_JST:JST_SH_SM04B-SRSS-TB_1x04-1MP_P1.00mm_Horizontal,C160404,1,N,-,extended,"Qwiic / STEMMA QT connector J4 (JST SH 1.0 mm 4-pin, side entry; I2C on LPI2C1). No JLC basic or preferred 4-pin 1 mm connector exists (live sweep of every SH-style part, all extended)"
 J,86094327313755ELF DIN41612 C/2,imx8nano:DIN41612_C2_8609_Horizontal,C464622,1,N,-,extended,backplane: 24V + GND + SMBus + 3-bit slot ID (docs/backplane.md)
 J,45048-99M111 RJ45 2x6,imx8nano:RJ45_Glgnet_45048-99M111_2x6_Shielded_THT,C2942265,1,N,-,extended,"field I/O: one 12-port (2 x 6) shielded 8P8C block, 87.18 x 32.5 mm; footprint generated from drawing GLG-WL-209 (docs/field-io.md)"
 Q,HL2310A,Package_TO_SOT_SMD:SOT-23,C7420347,12,N,-,preferred,60V 3A logic-level N-FET: the twelve low-side discrete outputs

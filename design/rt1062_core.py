@@ -142,8 +142,11 @@ PINMAP = {
     "GPIO_EMC_12": ("SMBCLK", "ALT2 LPI2C4_SCL", "backplane SMBus clock"),
     "GPIO_EMC_11": ("SMBDAT", "ALT2 LPI2C4_SDA", "backplane SMBus data"),
     # --- everything the digital channels pushed out of the EMC bank ---
-    # (GPIO_SD_B1_04/05 carried LPI2C1 to the MCP4728 DACs; with the 4-20 mA outputs gone they are
-    # spare, and still the only LPI2C1 pads free of an ADC input if a field I2C bus comes back.)
+    # Qwiic / STEMMA QT connector J4 on LPI2C1, on the GPIO_SD_B1 alternates (GPIO_AD_B1_00/01, the
+    # other LPI2C1 pads, are ADC inputs). The 4-20 mA outputs are filtered PWM, so no I2C bus runs
+    # to the field: this one is the user-facing bus and the backplane SMBus (LPI2C4) is separate.
+    "GPIO_SD_B1_04": ("QWIIC_SCL", "ALT2 LPI2C1_SCL", "Qwiic I2C clock (J4 pin 4)"),
+    "GPIO_SD_B1_05": ("QWIIC_SDA", "ALT2 LPI2C1_SDA", "Qwiic I2C data (J4 pin 3)"),
     # RS-422 moves from LPUART3/LPUART2 (both on GPIO_AD_B1) to LPUART4/LPUART5 on GPIO_B1 spares.
     # LPUART2's only alternates are GPIO_SD_B1_10/11, which are FlexSPI data lines, so it could not
     # have stayed; the net names say what the pair does, so this does not reach the field-I/O code.
@@ -483,38 +486,38 @@ def build(ctx):
         res("10k", n, "VDD_3V3", (SX + 50 + 12 * i, SY))
     res("10k", "SD_CD_B", "VDD_3V3", (SX + 110, SY))
 
-    # =============================================================== console + debug pads
-    # Debug and console access with no BOM line. Two JST-SH headers used to stand here -- the 7-pin
-    # debug header (J5, SM07B-SRSS-TB C160406) and the 4-pin console header (J4, SM04B-SRSS-TB
-    # C160404, a JLC extended part) -- and both are gone: the same signals come out on unpopulated
-    # DNP pads, TP9..TP15 in the debug header's own pin order and TP16/TP17 for the console, so an
-    # existing fly-lead harness still maps 1:1 if someone tacks a connector on. The console's
-    # other two pins were GND and 3V3, which TP15 and TP9 already are.
+    # =============================================================== debug + console access
+    # No connector, no BOM line. Three things come out of the card:
     #
-    # VREF is 3V3 on this part, and that is the one thing that differs from the i.MX 8M Nano build
-    # (where NVCC_JTAG was the 1.8 V bank and VREF had to be a separate 1.8 V pad): the RT1062 has a
-    # single I/O domain and NVCC_GPIO = VDD_3V3 (POWER_NET above, docs/rt1062-pinmap.md), so SWD here
-    # is 3.3 V logic. TP9 is therefore both the probe's level reference and the 3V3 service pad --
-    # one net, one pad, rather than two pieces of copper on the same rail.
+    #   J5  Tag-Connect TC2050-IDC-NL, the 10-pin pogo footprint: SWD + nRESET + VTref, in the ARM
+    #       Cortex Debug 10-pin order. Copper and three alignment holes only; the cable is a tool.
+    #       Pins 3, 5 and 9 are GND (9 is GNDDetect), 7 is the key position (a pad, unwired). SWO (pin 6) and TDI
+    #       (pin 8) have pads and no net: the RT1062's JTAG_TDO / JTAG_TDI pads are GPIO_AD_B0_10
+    #       and _09, which this board gives to PHY_INT_B / PHY_RST_B so that the MIMXRT1050-EVKB
+    #       firmware profile ports unchanged. SWD is the RT1060's default debug port (HDG sec. 5),
+    #       so nothing is lost but SWO trace.
+    #   TP13/TP14  ONOFF and WAKEUP (SNVS board control, not debug; both carry their 10k pull-up).
+    #   TP9 / TP15 / TP16 / TP17  3V3, GND and the LPUART1 console: CONSOLE_TXD / CONSOLE_RXD.
+    #       LPUART1 is also the boot ROM's UART serial-download port (HDG Table 8), which is why both
+    #       lines keep their 10k pull-ups. The console is on test pads and not on a spare RJ45 port
+    #       (docs/field-io.md "Debug and console access" says why).
     #
-    # No SWO pad: SWO needs JTAG_TDO on GPIO_AD_B0_10, which this board gives to PHY_INT_B so the
-    # firmware's EVKB pad choices port unchanged. ONOFF and WAKEUP are kept because the header had
-    # them -- they are board control, not debug, and both already carry their 10k pull-up.
-    #
-    # None of this is needed to program the card: the USB serial-download path is unchanged (BOOT
-    # strap + USB-C J2 into the ROM loader). LPUART1 on TP16/TP17 is also the ROM's UART
-    # serial-download port (HDG Table 8), which is why both keep their 10k pull-ups.
-    DEBUG_PADS = [("TP9", "VDD_3V3", "VREF + 3V3 service: NVCC_GPIO is 3.3 V, so SWD is 3.3 V logic"),
-                  ("TP10", "SWDIO", "SWD data (GPIO_AD_B0_06)"),
-                  ("TP11", "SWCLK", "SWD clock (GPIO_AD_B0_07)"),
-                  ("TP12", "POR_B", "nRESET: POR_B, the RT1062's power-on reset input"),
+    # VREF is 3V3 on this part (the one difference from the i.MX 8M Nano build, whose NVCC_JTAG was a
+    # 1.8 V bank): the RT1062 has a single I/O domain and NVCC_GPIO = VDD_3V3, so SWD is 3.3 V logic
+    # and J5 pin 1 (VTref) is the VDD_3V3 net. None of this is needed to program the card: the USB
+    # serial-download path is unchanged (BOOT strap + USB-C J2 into the ROM loader).
+    TC2050_PINS = {"1": "VDD_3V3", "2": "SWDIO", "3": "GND", "4": "SWCLK", "5": "GND",
+                   "6": "NC", "8": "NC", "9": "GND", "10": "POR_B"}
+    ctx.pogo("J5", TC2050_PINS, (860, 800),
+             "Tag-Connect TC2050-IDC-NL: ARM Cortex Debug 10-pin SWD (pad 7 is the key position, unwired)")
+    DEBUG_PADS = [("TP9", "VDD_3V3", "3V3 service (and the console's 3V3 pin)"),
                   ("TP13", "ONOFF", "ONOFF: SNVS on/off button input"),
                   ("TP14", "WAKEUP", "WAKEUP: SNVS wake input"),
                   ("TP15", "GND", "GND"),
                   ("TP16", "CONSOLE_TXD", "console TX: LPUART1_TX (GPIO_AD_B0_12), 3.3 V logic"),
                   ("TP17", "CONSOLE_RXD", "console RX: LPUART1_RX (GPIO_AD_B0_13), 3.3 V logic")]
     for i, (ref, net, why) in enumerate(DEBUG_PADS):
-        testpad(ref, net, (860 + 14 * (i % 4), 760 + 20 * (i // 4)), f"DNP debug pad, {why}")
+        testpad(ref, net, (860 + 14 * (i % 4), 840 + 20 * (i // 4)), f"DNP debug pad, {why}")
 
     # =============================================================== 3V3 power-on indicator
     res("1k5", "VDD_3V3", "LED_A", (960, 760))
