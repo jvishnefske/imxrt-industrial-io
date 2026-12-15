@@ -530,7 +530,7 @@ class Grid:
 
 ANCHORS = {  # footprint-name prefix -> target centre (board mm); everything else clusters around its main IC
     "BGA-196": (52, 42),                            # RT1062
-    "QFN-32": (76, 34),                             # Ethernet PHY, inboard of its DNP MDI pads
+    "QFN-32": (76, 37),                             # Ethernet PHY, inboard of its DNP MDI pads (was y 34; at 34 its VDD_3V3 pad found no via seat once the 4-20 mA parts crowded the right side)
     "SOIC-8_5.3x5.3": (52, 60),                     # QSPI boot flash, close to the MCU's SD_B1 balls
     # The 12-port field block owns the whole front edge and everything from y 73.35 forward, so
     # the left and right edge parts have to fit between the rear M3 keep-out (y <= 8.5) and the
@@ -1475,7 +1475,20 @@ def place_all(comps, mods, nets):
     refdes = {r: (re.sub(r"\d+", "", r), int(re.sub(r"\D", "", r) or 0)) for r in aim}
     in_band = [r for r in aim if aim[r] and aim[r][2]]
     rest = [r for r in aim if r not in set(in_band)]
-    order = sorted(in_band, key=refdes.get) + sorted(rest, key=lambda r: (-pull_of[r], refdes[r]))
+    # Inside the band the rails that are nothing but their capacitors go first: VDD_HIGH_CAP,
+    # VDD_SNVS_CAP, VDD_USB_CAP and NVCC_PLL are the outputs of on-chip LDOs, the capacitor IS the
+    # regulator's output filter and no plane stands behind it -- where a VDD_3V3 part that loses
+    # its seat still has In3 under it. In source order they are C29..C36 and came after 28 plane
+    # decouplers, so they spilled out of the band (11-19 mm from their balls, measured). Capacitors
+    # only, and every capacitor before any resistor: a boot strap is "a rail nothing but a two-pad
+    # part to ground touches" too, and a strap is DC; it can stand anywhere.
+    def band_rank(r):
+        if not r.startswith("C"):
+            return 2
+        return 0 if aim[r][1] not in ZONE_NETS else 1
+
+    order = (sorted(in_band, key=lambda r: (band_rank(r), refdes[r]))
+             + sorted(rest, key=lambda r: (-pull_of[r], refdes[r])))
     band_turn = {}      # net -> how many of its caps have been aimed so far (round robin)
 
     def band_seat(r, b, n):
@@ -1532,27 +1545,6 @@ def place_all(comps, mods, nets):
                                honour_reserved=not band, inside=inside)
         slots[r] = (grid(r), bbs[r], m, 0.5, not band, inside)
 
-    # The on-chip DCDC's inductor (L1: DCDC_LP -> VDD_SOC) is seated before anything else of the
-    # crowd, LEFT of the decoupling band and level with its DCDC_LP balls (M1/M2, the left edge):
-    # its VDD_SOC pad has to land on the In3 island, which leaves the land field on the left
-    # (soc_island_rects), and its DCDC_LP pad as near the two balls as the band allows (HDG sec.3).
-    # Left to the crowd it hunted for a seat and measured 12.5 mm right of U1's centre.
-    for r in sorted(aim):
-        if r in pos or not r.startswith("L"):
-            continue
-        rn = nets_of.get(r, set())
-        bgas = [b for b in pos if b in comps and is_bga(comps[b]["fp"])]
-        if fanout.SOC_NET in rn and "DCDC_LP" in rn and bgas:
-            b = bgas[0]
-            cyl = pad_point(b, pads_on[(b, "DCDC_LP")])[1]
-            half = (bbs[b][2] - bbs[b][0]) / 2
-            w2 = (bbs[r][2] - bbs[r][0]) / 2
-            tgt = (pos[b][0] - half - FANOUT_APRON - BGA_CHANNEL - Grid.MARGIN - w2, cyl)
-            box = (0.5, pos[b][1] - 2 * half, pos[b][0] - half - FANOUT_APRON - BGA_CHANNEL,
-                   pos[b][1] + 2 * half)
-            pos[r] = gf.place(tgt, bbs[r], margin=Grid.MARGIN, edge=0.5, honour_reserved=True,
-                              inside=box)
-
     # The crowd's hottest pull tier -- the crystal networks and the on-chip DCDC's L1, the nets
     # PULL_WEIGHT prices at 8.0 -- claims its seats before the still-unplaced big parts. Those big
     # parts place by anchor, and an anchor the connector guards have since buried (the boot
@@ -1573,7 +1565,8 @@ def place_all(comps, mods, nets):
     for r in sorted(order, key=lambda r: -area[r]):
         # Only a part whose aim IC already stands can place early: two Eth-class nets also sum to
         # 8.0, and those parts aim at the PHY, which is itself still waiting in the big-part pass.
-        if r not in in_band and pull_of[r] >= HOT_PULL and aim[r] and aim[r][0] in pos:
+        if (r not in in_band and (pull_of[r] >= HOT_PULL or top_tier(r))
+                and aim[r] and aim[r][0] in pos):
             place_crowd(r)
     # ... then the rest of the big parts, so a mid-board IC can take neither a guard's seat nor a
     # hot part's ...

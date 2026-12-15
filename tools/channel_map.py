@@ -11,8 +11,8 @@ takes inside its group -- is solved exactly at import time by `fieldmap.assign`.
     channel_map.py --ports         the port map (what docs/field-io.md "Port allocation" prints)
 
 Objective: total ball-to-contact Manhattan distance, summed over every channel of the four groups
-that have an MCU pad each (DO, DI, AI). (The 4-20 mA outputs, when the card had them, were never
-in it -- an AO channel's MCU end was a DAC on the I2C bus, not a pad.)
+that have an MCU pad each (DO, DI, AI, AO). The 4-20 mA outputs are in it now: their MCU end is a
+FlexPWM pad again (rt1062_core.AO_PWM); while they were a DAC on the I2C bus it was not a pad.
 
 Ports 1 and 2 are held for the two bus ports (RS-422 A/B and CAN 1/2) and are not searched: they
 are upper-row jacks, they are what docs/field-io.md specifies, and their transceivers are placed

@@ -51,9 +51,9 @@ K = dict(mcu=bom_key("MIMXRT1062"), phy=bom_key("KSZ8081"), flash=bom_key("W25Q1
          # ONE inductor line for both converters: L1 on the RT1062's on-chip DCDC (rt1062_core)
          # and L2 on the TPS5430 below (docs/economy-bom.md "One inductor")
          ind=bom_key("10uH"), led=bom_key("LED KT-0603R"),
-         j4=bom_key("SM04B"),
+         j4=bom_key("SM04B"),        # the Qwiic / STEMMA QT connector (J4)
          # 4-20 mA outputs: LM2904 loop driver on an 8.6 V CJ431 shunt rail (docs/field-io.md)
-         opa=bom_key("LM2904"), shunt=bom_key("CJ431"),                        # the Qwiic / STEMMA QT connector (J4)
+         opa=bom_key("LM2904"), shunt=bom_key("CJ431"),
          # industrial I/O (docs/backplane.md, docs/field-io.md)
          buck=bom_key("TPS5430"), din=bom_key("86094327313755ELF"), rjf=bom_key("45048-99M111"),
          fet=bom_key("HL2310A"), fly=bom_key("SS210"),

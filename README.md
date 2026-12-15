@@ -15,12 +15,13 @@ field-I/O rebuild was replayed on top. The names were kept so that the fork and 
 rework could combine without a rename conflict — see **design.md** "Naming".
 
 The board is a **rack I/O controller**: powered from a DIN 41612 C/2 backplane at 24 V, with **one
-12-port RJ45 field block** (Glgnet 45048-99M111, C2942265) carrying **46 channels on 10 of its 12
-ports** — 2 × RS-422 full duplex, 2 × CAN on native FlexCAN, 12 discrete outputs, 18 discrete
-inputs, 16 × 4-20 mA in on the on-chip ADCs and 6 × 4-20 mA out — plus an andon LED stack, microSD,
-USB-C and a single-sided load: everything on F.Cu, the BGA included, its decoupling in a band around
-the package and its balls on a generated dog-bone fan-out of 0.40 / 0.20 mm through vias. 47 unique
-BOM lines, 477 footprints, 81.9 % of a 100 × 100 mm outline.
+12-port RJ45 field block** (Glgnet 45048-99M111, C2942265) carrying **52 channels and two buses on 11 of its
+12 ports** (64 signal contacts; port 7 is spare) — 2 × RS-422 full duplex, 2 × CAN on native
+FlexCAN, 12 discrete outputs, 18 discrete inputs, 16 × 4-20 mA in on the on-chip ADCs and 6 × 4-20 mA
+out (FlexPWM setpoint, LM2904 on an 8.6 V CJ431 rail, docs/field-io.md "4-20 mA outputs") — plus an
+andon LED stack, microSD, USB-C, a Qwiic connector and a single-sided load: everything on F.Cu, the BGA included, its decoupling in a band around
+the package and its balls on a generated dog-bone fan-out of 0.40 / 0.20 mm through vias. 46 unique
+BOM lines, 513 footprints, 372 nets, 84.3 % of a 100 × 100 mm outline.
 
 **Ethernet: a PHY and no port.** The KSZ8081RNBCA, its straps and the whole RMII + MDIO bus are on
 the card, but the HR911130A magjack is not: the MDI pairs, the two centre taps and the PHY's two LED
@@ -140,7 +141,7 @@ JLCPCB's smallest without a surcharge, and there is no via-in-pad. DRC errors fa
   (`tests/test_pcb.py::test_every_part_is_on_the_top_side`).
 * **Board conditions: met as generated.** 6 layers, 1.6 mm, JLC06161H-3313, 100 × 100 mm, 0402 the
   smallest part, BGA pitch 0.65 mm.
-* **Extended lines: 7 SMT**, $3.07 each = $21.49 per order on Economic — the MIMXRT1062CVL5B
+* **Extended lines: 7 SMT** (the 46 BOM lines are 32 basic, 5 preferred and 9 extended), $3.07 each = $21.49 per order on Economic — the MIMXRT1062CVL5B
   (C2990557), KSZ8081RNBCA (C89763), the 24 MHz crystal (C70590), USB-C (C165948), microSD
   (C585350), the Qwiic connector SM04B-SRSS-TB (C160404, added at the owner's request) and the
   FNR6045S100MT inductor (C168076). It was 10. The two through-hole connectors

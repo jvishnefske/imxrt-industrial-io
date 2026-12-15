@@ -680,8 +680,6 @@ def test_the_pwm_setpoint_meets_the_10_bit_target_and_the_filter_holds_it(m):
     assert ao_pwm.settle_half_lsb(bits_=10) < ao_pwm.settle_half_lsb()
     # 20 mA must be reachable at the 3V3 low corner, and so must the 22 mA over-range
     assert ao_pwm.duty(ao_pwm.I_OVER) < 0.45 and ao_pwm.duty(ao_pwm.I_OVER, vdd=3.3 * 0.97) < 0.45
-    # the 100k pull-down costs nothing: the driver's ~50 ohm against 100k
-    assert 50.0 / 100e3 < 1e-3
 
 
 def test_the_loop_driver_is_on_a_shunt_rail_not_on_the_field_rail(m):
@@ -713,11 +711,14 @@ def test_the_loop_driver_is_on_a_shunt_rail_not_on_the_field_rail(m):
     # ... and at the other end nothing is over its rating: 30 V in service, 53.3 V at the TVS clamp
     r_each, cj_w, rd_w = ao_pwm.dissipation(V24_MAX)
     assert r_each < 0.25 * 0.5, "1206 at 250 mW, derated by half"
-    assert cj_w < 0.2, "SOT-23, about 0.3 W at 25 C"
-    assert ao_pwm.surge_current() < 0.5 * PART_RATING["C3113"].get("ik_max", 0.1)
+    # the CJ431's power limit at the top of ITS OWN range (+85 C): (150 - 85) / 417 = 0.156 W
+    assert ao_pwm.cj431_power_limit() == pytest.approx(0.156, abs=0.001)
+    assert cj_w < ao_pwm.cj431_power_limit(), (cj_w, ao_pwm.cj431_power_limit())
+    assert ao_pwm.surge_current() < 0.5 * ao_pwm.CJ431["ik_max"]
     # headroom: the gate needs 3.3 V at 22 mA, the output reaches V+ - 1.7 V
-    assert ao_pwm.vcc_at(ao_pwm.rail_currents(24.0)[0] - ao_pwm.rail_currents(24.0)[1]) - ao_pwm.OPA["voh_drop"] \
-        > ao_pwm.vgs_needed() + 2.0
+    # (the gate needs vgs_needed() = sense voltage + Vgs(th) max = 3.33 V; require 2 V on top of that)
+    i_load = ao_pwm.rail_currents(24.0)[0] - ao_pwm.rail_currents(24.0)[1]
+    assert ao_pwm.vcc_at(i_load) - ao_pwm.OPA["voh_drop"] > ao_pwm.vgs_needed() + 2.0
 
 
 def test_analog_output_sink_fits_the_pwm_range(m):
@@ -1064,9 +1065,8 @@ def test_the_qwiic_connector_is_i2c_on_lpi2c1_with_protection(m, by_ref, core):
     # budget: the cable's conservative limit, on top of the 0.7 A design point, inside the buck
     qwiic_a, board_a = 0.226, BOARD_3V3_A
     assert board_a + qwiic_a < 3.0 * 0.5, "under half the TPS5430's rating, as the Qwiic FAQ asks"
-    # 4k7 pull-up current and the rise time it allows
-    assert V3V3 / 4700.0 < 3e-3, "under the 3 mA I2C sink limit"
-    assert 0.8473 * 4700.0 * 75e-12 < 300e-9, "300 ns rise (Fast-mode 400 kHz) at 75 pF"
+    # 4k7 pull-up current: under the 3 mA I2C sink limit
+    assert V3V3 / 4700.0 < 3e-3
 
 
 def test_the_pogo_footprint_wires_the_arm_10_pin_swd_pinout(m, by_ref, core):

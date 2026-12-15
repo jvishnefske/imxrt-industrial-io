@@ -105,7 +105,9 @@ C13585 is used because it is the basic one.
 |---|---|---|---|---|
 | 86094327313755ELF | *(generated from the DigiKey EDA model, see backplane.md)* | C464622 | extended | imx6 has no backplane header |
 | 45048-99M111 RJ45 2x6 | *(generated, see field-io.md)* | C2942265 | extended | imx6 has only magjacks, and nothing anywhere is a 12-port block |
-| HL2310A | SOT-23 | C7420347 | **preferred** | 12 placed, all discrete outputs. imx6's 2N7002BKW is 310 mA; nothing there is ≥60 V *and* ≥1 A *and* logic-level. HL2310A is the only such part in JLC basic ∪ preferred |
+| HL2310A | SOT-23 | C7420347 | **preferred** | 18 placed: the 12 discrete outputs and the 6 low-side sinks of the 4-20 mA outputs. imx6's 2N7002BKW is 310 mA; nothing there is ≥60 V *and* ≥1 A *and* logic-level. HL2310A is the only such part in JLC basic ∪ preferred |
+| LM2904DR2G | SOIC-8 | C18229 | **preferred** | no counterpart in the imx6 set (it has no op-amp at all): the 4-20 mA loop driver, 3 packages for the six outputs. It runs on an 8.6 V rail, because its 32 V absolute maximum is too close to the 30 V field rail (docs/field-io.md "4-20 mA outputs") |
+| CJ431 | SOT-23 | C3113 | **basic** | no counterpart in the imx6 set: the adjustable shunt reference that makes the LM2904s' 8.6 V supply |
 | SS210 | D_SMA | C14996 | **basic** | imx6 tops out at 40 V (SS54), below the 53.3 V TVS clamp. One 100 V line covers the 24 V input block, the buck catch diode and the solenoid flyback; the cost is Vf 0.85 V vs 0.55 V, ≈0.3 W more in the catch diode |
 | SMBJ33CA | D_SMB | C19077587 | **preferred** | JLC's basic library has exactly 3 TVS parts, none above 12 V standoff; imx6's PSM712 is a 12 V data-line array. hongjiacheng's SMBJ33CA is preferred, Littelfuse's (C83325) extended |
 | SRV05-4 | SOT-23-6 | C7420376 | **preferred** | replaces imx6's USBLC6-2SC6 (C2827654), which is extended |
@@ -121,8 +123,9 @@ C13585 is used because it is the basic one.
 
 Removed from these tables: the 15 µH SWPA6045S buck inductor (C83374, imx6's `15uH`; replaced by
 the shared FNR6045S100MT in the processor-core table above), and the MCP4728T-E/UN DAC (C478093)
-and TLV9302IDR op-amp (C882648), both extended, which went with the six 4-20 mA outputs. None of
-the three is in `bom/unique_parts.csv` any more.
+and TLV9302IDR op-amp (C882648), both extended, which went with the six 4-20 mA outputs and are
+**not fitted** now that the outputs are back: the DAC is a FlexPWM pad and two RC stages, the op-amp
+the LM2904DR2G above. None of the three is in `bom/unique_parts.csv`.
 
 ### Lines the new features deliberately did *not* add
 
@@ -140,7 +143,7 @@ Realised from values already on the BOM instead, to keep the line count down:
 | 4-20 mA shunt 100 Ω / 150 Ω | single 120R into the on-chip ADC | 20 mA → 2.40 V |
 | DO gate resistor 180 Ω (MS1) | 120R | faster slew, same function |
 | 1 kΩ ADC series resistor | 120R | inside the on-chip ADC's RAS ≤ 1 kΩ limit (docs/hdg-verification.md) |
-| two I²C level translators | **not needed**: one 3.3 V I/O domain; the one remaining bus (backplane SMBus) is on hardware LPI2C4. The field I²C bus on LPI2C1 went with the DACs | — |
+| two I²C level translators | **not needed**: one 3.3 V I/O domain; both buses are hardware peripherals: the backplane SMBus on LPI2C4 and the Qwiic connector J4 on LPI2C1 (docs/field-io.md "I²C — two hardware LPI2C buses"). There is no field I²C bus; the DACs it once served are not fitted | — |
 
 ## Open items
 

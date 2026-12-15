@@ -1,11 +1,11 @@
 # design.md: the industrial rack I/O controller — **i.MX RT1062 variant**
 
 Goal: a KiCad project, generated from Python, with a minimum unique BOM and every commodity part
-taken from the imx6 reference design's JLCPCB-basic set. Reference BOM ~115 lines → **44**
+taken from the imx6 reference design's JLCPCB-basic set. Reference BOM ~115 lines → **46**
 (`bom/unique_parts.csv`).
 
 Tooling: `nix develop --extra-experimental-features 'nix-command flakes' -c just check`
-(pytest + BOM budget + ERC + PCB regeneration + DRC summary). Budget: `bom/budget.txt` (44, itemised).
+(pytest + BOM budget + ERC + PCB regeneration + DRC summary). Budget: `bom/budget.txt` (46, itemised).
 **The schematic and PCB are generated** — edit `design/rt1062_core.py` (processor) or
 `design/imx8nano.py` (board), then `just sch` / `just pcb` / `just pinmap`. Never hand-edit
 `kicad/*.kicad_sch` or `kicad/*.kicad_pcb`.
@@ -76,69 +76,69 @@ and 3V3 on TP9, ONOFF and WAKEUP on TP13/TP14; the original 4-pin JST-SH console
 10k pull-ups on both lines stay, because LPUART1 is also the ROM serial-download UART. The board has
 14 DNP pads in all (TP1…TP8, TP9, TP13…TP17). Flashing is unaffected — ROM serial downloader over
 USB-C. **Qwiic / STEMMA QT connector J4** (SM04B-SRSS-TB, C160404, I2C on LPI2C1) took the console
-header's slot at the owner's request, so the line the console header left is back: 44 lines, 7 of them JLC extended SMT.
+header's slot at the owner's request, so the line the console header left is back: 7 JLC extended SMT lines.
 
 **One 3.3 V I/O domain**: every pad bank (`NVCC_GPIO`, `NVCC_EMC`, `NVCC_SD0`, `NVCC_SD1`) is at
 3.3 V, so there is no level translation anywhere and the backplane SMBus (LPI2C4) is a **hardware
 peripheral**. On the i.MX 8M Nano it had to be bit-banged because its single `NVCC_I2C` bank stayed
-at 1.8 V for the PMIC. The field analog I²C bus (LPI2C1 on `GPIO_SD_B1_04/05`) went with the DACs it
-served; those two pads are spare.
+at 1.8 V for the PMIC. The old field analog I²C bus (LPI2C1 on `GPIO_SD_B1_04/05`) went with the DACs it
+served; those two pads now carry the Qwiic bus on J4 (docs/field-io.md "I²C — two hardware LPI2C buses").
 
 **CAN is native FlexCAN** (docs/field-io.md "Ports 1 / 2"): FlexCAN1 on `GPIO_B0_02/03` and
 FlexCAN2 on `GPIO_AD_B0_02/03` (docs/rt1062-pinmap.md) drive the two SN65HVD230 transceivers
-(U14, U15) directly. The `industrial-io`
+(U18, U19) directly. The `industrial-io`
 build needed an MCP2518FD SPI controller and a 40 MHz crystal per bus because the i.MX 8M Nano has
 no CAN peripheral at all; that is 2 BOM lines, 8 placed parts and 3 MCU pads saved. The cost is that
 FlexCAN1/2 are classic CAN, not CAN FD — FlexCAN3 (`GPIO_EMC_36/37`, ALT9) is the FD instance and
-stays reserved. Eight `GPIO_AD_B1_*` ADC1 pads are still reserved for the 4-20 mA inputs.
+stays reserved. The 16 `GPIO_AD_B1_*` pads are the 4-20 mA inputs.
 
 **Industrial I/O** (docs/backplane.md, docs/field-io.md): DIN 41612 C/2 32-way backplane at 24 V;
 **one 12-port (2 × 6) RJ45 block** (Glgnet 45048-99M111, C2942265) owning the front edge, every port
 with the same **+24 V on contact 7 and GND on contact 8** and six signal contacts on three twisted
-pairs. **10 of the 12 ports populated, 46 channels**:
+pairs. **11 of the 12 ports populated: 52 channels plus the two buses, on 64 signal contacts**:
 
 | ports | channels | how |
 |---|---|---|
 | 1–2 | 2 × RS-422 full duplex + 2 × CAN | 2 × SP3485EN per port (driver + receiver, JLC basic) on LPUART4/LPUART5; SN65HVD230 on **native FlexCAN1/2** |
 | 3–5 | **18** digital in | **74HC14** Schmitt, IEC 61131-2 Type 1 load |
-| 6 | spare | +24 V and GND only (it carried the six 4-20 mA outputs) |
-| 7–9 | **16** 4-20 mA in | **on-chip ADC1 (11 ch) + ADC2 (5 ch)**, no external ADC; port 9 carries four |
-| 10–11 | **12** digital out | low-side 60 V FET + 100 V flyback, 0.3 A per channel all-on |
-| 12 | spare | +24 V and GND only |
+| 6 | **6** 4-20 mA out | FlexPWM setpoint, LM2904 (JLC preferred) on an 8.6 V CJ431 rail, HL2310A sink; AO0…AO5 |
+| 7 | spare | +24 V and GND only, contacts 1–6 not connected |
+| 8–9 | **12** digital out | low-side 60 V FET + 100 V flyback, 0.3 A per channel all-on |
+| 10–12 | **16** 4-20 mA in | **on-chip ADC1 (11 ch) + ADC2 (5 ch)**, no external ADC; port 12 carries four (contacts 5–6 unused) |
 
-Ports 1–6 are the upper row and 7–12 the lower; the two spares are one column of the block (port 6
-is directly above port 12). The allocation changed when the processor moved to F.Cu, because its
-ball map is no longer mirrored (`design/fieldmap.py`): it was DI 3–5, AO 6, spare 7, DO 8–9,
-AI 10–12. The ball-to-contact Manhattan total of the chosen layout is 2 308 mm, second best to
-DI 3–5 / AI 8–10 / DO 11–12 at 2 288 mm; it was taken because the empty end column relieves the
-shared guard lane (DO worst protection distance 26.0 mm against 30.0). 58 signal contacts are
-used.
+Ports 1–6 are the upper row and 7–12 the lower. The map is the one the first double-sided board
+had (`design/fieldmap.py`; DI 3–5, AO 6, spare 7, DO 8–9, AI 10–12): with the outputs back in the
+objective, and U1 at `gen.board.BGA_ROT` = 0, the layout search returns it again. A harness made for
+the intermediate map of this branch (DI 3–5, AI 7–9, DO 10–11, ports 6 and 12 spare) does not fit.
+The ball-to-contact Manhattan total of the chosen layout is 2 756 mm, the best contiguous layout
+(`tools/channel_map.py --ports`, docs/field-io.md "Port allocation").
 
-**There are no 4-20 mA outputs on this build.** The six current-sink outputs (AO0…AO5) were removed
-with the MCP4728 DAC (C478093) and the TLV9302 op-amp (C882648): no DAC and no op-amp rated for
-36.7 V or more exists in JLC's basic or preferred library, and each was an extended line. Their
-six HL2310A sink FETs, the field I²C bus and the two `DAC_LDAC` lines went with them
-(`GPIO_AD_B0_00/01` and `GPIO_SD_B1_04/05` are spare pads). Getting them back without an extended
-line would take a PWM + RC setpoint from the MCU and an LM2904 (JLC preferred) on its own ~12 V
-CJ431 shunt rail — a circuit nobody has designed or verified — or accepting the two extended lines
-again (+$6.14 per order on Economic PCBA).
+**The six 4-20 mA outputs are back**, on JLC free parts only. The MCP4728 DAC (C478093) and the
+TLV9302 op-amp (C882648) stay off the card — no DAC and no op-amp rated for 36.7 V or more exists
+in JLC's basic or preferred library, and each was an extended line. The setpoint is a **FlexPWM
+pad** (`GPIO_EMC_33/34/38/39`, `GPIO_AD_B0_00/01`) through two RC stages, an **LM2904DR2G** (C18229,
+JLC preferred) drives an HL2310A sink (the six sinks are Q13–Q18, the discrete outputs Q1–Q12), and
+the op-amps run from an 8.6 V **CJ431** (C3113, basic) shunt rail because their 32 V absolute
+maximum is too close to the 30 V field rail. The circuit has not been built, simulated or measured;
+docs/field-io.md "4-20 mA outputs" is the canonical description.
 
 Plus an **andon LED stack** and a 3-bit backplane slot ID. The field-I/O rebuild arrived with 24
 channels on 6 ports; dropping the PMIC, the LPDDR4, the two SPI CAN controllers and the two I²C ADCs
 paid for the rest.
 
-Neither spare port is short of board area. On the double-sided board, with the six outputs still
-fitted, 12 DO / 24 DI / 16 AI / 6 AO — 58 channels on all twelve ports — placed at **82.0 %** (figure
-from the double-sided board, not re-measured). Filling ports 6 and 12 is an allocation decision
-that has not been taken. See docs/field-io.md "What fits in 100 × 100" and open item 18d.
+Port 7 is spare, and not for lack of area: it is an allocation decision (open item 18d). The FlexPWM
+and ADC pad pools are what bound the 4-20 mA groups (docs/field-io.md "Why this allocation and not
+another"). See docs/field-io.md "What fits in 100 × 100".
 
 **Layout** (docs/stackup.md): 6-layer JLC06161H-3313, **100 × 100 mm** (JLCPCB's lowest 6-layer price
 tier), **single-sided load — every part on F.Cu, the processor included**, its decoupling in a
 2.5 mm band round the package and its balls on a generated dog-bone fan-out of 0.40 / 0.20 mm through
 vias (docs/stackup.md "Single-sided load", "BGA fan-out"). The field block is 29.7 % of F.Cu on its
-own and the connectors with their keep-outs 46.4 %; the board finishes **81.9 % full at 477
-footprints** (80.6 % with U1 on B.Cu; 79.2 % / 453 before the JLC-basic rework, docs/economy-bom.md)
-(docs/field-io.md "What fits in 100 × 100"). The backplane header is placed on its **card-edge datum**, so 7.44 mm of its housing
+own and the connectors with their keep-outs 45.9 %; the board finishes **84.3 % full at 513
+footprints** (8 433 of 10 000 mm²; 81.9 % / 477 before the Qwiic connector, the pogo footprint and
+the outputs came back; 79.2 % / 453 before the JLC-basic rework, docs/economy-bom.md)
+(docs/field-io.md "What fits in 100 × 100"). The DCDC inductor L1 sits right after the BGA, 12 mm
+(centre to centre) from U1. The backplane header is placed on its **card-edge datum**, so 7.44 mm of its housing
 overhangs the rear edge — the one documented exception to "every courtyard stays on the board"
 (docs/backplane.md "Placement datum").
 
@@ -165,9 +165,9 @@ What needs work:
   and the inputs are inverted by the 74HC14. 16 analog inputs are `ADC1` channels IN5–IN15 and
   `ADC2` channels IN0–IN4, which can be sequenced concurrently. Which pad carries which channel
   changed when the processor moved to F.Cu; docs/rt1062-pinmap.md is the generated pad table and
-  the only authority. There are no analog outputs and no DAC to address.
+  the only authority. The six analog outputs are `FLEXPWM` duty cycles (docs/field-io.md "4-20 mA outputs"); there is no DAC to address.
 * **RS-422 is LPUART4 / LPUART5**, not LPUART3 / LPUART2: the analog inputs took the whole
-  `GPIO_AD_B1` bank. There is no field I²C bus.
+  `GPIO_AD_B1` bank. There is no field I²C bus; LPI2C1 on `GPIO_SD_B1_04/05` is the Qwiic bus on J4.
 
 * **Flash driver.** `src/hyperflash.rs` is HyperFlash-specific. QSPI NOR needs its own FlexSPI LUT,
   a new Flash Configuration Block (cf. `fixtures/rt1050-evkb-factory-fcb.bin`) and a 16 MB /
@@ -189,11 +189,11 @@ What needs work:
 | 4 | alternate pin functions | **done** — `data/rt1062_pinmux.csv`, 984 ALT options from NXP's own `fsl_iomuxc.h`; every ALT the design uses is checked against it by a test |
 | 5 | verify items against the HDG / datasheet (docs/hdg-verification.md) | done and applied; open: the **industrial** datasheet IMXRT1060IEC has not been read, and there is no external reset supervisor |
 | 6 | schematic generation: design/rt1062_core.py + design/imx8nano.py → kicad/imx8nano.kicad_sch | done (remaining placeholders in docs/schematic-todo.md) |
-| 7 | ERC clean + BOM within budget | done: 47 lines, 0 ERC errors, **no LCSC `unverified` anywhere** |
-| 8 | PCB: 6-layer, placement, netlist import | partly done: `just pcb` → 100 × 100 mm, **477 footprints, 360 nets, 81.9 % of F.Cu**, single-sided load (nothing on B.Cu), 0 courtyard overlaps, 0.5 mm fan-out apron + 2.5 mm decoupling band round U1, U1's dog-bone fan-out generated (130/130 signal balls proved to escape), plane zones generated; DRC **0 errors** on the generated board. Open: routing the single-sided board (pending, docs/stackup.md "Routing"), RMII length matching, JLC DFM check |
+| 7 | ERC clean + BOM within budget | done: 46 lines, 0 ERC errors, **no LCSC `unverified` anywhere** |
+| 8 | PCB: 6-layer, placement, netlist import | partly done: `just pcb` → 100 × 100 mm, **513 footprints, 372 nets, 84.3 % of F.Cu**, single-sided load (nothing on B.Cu), 0 courtyard overlaps, 0.5 mm fan-out apron + 2.5 mm decoupling band round U1, U1's dog-bone fan-out generated (134/134 signal balls proved to escape, seed 2), plane zones generated; DRC **0 errors** (476 warnings: silk, dangling vias) and ERC 0 on the generated board. Open: routing the single-sided board (pending, docs/stackup.md "Routing"), RMII length matching, JLC DFM check |
 | 9 | footprints | **field RJ45 done** — C2942265 generated from drawing GLG-WL-209 (`tools/gen/footprint.py`), every dimension pinned by `tests/test_gen.py`, not yet offered to a physical part. **DIN 41612 done** — generated from the part’s DigiKey EDA model (digikey.com/en/models/1525750, vendored in `data/`), checked pad for pad against both the model and FCI C-8609-2003 rev G; all three rows drilled, rows a + c loaded. **No placeholder footprints left** (`gen.board.STUB_SIZE` is empty; the HR911130A was the last one and the part is gone). Open: microSD shield pad 11, KSZ8081 exposed-pad size assumed, the RT1062 BGA land is a convention |
 | 10 | backplane: DIN 41612 C/2 pinout, 24 V input, buck | done (docs/backplane.md); re-targeted to 3.3 V on this branch |
-| 11 | field I/O: 12-port block, RS-422 + CAN, DI/DO, 4-20 mA | done (docs/field-io.md): **46 channels on 10 of 12 ports** (12 DO, 18 DI, 16 AI, 2 CAN, 2 RS-422), CAN on native FlexCAN, 4-20 mA in on the native ADCs. The six 4-20 mA outputs were removed with their two extended lines. Board area is not what leaves ports 6 and 12 spare (open item 18d). The ADC pad count is still what stops a 17th analog input |
+| 11 | field I/O: 12-port block, RS-422 + CAN, DI/DO, 4-20 mA | done (docs/field-io.md): **52 channels and two buses on 11 of 12 ports** (12 DO, 18 DI, 16 AI, 6 AO, 2 CAN, 2 RS-422), CAN on native FlexCAN, 4-20 mA in on the native ADCs, 4-20 mA out as FlexPWM + LM2904 (new, unbuilt). Board area is not what leaves port 7 spare (open item 18d). The ADC pad count is still what stops a 17th analog input |
 | 12 | andon stack + user LED | done; C34499 is an assumption for the requested `c3499` |
 | 13 | parts re-sourced to the imx6 basic set | done (docs/parts-from-imx6.md) |
 | 14 | open electrical items | see *Assumptions and unverified items* below |
@@ -230,7 +230,7 @@ in the doc that owns it.
 ### Electrical
 7. **No external reset supervisor on POR_B.** HDG Table 10 #1 *recommends* one with a threshold above
    2.6 V "to guarantee the chip safety during power down"; this board relies on the internal POR
-   module, which the datasheet permits, and brings POR_B to the debug pads (TP12). For a card that can
+   module, which the datasheet permits, and brings POR_B to pad 10 (nRESET) of the Tag-Connect footprint J5. For a card that can
    brown out on a 24 V backplane this should be fitted before production.
    (docs/hdg-verification.md open item 2)
 8. **DCDC_PSWITCH discharge is not analysed.** HDG Table 10 #1 note 2 requires it below 0.5 V before
@@ -279,11 +279,12 @@ in the doc that owns it.
 14. **PHY MDIO and INTRP pull-ups are 1k5, not the datasheet's 1.0 k** (+50 %). MDC runs at ≤ 2.5 MHz.
 15. **No series damping resistor on `FLASH_SCLK`.** Common at 100+ MHz FlexSPI clocks; the trace is
     short and there is no 22R BOM line. Add it if the first board rings.
-16. *(closed by removal)* ~~**The 4-20 mA loop driver runs from the 24 V field rail.**~~ The six
-    4-20 mA outputs, their MCP4728 DACs, TLV9302 op-amps and sink FETs are off the card (see
-    *Industrial I/O* above), so the loop-compliance, Vos and sink-FET dissipation items (16, 16b)
-    no longer describe anything fitted. A replacement output stage would be a new, unverified
-    circuit.
+16. **The 4-20 mA output stage is a new, unbuilt circuit.** The MCP4728 / TLV9302 version (and its
+    loop-compliance and Vos items, old 16 and 16b) is gone; its replacement is a FlexPWM setpoint, an
+    LM2904 on an 8.6 V CJ431 rail and an HL2310A sink (docs/field-io.md "4-20 mA outputs"). Every
+    figure there is arithmetic from datasheet limits (`design/ao_pwm.py`, `tests/test_industrial.py`):
+    nothing has been simulated or measured, the filter ripple and the accuracy are not verified on
+    hardware, and the sink FET's dissipation is arithmetic only.
 17. **Digital inputs are Type 1 on current but not on worst-case thresholds.** The 74HC14 front end
     draws 2.75 mA at 15 V (Type 1 wants ≥ 2 mA; the divider it replaced drew 209 µA) and its typical
     switching points — ON 13.1 V, OFF 7.1 V — sit inside IEC's undefined 5–15 V band. But the
@@ -291,8 +292,9 @@ in the doc that owns it.
     divider can meet both corners; this one guarantees OFF ≤ 4.37 V and ON ≥ 17.43 V. A compliant
     worst case needs a comparator or a dedicated DI front end. (docs/field-io.md)
 18. **No fuse fitted.** The F1 position between `P24V` and `P24V_FIELD` carries a 0 Ω link, and it
-    now feeds twelve field contacts rather than four, at a 4.12 A worst case (4.24 A before the six
-    20 mA output loops were removed). A 5 A PTC or
+    now feeds twelve field contacts rather than four, at a 4.2-4.3 A worst case
+    (`tests/test_industrial.py::test_backplane_24v_contacts_cover_the_current_budget`; it includes the
+    six 20 mA output loops and the 18 mA op-amp rail). A 5 A PTC or
     6.3 A slow-blow is the right part
     (docs/backplane.md "Field 24 V distribution").
 18b. **The CAN pair TVS does not cover the SN65HVD230's −4 V DC bus rating.** The PSM712 stands off
@@ -300,14 +302,14 @@ in the doc that owns it.
     field GND must be common. (docs/field-io.md)
 18c. **CAN has not been clocked, enumerated or driven.** The wiring is from datasheets only; nothing
     has been built or probed.
-18d. **Two field ports are spare, and not for lack of area.** Ports 6 and 12 carry +24 V and GND
+18d. **One field port is spare, and not for lack of area.** Port 7 carries +24 V and GND
     only. The published "the 12th port does not place" result was measured with the Ethernet
     magjack and the debug header fitted; dropping both for DNP pads freed 393 mm² (3.9 % of the
     board, measured), and on the double-sided board 12 DO / 24 DI / 16 AI / 6 AO — 58 channels
     filling all twelve ports — placed at 82.0 % (figure from the double-sided board, not
-    re-measured; it includes the six outputs this build no longer has). The built allocation is 46
-    channels on 10 ports at 78.3 %: filling the spare ports is an allocation decision.
-    (docs/field-io.md "Where the ceiling is, measured")
+    re-measured). The built allocation is 52 channels and two buses on 11 ports at 84.3 % with
+    U1 on F.Cu: filling port 7 is an allocation decision, and no allocation that fills it has been
+    placed on the single-sided board. (docs/field-io.md "Where the ceiling is, measured")
 18e. **No Ethernet magnetics, no Bob-Smith network, no pair-stub impedance work.** The MDI pairs end
     on DNP pads, so this build has an Ethernet PHY and **no working Ethernet port**. A magjack (or
     whatever terminates them) brings its own transformer, common-mode choke and terminations; none of
@@ -317,7 +319,7 @@ in the doc that owns it.
     pads, no Tag-Connect cable has been seated on J5, and no clearance check was done for a probe
     body, a pogo fixture or a tack-on connector around them — the pads were placed on an anchor
     grid, not to a fixture drawing. Same for TP1…TP8.
-19. **No series protection on the 4-20 mA shunts**: 24 V applied to an `AIn` pin puts 4.8 W into a
+19. **No series protection on the 4-20 mA input shunts**: 24 V applied to an `AIn` pin puts 4.8 W into a
     120 Ω 0402. Same exposure as the MS1 reference.
 20. **Analog accuracy is not budgeted end to end** and nothing is calibrated.
 21. **RS-422 is point-to-point only** — each port is two SP3485EN with the driver strapped on
@@ -371,7 +373,7 @@ in the doc that owns it.
 36. **The board is 100 × 100 mm** for JLCPCB's cheapest 6-layer tier; the mechanical envelope of the
     target rack has not been checked. That size is not a standard Eurocard — a 3U card is
     100 × 160 mm — so this board needs its own carrier or an adapter. **With the 12-port block the
-    size is the binding constraint**: the block alone is 29.7 % of F.Cu and the board is 78.3 % full
+    size is the binding constraint**: the block alone is 29.7 % of F.Cu and the board is 84.3 % full
     (docs/field-io.md "What fits in 100 × 100").
 36b. **The two front M3 holes are no longer in the corners** — (4, 67.5) and (96, 67.5), behind the
     field block (`gen.board.HOLE_FRONT_Y`) — so the last 32.5 mm of board, and the block's 6.1 mm
@@ -388,7 +390,7 @@ in the doc that owns it.
     one-layer-per-two-ball-rows guidance, which wants four. The two ways out recorded then were
     via-in-pad on the processor's power balls (a filled-and-capped fab option) or a second inner
     signal layer. The single-sided board takes neither: via-in-pad and filled/capped vias are now
-    excluded (`tools/via_policy.py`), and instead the generated fan-out proves all 130 signal balls
+    excluded (`tools/via_policy.py`), and instead the generated fan-out proves all 134 signal balls
     escape over the same three layers on plain through vias (docs/stackup.md "BGA fan-out"). Whether
     the whole board then routes to zero open connections is not yet known: the route is pending
     (docs/stackup.md "Routing").

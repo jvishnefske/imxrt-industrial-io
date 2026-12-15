@@ -7,8 +7,11 @@ and again on 2026-12-12; the class is a column of `bom/unique_parts.csv`, and
 `tests/test_economy.py` holds this document, that column and the design to each other.
 
 Two passes got here. The first (commit 46232b0) put every resistor and capacitor on a basic part
-and took the extended SMT lines from 14 to 10. The second, this one, takes them from 10 to **6**
-and moves the processor to the top side, so that **every assembled part is on F.Cu**.
+and took the extended SMT lines from 14 to 10. The second took them from 10 to **6** and moved the
+processor to the top side, so that **every assembled part is on F.Cu**. Three owner requests since
+then changed the count: the Qwiic connector (+1 extended SMT line, **7**), the one inductor
+(C168076, no change in count) and the 4-20 mA outputs back on a preferred op-amp and a basic shunt
+regulator (+2 lines, neither of them charged a fee).
 
 ## The rules being designed to
 
@@ -35,30 +38,36 @@ number of lines of any kind.
 
 | | before (f956d88) | first pass (46232b0) | now |
 |---|---|---|---|
-| unique BOM lines | 47 | 47 | **44** |
-| basic | 29 | 31 | 31 |
-| preferred extended (free on Economic) | 2 | 4 | 4 |
-| extended, SMT (fee each) | 14 | 10 | **7** (6 before the Qwiic connector) |
+| unique BOM lines | 47 | 47 | **46** |
+| basic | 29 | 31 | 32 |
+| preferred extended (free on Economic) | 2 | 4 | 5 |
+| extended, SMT (fee each) | 14 | 10 | **7** (6 between the passes, before the Qwiic connector) |
 | extended, through-hole (hand-fitted, not on the JLC BOM) | 2 | 2 | 2 |
 | Economic feeder fees, SMT lines × $3.07 | $42.98 | $30.70 | **$21.49** |
-| ... if the two THT connectors were put on the JLC order and charged | $49.12 | $36.84 | $24.56 |
-| Standard feeder fees, SMT lines × $1.53 | $68.85 (45) | $68.85 (45) | $62.73 (41) |
+| ... if the two THT connectors were put on the JLC order and charged | $49.12 | $36.84 | $27.63 |
+| Standard feeder fees, SMT lines × $1.53 | $68.85 (45) | $68.85 (45) | $67.32 (44) |
 | assembly sides | 2 (U1 on B.Cu) | 2 (U1 on B.Cu) | **1** |
-| placed footprints / F.Cu occupancy | 453 / 79.2 % | 477 / 80.6 % | 433 / **78.3 %** |
+| placed footprints / F.Cu occupancy | 453 / 79.2 % | 477 / 80.6 % | 513 / **84.3 %** |
 
-**The target was half of ten, i.e. five, and it is not reached: six is the floor under the
+(The "now" column is the generated board: 513 footprints, 372 nets, 8 433 of 10 000 mm² of F.Cu,
+`tools/area_budget.py`. It carries 56 channels where the earlier columns carried 52 or 46; the
+extra footprints are the 4-20 mA outputs and the Qwiic connector.)
+
+**The target was half of ten, i.e. five, and it is not reached: seven is the floor under the
 owner's keep list.** Four lines have no substitute at all (processor, Ethernet PHY, 24 MHz
-crystal, a power inductor), and the owner decided to keep USB-C and microSD as they are. Six
-lines is what that leaves. Getting to five means giving up one of the last two — see "Options
-not taken".
+crystal, a power inductor); the owner decided to keep USB-C and microSD as they are, and asked
+for the Qwiic connector, which is extended too. Seven lines is what that leaves (six before the
+Qwiic connector). Getting to five means giving up two of those last three — see "Options not
+taken".
 
 **Every resistor and every capacitor on the card is a basic part.** Of the other passives
 and discretes, three are not, each because the basic library has nothing that does the job:
 the one power inductor and the 24 MHz crystal (extended), and the 33 V TVS (preferred, so free).
 
-What the second pass cost in function, in one place:
+What the first pass did, before and after, in one place (U1 was still on B.Cu, so the occupancy
+is the double-sided figure; the "now" column above is the current board):
 
-| removed | LCSC | what the card loses |
+| | before (f956d88) | after (46232b0) |
 |---|---|---|
 | unique BOM lines | 47 | 47 |
 | basic | 29 | **31** |
@@ -69,10 +78,7 @@ What the second pass cost in function, in one place:
 | ... if the two THT connectors were put on the JLC order and charged | $49.12 | $36.84 |
 | Standard feeder fees, 45 SMT lines × $1.53 | $68.85 | $68.85 |
 | parts changed, per board at 1-off prices | $2.88 | $1.60 |
-| placed footprints / F.Cu occupancy | 453 / 79.2 % | 477 / 81.9 % ⁽¹⁾ |
-
-⁽¹⁾ U1 now counted on F.Cu: since the single-sided load (docs/stackup.md "Single-sided load") all
-477 footprints are on the top side. With U1 on B.Cu it was 476 on F.Cu at 80.6 %.
+| placed footprints / F.Cu occupancy | 453 / 79.2 % | 477 / 80.6 % |
 
 The "before" classes are the live ones, not the old BOM's flags: that file's Y/N column was the
 *reused-from-the-imx6-board* flag, and its "(JLC basic)" remarks were wrong in both directions —
@@ -80,19 +86,15 @@ W25Q128JVSIQ, the 32.768 kHz crystal, SS210, the four 0805 LEDs, 74HC14D and the
 basic; USBLC6-2SC6 (TECH PUBLIC), the 24 MHz crystal, USB-C, microSD, the JST header and the
 15 µH inductor are extended.
 
-**Every resistor and every capacitor on the card is now a basic part.** Of the other passives
-and discretes, four are not, each because the basic library has nothing that does the job:
-the two power inductors and the 24 MHz crystal (extended), and the 33 V TVS (preferred, so free).
-
 ## Does the board qualify for Economic PCBA?
 
 **On placement side, yes: it is single-sided.** U1 (MAPBGA-196) moved from B.Cu to F.Cu, so all
-477 footprints are on the top side (docs/stackup.md "Single-sided load"), and Economic places one
+513 footprints are on the top side (docs/stackup.md "Single-sided load"), and Economic places one
 side. What is still unverified is listed below the table.
 
 | check | this board | |
 |---|---|---|
-| one placement side | all 477 footprints on F.Cu, nothing on B.Cu | ok |
+| one placement side | all 513 footprints on F.Cu, nothing on B.Cu | ok |
 | layers, thickness | 6, 1.6 mm | ok |
 | stack-up | JLC06161H-3313, a JLC catalogue stack-up | ok (assumed "standard"; confirm on the order page) |
 | outline | 100 × 100 mm; J6 and J7 housings overhang two edges | ok for size; the overhang is not something the page speaks to |
@@ -104,8 +106,8 @@ side. What is still unverified is listed below the table.
 | quantity | — | 2–50 |
 | surface finish / colour for Economic | not read: the page's "PCB Specs for Economic PCBA" table did not load | open |
 
-Fees on that path, from the table above: setup $8.18 + stencil $1.53, $3.07 for each of the 10
-unique extended SMT lines = $30.70, preferred and basic lines free; through-hole $3.58 per order
+Fees on that path, from the table above: setup $8.18 + stencil $1.53, $3.07 for each of the 7
+unique extended SMT lines = $21.49, preferred and basic lines free; through-hole $3.58 per order
 + $0.0164 per joint only if J6 and J7 go on the JLC order (today they are hand-fitted after delivery,
 `fab/imx8nano-bom-manual.csv`). The Standard two-sided path ($51.12 + $16.42
 setup and stencil, $1.53 per line) is no longer needed.
@@ -118,12 +120,14 @@ How it got here -- the three ways forward this section used to list, cheapest fi
    needed.
 3. ***Move U1 to the top side*** -- **done** (commit 4608e31). Its decoupling moved from directly
    opposite the power balls into a band round the package, the BGA got a generated dog-bone fan-out
-   on through vias, and the board still fits: 81.9 % of the outline (docs/stackup.md "Decoupling
-   around the BGA", "BGA fan-out").
+   on through vias, and the board still fits: 84.3 % of the outline with every channel and the Qwiic
+   connector on it (docs/stackup.md "Decoupling around the BGA", "BGA fan-out").
 
-Routing status (docs/stackup.md "The single-sided route"): routed with `tools/route.sh`,
-**90 open connections** (97 with the earlier 0.45 mm via), 0 DRC errors, every via a plain through 0.40 / 0.20 mm via outside every
-pad, nothing on the bottom. It is not orderable until those 90 are closed; no routed board is committed.
+Routing status: **unrouted** (see "Routing status" below). An earlier single-sided board was routed with
+`tools/route.sh` (docs/stackup.md "The single-sided routes": 90 open connections, 0 DRC errors, every via a
+plain through 0.40 / 0.20 mm via outside every pad, nothing on the bottom), but the schematic has changed under
+it since and it was deleted. The generated board has 0 DRC errors (476 warnings: silk, dangling vias) and ERC
+is clean; it is not orderable until `just kopt` has routed it.
 
 Still not verified:
 * the Economic "PCB Specs" table: surface finish and colour, and whether ENIG and the
@@ -194,14 +198,16 @@ Removed in the first pass: **220u/10V polymer, C2939793, extended** — the TPS5
 capacitor, replaced by 10u/50V (an existing basic line) and a compensation network of existing
 values plus `1n`.
 
-Removed in the second pass: **SM04B-SRSS-TB C160404**, **MCP4728T-E/UN C478093**,
-**TLV9302IDR C882648**, and the two Sunlord inductors **C38117** and **C83374**, which became
-the one C2849537. `tests/test_economy.py::REMOVED` keeps all five off the BOM.
+Removed in the second pass: **SM04B-SRSS-TB C160404** (the console header; the same part came back
+later as the Qwiic connector J4, the row above), **MCP4728T-E/UN C478093**, **TLV9302IDR C882648**
+(neither came back with the 4-20 mA outputs), and the two Sunlord inductors **C38117** and **C83374**,
+which became the one C2849537 and then the one C168076. The PNLS6045-100M C2849537 is off the BOM
+too. `tests/test_economy.py::REMOVED` keeps C478093, C882648, C38117, C83374 and C2849537 off it.
 
 ## Remaining non-basic lines
 
 Preferred (no fee on Economic): HL2310A C7420347, SN65HVD230DR C12084, SMBJ33CA C19077587,
-SRV05-4 C7420376.
+SRV05-4 C7420376, LM2904DR2G C18229.
 
 Extended, SMT, $3.07 each on Economic — 7 lines, $21.49:
 
@@ -403,32 +409,18 @@ replaces. A 5.25–5.5 V VBUS is above standoff and below breakdown — leakage,
   against 2 × 15p + stray ≈ 11.5 pF; ESR 50 Ω max; **drive level 200 µW max**, where NXP's table
   allows the oscillator up to 250 µW — not checked further.
 
-### What was removed: the 4-20 mA outputs
+### What was removed, and came back: the 4-20 mA outputs
 
-The six current outputs were an MCP4728 (quad 12-bit I²C DAC; the RT1062 has no DAC) setting a
-TLV9302 (40 V op-amp on the 24 V field rail) that drove an HL2310A as a ground-referenced
-current sink. Two extended lines, and JLC has nothing free that does either job:
-
-* **DAC.** No DAC of any kind is basic or preferred.
-* **Op-amp.** LM358DR2G (basic, 0–70 °C) and LM2904DR2G (preferred, −40…+105 °C) are
-  pin-compatible, but onsemi specifies both at VCC = 30 V with an absolute maximum of 32 V.
-  `P24V_FIELD` runs to 30 V in normal service (IEC 61131-2) and its TVS does not start to conduct
-  until 36.7 V, so there is a 32–36.7 V band in which nothing protects them, and no TVS fits
-  between a 30 V working rail and a 32 V limit. The TLV9302 is rated 40 V (42 V abs).
-
-A substitute that "truly meets the electrical need" therefore does not exist as a part swap, and
-a DNP footprint for a 10-lead MSOP and three SOIC-8s — with 40 fitted passives around them doing
-nothing — is not a breakout pad. So the feature is deleted, not hidden: no DAC, no op-amp, no
-sink FETs, no setpoint nets, and `tests/test_industrial.py::test_there_are_no_4_20ma_outputs`
-pins that. What is left behind for a later revision: port 6 (spare, still carrying +24 V and
-GND on contacts 7/8), the LPI2C1 pads `GPIO_SD_B1_04/05`, and `GPIO_AD_B0_00/01`.
-
-Bringing the outputs back without an extended line is a new circuit, not a substitution: a PWM
-pad and an RC filter as the setpoint instead of the DAC, and an LM2904 on its own ~12 V
-shunt-regulated rail (CJ431 is basic) instead of the TLV9302 — about 7 mV of offset (0.7 % of
-span through the 60 Ω sense, against 0.29 %), PWM ripple to filter, and a rail to verify. Nobody
-has designed or tested it. Bringing them back *with* two extended lines is `git revert` and
-$6.14 per order.
+The six current outputs were an MCP4728 (quad 12-bit I²C DAC) setting a TLV9302 (40 V op-amp on the
+24 V field rail) that drove an HL2310A as a current sink: two extended lines. They were removed in
+the half-extended rework, because JLC has no free DAC and no free op-amp rated for the 30 V field
+rail, and they are **back** at the owner's request ("replace DAC and op amp with basic or
+promotional") as a new circuit: a FlexPWM setpoint with two RC stages instead of the DAC, and an
+LM2904DR2G (C18229, preferred) on an 8.6 V rail made by a CJ431 (C3113, basic) instead of the
+TLV9302. The two extended lines stay gone, the extended SMT count stays at 7, and the BOM goes from
+44 to 46 lines. The circuit, its accuracy arithmetic and the reason for the 8.6 V rail are in
+docs/field-io.md "4-20 mA outputs"; it has not been built, simulated or measured. The MCP4728 and
+the TLV9302 stay off the BOM (`tests/test_economy.py::REMOVED`).
 
 ### The console header is gone, and the connector slot is the Qwiic connector
 
@@ -447,57 +439,69 @@ UART. Cost: a console needs two soldered wires or pogo pins instead of a plug.
 
 ### U1 on the top side
 
-Economic PCBA places one side. The processor was the one part on B.Cu; it is on F.Cu now, turned
-180°, and its decoupling stands in a 3.75 mm ring beside the package instead of opposite the
-balls. docs/stackup.md "Single-sided load" has the measurements. In short:
+Economic PCBA places one side. The processor was the one part on B.Cu; it is on F.Cu now, unrotated
+(`gen.board.BGA_ROT` = 0), with a 0.5 mm fan-out apron kept clear of every part and a 2.5 mm band
+beyond it reserved for its decoupling (`FANOUT_APRON`, `BGA_CHANNEL`), instead of its decoupling
+standing opposite the balls. docs/stackup.md "Single-sided load" and "Decoupling around the BGA"
+have the method. In short (the "single-sided" column is read off the generated board, pad to
+nearest ball of the same net, `tools/area_budget.py` and `tools/place_metric.py`; the other column
+is the old double-sided board):
 
 | | double-sided (46232b0) | single-sided (now) |
 |---|---|---|
-| F.Cu occupancy | 80.6 % (477 parts on two sides) | 78.3 % (433 parts, one side) |
-| LDO-output caps, pad to ball | 3.7–7.9 mm | 2.3–6.4 mm |
-| VDD_SOC caps, pad to ball | 0.5–2.4 mm | 6.5–8.8 mm |
-| HDG 3V3 decoupling (21 parts), pad to ball | 0.2–4.2 mm | 3.8–8.7 mm, median 6.3 |
-| DCDC inductor, pad to `DCDC_LP` ball | 15.1 mm | 3.2 mm |
-| 24 MHz crystal, pad to ball | 11.0 / 13.9 mm | 6.9 / 8.6 mm |
-| placement wirelength (HPWL) | 10 180 mm | 8 463 mm |
-| busiest side of U1's escape | 1.09 × capacity | 0.91 × |
+| F.Cu occupancy | 80.6 % (477 parts on two sides) | 84.3 % (513 parts, one side) |
+| LDO-output caps, pad to ball | 3.7–7.9 mm | 11.5–19.5 mm |
+| VDD_SOC caps, pad to ball | 0.5–2.4 mm | 5.2–7.4 mm |
+| HDG 3V3 decoupling (21 parts), pad to ball | 0.2–4.2 mm | 2.6–8.8 mm, median 4.9 |
+| DCDC inductor L1, pad to nearest `DCDC_LP` ball | 15.1 mm | 10.0 mm (12 mm centre to centre) |
+| 24 MHz crystal, pad to ball | 11.0 / 13.9 mm | 23.0 / 23.9 mm |
+| placement wirelength (HPWL) | 10 180 mm | 10 794 mm |
 
-The two rows that got worse are the price: the VDD_SOC and 3V3 decoupling is further
-from the balls than it was through the board (about 6 mm on VDD_SOC, 4 mm on 3V3). The In1 ground plane is 0.1 mm under those parts
-and the In3 3V3 plane feeds the balls directly, but HDG Table 2's "next to the balls" is met
-less well than it was, and nobody has measured the rails. **There was room**: the area budget
-did not force any feature out (`tools/area_budget.py`: 7 831 mm² of 10 000).
+The wirelength is not a like-for-like figure: the single-sided board carries 56 channels and the
+double-sided one 52. The rows that got worse are the price: the decoupling is further from the
+balls than it was through the board (the four LDO-output rails worst of all), and the crystal sits
+well away from the processor. The In1 ground plane is 0.1 mm under those parts and the In3 3V3
+plane feeds the balls directly, but HDG Table 2's "next to the balls" is met less well than it was,
+and nobody has measured the rails. **There was room**: the area budget did not force any feature
+out (`tools/area_budget.py`: 8 433 mm² of 10 000, with the 4-20 mA outputs and the Qwiic connector
+on the card).
 
 ## Options not taken (each is a decision for the owner)
 
+The card is at 7 extended SMT lines; each of the first four options takes one off, and **5 needs two of them**.
+
 | option | saves | costs |
 |---|---|---|
-| **5 extended lines:** microSD socket → DNP pads | 1 extended line, the last one to "half" | no removable media; USDHC1 on eight pads. The owner said keep it |
-| **5 extended lines:** USB-C → DNP pads | 1 extended line | **no USB serial download** — the only way to program a blank card without a debug probe. Not recommended |
-| DNP the KSZ8081 PHY (this card has no Ethernet jack) | 1 extended line, $1.33/board | Ethernet cannot be added by fitting a jack alone. Would also reach 5 |
+| Qwiic connector J4 → DNP pads | 1 extended line (7 → 6) | no plug-in I²C sensor port; the owner asked for it |
+| microSD socket → DNP pads | 1 extended line | no removable media; USDHC1 on eight pads. The owner said keep it |
+| USB-C → DNP pads | 1 extended line | **no USB serial download** — the only way to program a blank card without a debug probe. Not recommended |
+| DNP the KSZ8081 PHY (this card has no Ethernet jack) | 1 extended line, $1.33/board | Ethernet cannot be added by fitting a jack alone. |
 | a larger inductor (SXN SMDRI127-100MT, 12 × 12 mm, 9 A) | saturation above the TPS5430's 6 A limit | 150 mm² instead of 44, on both converters |
-| 4-20 mA outputs back on PWM + LM2904 + a 12 V CJ431 rail | the six outputs, at 0 extended lines | a new, unverified circuit (above) |
+| ~~4-20 mA outputs back on PWM + LM2904 + a CJ431 rail~~ | **done**, at 0 extended lines (46 lines) | a new, unverified circuit (docs/field-io.md "4-20 mA outputs") |
 | `100n` and `100n/50V` on one 50 V line | 1 line (Standard only) | $0.30/board |
 
 ## Routing status
 
-**No routed board is committed.** `kicad/imx8nano.kicad_pcb` was regenerated twice: by the JLC-basic
-rework (477 footprints, 360 nets, the placement moved wherever the 24 added parts pushed it) and then
-by the single-sided load (commit 4608e31: U1 on F.Cu with its dog-bone fan-out emitted as copper).
-The routed board that was committed before (`kicad/imx8nano.routed.kicad_pcb`, 453 footprints, the
-old nets, U1 on B.Cu) no longer matches the netlist or the placement and was removed from this branch
-rather than left looking valid; it is at `git show f956d88:kicad/imx8nano.routed.kicad_pcb`.
-`tools/route.sh` has to be run again (about two hours) before `just fab` has a board to package;
-`kicad/kopt.toml` now carries the single-sided gate (`bottom_allow = []`), the `U1-fanout` region and
-the `[place]` / `[spread]` movable and frozen refs.
+**The board is unrouted, and no routed board is committed.** `kicad/imx8nano.kicad_pcb` was regenerated
+by the JLC-basic rework, then by the single-sided load (commit 4608e31: U1 on F.Cu with its dog-bone
+fan-out emitted as copper), then by the Qwiic connector, the one inductor and the 4-20 mA outputs
+(now 513 footprints, 372 nets, all on F.Cu). Each routed board that was committed before it
+(`kicad/imx8nano.routed.kicad_pcb`: first the 453-footprint double-sided one, then a single-sided one
+with 90 open connections) no longer matched the netlist or the placement and was deleted rather than
+left looking valid; the first is at `git show f956d88:kicad/imx8nano.routed.kicad_pcb`.
+On the generated board DRC reports 0 errors (476 warnings: silk, dangling vias) and ERC 0.
+**The next job is `nix develop -c just kopt`** (`tools/route.sh`, about two hours) before `just fab`
+has a board to package; `kicad/kopt.toml` carries the single-sided gate (`bottom_allow = []`), the
+`U1-fanout` region and the `[place]` / `[spread]` movable and frozen refs.
 
-The port map of the field block changed with the processor's orientation (docs/field-io.md):
-digital inputs stay on ports 3–5, the 4-20 mA inputs move to 7–9, the discrete outputs to
-10–11, and ports 6 and 12 — one column of the block — are spare.
+The port map of the field block changed with the processor's orientation and again with the outputs
+(docs/field-io.md): ports 1–2 are the buses, 3–5 the digital inputs, **6 the six 4-20 mA outputs**,
+7 spare (contacts 1–6 not connected, +24 V and GND as on every port), 8–9 the discrete outputs and
+10–12 the 4-20 mA inputs (port 12 contacts 5–6 unused).
 
-Refdes moved: the DACs and op-amps are gone, so the CAN transceivers are U14/U15; L1 is the
-on-chip DCDC's inductor and L2 the buck's; Q1–Q12 are the output FETs; C and R numbers after
-the buck section shifted.
+Refdes moved: L1 is the on-chip DCDC's inductor and L2 the buck's; Q1–Q12 are the discrete-output
+FETs and Q13–Q18 the 4-20 mA sinks; the ICs and the C and R numbers after the buck section
+shifted.
 
 ## Keeping it true
 

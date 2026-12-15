@@ -1,8 +1,8 @@
 # BOM rationalization
 
-**Reference i.MX6 BOM: ~115 unique lines. This board: 44** (see ../bom/unique_parts.csv). By ref
-class: U 8, D 9 (5 LEDs + 4 diodes), C 10, R 8, J 5, L 1, Y 2, Q 1. By JLC class: 31 basic,
-4 preferred, 7 extended SMT (MIMXRT1062CVL5B C2990557, KSZ8081RNBCA C89763, 24 MHz crystal C70590,
+**Reference i.MX6 BOM: ~115 unique lines. This board: 46** (see ../bom/unique_parts.csv). By ref
+class: U 10, D 9 (5 LEDs + 4 diodes), C 10, R 8, J 5, L 1, Y 2, Q 1. By JLC class: 32 basic,
+5 preferred, 7 extended SMT (MIMXRT1062CVL5B C2990557, KSZ8081RNBCA C89763, 24 MHz crystal C70590,
 USB-C C165948, microSD C585350, the Qwiic connector SM04B-SRSS-TB C160404, FNR6045S100MT inductor
 C168076) and 2 extended through-hole, hand-fitted (DIN header C464622, RJ45 block C2942265).
 
@@ -10,15 +10,24 @@ It was 47 until four lines came off: the console header SM04B-SRSS-TB (C160404),
 (C478093), the TLV9302 op-amp (C882648), and one of the two inductors (10 µH SWPA4030S C38117 and
 15 µH SWPA6045S C83374 became a single 10 µH inductor, first the PNLS6045-100M C2849537, now the
 cjiang FNR6045S100MT C168076). That took the extended SMT lines from 10 to 6. **It cost the six
-4-20 mA outputs** — no DAC and no op-amp tolerant of the 24 V rail exists in JLC's basic or
-preferred library — and the plug-in console connector.
+4-20 mA outputs for a while** — no DAC and no op-amp tolerant of the 24 V rail exists in JLC's
+basic or preferred library — and the plug-in console connector.
 
-Then one line came back at the owner's request: SM04B-SRSS-TB (C160404) as J4, the Qwiic / STEMMA QT
-connector (I2C on LPI2C1). That makes **44 lines and 7 extended SMT lines**. The Tag-Connect pogo
-footprint J5 is copper, not a part, so it adds no line.
+Then two steps took it back up, both at the owner's request (itemised in `bom/budget.txt`):
+
+* **43 → 44, the Qwiic connector.** SM04B-SRSS-TB (C160404) came back as J4, the Qwiic / STEMMA QT
+  connector (I2C on LPI2C1), which makes the **7 extended SMT lines**. The Tag-Connect pogo
+  footprint J5 is copper, not a part, so it adds no line. The inductor swap in between (the
+  PNLS6045-100M for the cjiang FNR6045S100MT, C168076) changed the part number of the one
+  inductor line, not the count.
+* **44 → 46, the 4-20 mA outputs back.** LM2904DR2G (C18229, **preferred**, no fee) as the loop
+  driver and CJ431 (C3113, **basic**) as the shunt regulator of its 8.6 V rail; the DAC is a
+  FlexPWM pad and two RC stages from existing lines, and the six sink FETs are more HL2310A
+  (docs/field-io.md "4-20 mA outputs"). The MCP4728 and the TLV9302 stay off the BOM, and the
+  extended SMT lines stay at 7.
 
 The i.MX 8M Nano variant of the same board was 46 lines. At the fork this board was **+1 line and
-−53 placed parts** (265 → 212 footprints); it places 437 footprints today (14 DNP pads, 4 mounting
+−53 placed parts** (265 → 212 footprints); it places 513 footprints today (14 DNP pads, 4 mounting
 holes, the J5 pogo footprint, which has no LCSC number, and the assembled parts, which do).
 `bom/budget.txt` itemises the moves line by line and says why.
 
@@ -62,11 +71,13 @@ holes, the J5 pogo footprint, which has no LCSC number, and the assembled parts,
   BOM lines**: TP1…TP8 for the PHY's MDI pairs, centre taps and LED outputs, the Tag-Connect pogo
   footprint J5 for SWD, and test pads TP9, TP13…TP15 for 3V3/ONOFF/WAKEUP/GND and TP16/TP17 for the
   console TXD/RXD — 14 pads in all (docs/field-io.md "Debug and console access"). See
-  `bom/budget.txt` for the itemised history (26 → 52 → 49 → 47 → 43, then 44).
-- **Field analog outputs: none.** The MCP4728 DAC and the TLV9302 op-amp were both extended lines
-  with no basic or preferred substitute, and the six 4-20 mA outputs they made were removed with
-  them, along with the field I²C bus and six HL2310A sink FETs (18 → 12 placed, all discrete
-  outputs). The sixteen 4-20 mA inputs use the on-chip ADC and are unchanged.
+  `bom/budget.txt` for the itemised history (26 → 52 → 49 → 47 → 43, then 44 with the Qwiic connector and 46 with the outputs).
+- **Field analog outputs: six, on free parts.** The MCP4728 DAC and the TLV9302 op-amp were both
+  extended lines with no basic or preferred substitute and were removed, outputs and all; the outputs
+  came back (43 → 46 above) as a FlexPWM setpoint, an LM2904DR2G (preferred) on an 8.6 V rail made by
+  a CJ431 (basic), and six more HL2310A sink FETs (12 → 18 placed: 12 discrete outputs + 6 AO sinks).
+  The DAC and the TLV9302 remain off the BOM. The sixteen 4-20 mA inputs use the on-chip ADC and are
+  unchanged.
 
 ## LCSC verification
 
@@ -83,6 +94,8 @@ Looked up for this branch (as of 2026-12-05 unless the row says otherwise, all v
 | KSZ8081RNBCA-TR | **C89763** | 633 in stock, USD 0.73 | LCSC product page |
 | W25Q128JVSIQ | **C97521** | JLC **basic**, SOIC-8-208mil | JLCPCB part page |
 | Q13FC1350000400 32.768 kHz | **C32346** | JLC basic, SMD3215-2P | LCSC / JLCPCB part page |
+| LM2904DR2G | **C18229** | JLC **preferred** (live 2026-12-14) | docs/field-io.md "4-20 mA outputs" |
+| CJ431 | **C3113** | JLC **basic** (live 2026-12-14) | docs/field-io.md "4-20 mA outputs" |
 | cjiang FNR6045S100MT 10 µH | **C168076** | JLC **extended**, 35 176 in stock on 2026-12-14; 10 µH ±20 %, Isat 3.2 A and Irms 2.45 A guaranteed (3.5 / 2.7 A typical), DCR 62 mΩ max (48 typical), 6.0 × 6.0 × 4.5 mm max. Replaces C38117 and C83374 (both "NOT LISTED" by `tools/jlc_class.py` on 2026-12-12) and the PNLS6045-100M C2849537 | JLCPCB part page / cjiang FNR-series catalogue |
 
 Remaining plausibility concerns, carried over: `C52923`'s voltage rating must be ≥ 10 V

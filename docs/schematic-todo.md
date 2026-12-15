@@ -4,11 +4,11 @@
 (design.md "Naming"). The processor core is `design/rt1062_core.py`, the backplane / field I/O
 sections are in `design/imx8nano.py`.
 
-Result: **44 unique BOM lines** (itemised in bom/budget.txt; 7 of them JLC extended SMT lines),
-**437 footprints** (the assembled parts with an LCSC number, the J5 Tag-Connect pogo footprint, 14 DNP
-pads and 4 grounded M3 holes) on the generated PCB, all assembled parts on F.Cu. The net count was
-not re-counted after the Qwiic connector and the pogo footprint went in (it was 332 before). The board is **unrouted**. ERC (not re-run for
-this doc update): **0 errors, 0 non-ignored warnings**. The listed-but-ignored warnings are
+Result: **46 unique BOM lines** (itemised in bom/budget.txt: 32 basic, 5 preferred and 9 extended, 7
+of the extended ones SMT), **513 footprints** (494 assembled parts with an LCSC number, the J5
+Tag-Connect pogo footprint, 14 DNP pads and 4 grounded M3 holes) and **372 nets** on the generated
+PCB, all of them on F.Cu. The board is **unrouted** (DRC on the generated board: 0 errors, 476
+warnings, silk and dangling vias). ERC: **0 errors, 0 non-ignored warnings**. The listed-but-ignored warnings are
 `lib_symbol_issues` + `footprint_link_issues`: the generated `gen:` symbols and the `imx8nano:`
 footprint are not in a library table yet; resolve when the sym/fp libs are installed in the project.
 
@@ -75,11 +75,14 @@ unverified items" and in the owning doc's "Open items".
   3.3 V load is limited to 2.0 A (`I_LOAD_LIMIT`, `design/buck_comp.py`; docs/backplane.md).
 - **SP3485EN-L/TR** [MaxLinear SP3485 pin table]: 1 RO, 2 /RE, 3 DE, 4 DI, 5 GND, 6 A, 7 B, 8 VCC.
   Two per RS-422 port: driver (DE = /RE = 3V3) and receiver (DE = /RE = DI = GND).
-- *(removed)* ~~**MCP4728T-E/UN**~~ and ~~**TLV9302IDR**~~: the DAC and the 40 V op-amp of the six
-  4-20 mA outputs are off the card, and the outputs with them (no AO nets, no `FIO_SCL`/`FIO_SDA`,
-  no `DAC_LDAC0/1`; `GPIO_SD_B1_04/05` and `GPIO_AD_B0_00/01` are spare pads). Nothing about
-  either part is left to verify. Getting the outputs back without an extended line would need a
-  new circuit (PWM + RC setpoint, LM2904 on its own ~12 V shunt rail) that nobody has designed.
+- *(removed)* ~~**MCP4728T-E/UN**~~ and ~~**TLV9302IDR**~~: the DAC and the 40 V op-amp of the
+  first 4-20 mA outputs are off the card (no `FIO_SCL`/`FIO_SDA`, no `DAC_LDAC0/1`). Nothing about
+  either part is left to verify.
+- **LM2904DR2G** (onsemi, C18229, SOIC-8, JLC preferred), U15..U17, two op-amps each, the loop
+  drivers of the six 4-20 mA outputs that came back: 1 OUTA, 2 INA-, 3 INA+, 4 GND, 5 INB+, 6 INB-,
+  7 OUTB, 8 VCC. **CJ431** (C3113, SOT-23, JLC basic), U14, the 8.6 V shunt rail the op-amps run
+  from: 1 REF, 2 CATHODE, 3 ANODE (JCET datasheet, as quoted in `bom/unique_parts.csv`). The stage
+  is new and has not been built, simulated or measured (docs/field-io.md "4-20 mA outputs").
 - **HL2310A** [Zhuhai Hongjiacheng datasheet function diagram, SOT-23]: 1 G, 2 S, 3 D.
 - **PSM712-LF-T7** [ProTek 05094.R13, SOT-23]: pin 3 = common/GND, pins 1 and 2 = the protected lines.
   Asymmetric: 12 V standoff with the line positive, 7 V with it negative. JLC mislabels it
@@ -103,13 +106,15 @@ unverified items" and in the owning doc's "Open items".
   test rather than estimated.
 - Buck re-targeted from 5 V to **3.3 V** in one stage; `VBUS_5V` no longer exists, and the USB-C
   bench-power DNP link was removed. (The 4-20 mA loop driver that could not follow the rail down
-  — a TLV9302 on P24V_FIELD — has since been removed with the 4-20 mA outputs.)
+  — a TLV9302 on P24V_FIELD — was removed with the first 4-20 mA outputs; the outputs are back with
+  an LM2904 on an 8.6 V CJ431 rail instead.)
 - CAN is **native FlexCAN1/FlexCAN2**; the MCP2518FD controllers, their 40 MHz crystals and load
   capacitors are gone, and so are the SPI, chip-select and interrupt nets.
 - The 4-20 mA inputs are the **on-chip 12-bit ADCs** (sixteen channels, the whole `GPIO_AD_B1` bank); both ADS1115
   are gone, and the series resistor dropped from 4k7 to 120 R to meet the datasheet's RAS limit.
 - The backplane SMBus is **native LPI2C4** instead of bit-banged, because every pad bank on this
-  part is one 3.3 V domain. The field analog bus that was on LPI2C1 is gone with the DACs.
+  part is one 3.3 V domain. The field analog bus that was on LPI2C1 is gone with the DACs; the same
+  two pads (`GPIO_SD_B1_04/05`) now carry the Qwiic bus on J4.
 - RS-422 moved to **native LPUART4 / LPUART5**; the net names became `RS422A_*` / `RS422B_*` so they
   say what the pair does rather than which peripheral drives it.
 - `XTALI`/`XTALO`/`RTC_XTALI`/`RTC_XTALO` are typed `passive` in the ball CSV, so ERC stops asking
