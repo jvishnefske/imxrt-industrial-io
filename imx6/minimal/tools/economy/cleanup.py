@@ -20,7 +20,7 @@ from common import board_path, HERE
 from restack import Prune
 from power_table import is_power
 
-FIX = {'clearance', 'track_width', 'items_not_allowed', 'drill_out_of_range', 'via_diameter', 'annular_width',
+FIX = {'solder_mask_bridge', 'clearance', 'track_width', 'items_not_allowed', 'drill_out_of_range', 'via_diameter', 'annular_width',
        'hole_clearance', 'hole_to_hole', 'copper_edge_clearance', 'shorting_items'}
 
 

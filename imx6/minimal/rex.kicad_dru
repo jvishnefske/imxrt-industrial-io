@@ -7,6 +7,13 @@
   (condition "A.Type == 'Via' && A.Via_Type != 'Through'")
   (constraint disallow via))
 
+# Via and hole floor (JLC: 'Via diameter should be 0.1 mm (0.15 mm preferred) larger than the hole'; 0.30 mm is the
+# owner's smallest hole, 0.45 mm and below with a 0.2/0.25 hole is the surcharged option).
+(rule "JLC: via >= 0.30 hole / 0.40 pad"
+  (condition "A.Type == 'Via'")
+  (constraint hole_size (min 0.30mm))
+  (constraint via_diameter (min 0.40mm)))
+
 # ---- stackup roles (JLC06161H-3313): In1 and In4 are unbroken GND planes, In3 holds power areas only
 (rule "plane: no tracks on the GND planes"
   (layer "In1.Cu") (condition "A.Type == 'Track'") (constraint disallow track))
@@ -58,3 +65,13 @@
   (layer outer)
   (condition "(A.NetName == '+1V1_ETH' || A.NetName == '+2V5_ETH_IO' || A.NetName == '+3V0_ALWAYS' || A.NetName == '+3V3_ETH_AVDDH' || A.NetName == '/ETHERNET_PHY/SWR_LX' || A.NetName == '/PWR 3V3, 1V375/SW_3V0_SNVS') && !A.intersectsCourtyard('*')")
   (constraint track_width (min 0.30mm)))
+
+# ---- the one deliberate relaxation: inside a BGA courtyard the Power class's 0.20 mm clearance is lowered to JLC's 0.09 mm.
+# Reason (docs/economy.md "BGA fan-out"): a 0.40 mm dog-bone via in the pocket of a 0.8 mm-pitch, 0.35 mm-ball grid sits
+# 0.191 mm from each of the four balls' copper; 0.20 mm would forbid a via beside any power ball, and every power ball
+# needs one.  JLC: "BGA pad to trace clearance >= 0.1 mm (min. 0.09 mm for multilayer boards)".  Outside the courtyards
+# the 0.20 mm stands.  This rule must stay last: later rules win.
+(rule "bga: ball-field clearance 0.09 mm"
+  (condition "A.intersectsCourtyard('U1') || A.intersectsCourtyard('U2') || A.intersectsCourtyard('U3')")
+  (constraint clearance (min 0.09mm)))
+

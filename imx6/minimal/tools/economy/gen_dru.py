@@ -62,6 +62,16 @@ HEAD = '''(version 1)
 
 def build(nets, vias=True):
     out = [HEAD % dict(floor=HARD_FLOOR, neck=NECK_MAX_MM, clr=POWER_CLEARANCE, via=VIA_RULES if vias else '')]
+    out.append('''
+# ---- the one deliberate relaxation: inside a BGA courtyard the Power class's 0.20 mm clearance is lowered to JLC's 0.09 mm.
+# Reason (docs/economy.md "BGA fan-out"): a 0.40 mm dog-bone via in the pocket of a 0.8 mm-pitch, 0.35 mm-ball grid sits
+# 0.191 mm from each of the four balls' copper; 0.20 mm would forbid a via beside any power ball, and every power ball
+# needs one.  JLC: "BGA pad to trace clearance >= 0.1 mm (min. 0.09 mm for multilayer boards)".  Outside the courtyards
+# the 0.20 mm stands.  This rule must stay last: later rules win.
+(rule "bga: ball-field clearance 0.09 mm"
+  (condition "A.intersectsCourtyard('U1') || A.intersectsCourtyard('U2') || A.intersectsCourtyard('U3')")
+  (constraint clearance (min 0.09mm)))
+''')
     by_w = {}
     for n in sorted(nets):
         r = rail_of(n)
@@ -76,7 +86,8 @@ def build(nets, vias=True):
         out.append('  (layer outer)')
         out.append('  (condition "(%s) && !A.intersectsCourtyard(\'*\')")' % cond)
         out.append('  (constraint track_width (min %.2fmm)))' % w)
-    return '\n'.join(out) + '\n'
+    bga = out.pop(1)
+    return '\n'.join(out) + '\n' + bga + '\n'
 
 
 if __name__ == '__main__':
