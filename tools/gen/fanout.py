@@ -49,6 +49,7 @@ STUB_W = 0.10                   # dog-bone stub width (the 0.10 BGA clearance le
 HOLE_TO_COPPER = 0.20           # JLC "via hole to track"
 
 CACHE = Path(__file__).resolve().parents[2] / "data" / "u1_fanout.csv"
+TOP_RINGS = 2                   # rings 0..TOP_RINGS-1 (outer two rows) signal balls escape on F.Cu
 PLANE_NETS = ("GND", "VDD_3V3", "VDD_SOC")   # go down to In1/In4, In3 and the In3 island
 SIGNAL_LAYERS = ("F.Cu", "In2.Cu", "B.Cu")
 
@@ -89,6 +90,25 @@ def ball_ring(r, c):
     return min(r, c, N - 1 - r, N - 1 - c)
 
 
+def via_site(ball, via):
+    """Map any via_of entry -- interior (i, j) or outside ("out", dx, dy) -- to its unique site
+    coordinate (i, j) in [-1..N-1] x [-1..N-1], where site_xy(i, j) is the exact via centre."""
+    if via[0] == "out":
+        r, c = B.split_ball(ball)
+        return (r - 1 if via[2] < 0 else r, c - 1 if via[1] < 0 else c)
+    return via
+
+
+def outside_vias(r, c):
+    """All ("out", dx, dy) adjacent to a ring-0 ball (r, c) whose site lies outside the ball field."""
+    out = []
+    for dy, i in ((-1, r - 1), (1, r)):
+        for dx, j in ((-1, c - 1), (1, c)):
+            if not (0 <= i < N - 1 and 0 <= j < N - 1):
+                out.append((("out", dx, dy), (i, j)))
+    return out
+
+
 def geometry_margins():
     """The clearances the site geometry gives, for the docs and the tests."""
     d = PITCH / 2 ** 0.5
@@ -125,15 +145,19 @@ class Plan:
                     out.append((i, j))
         return out
 
-    def solve(self, top_rings=2):
-        """Rings 0 .. top_rings-1 escape on F.Cu; deeper signal balls take a via. Plane balls take
-        a via (shared with a same-net neighbour where one already stands). Sites are chosen
+    def solve(self, top_rings=TOP_RINGS):
+        """Rings 0 .. top_rings-1 signal balls escape on F.Cu (no interior via in the ball field);
+        deeper signal balls take a via. Ring-0 plane balls use a short F.Cu stub to a via just
+        outside the ball field so they do not block outer escape lanes; deeper plane balls take an
+        interior via (shared with a same-net neighbour where one already stands). Sites are chosen
         outermost-first for signals -- the via then has the shortest way out -- and innermost-first
         for planes, so the plane vias stay out of the signal channels."""
         cells = {}
+        by_rc = {}
         for b, n in self.net.items():
             r, c = B.split_ball(b)
             cells[b] = (r, c, ball_ring(r, c), classify(n))
+            by_rc[(r, c)] = cells[b][3]
         for b, (r, c, k, cls) in cells.items():
             if cls == "nc":
                 self.kind[b] = "nc"
@@ -144,17 +168,31 @@ class Plan:
         def outwardness(s):
             return max(abs(s[0] - mid), abs(s[1] - mid))
 
+        def site_signal_neighbours(s):
+            return sum(1 for dr in (0, 1) for dc in (0, 1)
+                       if by_rc.get((s[0] + dr, s[1] + dc)) == "signal")
+
         # Plane balls first, innermost rings first: they share vias and sit deep, where no
-        # signal channel is needed any more. A corner ball's via goes outside the field, where it
-        # costs no site at all.
+        # signal channel is needed any more. Ring-0 plane balls go just outside the ball field so
+        # their dog-bones never block an outer-ring F.Cu lane (corners take their outer diagonal;
+        # edge balls pick the outside site bordering the fewest signal balls).
+        out_net = {}
         planes = sorted((b for b, v in cells.items() if v[3] == "plane"),
                         key=lambda b: (-cells[b][2], B.split_ball(b)))
         for b in planes:
             r, c, k, _ = cells[b]
-            if (r, c) in ((0, 0), (0, N - 1), (N - 1, 0), (N - 1, N - 1)):
-                self.kind[b] = "plane"
-                self.via_of[b] = ("out", -1 if c == 0 else 1, -1 if r == 0 else 1)
-                continue
+            if k == 0:
+                if (r, c) in ((0, 0), (0, N - 1), (N - 1, 0), (N - 1, N - 1)):
+                    v = ("out", -1 if c == 0 else 1, -1 if r == 0 else 1)
+                    s = via_site(b, v)
+                    self.kind[b], self.via_of[b], out_net[s] = "plane", v, self.net[b]
+                    continue
+                o_cands = [(v, s) for v, s in outside_vias(r, c)
+                           if site_allowed(s, self.net[b]) and out_net.get(s) in (None, self.net[b])]
+                if o_cands:
+                    v, s = min(o_cands, key=lambda vs: (site_signal_neighbours(vs[1]), vs[1]))
+                    self.kind[b], self.via_of[b], out_net[s] = "plane", v, self.net[b]
+                    continue
             adj = self._adjacent_sites(r, c)
             share = [s for s in adj if self.site_net.get(s) == self.net[b]]
             free = [s for s in adj if s not in self.site_net and site_allowed(s, self.net[b])]
@@ -207,13 +245,23 @@ class Plan:
         return out
 
 
-def options(plan, b):
+def options(plan, b, top_rings=TOP_RINGS):
     """Every legal fan-out of ball `b` given the other balls' current sites: ("top",) for a
-    signal ball, ("site", s) for a free adjacent site or a plane site of the same net."""
+    signal ball, ("site", s) for a free adjacent site or a plane site of the same net, and
+    ("out", dx, dy) for a ring-0 plane ball's outside site. Signal balls in rings 0..top_rings-1
+    escape on F.Cu only (no via in the ball field)."""
     r, c = B.split_ball(b)
     cls = classify(plan.net[b])
+    if cls == "signal" and ball_ring(r, c) < top_rings:
+        return [("top",)]
     out = [("top",)] if cls == "signal" else []
     mine = plan.via_of.get(b)
+    if cls == "plane" and ball_ring(r, c) == 0:
+        out_holders = {via_site(ob, ov): plan.net[ob]
+                       for ob, ov in plan.via_of.items() if ob != b and ov[0] == "out"}
+        for v, s in outside_vias(r, c):
+            if site_allowed(s, plan.net[b]) and out_holders.get(s) in (None, plan.net[b]):
+                out.append(v)
     for s in plan._adjacent_sites(r, c):
         holder = plan.site_net.get(s)
         if not site_allowed(s, plan.net[b]):
@@ -232,52 +280,109 @@ def _set(plan, b, opt):
             plan.site_net.pop(old, None)
     if opt[0] == "top":
         plan.kind[b] = "top"
+    elif opt[0] == "out":
+        plan.kind[b] = "plane"
+        plan.via_of[b] = opt
     else:
         plan.kind[b] = "plane" if classify(plan.net[b]) == "plane" else "via"
         plan.via_of[b] = opt[1]
         plan.site_net[opt[1]] = plan.net[b]
 
 
+def planes_connected(plan):
+    """True if every interior plane via (GND, VDD_3V3, VDD_SOC) reaches the outside of the ball
+    field on its plane through 8-connected non-foreign sites (two diagonal foreign vias leave
+    0.919 - 0.40 - 2*0.10 = 0.319 mm > 0.25 mm min zone width, while a 4-connected ring of foreign
+    vias walls a plane via off onto an isolated copper scrap)."""
+    def in_soc(i, j):
+        return SOC_ROWS[0] <= i <= SOC_ROWS[1] and SOC_COLS[0] <= j <= SOC_COLS[1]
+
+    for net in PLANE_NETS:
+        vias = [s for s, n in plan.site_net.items() if n == net]
+        if not vias:
+            continue
+        def passable(i, j):
+            if net == SOC_NET and not in_soc(i, j):
+                return False
+            if net == "VDD_3V3" and in_soc(i, j):
+                return False
+            holder = plan.site_net.get((i, j))
+            return holder is None or holder == net
+
+        # Seed from every passable boundary site (outside edge of the field; for VDD_SOC, left edge).
+        seen = set()
+        stack = []
+        for i in range(N - 1):
+            for j in range(N - 1):
+                on_edge = (j == 0) if net == SOC_NET else (i in (0, N - 2) or j in (0, N - 2))
+                if on_edge and passable(i, j):
+                    seen.add((i, j))
+                    stack.append((i, j))
+        while stack:
+            ci, cj = stack.pop()
+            for di in (-1, 0, 1):
+                for dj in (-1, 0, 1):
+                    if di == 0 and dj == 0:
+                        continue
+                    ni, nj = ci + di, cj + dj
+                    if 0 <= ni < N - 1 and 0 <= nj < N - 1 and (ni, nj) not in seen and passable(ni, nj):
+                        seen.add((ni, nj))
+                        stack.append((ni, nj))
+        if any(s not in seen for s in vias):
+            return False
+    return True
+
+
 def optimise(plan, passes=40, seed=1, log=None):
     """Local search over the fan-out: for each ball in turn try every legal option; keep a move
     that escapes more balls, and take a sideways move (same count) with probability 1/2 so the
     search can walk across plateaus. The best plan seen is restored at the end. Deterministic for
-    a given seed. Corner balls with an outside via are left alone."""
+    a given seed. Ring-0 plane balls with an outside via and ring 0..TOP_RINGS-1 signal balls are
+    left alone unless they have another legal option."""
     import random
     rnd = random.Random(seed)
 
     def snap():
         return dict(plan.kind), dict(plan.via_of), dict(plan.site_net)
 
+    def score():
+        e = plan.escape()["escaped"]
+        return (e, 1 if planes_connected(plan) else 0)
+
     e0 = plan.escape()
-    cur_e, demand = e0["escaped"], e0["demand"]
-    best, best_state = cur_e, snap()
+    demand = e0["demand"]
+    cur_s = (e0["escaped"], 1 if planes_connected(plan) else 0)
+    best_s, best_state = cur_s, snap()
+    target_s = (demand, 1)
     movable = sorted(b for b, k in plan.kind.items()
-                     if k != "nc" and not (k == "plane" and plan.via_of[b][0] == "out"))
+                     if k != "nc"
+                     and not (k == "plane" and plan.via_of[b][0] == "out")
+                     and not (k == "top" and ball_ring(*B.split_ball(b)) < TOP_RINGS))
     for p in range(passes):
         order = movable[:]
         rnd.shuffle(order)
         for b in order:
-            cur = ("top",) if plan.kind[b] == "top" else ("site", plan.via_of[b])
+            v = plan.via_of.get(b)
+            cur = ("top",) if plan.kind[b] == "top" else (v if v[0] == "out" else ("site", v))
             opts = [o for o in options(plan, b) if o != cur]
             rnd.shuffle(opts)
             for opt in opts:
                 _set(plan, b, opt)
-                e = plan.escape()["escaped"]
-                if e > cur_e or (e == cur_e and rnd.random() < 0.5):
-                    cur_e, cur = e, opt
-                    if e > best:
-                        best, best_state = e, snap()
+                sc = score()
+                if sc > cur_s or (sc == cur_s and rnd.random() < 0.5):
+                    cur_s, cur = sc, opt
+                    if sc > best_s:
+                        best_s, best_state = sc, snap()
                     break
                 _set(plan, b, cur)
-            if best == demand:
+            if best_s == target_s:
                 break
         if log:
-            log(f"pass {p}: escaped {cur_e} (best {best})")
-        if best == demand:
+            log(f"pass {p}: escaped {cur_s[0]} planes_ok={cur_s[1]} (best {best_s})")
+        if best_s == target_s:
             break
     plan.kind, plan.via_of, plan.site_net = best_state
-    return best
+    return best_s[0]
 
 
 # ---------------------------------------------------------------- the escape lattice
@@ -328,8 +433,8 @@ def escape(plan):
         for x in (3 * c - 2, 3 * c - 1):
             for y in (3 * r - 2, 3 * r - 1):
                 own(0, x, y, ("land", b))
-    # A corner ball's via sits outside the field on the package diagonal, 0.325 mm beyond the
-    # corner land in x and y: lattice point (3c - 1.5 +/- 1.5, 3r - 1.5 +/- 1.5). It blocks its 3 x 3
+    # A ring-0 plane ball's via sits outside the field on the adjacent site, 0.325 mm beyond the
+    # land in x and y: lattice point (3c - 1.5 +/- 1.5, 3r - 1.5 +/- 1.5). It blocks its 3 x 3
     # points on every layer like any other via (some of them are boundary exits).
     for b, v in plan.via_of.items():
         if v[0] == "out":
@@ -338,7 +443,7 @@ def escape(plan):
             for l in range(nl):
                 for dx in (-1, 0, 1):
                     for dy in (-1, 0, 1):
-                        own(l, vx + dx, vy + dy, ("via", ("out", b)))
+                        own(l, vx + dx, vy + dy, ("via", ("out", vx, vy)))
 
     npl = G * G
     S = 2 * nl * npl
@@ -439,15 +544,17 @@ def load(balls, path=CACHE):
 
 def build(balls, seed=1, tries=8, log=None):
     """Solve and optimise a plan from scratch, trying seeds seed .. seed+tries-1 until every
-    signal ball escapes; raises if none does. Returns (plan, seed used)."""
+    signal ball escapes and every plane via reaches its plane; raises if none does.
+    Returns (plan, seed used)."""
     best = None
     for sd in range(seed, seed + tries):
-        plan = Plan(balls).solve(top_rings=2)
+        plan = Plan(balls).solve(top_rings=TOP_RINGS)
         optimise(plan, passes=60, seed=sd)
         e = plan.escape()
+        ok = planes_connected(plan)
         if log:
-            log(f"seed {sd}: {e['escaped']} of {e['demand']} escape")
-        if e["escaped"] == e["demand"]:
+            log(f"seed {sd}: {e['escaped']} of {e['demand']} escape, planes_connected={ok}")
+        if e["escaped"] == e["demand"] and ok:
             return plan, sd
         if best is None or e["escaped"] > best[0]:
             best = (e["escaped"], e)
