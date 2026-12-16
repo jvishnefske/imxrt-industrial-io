@@ -3,8 +3,6 @@ import re
 
 import pytest
 
-from conftest import fmt
-
 item = pytest.mark.checklist
 
 # Table 2-15: max divider resistor (each of 2) per number of DRAM Vref loads, with its tolerance
@@ -110,47 +108,60 @@ def test_ddr_1_5_lpddr2_function_mapping(board):
     kind = dram_kind(board)
     if kind != 'DDR3':
         pytest.skip(f'memory type {kind}: LPDDR2 mux mapping needs the RM table (not automated)')
-    u2 = board.comps['U2']
-    by_net = {}
-    for pin, net in u2.pins.items():
-        by_net.setdefault(net, []).append(re.sub(r'_' + re.escape(pin) + r'$', '', u2.pinfunc[pin]))
+    drams = [c for r, c in sorted(board.comps.items())
+             if c.kind == 'U' and r != 'U1' and 'VREFCA' in ' '.join(c.pinfunc.values())]
+    assert drams, 'no DDR3 devices found'
+    by_dram = {}
+    for d in drams:
+        m = {}
+        for pin, net in d.pins.items():
+            m.setdefault(net, []).append(re.sub(r'_' + re.escape(pin) + r'$', '', d.pinfunc[pin]))
+        by_dram[d.ref] = m
     bad = []
-    for p in board.u1:
-        f = p.func
-        if not f.startswith(('DRAM_', '~{DRAM_')) or board.is_nc(p.net):
-            continue
-        names = by_net.get(p.net, [])
-        for ure, dre in DDR3_MAP:
-            m = re.fullmatch(ure, f)
-            if m:
-                want = dre.replace('{0}', m.group(1)) if m.groups() else dre
-                if not any(re.fullmatch(want, n) for n in names) and not (f == 'DRAM_A15' and
-                                                                       any(n.startswith('NC') for n in names)):
-                    bad.append(f'{f}({p.ball}) -> U2 {names}')
-    # clock / strobes: P to true pin, N to complement
-    for f, want in (('DRAM_SDCLK_1', r'CK'), ('~{DRAM_SDCLK_1}', r'~\{CK\}')):
-        p = [q for q in board.u1 if q.func == f][0]
-        if not any(re.fullmatch(want, n) for n in by_net.get(p.net, [])):
-            bad.append(f'{f} -> {by_net.get(p.net)}')
-    # byte lanes
+    # shared address/BA/command/CS/ODT/CKE/RESET/CLK must reach every DDR3 chip
+    for d in drams:
+        by_net = by_dram[d.ref]
+        for p in board.u1:
+            f = p.func
+            if not f.startswith(('DRAM_', '~{DRAM_')) or board.is_nc(p.net):
+                continue
+            names = by_net.get(p.net, [])
+            for ure, dre in DDR3_MAP:
+                m = re.fullmatch(ure, f)
+                if m:
+                    want = dre.replace('{0}', m.group(1)) if m.groups() else dre
+                    if not any(re.fullmatch(want, n) for n in names) and not (f == 'DRAM_A15' and
+                                                                               any(n.startswith('NC') for n in names)):
+                        bad.append(f'{f}({p.ball}) -> {d.ref} {names}')
+        for f, want in (('DRAM_SDCLK_1', r'CK'), ('~{DRAM_SDCLK_1}', r'~\{CK\}')):
+            p = [q for q in board.u1 if q.func == f][0]
+            if not any(re.fullmatch(want, n) for n in by_net.get(p.net, [])):
+                bad.append(f'{f} -> {d.ref} {by_net.get(p.net)}')
+    # byte lanes: each used lane maps to one (chip, L/U) half-word with matching DQM and DQS
     for lane in range(8):
         dq = [q for q in board.u1 if re.fullmatch(r'DRAM_D(\d+)', q.func) and int(q.func[6:]) // 8 == lane]
         if all(board.is_nc(q.net) for q in dq):
             continue
-        lanes = set()
+        targets = set()
         for q in dq:
-            m = [re.fullmatch(r'DQ(\d+)', n) for n in by_net.get(q.net, [])]
-            m = [int(x.group(1)) // 8 for x in m if x]
-            if not m:
-                bad.append(f'{q.func} -> {by_net.get(q.net)}')
-            lanes.update(m)
-        if len(lanes) != 1:
-            bad.append(f'byte {lane} spread over DDR3 lanes {lanes}')
+            hits = []
+            for d in drams:
+                for n in by_dram[d.ref].get(q.net, []):
+                    mm_ = re.fullmatch(r'DQ(\d+)', n)
+                    if mm_:
+                        hits.append((d.ref, int(mm_.group(1)) // 8))
+            if not hits:
+                bad.append(f'{q.func} -> no DDR3 DQ pin')
+            targets.update(hits)
+        if len(targets) != 1:
+            bad.append(f'byte {lane} spread over DDR3 targets {targets}')
             continue
-        side = 'L' if lanes.pop() == 0 else 'U'
+        dref, half = targets.pop()
+        by_net = by_dram[dref]
+        side = 'L' if half == 0 else 'U'
         for f, want in ((f'DRAM_DQM{lane}', f'{side}DM'), (f'DRAM_SDQS{lane}', f'{side}DQS'),
                         (f'~{{DRAM_SDQS{lane}}}', f'~{{{side}DQS}}')):
             q = [x for x in board.u1 if x.func == f][0]
             if want not in by_net.get(q.net, []):
-                bad.append(f'{f} -> {by_net.get(q.net)} (want {want})')
+                bad.append(f'{f} -> {dref} {by_net.get(q.net)} (want {want})')
     assert not bad, 'DDR3 mapping errors:\n' + '\n'.join(bad)

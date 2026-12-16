@@ -5,7 +5,7 @@
 
 kicad-cli exports positions (mm, both sides, DNP excluded); rows are renamed to JLC's columns
 Designator, Mid X, Mid Y, Layer, Rotation. Same exclusions as the BOM: fiducials, mounting holes, test points,
-J3, and U1/U2 (hand assembled).
+J3, and U1/U2/U3 (hand assembled).
 
 KiCad's rotation and position are those of OUR footprint; JLC places THEIR (EasyEDA) footprint of the LCSC part,
 whose zero orientation and origin often differ (SOT-23/SOIC pin 1, diode/LED polarity, connectors anchored on
@@ -18,7 +18,7 @@ import csv, glob, math, os, subprocess, sys, tempfile
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 SKIP_PREFIX = ('FID', 'MH', 'TP')
-SKIP_REFS = {'J3', 'U1', 'U2'}
+SKIP_REFS = {'J3', 'U1', 'U2', 'U3'}
 sys.path.insert(0, HERE)
 import jlc_align  # noqa: E402
 
@@ -84,7 +84,7 @@ def main():
     for x in review:
         print('  check:', x)
     if sides.get('Bottom'):
-        print('WARNING: bottom-side parts in the CPL (only U1/U2 should be on the bottom)')
+        print('WARNING: bottom-side parts in the CPL (only U1/U2/U3 should be on the bottom)')
 
 
 if __name__ == '__main__':

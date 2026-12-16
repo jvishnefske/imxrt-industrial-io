@@ -2517,6 +2517,10 @@
       {
         "netclass": "GND",
         "pattern": "GND"
+      },
+      {
+        "netclass": "DRAM_OTHERS",
+        "pattern": "/CPU-DDR3, DDR3 MEM/DRAM1_ZQ"
       }
     ]
   },

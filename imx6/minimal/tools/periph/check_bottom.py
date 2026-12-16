@@ -1,11 +1,11 @@
-"""Hard check: bottom side = U1 (i.MX6) and U2 (DDR3) only (hand assembly; JLCPCB SMT is top-only).
-Fails if any other footprint is on B.Cu, or if any B.Paste / B.Mask opening belongs to anything but U1/U2.
-B.Silkscreen may hold only U1/U2 items plus board-level text (board ID).
+"""Hard check: bottom side = U1 (i.MX6) and U2/U3 (DDR3) only (hand assembly; JLCPCB SMT is top-only).
+Fails if any other footprint is on B.Cu, or if any B.Paste / B.Mask opening belongs to anything but U1/U2/U3.
+B.Silkscreen may hold only U1/U2/U3 items plus board-level text (board ID).
 usage: kpy.sh check_bottom.py board.kicad_pcb   (exit 1 on failure)"""
 import sys
 import pcbnew
 
-ALLOWED = {'U1', 'U2'}
+ALLOWED = {'U1', 'U2', 'U3'}
 b = pcbnew.LoadBoard(sys.argv[1])
 errs = []
 top = bot = 0
@@ -30,4 +30,4 @@ print('footprints: top %d, bottom %d (%s)' % (top, bot, ', '.join(sorted(f.GetRe
 if errs:
     print('FAIL bottom-side check:'); [print('  ' + e) for e in errs[:50]]
     sys.exit(1)
-print('PASS bottom side = U1 + U2 only; no other B.Paste/B.Mask/B.Silk items')
+print('PASS bottom side = U1 + U2 + U3 only; no other B.Paste/B.Mask/B.Silk items')

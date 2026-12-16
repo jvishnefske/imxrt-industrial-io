@@ -1,6 +1,51 @@
-# DDR3 routing guide (U1 i.MX6 ↔ U2 DDR3 x16)
+# DDR3 routing guide (U1 i.MX6Q ↔ U2 + U3 DDR3, 2 × x16 = 32-bit)
 
-**State of `rex.kicad_pcb`:** placement final for DDR; via sites cleared; power/GND balls on via-in-pad (VIP); 21 U1 inner-row signal VIPs and the CLK/RESET VIPs placed; pin swaps applied. 41 of 50 DDR nets routed by the SAT pass v7 below (vertical/45 only); route the rest by hand using this plan. DRC: 0 errors, 0 schematic-parity issues.
+## 2026-12-16 JLCPCB economy rework + second DDR3 chip (U3)
+
+**Topology & configuration:**
+- Two identical SK hynix `H5TC4G63AFR` 4 Gb (256M × 16, 512 MB each) DDR3 SDRAMs (`U2` and `U3`, footprint `rex:JEDEC_DDR3_96BGA`, 0.8 mm pitch, 0.35 mm NSMD pads) on the i.MX6Q MMDC **32-bit data bus** (total 1 GB = 2 × 512 MB; MMDC supports 32-bit with 2 × x16 chips on `CS0` or 64-bit with 4 × x16):
+  - `U2`: byte lanes 0 and 1 (`DRAM_D0..D15`, `DRAM_DQM0..1`, `DRAM_DQS0..1_P/N`), point-to-point `U1 ↔ U2`.
+  - `U3`: byte lanes 2 and 3 (`DRAM_D16..D31`, `DRAM_DQM2..3`, `DRAM_DQS2..3_P/N`), point-to-point `U1 ↔ U3`.
+  - Shared address/command/control/clock (`DRAM_A0..A15`, `DRAM_SDBA0..2`, `DRAM_RAS_B`, `DRAM_CAS_B`, `DRAM_WE_B`, `DRAM_CS0_B`, `DRAM_SDCKE0`, `DRAM_SDODT0`, `DRAM_RESET_B`, `DRAM_CLK1_P/N`): **fly-by topology `U1 → U2 → U3`**, terminated at the far end after `U3` (`R3` 200 Ω across CLK1, `R6`/`R7` pull-downs).
+  - Calibration & reference: `U3.L8` (`DRAM1_ZQ`) has its own 240 Ω 1% resistor to GND (`R290` + `R291`, two JLC-basic 120 Ω 0402 in series, matching `R4` + `R286` on `U2`); `U3.M8` (`VREFCA`) and `U3.H1` (`VREFDQ`) share `+DDR_VREF` with local 220 nF caps `C321`/`C322` (note: with 4 VREF pins across 2 chips, NXP Table 2-15 caps 1% divider resistors `R11`/`R12` at 768 Ω; current `1k` needs 0.5% tolerance or lowering to ≤768 Ω — see `docs/economy.md`).
+  - Decoupling: 10 × 220 nF 0402 (`C323..C332`, basic `C16772`) + 2 × 22 µF 0805 (`C333`, `C334`, basic `C45783`) on `F.Cu` directly over `U3`'s shadow, connected to `In3` `+1V5_DDR` (`PWR_1V5_DDR_U3`) and `In1`/`In4` `GND`.
+
+**Placement (hand-soldered bottom BGAs, JLC top-side passives):**
+- `U1` (BGA-624): `B.Cu` at `(100.0, 100.0)`, rot 180°.
+- `U2` (DDR3 #1, lanes 0–1): `B.Cu` at `(103.0, 125.4)`, rot 90° (`x=[92.2, 113.8]`, `y=[119.0, 131.8]`).
+- `U3` (DDR3 #2, lanes 2–3): `B.Cu` at `(120.5, 103.0)`, rot 180° (`x=[114.05, 126.95]`, `y=[92.20, 113.80]`):
+  - Rework clearance: 2.50 mm from `U1` courtyard, 5.15 mm from `U2` courtyard, 14.20 mm clear of the reserved south-edge strip (`y > 128`, `x 60..126`), zero inductors underneath (`L4` starts at `y = 117.5`).
+  - Orientation: data balls (`A..H`) on the north half (`y=[97.0, 102.6]`), address/command (`J..T`) on the south half (`y=[103.4, 109.0]`) facing `U2`.
+  - Passives `C321..C334`, `R290`, `R291` sit on `F.Cu` inside the open area `x=[115.2, 126.2], y=[94.2, 109.8]` directly above `U3`.
+
+**Economy stackup, via policy, and DDR3 layer plan (JLC06161H-3313):**
+- **No via-in-pad (VIP) and no capped/filled vias.** All vias are plain through vias, **0.30 mm drill**, explicitly **tented front and back**: `0.30 / 0.40 mm` dog-bones inside `U1`/`U2`/`U3` ball fields (`0.191 mm` copper clearance to 0.35 mm balls in the 0.8 mm diagonal pockets; `0.09 mm` BGA-courtyard clearance rule in `rex.kicad_dru`), `0.30 / 0.45 mm` general vias, `0.30 / 0.60 mm` power vias.
+- **Layer roles:** `L1 F.Cu` signal (0.0994 mm over `L2 GND`), `L2 In1` unbroken `GND` plane, `L3 In2` signal (asymmetric stripline: 0.55 mm to `L2 GND`, 0.1088 mm to `L4 PWR`), `L4 In3` dedicated power areas (`+3V3`, `+1V5_DDR`, `+1V375`, `+2V5`, `+VIN`, core islands), `L5 In4` unbroken `GND` plane, `L6 B.Cu` signal (0.0994 mm under `L5 GND`).
+- **DDR3 impedance & layer choice (`kopt.toml` `[bus.ddr]`):**
+  - Route high-speed DDR3 byte lanes (`D0..D31`, `DQS0..3`, `DQM0..3`) and `CLK1` on **`B.Cu` and `F.Cu`**, where both outer microstrips sit 0.0994 mm (`3313`, `εr = 4.1`, 1 oz Cu) directly over a solid GND plane (`In4` / `In1`): 50 Ω single-ended ≈ 0.16 mm width, 100 Ω diff ≈ 0.15 mm / 0.25 mm gap (confirm with JLCPCB's impedance calculator before fab).
+  - Do **not** route DQS/CLK on `In2`: `In2` sits 0.1088 mm from `In3` (split power areas) and 0.55 mm from `In1` (`GND`), giving ~44 Ω asymmetric impedance with split-plane return discontinuities. Use `In2` only for non-critical address/command overflow where it stays continuously over a single decoupled power island (`+1V5_DDR` or `+3V3`) with adjacent decoupling.
+
+**Length-matching groups & skew budgets (`kopt.toml` `[length_groups.*]`, IMX6DQ6SDLHDG Table 3-3):**
+
+| Group | Nets | Ends | Reference | Budget |
+|---|---|---|---|---|
+| `lane0` | `DRAM_D0..7`, `DQM0`, `DQS0_P/N` | `U1 ↔ U2` | `DRAM_DQS0_P` | ±25 mil (±0.635 mm); `DQS0 P↔N` ≤5 mil (0.127 mm) |
+| `lane1` | `DRAM_D8..15`, `DQM1`, `DQS1_P/N` | `U1 ↔ U2` | `DRAM_DQS1_P` | ±25 mil (±0.635 mm); `DQS1 P↔N` ≤5 mil (0.127 mm) |
+| `lane2` | `DRAM_D16..23`, `DQM2`, `DQS2_P/N` | `U1 ↔ U3` | `DRAM_DQS2_P` | ±25 mil (±0.635 mm); `DQS2 P↔N` ≤5 mil (0.127 mm) |
+| `lane3` | `DRAM_D24..31`, `DQM3`, `DQS3_P/N` | `U1 ↔ U3` | `DRAM_DQS3_P` | ±25 mil (±0.635 mm); `DQS3 P↔N` ≤5 mil (0.127 mm) |
+| `addr_cmd` | `DRAM_A0..15`, `SDBA0..2`, `RAS/CAS/WE/CS0/CKE0/ODT0`, `CLK1_P/N` | `U1 → U2` | `DRAM_CLK1_P` | ±100 mil (±2.54 mm) vs CLK1; `CLK1 P↔N` ≤5 mil (0.127 mm) |
+| `addr_cmd_u3` | same A/C/CTL/CLK nets (fly-by leg `U2 → U3` added) | `U1 → U2 → U3` | `DRAM_CLK1_P` at `U3` | ±100 mil (±2.54 mm) vs CLK1 at `U3`; enable MMDC write leveling for fly-by flight-time skew between `U2` and `U3` |
+| `RESET_B` | `DRAM_RESET_B` | `U1 → U2 → U3` | — | async, unmatched |
+
+**Current routing state (after stackup restack + 0.30 mm via rework + U3 placement/fan-out):**
+- Removing all tracks from `In1`/`In4` (now unbroken GND planes) and replacing all 0.15/0.35 VIPs with 0.30/0.40 dog-bones unrouted the prior single-chip DDR3 tracks; `U3` is placed with its 16 top-side passives and 0.30/0.40 dog-bone fan-out, and its signal nets (lanes 2–3 and the `U2 → U3` fly-by legs) await routing (`docs/economy.md` has the exact unrouted count and `kopt route` command).
+- The sections below are preserved as historical notes from the earlier single-chip (`U2`) VIP-based route.
+
+---
+
+# Historical notes: single-chip DDR3 routing (U1 ↔ U2, pre-economy VIP stackup)
+
+**State of `rex.kicad_pcb` (historical, pre-economy):** placement final for DDR; via sites cleared; power/GND balls on via-in-pad (VIP); 21 U1 inner-row signal VIPs and the CLK/RESET VIPs placed; pin swaps applied. 41 of 50 DDR nets routed by the SAT pass v7 below (vertical/45 only); route the rest by hand using this plan. DRC: 0 errors, 0 schematic-parity issues.
 
 ## SAT routing pass v7 (2026-11-19): 41 of 50 nets routed — third-layer options for address/command
 Two variants were solved on top of v6 (`tools/sat/gen7.py`, `solve7.py`, `solve7v.py`, `gapgeo7.py`, `build7.py`,
