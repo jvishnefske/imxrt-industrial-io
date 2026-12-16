@@ -1,5 +1,13 @@
 # imx8nano — the **i.MX RT1062** industrial rack I/O controller
 
+## Repository layout
+
+* `imx6/` is the i.MX6Q board (the "Rex" port: reduced i.MX6, DDR3, KSZ9893 switch). It lives here since the
+  RT1062 board and it share the JLCPCB-economy rules. Source: `jvishnefske/imx6-industrial-sbc`, branch
+  `minimal-board`; its history stays in that repository (this tree is a snapshot, so the history stays linear).
+* the rest of this repository is the i.MX RT1062 board (`design/`, `tools/`, `kicad/`, `docs/`).
+
+
 Reproducible KiCad 8/9 project tooling and a generated schematic/PCB for an industrial rack I/O
 controller built on the NXP **MIMXRT1062CVL5B** (i.MX RT1062, Cortex-M7 528 MHz, MAPBGA-196,
 10 x 10 mm, 0.65 mm pitch, LCSC **C2990557**).
