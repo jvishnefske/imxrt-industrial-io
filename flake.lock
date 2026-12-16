@@ -1,6 +1,40 @@
 {
   "nodes": {
+    "kopt": {
+      "inputs": {
+        "nixpkgs": "nixpkgs"
+      },
+      "locked": {
+        "lastModified": 1797189916,
+        "narHash": "sha256-OOZ6LWUjDX5T7oL092TyCiQBcvJPqY5EK6N1WQxiFGI=",
+        "owner": "jvishnefske",
+        "repo": "kopt",
+        "rev": "11bc4e51d5eb614819f8f90d899bd2ec2da31a99",
+        "type": "github"
+      },
+      "original": {
+        "owner": "jvishnefske",
+        "repo": "kopt",
+        "type": "github"
+      }
+    },
     "nixpkgs": {
+      "locked": {
+        "lastModified": 1794042290,
+        "narHash": "sha256-ziZn2PvCJE5JEEpqTdxXwJpPB+L3YqoCpTAMCzyaP3U=",
+        "owner": "NixOS",
+        "repo": "nixpkgs",
+        "rev": "f4a03c008967841f2a0b3cb7c436fc6fc31671f6",
+        "type": "github"
+      },
+      "original": {
+        "owner": "NixOS",
+        "repo": "nixpkgs",
+        "rev": "f4a03c008967841f2a0b3cb7c436fc6fc31671f6",
+        "type": "github"
+      }
+    },
+    "nixpkgs_2": {
       "locked": {
         "lastModified": 1796087880,
         "narHash": "sha256-P2MPChVGraSc3Lt8RCUpTwu07reSinLxqmVV/rzq2io=",
@@ -18,7 +52,8 @@
     },
     "root": {
       "inputs": {
-        "nixpkgs": "nixpkgs"
+        "kopt": "kopt",
+        "nixpkgs": "nixpkgs_2"
       }
     }
   },
