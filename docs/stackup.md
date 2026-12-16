@@ -201,7 +201,7 @@ via size, the surcharge and the no-via-in-pad rule for the order page.
 ## BGA fan-out
 
 `tools/gen/fanout.py` plans a **dog-bone fan-out** for U1 and `gen.board` emits it as copper on the generated
-board: 108 vias and their 0.10 mm F.Cu stubs. The geometry (mm), `gen.fanout.geometry_margins()`:
+board: 89 vias (81 interior sites + 8 outside the ball field) and their 0.10 mm F.Cu stubs. The geometry (mm), `gen.fanout.geometry_margins()`:
 
 | | |
 |---|---|
@@ -224,14 +224,19 @@ for the 0.8 mm-pitch LFBGA196); NXP's PBGA guidance (AN5126) puts the land at ab
 0.31 is 103 % of the conventional 0.30 mm ball and 95 % of that half-pitch figure. NSMD: the mask opening equals
 the land (JLC: "Pad size:soldermask opening can be 1:1"). Still a convention: docs/pin-data.md gap 1 stays open.
 
-**Escape check.** A max-flow model over F.Cu, In2.Cu and B.Cu on a PITCH/3 (0.2167 mm) lattice, all three layers
-at once, proves **all 134 signal balls escape**: 61 on F.Cu, 55 by via to In2, 18 by via to B.Cu. 17 balls are
-unconnected. Every GND, `VDD_3V3` and `VDD_SOC` ball has a via into its plane; 104 of the 169 sites are used (the
-other four of the 108 vias are the corner GND balls' vias just outside the field). The lattice only under-counts
-real copper, so a plan that escapes there has margin.
+**Escape check.** Signal balls in the outer two rings (`gen.fanout.TOP_RINGS = 2`, 39 in ring 1 and 30 in ring 2)
+escape strictly on F.Cu with no interior via in the ball field, and all 8 ring-1 plane balls (4 corners plus
+`L1`, `N1`, `N14`, `P12`) step outward on short F.Cu stubs to vias just outside the ball field so they do not
+block outer F.Cu escape lanes (ring-2 plane balls keep interior sites where pushing them all inward into
+`1..11` would crowd `L3`/`J4` to 133/134). A max-flow model over F.Cu, In2.Cu and B.Cu on a PITCH/3 (0.2167 mm)
+lattice, all three layers at once, proves **all 134 signal balls escape**: 79 on F.Cu, 44 by via to In2, 11 by
+via to B.Cu (before the outer-two-ring rule: 61 / 55 / 18 with 108 vias — 104 interior + 4 corner). 17 balls are
+unconnected. Every GND, `VDD_3V3` and `VDD_SOC` ball has a via into its plane; 81 of the 169 interior sites are
+used (19 fewer vias overall, 23 fewer inside the ball field). The lattice only under-counts real copper, so a
+plan that escapes there has margin.
 
 **The plan is cached.** The site assignment is a seeded local search (about 30 s), so it lives in
-`data/u1_fanout.csv` (`python -m gen fanout`, `just fanout`); seed 2 is the one that reached 134/134.
+`data/u1_fanout.csv` (`python -m gen fanout`, `just fanout`); seed 1 reached 134/134.
 `gen.fanout.load` refuses a cache whose nets no longer match the schematic. `tests/test_fanout.py` checks the
 geometry against the JLC numbers, the escape model, the cached plan (134/134), that the board copper is exactly the
 plan, and the via policy.

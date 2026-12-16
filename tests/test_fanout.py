@@ -118,8 +118,54 @@ def test_the_cached_plan_matches_the_board_and_escapes_every_signal_ball(tree):
         assert fanout.site_allowed(s, net), (s, net)
     users = {}
     for b, s in plan.via_of.items():
-        users.setdefault(s, set()).add(plan.net[b])
+        users.setdefault(fanout.via_site(b, s), set()).add(plan.net[b])
     assert all(len(n) == 1 for n in users.values()), "two nets on one site"
+
+
+def test_outer_two_rings_signal_balls_escape_on_f_cu_without_vias(tree):
+    """Rings 1-2 (0-based 0 and 1) signal balls escape on F.Cu with no interior via in the ball
+    field; `options` enforces the rule so local search cannot move them onto a via."""
+    balls, _f = _u1_balls(tree)
+    plan = fanout.load(balls)
+    outer_sigs = [b for b, net in balls.items()
+                  if fanout.classify(net) == "signal" and fanout.ball_ring(*B.split_ball(b)) < fanout.TOP_RINGS]
+    assert len(outer_sigs) == 69
+    for b in outer_sigs:
+        assert plan.kind[b] == "top", (b, plan.kind[b])
+        assert b not in plan.via_of, (b, plan.via_of.get(b))
+        assert fanout.options(plan, b) == [("top",)], (b, fanout.options(plan, b))
+
+
+def test_ring_one_plane_balls_use_outside_vias_without_blocking_lanes(tree):
+    """Ring-1 (0-based ring 0) plane balls escape via short F.Cu stubs to sites just outside the
+    ball field, keeping the outer ring's interior sites free for F.Cu escape lanes."""
+    import math
+    balls, _f = _u1_balls(tree)
+    plan = fanout.load(balls)
+    ring0_planes = [b for b, net in balls.items()
+                    if fanout.classify(net) == "plane" and fanout.ball_ring(*B.split_ball(b)) == 0]
+    assert len(ring0_planes) == 8
+    for b in ring0_planes:
+        v = plan.via_of[b]
+        assert v[0] == "out", (b, v)
+        s = fanout.via_site(b, v)
+        assert not (0 <= s[0] < fanout.N - 1 and 0 <= s[1] < fanout.N - 1), (b, s)
+        assert fanout.site_allowed(s, balls[b]), (b, s)
+        vx, vy = fanout.site_xy(*s)
+        assert max(abs(vx), abs(vy)) <= 5.5 - fanout.VIA_DIA / 2, (b, (vx, vy))
+        min_d = min(math.dist((vx, vy), B.ball_xy(ob, fanout.PITCH)) for ob in balls)
+        assert min_d - fanout.VIA_DIA / 2 - fanout.LAND / 2 >= board.BGA_FIELD_CLEARANCE, (b, min_d)
+    assert fanout.planes_connected(plan)
+
+
+def test_planes_connected_detects_walled_in_3v3_via():
+    """A VDD_3V3 via directly below the VDD_SOC island walled in by foreign vias is rejected."""
+    p = _plan({})
+    p.site_net[(8, 3)] = "VDD_3V3"
+    assert fanout.planes_connected(p)
+    for s in ((8, 2), (9, 2), (9, 3), (9, 4), (8, 4)):
+        p.site_net[s] = "SIG"
+    assert not fanout.planes_connected(p)
 
 
 def test_the_board_carries_exactly_the_planned_fanout(tree):
