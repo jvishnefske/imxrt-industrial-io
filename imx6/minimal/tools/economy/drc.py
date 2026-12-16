@@ -16,7 +16,7 @@ def cli():
     return os.environ.get('KICAD_CLI') or sorted(glob.glob('/nix/store/*-kicad-small-10.*/bin/kicad-cli') + glob.glob('/nix/store/*-kicad-10.*/bin/kicad-cli'))[-1]
 
 
-def run(board=None, keep=None):
+def run(board=None, keep=None, refill=True):
     board = board_path(board)
     d = os.path.dirname(board)
     with tempfile.TemporaryDirectory() as t:
@@ -26,7 +26,7 @@ def run(board=None, keep=None):
                 shutil.copy(src, os.path.join(t, 'rex.' + ext))
         shutil.copy(board, os.path.join(t, 'rex.kicad_pcb'))
         out = os.path.join(t, 'drc.json')
-        subprocess.run([cli(), 'pcb', 'drc', '--refill-zones', '--severity-all', '--format', 'json', '-o', out,
+        subprocess.run([cli(), 'pcb', 'drc'] + (['--refill-zones'] if refill else []) + ['--severity-all', '--format', 'json', '-o', out,
                         os.path.join(t, 'rex.kicad_pcb')], check=True, capture_output=True)
         rep = json.load(open(out))
         if keep:
