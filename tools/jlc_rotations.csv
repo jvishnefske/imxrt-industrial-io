@@ -27,7 +27,7 @@ pattern,offset_deg,source
 # Measured 2026-12-09: JLC's own EasyEDA footprint of each LCSC part (easyeda2kicad) vs ours, pads
 # matched by number, polarity matched by pin NAME (A/K), best of 0/90/180/270. offset 0 = JLC's
 # footprint already has the KiCad orientation. Still confirm in the pre-order 3D preview.
-^L_Sunlord_SWPA6045S,0,nonpolar two-pad part; offset 0 verified 2026-12-12 vs EasyEDA C2849537 (PNLS6045-100M: pad 1 at -x on both); C168076 (FNR6045S100MT) is the same footprint but unverified against JLC's own EasyEDA orientation (electrically irrelevant; 3D preview only)
+^L_Sunlord_SWPA6045S,0,nonpolar two-pad part; offset 0 verified 2026-12-12 vs EasyEDA C2849537 (PNLS6045-100M: pad 1 at -x on both); C168076 (FNR6045S100MT) is the same footprint and measured 0 too against its own EasyEDA pcbSvg 2026-12-16 (tools/jlc_footprint_rot.py; electrically irrelevant; 3D preview only)
 ^D_SOD-323,0,measured vs EasyEDA C191023 (K=pad1 on both)
 ^D_SMA$,0,measured vs EasyEDA C14996 (K=pad1 on both)
 ^D_SMB$,0,measured vs EasyEDA C83325 (bidirectional TVS; nonpolar)
@@ -36,3 +36,5 @@ pattern,offset_deg,source
 ^Crystal_SMD_3215-2Pin,0,nonpolar 2-pad; footprint matches EasyEDA C32346
 ^microSD_HC_Molex_104031-0811,180,measured vs EasyEDA C585350 (pads 1-8 land on ours at 180)
 ^BGA-196_10x10mm_P0.65mm,0,measured vs EasyEDA C2990557: ball A1 is the same corner. Ball names are transposed between the two libraries so pad numbers cannot decide it; only the A1 corner matters - verify in JLC 3D preview (U1 is on the top side at 180 deg)
+^Crystal_SMD_3225-4Pin,0,measured 2026-12-16 vs EasyEDA C70590 pcbSvg: pads 1-4 land on ours at 0 (tools/jlc_footprint_rot.py)
+^JST_SH_SM04B-SRSS-TB,0,measured 2026-12-16 vs EasyEDA C160404 pcbSvg: pads 1-4 land on ours at 0; the side-entry body is not pads so it is on tools/jlc_preview.csv

@@ -55,6 +55,10 @@ GERBER_LAYERS = ("F.Cu,In1.Cu,In2.Cu,In3.Cu,In4.Cu,B.Cu,"
                  "F.Paste,B.Paste,F.Silkscreen,B.Silkscreen,F.Mask,B.Mask,Edge.Cuts")
 
 ROTATIONS_CSV = Path(__file__).resolve().parent / "jlc_rotations.csv"
+# Packages whose rotation rule is not trusted yet (sources disagree, or the rule is an assumption):
+# footprint regex -> why. Every one must be eyeballed in JLC's pre-order 3D preview; the manifest
+# lists the assembled ones. docs/cpl-rotation.md has the measurement behind each.
+PREVIEW_CSV = Path(__file__).resolve().parent / "jlc_preview.csv"
 
 BOM_HEADER = ["Comment", "Designator", "Footprint", "LCSC Part #"]   # [2]
 CPL_HEADER = ["Designator", "Mid X", "Mid Y", "Layer", "Rotation"]   # [3]
@@ -109,6 +113,18 @@ def load_rotations(path=ROTATIONS_CSV):
             rules.append((re.compile(row["pattern"]), float(row["offset_deg"]),
                           row.get("source", "")))
     return rules
+
+
+def load_preview(path=PREVIEW_CSV):
+    """tools/jlc_preview.csv: footprint-name regex -> why it needs the JLC 3D preview."""
+    with open(path, newline="") as f:
+        return [(re.compile(r["pattern"]), r["reason"]) for r in csv.DictReader(f)
+                if r["pattern"].strip() and not r["pattern"].startswith("#")]
+
+
+def needs_preview(package, entries):
+    """The reason `package` is on the verify-in-preview list, or None."""
+    return next((why for rx, why in entries if rx.search(package)), None)
 
 
 def rotation_offset(package, rules):
@@ -255,6 +271,9 @@ def main(argv=None):
         pos_rows = list(csv.DictReader(f))
     rules = load_rotations()
     cpl_rows, unmatched = jlc_cpl(pos_rows, rules, refs)
+    entries = load_preview()
+    preview = sorted({f"{r['Package']}: {why}" for r in pos_rows if r["Ref"] in refs
+                      for why in [needs_preview(r["Package"], entries)] if why})
     cpl_csv = out / f"{NAME}-cpl.csv"
     write_csv(cpl_csv, CPL_HEADER, cpl_rows)
     if unmatched:
@@ -275,7 +294,7 @@ def main(argv=None):
                         bom_lines=len(rows), parts=len(refs), manual=manual_rows,
                         cpl_rows=len(cpl_rows), pth=pth_hits, npth=npth_hits,
                         gerbers=len(gfiles), errors=errors, warnings=warnings,
-                        unconnected=unconnected, unmatched=unmatched)
+                        unconnected=unconnected, unmatched=unmatched, preview=preview)
     (out / "MANIFEST.txt").write_text(man)
     print(f"\nwrote {zpath} ({len(gfiles)} files), {bom_csv.name} ({len(rows)} lines), "
           f"{man_csv.name} ({len(manual_rows)} lines), {cpl_csv.name} ({len(cpl_rows)} rows), "
@@ -284,7 +303,7 @@ def main(argv=None):
 
 
 def manifest_text(*, board, commit, dirty, stamp, files, bom_lines, parts, manual, cpl_rows,
-                  pth, npth, gerbers, errors, warnings, unconnected, unmatched):
+                  pth, npth, gerbers, errors, warnings, unconnected, unmatched, preview=()):
     manual_names = ", ".join(r["Designator"] + " " + r["Comment"] for r in manual) or "none"
     lines = [
         f"# {NAME} JLCPCB fabrication package",
@@ -325,6 +344,9 @@ def manifest_text(*, board, commit, dirty, stamp, files, bom_lines, parts, manua
     if unmatched:
         lines += ["", "## CPL packages with no rotation rule (verify in JLC 3D preview)",
                   *unmatched]
+    if preview:
+        lines += ["", "## CPL rotation rules that need the JLC 3D preview (docs/cpl-rotation.md)",
+                  *preview]
     return "\n".join(lines) + "\n"
 
 

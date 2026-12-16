@@ -89,10 +89,10 @@ def test_cpl_rotation_offset_applied_and_wraps():
 
 def test_cpl_filters_to_the_assembled_set_and_reports_unmatched_packages():
     rows, unmatched = fab.jlc_cpl([_pos("J6", "DIN41612", 0, 0, 0, "top"),
-                                   _pos("D1", "Crystal_SMD_3225-4Pin_3.2x2.5mm", 0, 0, 0, "top")],
+                                   _pos("D1", "Package_With_No_Rule_9x9", 0, 0, 0, "top")],
                                   fab.load_rotations(), {"D1"})
     assert [r["Designator"] for r in rows] == ["D1"]
-    assert unmatched == ["Crystal_SMD_3225-4Pin_3.2x2.5mm"]  # no rule: eyeball in the preview
+    assert unmatched == ["Package_With_No_Rule_9x9"]  # no rule: eyeball in the preview
 
 
 def test_cpl_rows_sorted_naturally():
