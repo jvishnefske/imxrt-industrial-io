@@ -1,0 +1,11 @@
+pattern,reason
+# Assembled packages whose CPL rotation must be confirmed in JLC's pre-order 3D preview, with the
+# evidence (docs/cpl-rotation.md; re-measure with tools/jlc_footprint_rot.py --all).
+# The rule in jlc_rotations.csv is NOT changed by being listed here.
+^SOT-23-6,rule 180 (FT via ^SOT-23) but EasyEDA footprint measures 270 (JKT -90 agrees); SRV05-4 GND and VCC pins swap if wrong
+^QFN-32,rule 90 (FT) but EasyEDA footprint measures 270 (JKT has no QFN-32 row); KSZ8081 pin 1 corner
+^TI_SO-PowerPAD-8,rule 270 is an assumption (SOIC-8 body) but EasyEDA footprint measures 0
+^USB_C_Receptacle_HRO,rule 180 (JKT only) but EasyEDA footprint measures 0
+^BGA-196,rule 0; pad numbers cannot decide (ball names transposed) so only pin-A1 corner can
+^SOT-23$,rule 180 (FT) measures 180 on the CJ431/PSM712/HL2310A parts but JKT says -90: two databases disagree
+^JST_SH_SM04B-SRSS-TB,new rule 0 measured on pads only; side-entry body direction unchecked (J4 Qwiic)
