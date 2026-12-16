@@ -46,6 +46,11 @@ erc:
     "{{kicad_cli}}" sch erc --severity-error -o "$t/erc.rpt" rex.kicad_sch >/dev/null || true
     grep -E "^\*\* ERC|^\[" "$t/erc.rpt" | head -40
 
-# NXP checklist, DDR length and BOM pytest suite
+# NXP checklist, DDR length, BOM and JLCPCB economy pytest suite
 test *ARGS:
     cd .. && nice -n 19 python3 -m pytest minimal/tests -q -rfs {{ARGS}}
+
+# JLCPCB economy gates (0.30 mm drills, tented vias, 6-layer stackup, Power class, top-only JLC, U3, DRC=0)
+economy:
+    tools/kpy.sh tools/periph/check_bottom.py rex.kicad_pcb
+    cd .. && nice -n 19 minimal/tools/kpy_geo.sh -m pytest --noconftest minimal/tests/test_economy.py -q -rfs
