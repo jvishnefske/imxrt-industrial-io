@@ -584,25 +584,6 @@
       },
       {
         "bus_width": 6,
-        "clearance": 0.1,
-        "diff_pair_gap": 0.15,
-        "diff_pair_via_gap": 0.15,
-        "diff_pair_width": 0.1,
-        "line_style": 0,
-        "microvia_diameter": 0.508,
-        "microvia_drill": 0.127,
-        "name": "DDR_VREF",
-        "pcb_color": "rgba(0, 0, 0, 0.000)",
-        "priority": 40,
-        "schematic_color": "rgba(0, 0, 0, 0.000)",
-        "track_width": 0.2,
-        "tuning_profile": "",
-        "via_diameter": 0.4,
-        "via_drill": 0.2,
-        "wire_width": 6
-      },
-      {
-        "bus_width": 6,
         "clearance": 0.09,
         "diff_pair_gap": 0.15,
         "diff_pair_via_gap": 0.15,
@@ -1227,6 +1208,44 @@
         "via_diameter": 0.889,
         "via_drill": 0.635,
         "wire_width": 6
+      },
+      {
+        "bus_width": 6,
+        "clearance": 0.2,
+        "diff_pair_gap": 0.25,
+        "diff_pair_via_gap": 0.25,
+        "diff_pair_width": 0.2,
+        "line_style": 0,
+        "microvia_diameter": 0.508,
+        "microvia_drill": 0.127,
+        "name": "Power",
+        "pcb_color": "rgba(0, 0, 0, 0.000)",
+        "priority": 43,
+        "schematic_color": "rgba(0, 0, 0, 0.000)",
+        "track_width": 0.3,
+        "tuning_profile": "",
+        "via_diameter": 0.6,
+        "via_drill": 0.3,
+        "wire_width": 6
+      },
+      {
+        "bus_width": 6,
+        "clearance": 0.09,
+        "diff_pair_gap": 0.25,
+        "diff_pair_via_gap": 0.25,
+        "diff_pair_width": 0.2,
+        "line_style": 0,
+        "microvia_diameter": 0.508,
+        "microvia_drill": 0.127,
+        "name": "GND",
+        "pcb_color": "rgba(0, 0, 0, 0.000)",
+        "priority": 44,
+        "schematic_color": "rgba(0, 0, 0, 0.000)",
+        "track_width": 0.2,
+        "tuning_profile": "",
+        "via_diameter": 0.6,
+        "via_drill": 0.3,
+        "wire_width": 6
       }
     ],
     "meta": {
@@ -1773,10 +1792,6 @@
       },
       {
         "netclass": "HDMI",
-        "pattern": "+1V1_VDDSOC_CAP"
-      },
-      {
-        "netclass": "HDMI",
         "pattern": "HDMI_CEC_IN"
       },
       {
@@ -2300,10 +2315,6 @@
         "pattern": "/CPU-DDR3, DDR3 MEM/ZQPAD"
       },
       {
-        "netclass": "DDR_VREF",
-        "pattern": "+DDR_VREF"
-      },
-      {
         "netclass": "MOTOR_OUT",
         "pattern": "*/MOT_OUT*"
       },
@@ -2318,6 +2329,190 @@
       {
         "netclass": "MOTOR_VM",
         "pattern": "MOT_VM"
+      },
+      {
+        "netclass": "Power",
+        "pattern": "+*"
+      },
+      {
+        "netclass": "Power",
+        "pattern": "*/+*"
+      },
+      {
+        "netclass": "Power",
+        "pattern": "*PHASE*"
+      },
+      {
+        "netclass": "Power",
+        "pattern": "*/SW_3V0_SNVS"
+      },
+      {
+        "netclass": "Power",
+        "pattern": "*/BUCK5_SW"
+      },
+      {
+        "netclass": "Power",
+        "pattern": "*/USB_HOST_VBUS"
+      },
+      {
+        "netclass": "Power",
+        "pattern": "*/SWR_LX"
+      },
+      {
+        "netclass": "Power",
+        "pattern": "+1V1_ETH"
+      },
+      {
+        "netclass": "Power",
+        "pattern": "+1V1_VDDSOC_CAP"
+      },
+      {
+        "netclass": "Power",
+        "pattern": "+1V375"
+      },
+      {
+        "netclass": "Power",
+        "pattern": "+1V5_DDR"
+      },
+      {
+        "netclass": "Power",
+        "pattern": "+2V5"
+      },
+      {
+        "netclass": "Power",
+        "pattern": "+2V5_ETH_IO"
+      },
+      {
+        "netclass": "Power",
+        "pattern": "+3V0_ALWAYS"
+      },
+      {
+        "netclass": "Power",
+        "pattern": "+3V3"
+      },
+      {
+        "netclass": "Power",
+        "pattern": "+3V3_ETH_AVDDH"
+      },
+      {
+        "netclass": "Power",
+        "pattern": "+5V_USB_VBUS"
+      },
+      {
+        "netclass": "Power",
+        "pattern": "+DDR_VREF"
+      },
+      {
+        "netclass": "Power",
+        "pattern": "+VIN"
+      },
+      {
+        "netclass": "Power",
+        "pattern": "/CPU - USB, ETHERNET/+VDDUSB"
+      },
+      {
+        "netclass": "Power",
+        "pattern": "/CPU-HDMI, LVDS/+LVDS_2V5"
+      },
+      {
+        "netclass": "Power",
+        "pattern": "/CPU-PCIE, SATA/+PCIE_VP"
+      },
+      {
+        "netclass": "Power",
+        "pattern": "/CPU-PCIE, SATA/+PCIE_VPH"
+      },
+      {
+        "netclass": "Power",
+        "pattern": "/CPU-PCIE, SATA/+PCIE_VPTX"
+      },
+      {
+        "netclass": "Power",
+        "pattern": "/CPU-PCIE, SATA/+SATA_VP"
+      },
+      {
+        "netclass": "Power",
+        "pattern": "/CPU-PCIE, SATA/+SATA_VPH"
+      },
+      {
+        "netclass": "Power",
+        "pattern": "/CPU-POWER/+1V1_NVCC_PLL_OUT"
+      },
+      {
+        "netclass": "Power",
+        "pattern": "/CPU-POWER/+1V2_VDD_ARM_CAP"
+      },
+      {
+        "netclass": "Power",
+        "pattern": "/CPU-POWER/+1V375_VDDSOC_IN"
+      },
+      {
+        "netclass": "Power",
+        "pattern": "/CPU-POWER/+2V5_VDDHIGH_VPH"
+      },
+      {
+        "netclass": "Power",
+        "pattern": "/CPU-POWER/+NVCC_CSI"
+      },
+      {
+        "netclass": "Power",
+        "pattern": "/CPU-POWER/+NVCC_ENET"
+      },
+      {
+        "netclass": "Power",
+        "pattern": "/CPU-POWER/+NVCC_MIPI"
+      },
+      {
+        "netclass": "Power",
+        "pattern": "/CPU-POWER/+NVCC_RGMII"
+      },
+      {
+        "netclass": "Power",
+        "pattern": "/CPU-POWER/+VDDPU"
+      },
+      {
+        "netclass": "Power",
+        "pattern": "/CPU-POWER/+VDD_SNVS_CAP"
+      },
+      {
+        "netclass": "Power",
+        "pattern": "/CPU-POWER/VDDHIGH_BULK"
+      },
+      {
+        "netclass": "Power",
+        "pattern": "/ETHERNET_PHY/SWR_LX"
+      },
+      {
+        "netclass": "Power",
+        "pattern": "/IO/BUCK5_SW"
+      },
+      {
+        "netclass": "Power",
+        "pattern": "/IO/USB_HOST_VBUS"
+      },
+      {
+        "netclass": "Power",
+        "pattern": "/PWR 2V5, 1V5-SchDoc/PHASE1_2V5"
+      },
+      {
+        "netclass": "Power",
+        "pattern": "/PWR 2V5, 1V5-SchDoc/PHASE2_1V5"
+      },
+      {
+        "netclass": "Power",
+        "pattern": "/PWR 3V3, 1V375/PHASE1_3V3"
+      },
+      {
+        "netclass": "Power",
+        "pattern": "/PWR 3V3, 1V375/PHASE2_1V375"
+      },
+      {
+        "netclass": "Power",
+        "pattern": "/PWR 3V3, 1V375/SW_3V0_SNVS"
+      },
+      {
+        "netclass": "GND",
+        "pattern": "GND"
       }
     ]
   },
