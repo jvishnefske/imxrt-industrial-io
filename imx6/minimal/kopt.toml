@@ -6,15 +6,15 @@
 [rules]
 dru_clearance = "netclass"      # KiCad 10: net-class clearance wins over custom clearance rules
 
-[[rules.region]]                # BGA fan-out inside the U1/U2 ball fields (+1 mm)
+[[rules.region]]                # BGA fan-out inside the U1/U2/U3 ball fields (+1 mm)
 name = "bga-fanout"
-footprints = "U1|U2"
+footprints = "U1|U2|U3"
 margin = 1.0
-width = 0.076                   # 3 mil: two tracks per 0.8 mm channel, so 3 signal rows escape on one layer
-via = [0.35, 0.15]              # board minimum via for the dogbones
+width = 0.076                   # 3 mil: JLC accepts it in BGA fan-outs only ("3 mil is acceptable in BGA fan-outs")
+via = [0.40, 0.30]              # diameter, drill: JLC economy 0.30 hole + 0.10 = 0.40 pad (0.8 mm pitch dog-bone: 0.19 mm clear of a 0.35 ball)
 escape_rows = 3                 # signal rows (NC / GND / power balls not counted) routed out on the ball layer
-escape_layers = ["B.Cu", "In4.Cu"]   # U1/U2 are on the bottom: ball layer + one inner layer = 2-layer fan-out
-vip = true                      # via-in-pad fallback when all four pockets are blocked (filled VIPs, as on U1/U2)
+escape_layers = ["B.Cu", "In2.Cu"]   # U1/U2/U3 are on the bottom: ball layer + In2 (In1/In4 are GND planes, In3 is power areas)
+vip = false                     # NO via-in-pad: vias are tented plain through vias in the pockets (docs/economy.md)
 
 [rank]
 order = "unrouted,drc,vias,skew,bends,length,area"
@@ -29,17 +29,19 @@ order = "unrouted,drc,vias,skew,bends,length,area"
 "microSD_HC_Molex_104031-0811" = { mate = [0, -1], face = "crt" }
 "Molex_Pico-Lock_504050-0691_1x06-1MP_P1.50mm_Horizontal" = { mate = [0, 1], face = "fab" }
 
-[side]
+[side]                          # everything JLC assembles is on top; the hand-soldered BGAs U1/U2/U3 are the only bottom parts
 rule = "top-only"
-bottom_allow = "U1|U2"
+bottom_allow = "U1|U2|U3"
 
 [bus.ddr]
 nets = ".*DRAM_.*"
 exclude = ".*(VREF|ZQ).*"
-ends = ["U1", "U2"]
-layers = ["B.Cu", "In1.Cu", "In4.Cu"]
-gap_layers = ["In1.Cu", "In4.Cu"]
-keep_layers = ["F.Cu"]          # terminator stubs and the VIPs they land on stay
+ends = ["U1", "U2", "U3"]
+# DDR3 stays on the outer layers: F.Cu and B.Cu both sit 0.0994 mm over a GND plane (In1 / In4). In2 is only for the
+# non-critical address/command overflow: it sits 0.1088 mm under the L4 POWER layer, so it is not a clean reference.
+layers = ["B.Cu", "F.Cu"]
+gap_layers = ["F.Cu"]
+keep_layers = ["F.Cu"]          # terminator stubs stay
 step = 0.1
 band_steps = 5
 field_margin = [1.6, 1.0]        # U1 field to y 111.2, U2 field from y 121.2
@@ -78,3 +80,95 @@ ref = ".*DRAM_CLK1_P"
 tol_mm = 2.54
 a = "U1"
 b = "U2"
+
+# second x16 chip U3 on D16..D31 (fly-by order U1 -> U2 -> U3; byte lanes are point to point U1 <-> U3)
+[length_groups.lane2]
+nets = ".*DRAM_(D(1[6-9]|2[0-3])|DQM2|DQS2_[PN])"
+ref = ".*DRAM_DQS2_P"
+tol_mm = 0.635
+a = "U1"
+b = "U3"
+
+[length_groups.lane3]
+nets = ".*DRAM_(D(2[4-9]|3[01])|DQM3|DQS3_[PN])"
+ref = ".*DRAM_DQS3_P"
+tol_mm = 0.635
+a = "U1"
+b = "U3"
+
+[length_groups.addr_cmd_u3]       # same nets, measured to the far chip: the U2 -> U3 fly-by leg adds to the U1 -> U2 length
+nets = ".*DRAM_(A\\d+|SDBA\\d|RAS_B|CAS_B|WE_B|CS0_B|SDCKE0|SDODT0|CLK1_[PN])"
+ref = ".*DRAM_CLK1_P"
+tol_mm = 2.54
+a = "U1"
+b = "U3"
+
+# ---------------------------------------------------------------------------------------------
+# Power: IPC-2221 widths and the copper-neck check (`kopt check BOARD power`, `kopt power rules`).
+# Generated from tools/economy/power_table.py (python3 tools/economy/power_table.py kopt); do not edit by hand.
+[stackup]
+preset = "jlc-6l"               # JLC06161H-3313: outer 1 oz (0.035), inner 0.5 oz (0.0152); L2/L5 GND planes, L3 signal, L4 power areas
+
+[power]
+dt = 10.0
+
+[power.rails.1v1_eth]
+net = "+1V1_ETH"
+source = ["L7"]
+current = 0.5   # 1V1_ETH: RTL8363NB DS table 36: 234 mA + 128 mA, ~2x
+
+[power.rails.1v1_vddsoc_cap]
+net = "+1V1_VDDSOC_CAP"
+source = ["FB1"]
+current = 2.0   # 1V1_VDDSOC_CAP: SoC core ~1-2 A (assumed)
+
+[power.rails.1v375]
+net = "+1V375"
+source = ["L2"]
+current = 3.0   # 1V375: TPS5430 3 A rating; feeds the i.MX6 internal LDOs (ARM/SOC/PU) ~2-3 A at full load (assumed)
+
+[power.rails.1v5_ddr]
+net = "+1V5_DDR"
+source = ["L5"]
+current = 3.0   # 1V5_DDR: TPS5430 3 A rating; 2 x x16 DDR3-1066 at ~0.6-1.2 A each (assumed, Micron/Hynix IDD datasheets)
+
+[power.rails.2v5]
+net = "+2V5"
+source = ["L4"]
+current = 3.0   # 2V5: TPS5430 3 A rating; ASSUMED load ~0.5 A
+
+[power.rails.2v5_eth_io]
+net = "+2V5_ETH_IO"
+source = ["U22"]
+current = 0.3   # 2V5_ETH_IO: U22 XC6206 300 mA
+
+[power.rails.3v0_always]
+net = "+3V0_ALWAYS"
+source = ["L3"]
+current = 0.5   # 3V0_ALWAYS: U12 TPS62175 500 mA
+
+[power.rails.3v3]
+net = "+3V3"
+source = ["L1"]
+current = 3.0   # 3V3: TPS5430 3 A rating (SLVS632L); ASSUMED load ~1.5 A
+
+[power.rails.5v_usb_vbus]
+net = "+5V_USB_VBUS"
+source = ["L6"]
+current = 2.0   # 5V_USB: U16 TPS54202 2 A (SLVSDE3)
+
+[power.rails.vin]
+net = "+VIN"
+source = ["D4"]
+current = 5.0   # VIN: USB-PD 5 A max contract (J4 + U14 CH224A); converters worst case 3.8 A
+
+[power.rails.cpu_power_1v375_vddsoc_in]
+net = "/CPU-POWER/+1V375_VDDSOC_IN"
+source = ["FB2"]
+current = 2.5   # 1V375_VDDSOC_IN: FB2 220R 2.5 A series element; VDDSOC input ~2 A (assumed)
+
+[power.rails.io_usb_host_vbus]
+net = "/IO/USB_HOST_VBUS"
+source = ["U17"]
+current = 1.0   # USB_HOST_VBUS: U17 AP2171W 1 A
+
