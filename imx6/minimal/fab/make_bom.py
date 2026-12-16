@@ -4,7 +4,7 @@
   make_bom.py [--kicad-cli PATH]
 
 kicad-cli exports the BOM grouped by Value/Footprint/LCSC with DNP parts excluded. Board features with no part
-(fiducials, mounting holes, test points, the J3 Tag-Connect pad pattern) are dropped; U1/U2 (bottom BGAs, hand
+(fiducials, mounting holes, test points, the J3 Tag-Connect pad pattern) are dropped; U1/U2/U3 (bottom BGAs, hand
 assembled by the owner) go to the hand-assembled list. Lines without an LCSC number are reported (exit 0).
 """
 import argparse, csv, glob, os, subprocess, sys, tempfile
@@ -13,7 +13,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 SCH = os.path.join(HERE, '..', 'rex.kicad_sch')
 SKIP_PREFIX = ('FID', 'MH', 'TP')
 SKIP_REFS = {'J3'}
-HAND = {'U1', 'U2'}
+HAND = {'U1', 'U2', 'U3'}
 FIELDS = ['Comment', 'Designator', 'Footprint', 'LCSC Part #', 'Qty']
 
 

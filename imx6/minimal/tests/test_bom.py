@@ -6,13 +6,13 @@ checklist/bom_check.md for the 2026-11-29 snapshot).
 
 Excluded (not placed by JLC):
   * DNP parts;
-  * U1 (i.MX6 BGA) and U2 (DDR3 BGA): bottom side, hand-assembled (owner decision);
+  * U1 (i.MX6 BGA) and U2/U3 (DDR3 BGAs): bottom side, hand-assembled (owner decision);
   * bare-copper footprints: test points (TP*), fiducials (FID*), mounting holes (MH*), the Tag-Connect TC2050 pad
     footprint (J3, a cable lands on it, nothing is soldered).
 """
 import re
 
-HAND_ASSEMBLED = {'U1', 'U2'}
+HAND_ASSEMBLED = {'U1', 'U2', 'U3'}
 BARE_KINDS = {'TP', 'FID', 'MH'}
 BARE_FOOTPRINT = re.compile(r'Tag-Connect')
 LCSC_RE = re.compile(r'^C\d+$')
