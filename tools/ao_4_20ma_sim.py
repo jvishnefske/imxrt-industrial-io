@@ -16,7 +16,7 @@ Circuit (loop broken at the inverting input for the stability analysis):
 
     PWM -R1- F -R2- SET --(+) A(s) --Ro-- OUT ==+== Rg(1k5) -- G         HL2310A: G, S = SNS
                   C1   C2   (-)<-- SNS          |                         gm, Cgs, Cgd
-                                          Ccomp (100n) OUT -> SNS          Rs (60 R) SNS -> GND
+                                          Rc 120R + Ccomp 100n OUT -> SNS         Rs (60 R) SNS -> GND
 """
 
 from __future__ import annotations
@@ -91,7 +91,8 @@ def channel_components(ch: int = 0, design=None) -> dict:
         r2=_two_pin(parts, "R", f"{n}_F", f"{n}_SET"),
         c2=_two_pin(parts, "C", f"{n}_SET", "GND"),
         r_stop=_two_pin(parts, "R", f"{n}_GATE", f"{n}_GR"),
-        c_comp=_two_pin(parts, "C", f"{n}_GATE", f"{n}_SNS"),
+        r_comp=_two_pin(parts, "R", f"{n}_GATE", f"{n}_CC"),
+        c_comp=_two_pin(parts, "C", f"{n}_CC", f"{n}_SNS"),
         r_sense=_two_pin(parts, "R", f"{n}_SNS", "GND"),
         # the FET and op-amp wiring, so a re-wired design fails loudly instead of being modelled
         fet=[
@@ -200,7 +201,9 @@ class Stage:
     r_stop: float
     c_comp: float
     r_sense: float
-    r_comp: float = 0.0  # ohm in series with c_comp (0 as built)
+    r_comp: float = (
+        0.0  # ohm in series with c_comp (120R in the design; 0 = the old as-built loop)
+    )
     r_pull: float = 100e3
     r_drv: float = 50.0  # ohm, FlexPWM pad driver output resistance (docs/field-io.md "about 50 ohm")
     opa: Opamp = Opamp()
@@ -213,7 +216,7 @@ def stage_from_design(ch: int = 0, design=None) -> Stage:
         raise ValueError(
             f"AO{ch} is not the HL2310A + LM2904 loop this model describes: {c}"
         )
-    for key in ("r_pull", "r1", "c1", "r2", "c2", "r_stop", "c_comp"):
+    for key in ("r_pull", "r1", "c1", "r2", "c2", "r_stop", "r_comp", "c_comp"):
         if len(c[key]) != 1:
             raise ValueError(f"AO{ch}: expected exactly one {key}, got {c[key]}")
     return Stage(
@@ -223,6 +226,7 @@ def stage_from_design(ch: int = 0, design=None) -> Stage:
         c2=c["c2"][0],
         r_stop=c["r_stop"][0],
         c_comp=c["c_comp"][0],
+        r_comp=c["r_comp"][0],
         r_sense=parallel(c["r_sense"]),
         r_pull=c["r_pull"][0],
     )
@@ -389,7 +393,9 @@ def settle_time_of(t, i, i_final, tol):
 # ------------------------------------------------------------------ DC transfer, clamp, ripple
 V_PWM = ao_pwm.V_3V3
 N_PWM = ao_pwm.N_PWM
-FIX_R_COMP = 120.0  # ohm, the recommended fix: 120R (existing BOM line C25079) in series with Ccomp
+FIX_R_COMP = (
+    120.0  # ohm, the fix now in the design: 120R (BOM line C25079) in series with Ccomp
+)
 FS_AMPS = 0.020  # "full scale" for the 0.1 % settling band
 CLAMP_DUTY = 0.40  # firmware clamp, docs/field-io.md
 CLAMP_CODE = int(CLAMP_DUTY * N_PWM)  # floor: 1638 of 4096
@@ -617,10 +623,10 @@ def main(argv=None) -> int:
     )
     print(f"AO_VCC {st.opa.vcc:.2f} V, op-amp output high limit {st.opa.vhi:.2f} V")
 
-    fixed = dataclasses.replace(st, r_comp=FIX_R_COMP)
+    old = dataclasses.replace(st, r_comp=0.0)
     for label, s_ in (
-        ("AS BUILT (Ccomp 100n straight on the op-amp output)", st),
-        (f"FIX: {FIX_R_COMP:g} R in series with Ccomp", fixed),
+        ("BEFORE THE FIX (Ccomp 100n straight on the op-amp output)", old),
+        (f"AS BUILT: {st.r_comp:g} R in series with Ccomp", st),
     ):
         print(
             f"\n== (b) loop stability, {label}; GBW 1 MHz, Ro {st.opa.ro:g} R, Ciss {st.fet.ciss * 1e12:.0f} pF"
@@ -659,7 +665,7 @@ def main(argv=None) -> int:
     print(
         "\n== (a) large-signal step, loop only (SET stepped), settle to 20 uA (0.1 % of 20 mA)"
     )
-    for lab, s_ in (("as built", st), ("fixed", fixed)):
+    for lab, s_ in (("no Rc", old), ("as built", st)):
         for a, b in ((0.004, 0.020), (0.020, 0.004)):
             t, i = simulate(s_, a, b, 200e-6, filtered=False)
             print(

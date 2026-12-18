@@ -642,6 +642,9 @@ def test_the_4_20ma_outputs_use_only_jlc_free_parts(m, core):
         assert len(q) == 1 and q[0].lcsc == "C7420347", f"AO{i} sink FET"
         assert resistors_between(m, f"AO{i}_SNS", "GND") == [120.0, 120.0], "2 x 120R = 60R sense"
         assert resistors_between(m, f"AO{i}_GATE", f"AO{i}_GR") == [1500.0], "gate stopper"
+        assert resistors_between(m, f"AO{i}_GATE", f"AO{i}_CC") == [120.0], "Rc in series with Ccomp"
+        cc = [p for p in m.parts if p.ref.startswith("C") and set(p.nets.values()) == {f"AO{i}_CC", f"AO{i}_SNS"}]
+        assert len(cc) == 1 and cc[0].value == "100n", "Ccomp from the Rc node to the sense node"
         amps = [o for o in opa if o.nets["3"] == f"AO{i}_SET" or o.nets["5"] == f"AO{i}_SET"]
         assert len(amps) == 1, i
         o = amps[0]

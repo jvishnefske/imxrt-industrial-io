@@ -519,7 +519,11 @@ for _i in range(N_AO):
     place(K["fet"], f"Q{rt1062_core.N_DO + 1 + _i}", "HL2310A", fetn,
           {"G": f"AO{_i}_GR", "S": f"AO{_i}_SNS", "D": f"AO{_i}"}, (120, _y))
     res("1k5", f"AO{_i}_GATE", f"AO{_i}_GR", (144, _y))          # gate stopper
-    cap(f"AO{_i}_GATE", "100n", (156, _y), net2=f"AO{_i}_SNS")   # loop compensation
+    # loop compensation: 120R + 100n from the op-amp output to the sense node. The 120R keeps the
+    # 100n from loading the LM2904's output resistance directly (22.6 deg of phase margin without
+    # it, >= 46 deg with it; docs/4-20ma.md)
+    res("120R", f"AO{_i}_GATE", f"AO{_i}_CC", (192, _y))
+    cap(f"AO{_i}_CC", "100n", (156, _y), net2=f"AO{_i}_SNS")
     res("120R", f"AO{_i}_SNS", "GND", (168, _y))                 # 2 x 120R = 60R sense
     res("120R", f"AO{_i}_SNS", "GND", (180, _y))
 N_AI = rt1062_core.N_AI

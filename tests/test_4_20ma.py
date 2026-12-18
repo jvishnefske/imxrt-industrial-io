@@ -21,7 +21,15 @@ def st():
 
 @pytest.fixture(scope="module")
 def fixed(st):
-    return dataclasses.replace(st, r_comp=sim.FIX_R_COMP)
+    """The stage as designed: 120R in series with Ccomp (the placed R, checked equal to FIX_R_COMP)."""
+    assert st.r_comp == sim.FIX_R_COMP
+    return st
+
+
+@pytest.fixture(scope="module")
+def old(st):
+    """The loop before the fix: Ccomp straight on the op-amp output."""
+    return dataclasses.replace(st, r_comp=0.0)
 
 
 def test_parse_value():
@@ -41,9 +49,7 @@ def test_component_values_come_from_the_design(st):
     assert st.r_stop == 1500.0
     assert st.c_comp == pytest.approx(100e-9)
     assert st.r_sense == pytest.approx(60.0)
-    assert st.r_comp == 0.0, (
-        "the design has no series resistor on Ccomp; if it gets one, update the model"
-    )
+    assert st.r_comp == 120.0, "120R in series with Ccomp, read from the design"
     # the filter the ao_pwm arithmetic assumes is the placed one
     assert (st.r1, st.c1) == (ao_pwm.R_FILT, ao_pwm.C_FILT)
 
@@ -102,23 +108,22 @@ def test_settling_to_20uA_matches_the_analytic_two_pole_filter(fixed):
     assert sim.settle_time_of(t, i, 0.020, 20e-6) == pytest.approx(analytic, rel=0.03)
 
 
-def test_loop_as_built_has_poor_phase_margin(st):
-    """The defect: Ccomp = 100n straight on the op-amp output leaves 22.6 degrees of phase margin
+def test_loop_without_rc_has_poor_phase_margin(old):
+    """The old defect (now fixed in the design): Ccomp = 100n straight on the op-amp output leaves 22.6 degrees of phase margin
     at 20 mA with the modelled Ro = 100 ohm, and the loop is unstable for Ro >= 300 ohm."""
-    assert sim.margins(st, 0.004).pm_deg == pytest.approx(73.7, abs=0.5)
-    pm20 = sim.margins(st, 0.020).pm_deg
+    assert sim.margins(old, 0.004).pm_deg == pytest.approx(73.7, abs=0.5)
+    pm20 = sim.margins(old, 0.020).pm_deg
     assert pm20 == pytest.approx(22.6, abs=0.5)
     assert pm20 < 45
-    hot = dataclasses.replace(st, opa=dataclasses.replace(st.opa, ro=300.0))
+    hot = dataclasses.replace(old, opa=dataclasses.replace(old.opa, ro=300.0))
     assert sim.margins(hot, 0.020).pm_deg < 5
-    assert sim.margins(st, 0.020).peaking_db > 6  # the closed loop rings
+    assert sim.margins(old, 0.020).peaking_db > 6  # the closed loop rings
 
 
-def test_as_built_margin_is_the_documented_defect(st):
-    """The as-built loop misses the 45 degree rule (docs/4-20ma.md "Defect"). Pinned as a fact:
-    when the 120R fix lands in the design this test must be replaced by a >= 45 degree assertion."""
+def test_as_built_margin_meets_the_45_degree_rule(st):
+    """The design carries the 120R in series with C100: >= 45 degrees over both currents (nominal 65 / 67)."""
     pm = min(sim.margins(st, i).pm_deg for i in (0.004, 0.020))
-    assert 20 < pm < 45
+    assert pm > 60
 
 
 def test_fix_120r_in_series_with_ccomp_restores_margin(fixed):
@@ -145,12 +150,12 @@ def test_fix_120r_in_series_with_ccomp_restores_margin(fixed):
     assert worst == pytest.approx(46.2, abs=0.5)
 
 
-def test_fix_makes_the_large_signal_step_clean(st, fixed):
+def test_fix_makes_the_large_signal_step_clean(old, fixed):
     t, i = sim.simulate(fixed, 0.004, 0.020, 200e-6, filtered=False)
     assert i.max() < 0.020 + 20e-6  # no overshoot beyond the 0.1 % band
     assert sim.settle_time_of(t, i, i[-1], 20e-6) < 60e-6
-    t, i = sim.simulate(st, 0.004, 0.020, 200e-6, filtered=False)
-    assert i.max() > 0.020 + 2e-3  # as built it overshoots by milliamps
+    t, i = sim.simulate(old, 0.004, 0.020, 200e-6, filtered=False)
+    assert i.max() > 0.020 + 2e-3  # without Rc it overshoots by milliamps
 
 
 def test_clamp_leaves_headroom_above_20_ma(st):
@@ -236,8 +241,8 @@ def test_python_loop_gain_matches_ngspice(st, fixed):
             assert ng["f_unity"] == pytest.approx(py.f_unity, rel=0.01)
 
 
-def test_netlist_is_self_consistent(st, fixed):
-    text = sim.netlist(st)
+def test_netlist_is_self_consistent(old, fixed):
+    text = sim.netlist(old)
     assert (
         "Ccomp out sns 1e-07" in text
         and "Rg out gate 1500" in text
