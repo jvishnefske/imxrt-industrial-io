@@ -844,9 +844,9 @@ narrower than the LM2904's. The 24 V budget (docs/backplane.md) grows by the rai
 **Headroom.** The gate needs 3.33 V at 22 mA (1.32 V of sense plus the HL2310A's 2.0 V maximum
 Vgs(th)); the LM2904 output reaches V+ − 1.7 V = 6.3 V. That is why the 2 × 10k gate divider the 30 V
 version needed (to keep an open loop inside the FET's ±20 V Vgs limit) is gone: an open loop drives
-the gate to the rail, 8.7 V at most. A 1k5 stopper sits between the op-amp and the gate, and the 100n
-from the output to the sense node is the loop compensation, as before. **The loop's stability with the
-LM2904 (GBW about 1 MHz, an onsemi plot, not a tabulated figure) is not simulated.** Input
+the gate to the rail, 8.7 V at most. A 1k5 stopper sits between the op-amp and the gate, and the 120 R + 100n
+from the output to the sense node is the loop compensation. **Loop stability is modelled in
+docs/4-20ma.md (>= 46 deg over the swept Ro / GBW / Ciss corners; Ro and GBW are assumptions, nothing is measured).** Input
 common mode is 0 to V+ − 1.7 V, so ground sensing works; the inputs never exceed 1.4 V.
 
 **Compliance** is unchanged from the 30 V version: 20 mA into 500 Ω leaves 8 V across the FET at the

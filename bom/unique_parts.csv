@@ -16,7 +16,7 @@ C,1u,Capacitor_SMD:C_0402_1005Metric,C52923,18,Y,1u 0402,basic,"VDDA_ADC_3P3, US
 C,4u7,Capacitor_SMD:C_0402_1005Metric,C23733,28,Y,imx6 4u7,basic,"the 4.7 uF the HDG Table 2 footnote asks for in 0402, one per rail next to its balls"
 C,22u/25V,Capacitor_SMD:C_0805_2012Metric,C45783,2,Y,22u 0805,basic,HDG Table 2 bulk on VDD_SOC_IN and DCDC_IN
 R,0R,Resistor_SMD:R_0402_1005Metric,C17168,6,Y,0R,basic,"F1 fuse position, card-present strap, boot-mode option"
-R,120R,Resistor_SMD:R_0402_1005Metric,C25079,71,Y,120R,basic,"andon LED series, RS-422 termination, 4-20 mA shunt/sense, PHY REXT trim, buck feedback"
+R,120R,Resistor_SMD:R_0402_1005Metric,C25079,77,Y,120R,basic,"andon LED series, RS-422 termination, 4-20 mA shunt/sense and Ccomp series R, PHY REXT trim, buck feedback"
 R,1k5,Resistor_SMD:R_0402_1005Metric,C25867,71,Y,1k5,basic,"power LED, PHY MDIO/INTRP pull-ups, PHYAD0 strap, REXT trim, buck feedback"
 R,4k7,Resistor_SMD:R_0402_1005Metric,C25900,13,Y,4k7,basic,"SMBus pull-ups, CC Rd, JTAG_MOD + BOOT_MODE1 straps, PHY CONFIG0/PHYAD1, REXT"
 R,10k,Resistor_SMD:R_0402_1005Metric,C25744,36,Y,10k,basic,"12 BT_CFG straps, POR_B/ONOFF/WAKEUP, SD + flash pull-ups, DCDC_PSWITCH delay, buck feedback"
