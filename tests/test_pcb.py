@@ -1465,3 +1465,42 @@ def test_the_qwiic_connector_is_a_single_sided_edge_part_on_the_right_edge(tree)
     pts = _courtyard(f, float(at[3]))
     x1 = float(at[1]) - ox + max(x for x, _ in pts)
     assert abs(x1 - board.BOARD_X) <= board.EDGE_TOL, "the mating face is at the right edge"
+
+
+# Pad-to-ball limits (mm) for the parts the generator places "hot": the 24 MHz crystal (main: 6.9 /
+# 8.6; the one-sided rework had pushed it to 10.4 / 12.8 when the J7 guard diodes were seated
+# first), the 32 kHz crystal, and the capacitors that ARE the output filter of the on-chip LDOs
+# (they had spread to 2.6-7.3 mm).
+HOT_BALL_LIMITS = {
+    "Y1": ({"XTAL24_I": 7.5, "XTAL24_O": 7.5}),
+    "Y2": ({"XTAL32_I": 11.5, "XTAL32_O": 9.0}),
+}
+LDO_CAP_LIMIT = 5.5
+
+
+def test_crystals_and_ldo_caps_stand_at_their_balls(tree):
+    fps = _footprint_nets(tree)
+    ub = fps["U1"][3]
+
+    def dist(ref, net):
+        return min(math.dist(a, b) for a in fps[ref][3][net] for b in ub[net])
+
+    for ref, nets in HOT_BALL_LIMITS.items():
+        for net, limit in nets.items():
+            assert dist(ref, net) <= limit, (ref, net, round(dist(ref, net), 2), limit)
+    ldo = [(r, n) for r, (_x, _y, _v, nets) in fps.items() if r.startswith("C")
+           for n in nets if n in ("VDD_HIGH_CAP", "VDD_SNVS_CAP", "VDD_USB_CAP", "NVCC_PLL")]
+    assert len(ldo) == 8, ldo
+    for r, n in ldo:
+        assert dist(r, n) <= LDO_CAP_LIMIT, (r, n, round(dist(r, n), 2))
+
+
+def test_grid_place_keepout_holds_even_when_the_inside_box_is_full():
+    """`keepout` boxes are never entered: not by a first-fit hit, and not by the spill-out search
+    that runs once the `inside` box is full (the VDD_3V3 caps may not land in the VDD_SOC strip)."""
+    g = board.Grid()
+    bb, strip = (-0.5, -0.5, 0.5, 0.5), (30.0, 30.0, 34.0, 38.0)
+    inside = (30.0, 30.0, 32.0, 32.0)           # wholly inside the keep-out: nothing here is legal
+    cx, cy = g.place((31.0, 31.0), bb, inside=inside, keepout=[strip])
+    assert not (cx - 0.5 < strip[2] and strip[0] < cx + 0.5 and cy - 0.5 < strip[3] and strip[1] < cy + 0.5)
+    assert g.place((31.0, 31.0), bb) != (cx, cy)        # and the seat it took is now booked
