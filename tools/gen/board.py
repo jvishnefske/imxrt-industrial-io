@@ -485,7 +485,7 @@ class Grid:
         return centre
 
     def place(self, target, bb, margin=MARGIN, edge=1.0, honour_reserved=False, inside=None,
-              fits=None):
+              fits=None, keepout=()):
         """First free centre for bbox `bb` nearest `target` (board coords).
 
         `inside` confines the whole footprint bbox to a rectangle. It is how the BGA's decoupling
@@ -496,7 +496,10 @@ class Grid:
         It is how a buck-cluster member is seated by its pad geometry -- centre-to-anchor distance
         cannot express "this pad within 3 mm of that pin" once the part may rotate -- and a search
         with `fits` never spills out of `inside`: a loop part with no legal seat is a build error,
-        not a part to park elsewhere."""
+        not a part to park elsewhere.
+
+        `keepout` is a list of boxes the footprint bbox may not touch, in the spill-out search as
+        well: unlike `inside` it is never given up when the preferred area is full."""
         w, h = bb[2] - bb[0] + 2 * margin, bb[3] - bb[1] + 2 * margin
         tx, ty = round(target[0] / self.R), round(target[1] / self.R)
         # `offs` is sorted by distance, so with an `inside` box the search can stop once the
@@ -520,17 +523,19 @@ class Grid:
                 continue
             if fits is not None and not fits(cx, cy):
                 continue
+            if any(b[0] < k[2] and k[0] < b[2] and b[1] < k[3] and k[1] < b[3] for k in keepout):
+                continue
             if self.free(b, honour_reserved):
                 self._mark(*b)
                 return cx, cy
         if inside and fits is None:
-            return self.place(target, bb, margin, edge, honour_reserved)   # box full: spill out
+            return self.place(target, bb, margin, edge, honour_reserved, keepout=keepout)  # box full: spill out
         raise RuntimeError(f"board full placing bbox {bb}")
 
 
 ANCHORS = {  # footprint-name prefix -> target centre (board mm); everything else clusters around its main IC
     "BGA-196": (52, 42),                            # RT1062
-    "QFN-32": (76, 37),                             # Ethernet PHY, inboard of its DNP MDI pads (was y 34; at 34 its VDD_3V3 pad found no via seat once the 4-20 mA parts crowded the right side)
+    "QFN-32": (76, 40),                             # Ethernet PHY, inboard of its DNP MDI pads (was y 34; at 34 its VDD_3V3 pad found no via seat once the 4-20 mA parts crowded the right side)
     "SOIC-8_5.3x5.3": (52, 60),                     # QSPI boot flash, close to the MCU's SD_B1 balls
     # The 12-port field block owns the whole front edge and everything from y 73.35 forward, so
     # the left and right edge parts have to fit between the rear M3 keep-out (y <= 8.5) and the
@@ -1115,21 +1120,26 @@ def box_of(centre, bb, margin):
     return (centre[0] - w / 2, centre[1] - h / 2, centre[0] + w / 2, centre[1] + h / 2)
 
 
-def decap_band_target(bga_mod, balls, k, half):
+def decap_band_target(bga_mod, balls, k, half, avoid_left=False):
     """Where the k-th decoupling cap of a rail goes, relative to the BGA centre, and which side.
 
     The rail's balls are taken outermost first (the ones nearest a package edge are the ones a cap
     beside the package can actually be close to), and the k-th cap is aimed at ball k modulo their
     number, projected radially onto the middle of the decoupling band. So the caps of a rail spread
     along the edges nearest its balls, one per ball before any ball gets a second -- the
-    single-sided equivalent of HDG Table 2's "next to balls F6, F7, F8"."""
+    single-sided equivalent of HDG Table 2's "next to balls F6, F7, F8". When `avoid_left` is set
+    (VDD_3V3, because the In3 VDD_SOC island owns the strip left of U1), balls that would project
+    onto the left edge project onto the top or bottom edge instead."""
     pts = {p[1]: (float(sexp.find1(p, "at")[1]), float(sexp.find1(p, "at")[2]))
            for p in sexp.find(bga_mod, "pad") if p[1] in balls}
     order = sorted(pts, key=lambda b: (-max(abs(pts[b][0]), abs(pts[b][1])), b))
     x, y = pts[order[k % len(order)]]
     d = half + FANOUT_APRON + BGA_CHANNEL / 2
-    t = d / max(abs(x), abs(y), 1e-9)
     side = (("left" if x < 0 else "right") if abs(x) > abs(y) else ("top" if y < 0 else "bottom"))
+    if avoid_left and side == "left":
+        side = "bottom" if k % 3 == 0 else "top"
+        return (max(-d, min(d, x)), -d if side == "top" else d), side
+    t = d / max(abs(x), abs(y), 1e-9)
     return (x * t, y * t), side
 
 
@@ -1383,28 +1393,6 @@ def place_all(comps, mods, nets):
             # distance to the loop anchor, which is the whole point here; `refine` would trade
             # that for wire length -- measured on C52, it pulled the 100n input cap from 4.7 mm
             # off VIN to 6.9, toward the P24V pour's other pads.
-    # Connector guards, in rule order (= path order: the first element of a channel seats first and
-    # takes the row nearest its contact), then by channel net so adjacent channels interleave
-    # deterministically. Aimed at the connector's own pad of the channel net; the spiral lands them
-    # on the nearest legal cells behind the connector's courtyard. honour_reserved=True: a guard
-    # may not eat the BGA's decoupling ring or a buck loop window. No `slots` entry, like the cluster
-    # members: `refine` would trade the contact seat for wire length, which is backwards here.
-    guards = guard_plan(comps, nets, taken=in_cluster)
-    for g, (conn, cnet, _i) in sorted(guards.items(), key=lambda kv: (kv[1][2], kv[1][1], kv[0])):
-        if g in pos:
-            continue
-        tgt, lane = pad_point(conn, pads_on[(conn, cnet)]), None
-        if GUARDS[_i].get("lane", True):
-            lane = {"front": (tgt[0] - GUARD_LANE, tgt[1] - GUARD_DEPTH,
-                              tgt[0] + GUARD_LANE, BOARD_Y - 0.5),
-                    "rear": (tgt[0] - GUARD_LANE, 0.5,
-                             tgt[0] + GUARD_LANE, tgt[1] + GUARD_DEPTH),
-                    "left": (0.5, tgt[1] - GUARD_LANE,
-                             tgt[0] + GUARD_DEPTH, tgt[1] + GUARD_LANE),
-                    "right": (tgt[0] - GUARD_DEPTH, tgt[1] - GUARD_LANE,
-                              BOARD_X - 0.5, tgt[1] + GUARD_LANE)}[REF_ANCHOR[conn][2]]
-        pos[g] = gf.place(tgt, bbs[g], margin=Grid.MARGIN, edge=0.5,
-                          honour_reserved=True, inside=lane)
     npads = {}
     for (r, _), pads in pads_on.items():
         npads[r] = npads.get(r, set()) | pads
@@ -1459,6 +1447,7 @@ def place_all(comps, mods, nets):
                 and (n in ZONE_NETS or is_bypass(b, n)))
         return b, n, band
 
+    guards = guard_plan(comps, nets, taken=in_cluster)
     aim = {r: crowd_target(r) for r in comps if r not in pos}
     # Order of the first-fit crowd. Two phases, because the two groups want opposite things:
     #
@@ -1478,14 +1467,20 @@ def place_all(comps, mods, nets):
     # Inside the band the rails that are nothing but their capacitors go first: VDD_HIGH_CAP,
     # VDD_SNVS_CAP, VDD_USB_CAP and NVCC_PLL are the outputs of on-chip LDOs, the capacitor IS the
     # regulator's output filter and no plane stands behind it -- where a VDD_3V3 part that loses
-    # its seat still has In3 under it. In source order they are C29..C36 and came after 28 plane
-    # decouplers, so they spilled out of the band (11-19 mm from their balls, measured). Capacitors
+    # its seat still has In3 under it. Within the LDO rails, deeper balls (e.g. K8 = VDD_USB_CAP,
+    # four rows inside the field) claim their direct band seats before outer-row balls (P8/P10)
+    # so no LDO cap gets pushed to the corner of the bottom band (7.3 mm -> <= 5.5 mm). Capacitors
     # only, and every capacitor before any resistor: a boot strap is "a rail nothing but a two-pad
     # part to ground touches" too, and a strap is DC; it can stand anywhere.
     def band_rank(r):
         if not r.startswith("C"):
-            return 2
-        return 0 if aim[r][1] not in ZONE_NETS else 1
+            return (2, 0.0)
+        b, n, _ = aim[r]
+        if n in ZONE_NETS:
+            return (1, 0.0)
+        pts = [pad_centroid(mods[b], {p}) for p in pads_on[(b, n)]]
+        outer_reach = max(max(abs(x), abs(y)) for x, y in pts if x is not None)
+        return (0, round(outer_reach, 4))
 
     order = (sorted(in_band, key=lambda r: (band_rank(r), refdes[r]))
              + sorted(rest, key=lambda r: (-pull_of[r], refdes[r])))
@@ -1500,7 +1495,7 @@ def place_all(comps, mods, nets):
         if n == fanout.SOC_NET:
             tgt, side = soc_band_target(k, half)
         else:
-            tgt, side = decap_band_target(mods[b], balls, k, half)
+            tgt, side = decap_band_target(mods[b], balls, k, half, avoid_left=(n == "VDD_3V3"))
         tgt = (pos[b][0] + tgt[0], pos[b][1] + tgt[1])
         lc = pad_centroid(mods[r], pads_on.get((r, n), ())) or (0.0, 0.0)
         want = {"top": (0, 1), "bottom": (0, -1), "left": (1, 0), "right": (-1, 0)}[side]
@@ -1514,6 +1509,20 @@ def place_all(comps, mods, nets):
         outer = half + FANOUT_APRON + BGA_CHANNEL
         inside = (pos[b][0] - outer, pos[b][1] - outer, pos[b][0] + outer, pos[b][1] + outer)
         return tgt, ang, inside
+
+    def soc_island_keepout():
+        """The In3 VDD_SOC island's parts box so far, grown past its margin by a via and its clearance.
+
+        A VDD_3V3 pad inside it has no legal via seat (plane_pad_vias keeps 3V3 vias off the island),
+        so the 3V3 caps, which the band seats first-fit and spills out of when it is full, may not
+        take the strip. The VDD_SOC caps (C1..C7, L1) seat before any 3V3 cap that needs it."""
+        boxes = [box_of(pos[q], bbs[q], 0.0) for q in pos
+                 if (q, fanout.SOC_NET) in pads_on and not is_bga(comps[q]["fp"])]
+        if not boxes:
+            return ()
+        g = next(mm for _l, net, mm, _p in ISLANDS if net == fanout.SOC_NET) + VIA_DIA / 2 + ZONE_CLEARANCE
+        return ((min(x[0] for x in boxes) - g, min(x[1] for x in boxes) - g,
+                 max(x[2] for x in boxes) + g, max(x[3] for x in boxes) + g),)
 
     def place_crowd(r):
         tgt, inside, band = centre, None, False
@@ -1541,16 +1550,15 @@ def place_all(comps, mods, nets):
         # the most closely coupled parts on the board and the band is only BGA_CHANNEL (2.5 mm) deep (the
         # courtyard-overlap test is the real gate, and it is checked exactly).
         m = 0.125 if band else Grid.MARGIN
-        pos[r] = grid(r).place(tgt, bbs[r], margin=m, edge=0.5,
-                               honour_reserved=not band, inside=inside)
+        pos[r] = grid(r).place(tgt, bbs[r], margin=m, edge=0.5, honour_reserved=not band,
+                               inside=inside, keepout=soc_island_keepout() if aim[r] and aim[r][1] == "VDD_3V3" else ())
         slots[r] = (grid(r), bbs[r], m, 0.5, not band, inside)
 
     # The crowd's hottest pull tier -- the crystal networks and the on-chip DCDC's L1, the nets
-    # PULL_WEIGHT prices at 8.0 -- claims its seats before the still-unplaced big parts. Those big
-    # parts place by anchor, and an anchor the connector guards have since buried (the boot
-    # flash's mid-board (52, 60)) sends its part hunting: measured, the flash landed on U1's north
-    # edge and took the one legal seat L1 had, pushing the inductor from 4.4 mm off its ball to
-    # 19.5 and stretching the VDD_SOC island until the In3 plane lost its 89 % fill floor.
+    # PULL_WEIGHT prices at 8.0 -- claims its seats before the connector guards and the still-
+    # unplaced big parts. With U1 unrotated on F.Cu, the oscillator balls (P9/N9, P11/N11) sit on
+    # U1's south edge facing J7: placing the J7 guard diodes first buried the strip directly south
+    # of U1's decoupling band and pushed the 24 MHz crystal from ~6.5 mm out to 10.4/12.8 mm.
     #
     # "Hottest tier" is asked of the NET, not of the part's summed pull: pull_weight divides by
     # the net's node count, and DCDC_LP has two balls on U1, so L1 summed to 4.0 and was never
@@ -1560,14 +1568,35 @@ def place_all(comps, mods, nets):
         return any(k >= HOT_PULL and re.fullmatch(pat, n)
                    for n in nets_of.get(r, ()) for pat, k in PULL_WEIGHT)
 
-    # The inductor before the crystals' own passives: it is the one 6.6 mm body in the tier and
-    # needs a seat that size, where an 0402 load capacitor fits whatever is left.
+    # Largest body first (the crystals before their 0402 load caps), ahead of both guards and big parts.
     for r in sorted(order, key=lambda r: -area[r]):
         # Only a part whose aim IC already stands can place early: two Eth-class nets also sum to
         # 8.0, and those parts aim at the PHY, which is itself still waiting in the big-part pass.
-        if (r not in in_band and (pull_of[r] >= HOT_PULL or top_tier(r))
+        if (r not in pos and r not in in_band and r not in guards
+                and (pull_of[r] >= HOT_PULL or top_tier(r))
                 and aim[r] and aim[r][0] in pos):
             place_crowd(r)
+    # Connector guards, in rule order (= path order: the first element of a channel seats first and
+    # takes the row nearest its contact), then by channel net so adjacent channels interleave
+    # deterministically. Aimed at the connector's own pad of the channel net; the spiral lands them
+    # on the nearest legal cells behind the connector's courtyard. honour_reserved=True: a guard
+    # may not eat the BGA's decoupling ring or a buck loop window. No `slots` entry, like the cluster
+    # members: `refine` would trade the contact seat for wire length, which is backwards here.
+    for g, (conn, cnet, _i) in sorted(guards.items(), key=lambda kv: (kv[1][2], kv[1][1], kv[0])):
+        if g in pos:
+            continue
+        tgt, lane = pad_point(conn, pads_on[(conn, cnet)]), None
+        if GUARDS[_i].get("lane", True):
+            lane = {"front": (tgt[0] - GUARD_LANE, tgt[1] - GUARD_DEPTH,
+                              tgt[0] + GUARD_LANE, BOARD_Y - 0.5),
+                    "rear": (tgt[0] - GUARD_LANE, 0.5,
+                             tgt[0] + GUARD_LANE, tgt[1] + GUARD_DEPTH),
+                    "left": (0.5, tgt[1] - GUARD_LANE,
+                             tgt[0] + GUARD_DEPTH, tgt[1] + GUARD_LANE),
+                    "right": (tgt[0] - GUARD_DEPTH, tgt[1] - GUARD_LANE,
+                              BOARD_X - 0.5, tgt[1] + GUARD_LANE)}[REF_ANCHOR[conn][2]]
+        pos[g] = gf.place(tgt, bbs[g], margin=Grid.MARGIN, edge=0.5,
+                          honour_reserved=True, inside=lane)
     # ... then the rest of the big parts, so a mid-board IC can take neither a guard's seat nor a
     # hot part's ...
     for r in sorted(big, key=lambda r: -area[r]):
