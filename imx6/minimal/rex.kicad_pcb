@@ -35647,7 +35647,7 @@
 				)
 			)
 		)
-		(property "Value" "510"
+		(property "Value" "510R"
 			(at 0 1.17 180)
 			(layer "F.Fab")
 			(hide yes)
@@ -37377,7 +37377,7 @@
 				)
 			)
 		)
-		(property "Value" "510"
+		(property "Value" "510R"
 			(at 0 1.17 180)
 			(layer "F.Fab")
 			(hide yes)
