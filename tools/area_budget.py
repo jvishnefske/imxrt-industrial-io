@@ -10,6 +10,7 @@ is the area a part really costs the placer -- not its body size.
 
 usage: area_budget.py [--json] [kicad/imx8nano.kicad_pcb]
 """
+
 import argparse
 import json
 import sys
@@ -26,7 +27,8 @@ from gen import board, sexp  # noqa: E402
 CONNECTORS = {
     "J7": "the 12-port field block",
     "J6": "DIN 41612 backplane header",
-    "J3": "microSD", "J2": "USB-C",
+    "J3": "microSD",
+    "J2": "USB-C",
 }
 GROUPS = [
     ("the 12-port field block", ("J7",)),
@@ -56,18 +58,29 @@ def measure(pcb=ROOT / "kicad/imx8nano.kicad_pcb"):
         rows.append((name, len(here), sum(front[r] for r in here)))
         claimed.update(here)
     nholes = sum(1 for r in per_ref if r.startswith("H"))
-    rows.append((f"{nholes} x M3 keep-out ({2 * board.Grid.HOLE_KEEPOUT:.0f} mm square)",
-                 nholes, nholes * hole_keepout))
+    rows.append(
+        (
+            f"{nholes} x M3 keep-out ({2 * board.Grid.HOLE_KEEPOUT:.0f} mm square)",
+            nholes,
+            nholes * hole_keepout,
+        )
+    )
     conn = sum(a for _n, _c, a in rows)
     rest = {r: a for r, a in front.items() if r not in claimed}
     outline = board.BOARD_X * board.BOARD_Y
-    return dict(outline=outline, margin=margin, rows=rows, connectors=conn,
-                rest_parts=len(rest), rest_area=sum(rest.values()),
-                total=conn + sum(rest.values()),
-                n_front=len(front) + nholes,
-                n_back=sum(1 for r in per_ref if sides[r] == "B.Cu"),
-                back_area=sum(a for r, a in per_ref.items() if sides[r] == "B.Cu"),
-                footprints=len(per_ref))
+    return dict(
+        outline=outline,
+        margin=margin,
+        rows=rows,
+        connectors=conn,
+        rest_parts=len(rest),
+        rest_area=sum(rest.values()),
+        total=conn + sum(rest.values()),
+        n_front=len(front) + nholes,
+        n_back=sum(1 for r in per_ref if sides[r] == "B.Cu"),
+        back_area=sum(a for r, a in per_ref.items() if sides[r] == "B.Cu"),
+        footprints=len(per_ref),
+    )
 
 
 def table(m):
@@ -75,12 +88,14 @@ def table(m):
     out = ["| item | parts | mm2 | % of board |", "|---|---|---|---|"]
     for name, n, a in m["rows"]:
         out.append(f"| {name} | {n} | {a:,.0f} | {a / o * 100:.1f} |")
-    out.append(f"| **connectors and mounting** | | **{m['connectors']:,.0f}** | "
-               f"**{m['connectors'] / o * 100:.1f}** |")
-    out.append(f"| everything else | {m['rest_parts']} | {m['rest_area']:,.0f} | "
-               f"{m['rest_area'] / o * 100:.1f} |")
-    out.append(f"| **total** | {m['n_front']} | **{m['total']:,.0f}** | "
-               f"**{m['total'] / o * 100:.1f}** |")
+    out.append(
+        f"| **connectors and mounting** | | **{m['connectors']:,.0f}** | "
+        f"**{m['connectors'] / o * 100:.1f}** |"
+    )
+    out.append(
+        f"| everything else | {m['rest_parts']} | {m['rest_area']:,.0f} | {m['rest_area'] / o * 100:.1f} |"
+    )
+    out.append(f"| **total** | {m['n_front']} | **{m['total']:,.0f}** | **{m['total'] / o * 100:.1f}** |")
     return "\n".join(out).replace(",", " ")
 
 
@@ -92,6 +107,8 @@ if __name__ == "__main__":
     m = measure(a.pcb)
     print(json.dumps({k: v for k, v in m.items() if k != "rows"}, indent=2) if a.json else table(m))
     if not a.json:
-        print(f"\nF.Cu {m['n_front']} parts, B.Cu {m['n_back']} parts "
-              f"({m['back_area'] / m['outline'] * 100:.1f} % of the outline), "
-              f"{m['footprints']} footprints total")
+        print(
+            f"\nF.Cu {m['n_front']} parts, B.Cu {m['n_back']} parts "
+            f"({m['back_area'] / m['outline'] * 100:.1f} % of the outline), "
+            f"{m['footprints']} footprints total"
+        )

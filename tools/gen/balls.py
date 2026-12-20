@@ -4,11 +4,12 @@ NXP 10 x 10 mm MAPBGA, 0.65 mm pitch, 14 x 14 full grid (196 balls). Row letters
 The grid constants are module level because the footprint, the symbol and the tests all have to
 agree on them; `data/rt1062_balls.csv` is the single source of ball names (docs/pin-data.md).
 """
+
 import csv
 import re
 from pathlib import Path
 
-ROW_LETTERS = "A B C D E F G H J K L M N P".split()   # 14 rows, I and O skipped
+ROW_LETTERS = "A B C D E F G H J K L M N P".split()  # 14 rows, I and O skipped
 NCOLS = 14
 PITCH = 0.65
 BODY = 10.0
@@ -49,5 +50,18 @@ def full_grid():
 
 # Symbol unit order: the I/O pad banks first (that is what the pin map is written against),
 # then the supplies, clocks, system and analog pins.
-GROUP_ORDER = ["EMC", "AD_B0", "AD_B1", "B0", "B1", "SD_B0", "SD_B1",
-               "USB", "CLOCK", "SYSTEM", "POWER", "GND", "MISC"]
+GROUP_ORDER = [
+    "EMC",
+    "AD_B0",
+    "AD_B1",
+    "B0",
+    "B1",
+    "SD_B0",
+    "SD_B1",
+    "USB",
+    "CLOCK",
+    "SYSTEM",
+    "POWER",
+    "GND",
+    "MISC",
+]

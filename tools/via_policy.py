@@ -12,6 +12,7 @@ Every via must be
     (via-in-pad needs JLC's filled-and-capped process, which is not ordered here).
 Exit status 1 and one line per offending via when any rule fails.
 """
+
 import math
 import sys
 from pathlib import Path
@@ -38,8 +39,7 @@ def _pads(tree):
             ang = float(pa[3]) if len(pa) > 3 else 0.0
             lays = [str(x) for x in sexp.find1(p, "layers")[1:]]
             cu = [x for x in lays if x.endswith(".Cu")]
-            out.append((ref, p[1], fx + dx, fy + dy, ang, str(p[3]), float(size[1]),
-                        float(size[2]), cu))
+            out.append((ref, p[1], fx + dx, fy + dy, ang, str(p[3]), float(size[1]), float(size[2]), cu))
     return out
 
 
@@ -54,7 +54,7 @@ def _in_pad(x, y, pad):
         hx, hy = max(w / 2 - r, 0), max(h / 2 - r, 0)
         cx, cy = max(-hx, min(hx, lx)), max(-hy, min(hy, ly))
         return math.hypot(lx - cx, ly - cy) <= r + EPS
-    return abs(lx) <= w / 2 + EPS and abs(ly) <= h / 2 + EPS     # rect, roundrect, trapezoid, custom
+    return abs(lx) <= w / 2 + EPS and abs(ly) <= h / 2 + EPS  # rect, roundrect, trapezoid, custom
 
 
 def _layers_hit(pad_cu):
@@ -82,8 +82,9 @@ def check(path):
         if drill < board.VIA_DRILL - EPS:
             bad.append(f"{where}: drill {drill} < {board.VIA_DRILL}")
         if (dia - drill) / 2 < (board.VIA_DIA - board.VIA_DRILL) / 2 - EPS:
-            bad.append(f"{where}: annular ring {(dia - drill) / 2:.3f} < "
-                       f"{(board.VIA_DIA - board.VIA_DRILL) / 2:.3f}")
+            bad.append(
+                f"{where}: annular ring {(dia - drill) / 2:.3f} < {(board.VIA_DIA - board.VIA_DRILL) / 2:.3f}"
+            )
         for pad in pads:
             if _layers_hit(pad[8]) and _in_pad(x, y, pad):
                 bad.append(f"{where}: inside pad {pad[0]}.{pad[1]} (via-in-pad)")

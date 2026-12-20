@@ -1,4 +1,5 @@
 """Schematic generator invariants: BOM-only parts, LCSC on every refdes, lines within budget."""
+
 import csv
 import importlib.util
 from pathlib import Path
@@ -17,12 +18,14 @@ def _load():
 def test_bom_closed_and_lcsc(tmp_path):
     m = _load()
     sch = m.write(tmp_path)
-    allowed = {(r["value"], r["footprint"], r["lcsc"]) for r in csv.DictReader(open(ROOT / "bom/unique_parts.csv"))}
+    allowed = {
+        (r["value"], r["footprint"], r["lcsc"]) for r in csv.DictReader(open(ROOT / "bom/unique_parts.csv"))
+    }
     lines = list(bom.schematic_lines(sch))
     assert lines
-    for v, fp, l, ref in lines:
-        assert l, ref
-        assert (v, fp, l) in allowed, (ref, v, fp, l)
+    for v, fp, lcsc, ref in lines:
+        assert lcsc, ref
+        assert (v, fp, lcsc) in allowed, (ref, v, fp, lcsc)
     assert len(bom.unique_counts(lines)) <= bom.read_budget(ROOT / "bom" / "budget.txt")
 
 
@@ -34,11 +37,11 @@ def test_structural_invariants():
     signal was named on one end only -- the generator connects by label, so a typo splits a net silently.
     """
     import collections
+
     m = _load()
     dup = {r: n for r, n in collections.Counter(p.ref for p in m.parts).items() if n > 1}
     assert not dup, dup
-    shorted = [(p.ref, p.value) for p in m.parts
-               if len(p.nets) == 2 and len(set(p.nets.values())) == 1]
+    shorted = [(p.ref, p.value) for p in m.parts if len(p.nets) == 2 and len(set(p.nets.values())) == 1]
     assert not shorted, shorted
     fan = collections.Counter()
     for p in m.parts:
@@ -56,12 +59,14 @@ def test_every_part_has_a_footprint_and_an_lcsc():
         assert p.footprint, p.ref
         assert p.lcsc, p.ref
 
+
 def test_no_two_parts_share_a_position():
     """Two parts at the same coordinate put two different nets' labels on the same point, and KiCad
     merges those nets. It is not cosmetic: the first time the field channel counts outgrew the
     hand-placed section origins it silently shorted GND to a 4-20 mA shunt tap, and the only
     symptom was a net missing from the exported netlist."""
     import collections
+
     at = collections.defaultdict(list)
     for p in _load().parts:
         at[tuple(p.pos)].append(p.ref)
@@ -75,6 +80,7 @@ def test_no_two_labels_land_on_the_same_point(tmp_path):
     distinct part positions are necessary but not sufficient."""
     import collections
     from gen import sexp
+
     tree = sexp.parse(_load().write(tmp_path).read_text())
     by = collections.defaultdict(set)
     for lbl in sexp.find(tree, "label"):

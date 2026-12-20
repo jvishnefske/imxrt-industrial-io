@@ -24,6 +24,7 @@ it is uploadable to JLCPCB, which is exactly what the gate exists to prevent.
 Asset generation failures (a render, an export, a file that is empty or not the format it claims)
 are fatal: a release is never published with silently missing pieces.
 """
+
 import argparse
 import json
 import os
@@ -34,9 +35,9 @@ from dataclasses import dataclass
 from datetime import UTC, datetime
 from pathlib import Path
 
-ROOT = Path(__file__).resolve().parents[1]
-sys.path.insert(0, str(Path(__file__).resolve().parent))
 import fab
+
+ROOT = Path(__file__).resolve().parents[1]
 
 NAME = fab.NAME
 ROUTED_BOARD = "kicad/imx8nano.routed.kicad_pcb"
@@ -55,18 +56,30 @@ ASSETS = [
     (2, "render-top.png", "png", "3D render, top side"),
     (3, "render-bottom.png", "png", "3D render, bottom side"),
     (4, "pcb-top.svg", "svg", "top copper + solder mask + silkscreen + outline, vector"),
-    (5, "pcb-bottom.svg", "svg", ("bottom copper + solder mask + silkscreen + outline, vector, "
-                                  "mirrored as seen from below")),
+    (
+        5,
+        "pcb-bottom.svg",
+        "svg",
+        ("bottom copper + solder mask + silkscreen + outline, vector, mirrored as seen from below"),
+    ),
     (6, "schematic.pdf", "pdf", "the full schematic, one A0 sheet"),
     (7, "rt1062-pinmap.md", "text", "i.MX RT1062 ball / pad / net map, Markdown"),
     (8, f"{NAME}-bom.csv", "text", "JLCPCB BOM, assembled parts"),
     (9, f"{NAME}-cpl.csv", "text", "JLCPCB component placement (centroid) file"),
-    (10, f"{NAME}-bom-manual.csv", "text", ("parts that overhang the board edge: J6, J7, "
-                                         "hand-assembled, not in the BOM/CPL above")),
+    (
+        10,
+        f"{NAME}-bom-manual.csv",
+        "text",
+        ("parts that overhang the board edge: J6, J7, hand-assembled, not in the BOM/CPL above"),
+    ),
     (11, f"{NAME}.drc.json", "text", "raw kicad-cli DRC report (--severity-all, zones refilled)"),
     (12, "MANIFEST.txt", "text", "fab package manifest: sha256s, drill counts, JLC order settings"),
-    (13, f"{NAME}-gerbers.zip", "zip", ("JLCPCB gerber + drill package (6 layers, ENIG, "
-                                       "JLC06161H-3313): upload this to jlcpcb.com")),
+    (
+        13,
+        f"{NAME}-gerbers.zip",
+        "zip",
+        ("JLCPCB gerber + drill package (6 layers, ENIG, JLC06161H-3313): upload this to jlcpcb.com"),
+    ),
 ]
 BY_NAME = {n: (p, f, d) for p, n, f, d in ASSETS}
 
@@ -93,20 +106,17 @@ class Verdict:
     @property
     def headline(self):
         if self.state == "included":
-            return (f"✅ fab package included — {self.errors} errors, "
-                    f"{self.unconnected} unconnected")
+            return f"✅ fab package included — {self.errors} errors, {self.unconnected} unconnected"
         if self.state == "failed":
-            return (f"❌ DRC failed — {self.errors} errors, fab package and BOM/CPL withheld")
-        return (f"⚠️ review only — {self.unconnected} unconnected (unrouted) items, "
-                f"fab package withheld")
+            return f"❌ DRC failed — {self.errors} errors, fab package and BOM/CPL withheld"
+        return f"⚠️ review only — {self.unconnected} unconnected (unrouted) items, fab package withheld"
 
     def withheld_reason(self):
         if self.state == "included":
             return None
         if self.state == "failed":
             return f"fab package withheld: board has {self.errors} DRC error(s)."
-        return (f"fab package withheld: board is not fully routed "
-                f"({self.unconnected} unconnected items).")
+        return f"fab package withheld: board is not fully routed ({self.unconnected} unconnected items)."
 
 
 def pick_board(root=ROOT):
@@ -122,29 +132,51 @@ def release_notes(*, tag, commit, board, routed, verdict, attached, stamp, run_u
     """Markdown release body. `attached` is the ordered list of asset names (unprefixed)."""
     v = verdict
     L = [f"# {NAME} {tag}", "", f"**{v.headline}**", ""]
-    L += ["| DRC errors | DRC warnings | unconnected items |", "|---:|---:|---:|",
-          f"| {v.errors} | {v.warnings} | {v.unconnected} |", ""]
-    L += [f"- commit `{commit}`",
-          f"- board `{board}` — " + ("routed" if routed else
-                                     "**not routed**: the generated starting placement. "
-                                     "`just kopt` writes `kicad/imx8nano.routed.kicad_pcb`, "
-                                     "which a release uses as soon as it exists"),
-          f"- built {stamp}" + (f" by [workflow run]({run_url})" if run_url else ""), ""]
+    L += [
+        "| DRC errors | DRC warnings | unconnected items |",
+        "|---:|---:|---:|",
+        f"| {v.errors} | {v.warnings} | {v.unconnected} |",
+        "",
+    ]
+    L += [
+        f"- commit `{commit}`",
+        f"- board `{board}` — "
+        + (
+            "routed"
+            if routed
+            else "**not routed**: the generated starting placement. "
+            "`just kopt` writes `kicad/imx8nano.routed.kicad_pcb`, "
+            "which a release uses as soon as it exists"
+        ),
+        f"- built {stamp}" + (f" by [workflow run]({run_url})" if run_url else ""),
+        "",
+    ]
     reason = v.withheld_reason()
     if reason:
-        L += [f"> **{reason[0].upper() + reason[1:]}** The gate is `tools/fab.py --strict true`: "
-              "any DRC error, or any unconnected item, withholds it. "
-              + ("BOM and CPL are likewise withheld." if v.state == "failed" else
-                 "The BOM and CPL below are for review of the placement and the part choices; "
-                 "the CPL is from an unrouted board, which does not change where parts sit."),
-              ""]
+        L += [
+            f"> **{reason[0].upper() + reason[1:]}** The gate is `tools/fab.py --strict true`: "
+            "any DRC error, or any unconnected item, withholds it. "
+            + (
+                "BOM and CPL are likewise withheld."
+                if v.state == "failed"
+                else "The BOM and CPL below are for review of the placement and the part choices; "
+                "the CPL is from an unrouted board, which does not change where parts sit."
+            ),
+            "",
+        ]
     else:
-        L += ["> The board passed the full gate (`tools/fab.py --strict true`): 0 DRC errors and "
-              "every net routed. `" + asset_name(f"{NAME}-gerbers.zip") + "` is the JLCPCB "
-              "upload.", ""]
-    L += ["## Attached, in order", "",
-          ("Formats a browser opens directly from the link come first; the rest need a viewer "
-          "or a tool."), ""]
+        L += [
+            "> The board passed the full gate (`tools/fab.py --strict true`): 0 DRC errors and "
+            "every net routed. `" + asset_name(f"{NAME}-gerbers.zip") + "` is the JLCPCB "
+            "upload.",
+            "",
+        ]
+    L += [
+        "## Attached, in order",
+        "",
+        ("Formats a browser opens directly from the link come first; the rest need a viewer or a tool."),
+        "",
+    ]
     L += ["| # | file | what |", "|--:|---|---|"]
     for n in attached:
         p, _, d = BY_NAME[n]
@@ -156,6 +188,7 @@ def release_notes(*, tag, commit, board, routed, verdict, attached, stamp, run_u
 
 
 # ---------------------------------------------------------------- asset validation
+
 
 def check_asset(path, kind):
     """None if `path` really is the format it claims, else why not."""
@@ -173,18 +206,20 @@ def check_asset(path, kind):
         return "not an SVG"
     if kind == "zip":
         import zipfile
+
         if not zipfile.is_zipfile(p):
             return "not a zip"
     if kind == "text":
         try:
             head.decode("utf-8")
         except UnicodeDecodeError as e:
-            if e.start < len(head) - 4:       # a multi-byte char cut by the 512-byte slice is fine
+            if e.start < len(head) - 4:  # a multi-byte char cut by the 512-byte slice is fine
                 return "not text"
     return None
 
 
 # ---------------------------------------------------------------- orchestration
+
 
 def _headless_env():
     """kicad-cli's 3D render needs no display; stripping DISPLAY makes a desktop run behave like
@@ -198,15 +233,15 @@ def _headless_env():
 def default_run(cmd, **kw):
     # Callers inspect returncode themselves; a caller may still ask for check=True.
     check = kw.pop("check", False)
-    return subprocess.run([str(c) for c in cmd], check=check, capture_output=True, text=True,
-                          env=_headless_env(), **kw)
+    return subprocess.run(
+        [str(c) for c in cmd], check=check, capture_output=True, text=True, env=_headless_env(), **kw
+    )
 
 
 def _must(run, cmd):
     r = run(cmd)
     if r.returncode != 0:
-        raise RuntimeError(f"{' '.join(map(str, cmd))} failed ({r.returncode})\n"
-                           f"{r.stdout}{r.stderr}")
+        raise RuntimeError(f"{' '.join(map(str, cmd))} failed ({r.returncode})\n{r.stdout}{r.stderr}")
     return r
 
 
@@ -215,39 +250,117 @@ def render_cmds(board, out):
     page), high quality, sizes matched to the owner's ad-hoc renders."""
     common = ["--quality", "high", "--background", "opaque"]
     return [
-        ["kicad-cli", "pcb", "render", "--perspective", "--rotate", "-45,0,45", "--floor",
-         *common, "-w", "2000", "-h", "1400", "-o", out / "render-iso.png", board],
-        ["kicad-cli", "pcb", "render", "--side", "top", *common, "-w", "2000", "-h", "1600",
-         "-o", out / "render-top.png", board],
-        ["kicad-cli", "pcb", "render", "--side", "bottom", *common, "-w", "2000", "-h", "1600",
-         "-o", out / "render-bottom.png", board],
+        [
+            "kicad-cli",
+            "pcb",
+            "render",
+            "--perspective",
+            "--rotate",
+            "-45,0,45",
+            "--floor",
+            *common,
+            "-w",
+            "2000",
+            "-h",
+            "1400",
+            "-o",
+            out / "render-iso.png",
+            board,
+        ],
+        [
+            "kicad-cli",
+            "pcb",
+            "render",
+            "--side",
+            "top",
+            *common,
+            "-w",
+            "2000",
+            "-h",
+            "1600",
+            "-o",
+            out / "render-top.png",
+            board,
+        ],
+        [
+            "kicad-cli",
+            "pcb",
+            "render",
+            "--side",
+            "bottom",
+            *common,
+            "-w",
+            "2000",
+            "-h",
+            "1600",
+            "-o",
+            out / "render-bottom.png",
+            board,
+        ],
     ]
 
 
 def svg_cmds(board, out):
-    common = ["--mode-single", "--page-size-mode", "2", "--exclude-drawing-sheet",
-              "--subtract-soldermask", "--check-zones"]
+    common = [
+        "--mode-single",
+        "--page-size-mode",
+        "2",
+        "--exclude-drawing-sheet",
+        "--subtract-soldermask",
+        "--check-zones",
+    ]
     return [
-        ["kicad-cli", "pcb", "export", "svg", *common, "--layers", SVG_TOP,
-         "-o", out / "pcb-top.svg", board],
-        ["kicad-cli", "pcb", "export", "svg", *common, "--mirror", "--layers", SVG_BOTTOM,
-         "-o", out / "pcb-bottom.svg", board],
+        ["kicad-cli", "pcb", "export", "svg", *common, "--layers", SVG_TOP, "-o", out / "pcb-top.svg", board],
+        [
+            "kicad-cli",
+            "pcb",
+            "export",
+            "svg",
+            *common,
+            "--mirror",
+            "--layers",
+            SVG_BOTTOM,
+            "-o",
+            out / "pcb-bottom.svg",
+            board,
+        ],
     ]
 
 
 def fab_cmd(board, out, strict):
-    return [sys.executable, ROOT / "tools/fab.py", "--board", board, "--out", out,
-            "--strict", "true" if strict else "false"]
+    return [
+        sys.executable,
+        ROOT / "tools/fab.py",
+        "--board",
+        board,
+        "--out",
+        out,
+        "--strict",
+        "true" if strict else "false",
+    ]
 
 
 def git_head(root=ROOT):
-    r = subprocess.run(["git", "-C", str(root), "rev-parse", "HEAD"],
-                       capture_output=True, text=True, check=False)
+    r = subprocess.run(
+        ["git", "-C", str(root), "rev-parse", "HEAD"], capture_output=True, text=True, check=False
+    )
     return r.stdout.strip() or "(no git)"
 
 
-def package(board, routed, out, work, tag, *, run=default_run, commit=None, run_url=None,
-            stamp=None, sch=ROOT / SCHEMATIC, pinmap_src=ROOT / PINMAP):
+def package(
+    board,
+    routed,
+    out,
+    work,
+    tag,
+    *,
+    run=default_run,
+    commit=None,
+    run_url=None,
+    stamp=None,
+    sch=ROOT / SCHEMATIC,
+    pinmap_src=ROOT / PINMAP,
+):
     """Build `out`/assets, release-title.txt, release-notes.md, verdict.json. Returns the Verdict.
 
     Fatal (raises): a render/export failing, or an asset that is empty or the wrong format.
@@ -275,17 +388,14 @@ def package(board, routed, out, work, tag, *, run=default_run, commit=None, run_
         sys.stdout.write(last.stdout + last.stderr)
     drc_json = src / f"{NAME}.drc.json"
     if not drc_json.exists():
-        raise RuntimeError(f"tools/fab.py produced no DRC report in {src}:\n"
-                           f"{last.stdout}{last.stderr}")
+        raise RuntimeError(f"tools/fab.py produced no DRC report in {src}:\n{last.stdout}{last.stderr}")
     errors, warnings, unconnected = fab.drc_counts(json.loads(drc_json.read_text()))
     verdict = Verdict(errors, warnings, unconnected, fab_included=strict_ok)
     # fab.py exiting non-zero for a reason other than its DRC gate (a part with no LCSC number,
     # kicad-cli crashing) is a build failure, not a verdict: don't dress it up as "review only".
     # strict must agree with fab.gate on the counts; the review run may fail only on errors.
-    if strict_ok != (fab.gate(errors, unconnected, True) is None) or \
-            (last.returncode != 0 and errors == 0):
-        raise RuntimeError(f"tools/fab.py failed outside its DRC gate:\n"
-                           f"{last.stdout}{last.stderr}")
+    if strict_ok != (fab.gate(errors, unconnected, True) is None) or (last.returncode != 0 and errors == 0):
+        raise RuntimeError(f"tools/fab.py failed outside its DRC gate:\n{last.stdout}{last.stderr}")
 
     # 3. viewable assets
     for cmd in render_cmds(board, gen) + svg_cmds(board, gen):
@@ -295,10 +405,19 @@ def package(board, routed, out, work, tag, *, run=default_run, commit=None, run_
     shutil.copy(pinmap_src, gen / "rt1062-pinmap.md")
 
     # 4. collect in priority order
-    sources = {n: gen / n for n in ("render-iso.png", "render-top.png", "render-bottom.png",
-                                     "pcb-top.svg", "pcb-bottom.svg", "schematic.pdf",
-                                     "rt1062-pinmap.md")}
-    if errors == 0:     # BOM/CPL exist iff fab.py got past its DRC gate
+    sources = {
+        n: gen / n
+        for n in (
+            "render-iso.png",
+            "render-top.png",
+            "render-bottom.png",
+            "pcb-top.svg",
+            "pcb-bottom.svg",
+            "schematic.pdf",
+            "rt1062-pinmap.md",
+        )
+    }
+    if errors == 0:  # BOM/CPL exist iff fab.py got past its DRC gate
         for n in (f"{NAME}-bom.csv", f"{NAME}-cpl.csv", f"{NAME}-bom-manual.csv"):
             sources[n] = src / n
     sources[f"{NAME}.drc.json"] = drc_json
@@ -321,13 +440,35 @@ def package(board, routed, out, work, tag, *, run=default_run, commit=None, run_
     commit = commit or git_head()
     rel = os.path.relpath(board, ROOT) if str(board).startswith(str(ROOT)) else str(board)
     (out / "release-title.txt").write_text(f"{tag} — {verdict.headline}\n")
-    (out / "release-notes.md").write_text(release_notes(
-        tag=tag, commit=commit, board=rel, routed=routed, verdict=verdict,
-        attached=attached, stamp=stamp, run_url=run_url))
-    (out / "verdict.json").write_text(json.dumps({
-        "state": verdict.state, "fab_included": verdict.fab_included, "errors": errors,
-        "warnings": warnings, "unconnected": unconnected, "board": rel, "routed_board": routed,
-        "commit": commit, "assets": [asset_name(n) for n in attached]}, indent=2) + "\n")
+    (out / "release-notes.md").write_text(
+        release_notes(
+            tag=tag,
+            commit=commit,
+            board=rel,
+            routed=routed,
+            verdict=verdict,
+            attached=attached,
+            stamp=stamp,
+            run_url=run_url,
+        )
+    )
+    (out / "verdict.json").write_text(
+        json.dumps(
+            {
+                "state": verdict.state,
+                "fab_included": verdict.fab_included,
+                "errors": errors,
+                "warnings": warnings,
+                "unconnected": unconnected,
+                "board": rel,
+                "routed_board": routed,
+                "commit": commit,
+                "assets": [asset_name(n) for n in attached],
+            },
+            indent=2,
+        )
+        + "\n"
+    )
     return verdict
 
 

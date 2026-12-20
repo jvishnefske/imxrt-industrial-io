@@ -6,6 +6,7 @@ Everything here is checked against a primary source committed in the repo:
   * HDG numbers (MIMXRT105060HDUG Rev.3) are restated as literals below, so a change to
     `design/rt1062_core.py` has to agree with the guide rather than with itself.
 """
+
 import collections
 import csv
 import importlib.util
@@ -29,9 +30,9 @@ HDG_DECOUPLING = {
     "VDD_3V3": {"220n": 6, "4u7": 5, "22u/25V": 1, "100n": 7, "1u": 1},
     "VDD_HIGH_CAP": {"220n": 1, "4u7": 1},
     "VDD_SNVS_CAP": {"220n": 1, "4u7": 1},
-    "VDD_USB_CAP": {"220n": 1, "4u7": 1},      # not in HDG Table 2; DS sec. 4.2.2 requires a cap
-    "NVCC_PLL": {"220n": 1, "4u7": 1},         # not in HDG Table 2; LDO_1P1 output
-    "USB_VBUS": {"1u": 1},                     # HDG Table 2, 10 V rated
+    "VDD_USB_CAP": {"220n": 1, "4u7": 1},  # not in HDG Table 2; DS sec. 4.2.2 requires a cap
+    "NVCC_PLL": {"220n": 1, "4u7": 1},  # not in HDG Table 2; LDO_1P1 output
+    "USB_VBUS": {"1u": 1},  # HDG Table 2, 10 V rated
 }
 
 # Signals the datasheet / HDG say must be left unconnected.
@@ -54,6 +55,7 @@ def mux():
 @pytest.fixture(scope="module")
 def core():
     import rt1062_core
+
     return rt1062_core
 
 
@@ -83,8 +85,15 @@ def test_ball_map_is_a_complete_196_ball_grid(rows):
 def test_pad_groups_have_the_right_sizes(rows):
     g = collections.Counter(r["group"] for r in rows)
     # 124 IOMUXC pads: EMC 42, AD_B0/AD_B1/B0/B1 16 each, SD_B0 6, SD_B1 12
-    assert (g["EMC"], g["AD_B0"], g["AD_B1"], g["B0"], g["B1"], g["SD_B0"], g["SD_B1"]) == \
-        (42, 16, 16, 16, 16, 6, 12)
+    assert (g["EMC"], g["AD_B0"], g["AD_B1"], g["B0"], g["B1"], g["SD_B0"], g["SD_B1"]) == (
+        42,
+        16,
+        16,
+        16,
+        16,
+        6,
+        12,
+    )
     assert sum(g[k] for k in ("EMC", "AD_B0", "AD_B1", "B0", "B1", "SD_B0", "SD_B1")) == 124
     assert g["GND"] == 22, "19 VSS + 2 DCDC_GND + NGND_KEL0"
 
@@ -131,8 +140,20 @@ def test_pin_map_covers_every_function_the_board_needs(core):
     assert {"BOOT_MODE0", "BOOT_MODE1"} <= nets
     assert {f"FLASH_D{i}" for i in range(4)} | {"FLASH_CS_B", "FLASH_SCLK"} <= nets
     assert {"SD_CLK", "SD_CMD", "SD_D0", "SD_D1", "SD_D2", "SD_D3", "SD_CD_B"} <= nets
-    assert {"RMII_TXD0", "RMII_TXD1", "RMII_TXEN", "RMII_RXD0", "RMII_RXD1", "RMII_CRS_DV",
-            "RMII_RXER", "RMII_REFCLK", "ENET_MDC", "ENET_MDIO", "PHY_RST_B", "PHY_INT_B"} <= nets
+    assert {
+        "RMII_TXD0",
+        "RMII_TXD1",
+        "RMII_TXEN",
+        "RMII_RXD0",
+        "RMII_RXD1",
+        "RMII_CRS_DV",
+        "RMII_RXER",
+        "RMII_REFCLK",
+        "ENET_MDC",
+        "ENET_MDIO",
+        "PHY_RST_B",
+        "PHY_INT_B",
+    } <= nets
 
 
 def test_boot_straps_select_internal_flexspi_boot(m, core):
@@ -179,7 +200,7 @@ def test_both_sets_of_reserved_pads_were_actually_spent(core):
 def test_reserved_pads_really_carry_those_functions(core, mux):
     for pad, what in core.RESERVED.items():
         if "(ALT" not in what:
-            continue                      # ADC inputs are not ALT functions
+            continue  # ADC inputs are not ALT functions
         fn, alt = what.split(" (ALT")
         assert (int(alt.split(",")[0].rstrip(")")), fn) in mux[pad], (pad, what)
 
@@ -203,8 +224,17 @@ def test_io_bank_and_core_rails(mcu, rows, core):
     by_name = collections.defaultdict(list)
     for r in rows:
         by_name[r["name"]].append(r["ball"])
-    for rail in ("DCDC_IN", "DCDC_IN_Q", "VDD_HIGH_IN", "VDD_SNVS_IN", "VDDA_ADC_3P3",
-                 "NVCC_EMC", "NVCC_GPIO", "NVCC_SD0", "NVCC_SD1"):
+    for rail in (
+        "DCDC_IN",
+        "DCDC_IN_Q",
+        "VDD_HIGH_IN",
+        "VDD_SNVS_IN",
+        "VDDA_ADC_3P3",
+        "NVCC_EMC",
+        "NVCC_GPIO",
+        "NVCC_SD0",
+        "NVCC_SD1",
+    ):
         for ball in by_name[rail]:
             assert mcu.nets[ball] == "VDD_3V3", (rail, ball)
     for ball in by_name["VDD_SOC_IN"]:
@@ -222,8 +252,11 @@ def test_internal_ldo_outputs_are_never_driven(m, mcu, rows):
     for rail in caps_only:
         net = mcu.nets[by_name[rail]]
         assert net == rail, rail
-        others = [(p.ref, p.value) for p in m.parts
-                  if p.ref != "U1" and net in p.nets.values() and not p.ref.startswith("C")]
+        others = [
+            (p.ref, p.value)
+            for p in m.parts
+            if p.ref != "U1" and net in p.nets.values() and not p.ref.startswith("C")
+        ]
         assert not others, (rail, others)
         assert [r["kicad_type"] for r in rows if r["name"] == rail] == ["power_out"], rail
 
@@ -246,10 +279,10 @@ def test_dcdc_inductor_and_pswitch_delay(m, mcu, rows):
     assert ind[0].value.startswith("10uH"), ind[0].value
     # DCDC_SENSE must see the regulated node, not the switch node
     assert mcu.nets[by_name["DCDC_SENSE"][0]] == "VDD_SOC"
-    r_delay = [p for p in m.parts if p.ref.startswith("R")
-               and set(p.nets.values()) == {"VDD_3V3", "DCDC_PSW"}]
-    c_delay = [p for p in m.parts if p.ref.startswith("C")
-               and set(p.nets.values()) == {"DCDC_PSW", "GND"}]
+    r_delay = [
+        p for p in m.parts if p.ref.startswith("R") and set(p.nets.values()) == {"VDD_3V3", "DCDC_PSW"}
+    ]
+    c_delay = [p for p in m.parts if p.ref.startswith("C") and set(p.nets.values()) == {"DCDC_PSW", "GND"}]
     assert len(r_delay) == 1 and len(c_delay) == 1
     rc_s = 10e3 * 100e-9
     assert rc_s >= 1e-3, rc_s
@@ -278,8 +311,7 @@ def test_crystals_and_xtali_bias(m, mcu, rows):
     assert mcu.nets[by_name["XTALO"]] == "XTAL24_O"
     assert mcu.nets[by_name["RTC_XTALI"]] == "XTAL32_I"
     assert mcu.nets[by_name["RTC_XTALO"]] == "XTAL32_O"
-    bias = [p for p in m.parts if p.ref.startswith("R")
-            and set(p.nets.values()) == {"XTAL24_I", "GND"}]
+    bias = [p for p in m.parts if p.ref.startswith("R") and set(p.nets.values()) == {"XTAL24_I", "GND"}]
     assert len(bias) == 1 and bias[0].value == "2M", bias
     y1 = next(p for p in m.parts if p.ref == "Y1")
     y2 = next(p for p in m.parts if p.ref == "Y2")
@@ -332,8 +364,16 @@ def test_boot_flash_is_qspi_nor_on_flexspi_a(m, core):
     flash = next(p for p in m.parts if p.ref == "U3")
     assert flash.lcsc == "C97521" and flash.value.startswith("W25Q128JV")
     # standard serial-NOR SOIC-8 pinout
-    assert flash.nets == {"1": "FLASH_CS_B", "2": "FLASH_D1", "3": "FLASH_D2", "4": "GND",
-                          "5": "FLASH_D0", "6": "FLASH_SCLK", "7": "FLASH_D3", "8": "VDD_3V3"}
+    assert flash.nets == {
+        "1": "FLASH_CS_B",
+        "2": "FLASH_D1",
+        "3": "FLASH_D2",
+        "4": "GND",
+        "5": "FLASH_D0",
+        "6": "FLASH_SCLK",
+        "7": "FLASH_D3",
+        "8": "VDD_3V3",
+    }
     for pad, (net, alt, _why) in core.PINMAP.items():
         if net.startswith("FLASH_"):
             assert alt.startswith("ALT1 FLEXSPIA_"), (pad, alt)

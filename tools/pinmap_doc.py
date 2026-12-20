@@ -8,6 +8,7 @@ MCUXpresso SDK IOMUXC table), and the signal/why columns come from `rt1062_core.
 
 usage: pinmap_doc.py [-o docs/rt1062-pinmap.md] [--check]
 """
+
 import argparse
 import collections
 import csv
@@ -138,8 +139,12 @@ def rows_by_name():
 
 
 SECTIONS = [
-    ("Debug, console and boot", lambda net: net in ("SWDIO", "SWCLK", "JTAG_MOD", "CONSOLE_TXD",
-                                                    "CONSOLE_RXD", "BOOT_MODE0", "BOOT_MODE1")),
+    (
+        "Debug, console and boot",
+        lambda net: (
+            net in ("SWDIO", "SWCLK", "JTAG_MOD", "CONSOLE_TXD", "CONSOLE_RXD", "BOOT_MODE0", "BOOT_MODE1")
+        ),
+    ),
     ("Boot flash (FlexSPI A, QSPI NOR)", lambda net: net.startswith("FLASH_")),
     ("microSD (USDHC1)", lambda net: net.startswith("SD_")),
     ("Ethernet (ENET1, RMII, KSZ8081RNB)", lambda net: net.startswith(("RMII_", "ENET_", "PHY_"))),
@@ -150,18 +155,18 @@ SECTIONS = [
 def build():
     balls = rows_by_name()
     import rt1062_core as core
+
     lines = [HEADER]
     done = set()
     for title, pred in SECTIONS:
-        sel = [(pad, v) for pad, v in core.PINMAP.items()
-               if pad not in done and pred(v[0])]
+        sel = [(pad, v) for pad, v in core.PINMAP.items() if pad not in done and pred(v[0])]
         if not sel:
             continue
         done.update(p for p, _ in sel)
         lines.append(f"\n## {title}\n")
         lines.append("| signal (net) | ball | pad | ALT / function | note |")
         lines.append("|---|---|---|---|---|")
-        for pad, (net, alt, why) in sorted(sel, key=lambda t: (t[1][0])):
+        for pad, (net, alt, why) in sorted(sel, key=lambda t: t[1][0]):
             lines.append(f"| `{net}` | {balls[pad]['ball']} | `{pad}` | {alt} | {why} |")
     missing = set(core.PINMAP) - done
     assert not missing, missing
@@ -184,8 +189,12 @@ def build():
     for name, r in balls.items():
         if name.startswith("GPIO_") and name not in used:
             spare[r["group"]].append((name, r["ball"]))
-    sp = [f"{sum(len(v) for v in spare.values())} of the 124 IOMUXC pads are unused and unconnected:",
-          "", "| bank | spare pads |", "|---|---|"]
+    sp = [
+        f"{sum(len(v) for v in spare.values())} of the 124 IOMUXC pads are unused and unconnected:",
+        "",
+        "| bank | spare pads |",
+        "|---|---|",
+    ]
     for g in ("EMC", "AD_B0", "AD_B1", "B0", "B1", "SD_B0", "SD_B1"):
         if spare[g]:
             sp.append(f"| {g} | " + ", ".join(f"`{n}` ({b})" for n, b in sorted(spare[g])) + " |")

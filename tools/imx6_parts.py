@@ -8,6 +8,7 @@ tests/test_parts_from_imx6.py gates against it; re-run this only when the refere
 
 usage: python3 tools/imx6_parts.py /path/to/imx6-industrial-sbc/minimal [-o data/imx6_parts.csv]
 """
+
 import argparse
 import csv
 import sys
@@ -24,12 +25,18 @@ def scan(src):
     rows = Counter()
     for f in sorted(Path(src).glob("*.kicad_sch")):
         tree = sexp.parse(f.read_text(encoding="utf8", errors="replace"))
-        for s in sexp.find(tree, "symbol"):          # top-level instances only
+        for s in sexp.find(tree, "symbol"):  # top-level instances only
             p = {x[1]: x[2] for x in sexp.find(s, "property")}
             ref, lcsc = p.get("Reference", ""), p.get("LCSC", "")
             if lcsc and ref and not ref.startswith("#"):
-                rows[("".join(c for c in ref if not c.isdigit()),
-                      p.get("Value", ""), p.get("Footprint", ""), lcsc)] += 1
+                rows[
+                    (
+                        "".join(c for c in ref if not c.isdigit()),
+                        p.get("Value", ""),
+                        p.get("Footprint", ""),
+                        lcsc,
+                    )
+                ] += 1
     return rows
 
 

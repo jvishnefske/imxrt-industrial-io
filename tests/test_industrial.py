@@ -3,6 +3,7 @@
 These lock the numbers that docs/backplane.md and docs/field-io.md publish, so the tables and the
 generated schematic cannot drift apart.
 """
+
 import collections
 import importlib.util
 from pathlib import Path
@@ -11,56 +12,69 @@ import pytest
 
 ROOT = Path(__file__).resolve().parents[1]
 import sys  # noqa: E402
+
 sys.path.insert(0, str(ROOT / "design"))
 import ao_pwm  # noqa: E402
+
 # On-chip 12-bit ADC, IMXRT1060CEC Rev.1 Tables 54 and 55. VREFH = VDDA = VDDA_ADC_3P3 = 3.3 V.
 VREF_ADC = 3.3
 ADC_BITS = 12
-ADC_ENOB_MIN, ADC_ENOB_TYP = 10.1, 10.7   # Table 55, 12-bit mode, AVGE=1 AVGS=11 (32 samples)
-ADC_RAS_MAX = 1000.0    # Table 54: analog source resistance, 12-bit, Tsamp = 150 ns (fastest)
-ADC_CADIN = 2e-12       # Table 54 input capacitance, max
-V24_MAX = 30.0          # IEC 61131-2 upper bound for a nominal 24 V rail
+ADC_ENOB_MIN, ADC_ENOB_TYP = 10.1, 10.7  # Table 55, 12-bit mode, AVGE=1 AVGS=11 (32 samples)
+ADC_RAS_MAX = 1000.0  # Table 54: analog source resistance, 12-bit, Tsamp = 150 ns (fastest)
+ADC_CADIN = 2e-12  # Table 54 input capacitance, max
+V24_MAX = 30.0  # IEC 61131-2 upper bound for a nominal 24 V rail
 V3V3 = 3.3
-V3V3_MAX = 3.42         # buck output 3.3226 V nominal, +3 % worst case (reference + divider)
+V3V3_MAX = 3.42  # buck output 3.3226 V nominal, +3 % worst case (reference + divider)
 # Per-channel continuous budget with every output driven, published in docs/field-io.md. It is set
 # by the backplane's six 24 V contacts, not by the FET: a single channel may carry DO_PEAK_A.
 DO_CHANNEL_A = 0.3
 DO_PEAK_A = 1.0
-LOOP_A = 0.020          # full-scale 4-20 mA loop current
-BOARD_3V3_A = 0.7       # worst-case board draw on the 3.3 V rail (docs/backplane.md)
+LOOP_A = 0.020  # full-scale 4-20 mA loop current
+BOARD_3V3_A = 0.7  # worst-case board draw on the 3.3 V rail (docs/backplane.md)
 BUCK_EFF = 0.85
-NVCC_GPIO1 = "VDD_3V3"   # this variant has a single 3.3 V I/O domain (docs/rt1062-pinmap.md)
+NVCC_GPIO1 = "VDD_3V3"  # this variant has a single 3.3 V I/O domain (docs/rt1062-pinmap.md)
 # 74HC14 Schmitt thresholds at VCC = 3.3 V, linearly interpolated between the datasheet's 2.0 V and
 # 4.5 V rows (Nexperia 74HC14 rev 10 Table 8; it specifies no 3.3 V column). Worst case over
 # -40..+125 C. These two numbers are what make a plain divider unable to meet both IEC 61131-2
 # Type 1 switching corners -- see docs/field-io.md "Digital inputs".
-HC14_VTP_MAX = 1.5 + (3.3 - 2.0) / 2.5 * (3.15 - 1.5)     # 2.358 V
-HC14_VTN_MIN = 0.3 + (3.3 - 2.0) / 2.5 * (0.9 - 0.3)      # 0.612 V
+HC14_VTP_MAX = 1.5 + (3.3 - 2.0) / 2.5 * (3.15 - 1.5)  # 2.358 V
+HC14_VTN_MIN = 0.3 + (3.3 - 2.0) / 2.5 * (0.9 - 0.3)  # 0.612 V
 HC14_VTP_TYP = 1.18 + (3.3 - 2.0) / 2.5 * (2.38 - 1.18)
 HC14_VTN_TYP = 0.52 + (3.3 - 2.0) / 2.5 * (1.4 - 0.52)
-R_TOL = 0.01            # every resistor on this board is 1 %
-V24_MIN = 19.2          # IEC 61131-2 lower bound for a nominal 24 V rail
-DI_R_TOP, DI_R_BOT = 4700.0, 750.0      # 4k7 1206 over two 1k5 0402 in parallel
-SCHOTTKY_VF = 0.30     # 1N5819WS at the ~1 mA the digital-input clamp ever sees
+R_TOL = 0.01  # every resistor on this board is 1 %
+V24_MIN = 19.2  # IEC 61131-2 lower bound for a nominal 24 V rail
+DI_R_TOP, DI_R_BOT = 4700.0, 750.0  # 4k7 1206 over two 1k5 0402 in parallel
+SCHOTTKY_VF = 0.30  # 1N5819WS at the ~1 mA the digital-input clamp ever sees
 
 # Datasheet ratings of the parts the electrical claims depend on, keyed by LCSC, so the assertions below
 # read the chosen part rather than a literal. Swap a part in bom/unique_parts.csv and either the rating
 # check fails or the LCSC is missing here -- both are test failures, not silent passes.
 PART_RATING = {
-    "C14996": dict(mpn="SS210", vrrm=100.0, i_av=2.0, vf_at_2a=0.85),       # MDD, SMA Schottky
-    "C191023": dict(mpn="1N5819WS", vrrm=40.0),                             # SOD-323 Schottky clamp
+    "C14996": dict(mpn="SS210", vrrm=100.0, i_av=2.0, vf_at_2a=0.85),  # MDD, SMA Schottky
+    "C191023": dict(mpn="1N5819WS", vrrm=40.0),  # SOD-323 Schottky clamp
     "C19077587": dict(mpn="SMBJ33CA", vwm=33.0, vbr_min=36.7, vclamp=53.3),  # hongjiacheng, 600 W
-    "C7420347": dict(mpn="HL2310A", vds=60.0, id_25=3.0, id_100=2.4,        # SOT-23 logic-level N-FET
-                     vgs_max=20.0, vgs_th_max=2.0),
+    "C7420347": dict(
+        mpn="HL2310A",
+        vds=60.0,
+        id_25=3.0,
+        id_100=2.4,  # SOT-23 logic-level N-FET
+        vgs_max=20.0,
+        vgs_th_max=2.0,
+    ),
     "C9864": dict(mpn="TPS5430DDAR", vin_max=36.0, vin_abs=40.0, vref=1.221, ton_min_ns=200.0),
     # onsemi LM258/LM358/LM2904 datasheet, the PDF LCSC serves for C18229: 3-32 V single supply,
     # abs max 32 V. design/ao_pwm.py OPA carries the rest of the numbers.
     "C18229": dict(mpn="LM2904DR2G", vs_min=3.0, vs_abs=32.0),
     # JCET CJ431: Vka max 36 V, Ik 1-100 mA, Vref 2.5 V +/-1 %
     "C3113": dict(mpn="CJ431", vka_max=36.0, vref=2.5),
-    "C32677": dict(mpn="PSM712-LF-T7", vwm_pos=12.0, vwm_neg=7.0),          # RS-422 / CAN pair array
-    "C12084": dict(mpn="SN65HVD230", vcc_min=3.0, vcc_max=3.6,              # 3.3 V CAN transceiver
-                   vbus_abs_min=-4.0, vbus_abs_max=16.0),
+    "C32677": dict(mpn="PSM712-LF-T7", vwm_pos=12.0, vwm_neg=7.0),  # RS-422 / CAN pair array
+    "C12084": dict(
+        mpn="SN65HVD230",
+        vcc_min=3.0,
+        vcc_max=3.6,  # 3.3 V CAN transceiver
+        vbus_abs_min=-4.0,
+        vbus_abs_max=16.0,
+    ),
 }
 
 # 74HC14 SO-14: channel n is (nA, nY). Datasheet pinning, rev 10 sec 6.1.
@@ -71,7 +85,7 @@ _SUFFIX = {"R": 1.0, "k": 1e3, "M": 1e6}
 
 def ohms(value):
     """'120R' -> 120.0, '4k7' -> 4700.0, '4k7 1206' -> 4700.0, '0R' -> 0.0."""
-    value = value.split()[0]        # strip the package suffix of e.g. '4k7 1206'
+    value = value.split()[0]  # strip the package suffix of e.g. '4k7 1206'
     for s, mul in _SUFFIX.items():
         if value.endswith(s):
             return float(value[:-1]) * mul
@@ -83,13 +97,17 @@ def ohms(value):
 
 def resistors_between(m, a, b):
     """Resistances in ohms of every two-terminal R placed between nets a and b."""
-    return [ohms(p.value) for p in m.parts
-            if p.ref.startswith("R") and len(p.nets) == 2 and set(p.nets.values()) == {a, b}]
+    return [
+        ohms(p.value)
+        for p in m.parts
+        if p.ref.startswith("R") and len(p.nets) == 2 and set(p.nets.values()) == {a, b}
+    ]
 
 
 @pytest.fixture(scope="module")
 def m():
     import sys
+
     sys.path.insert(0, str(ROOT / "tools"))
     sys.path.insert(0, str(ROOT / "design"))
     spec = importlib.util.spec_from_file_location("imx8nano_design", ROOT / "design/imx8nano.py")
@@ -101,9 +119,11 @@ def m():
 @pytest.fixture(scope="module")
 def core():
     import sys
+
     sys.path.insert(0, str(ROOT / "tools"))
     sys.path.insert(0, str(ROOT / "design"))
     import rt1062_core
+
     return rt1062_core
 
 
@@ -155,12 +175,15 @@ def field_24v_budget(m):
     """Worst-case 24 V draw of the whole card, A. Every term is recomputed from the channel counts
     the design actually builds, so adding a channel either stays inside the contacts or fails here.
     Published in docs/backplane.md "Current budget at 24 V"."""
-    di_a = m.N_DI * 24.0 / (DI_R_TOP + DI_R_BOT)     # the Type 1 wetting current is real load now
-    return (V3V3 * BOARD_3V3_A / BUCK_EFF / 24.0      # MCU + PHY + logic through the buck
-            + m.N_DO * DO_CHANNEL_A                  # discrete outputs, all on
-            + (m.N_AI + m.N_AO) * LOOP_A             # every 4-20 mA loop is fed from +24V_FIELD
-            + ao_pwm.rail_currents(V24_MAX)[0]       # the LM2904 supply: shunt rail, worst case
-            + di_a + 0.01)                           # digital inputs + the 3V3 indicators
+    di_a = m.N_DI * 24.0 / (DI_R_TOP + DI_R_BOT)  # the Type 1 wetting current is real load now
+    return (
+        V3V3 * BOARD_3V3_A / BUCK_EFF / 24.0  # MCU + PHY + logic through the buck
+        + m.N_DO * DO_CHANNEL_A  # discrete outputs, all on
+        + (m.N_AI + m.N_AO) * LOOP_A  # every 4-20 mA loop is fed from +24V_FIELD
+        + ao_pwm.rail_currents(V24_MAX)[0]  # the LM2904 supply: shunt rail, worst case
+        + di_a
+        + 0.01
+    )  # digital inputs + the 3V3 indicators
 
 
 def test_backplane_24v_contacts_cover_the_current_budget(m):
@@ -264,7 +287,7 @@ def _diode(m, nets):
 def test_buck_has_bootstrap_inductor_and_catch_diode(m):
     assert {"BUCK_BOOT", "BUCK_PH"} in _two_pin_nets(m, "10n")
     assert any(set(p.nets.values()) == {"BUCK_PH", "VDD_3V3"} for p in m.parts if p.ref.startswith("L"))
-    catch = _diode(m, {"1": "BUCK_PH", "2": "GND"})       # cathode on PH
+    catch = _diode(m, {"1": "BUCK_PH", "2": "GND"})  # cathode on PH
     assert catch.lcsc == "C14996", "100 V, same line as the flyback (see the TVS-clamp test)"
 
 
@@ -281,7 +304,7 @@ def test_buck_output_is_ceramic_with_the_datasheet_compensation(m):
 
 
 def test_24v_input_protection(m):
-    block = _diode(m, {"1": "P24V", "2": "BP_24V"})       # series blocking, cathode inboard
+    block = _diode(m, {"1": "P24V", "2": "BP_24V"})  # series blocking, cathode inboard
     assert block.lcsc == "C14996", "100 V: BP_24V is the surge-exposed node"
     tvs = _diode(m, {"1": "P24V", "2": "GND"})
     assert tvs.lcsc == "C19077587", "SMBJ33CA TVS across the 24 V rail"
@@ -299,8 +322,9 @@ def test_usb_c_cannot_power_the_board(m):
     assert "USB_VBUS" in usb.nets.values()
     assert not {"VBUS_5V", "VDD_3V3", "P24V"} & set(usb.nets.values())
     assert "U1" in {ref for ref, _pin in nets["USB_VBUS"]}, "feeds the on-chip LDO_USB"
-    assert not [p for p in m.parts
-                if p.value == "0R" and "USB_VBUS" in p.nets.values()], "no bench-power link"
+    assert not [p for p in m.parts if p.value == "0R" and "USB_VBUS" in p.nets.values()], (
+        "no bench-power link"
+    )
 
 
 # --------------------------------------------------------------- andon stack
@@ -327,7 +351,7 @@ def test_andon_leds_are_gpio_sunk_through_a_series_resistor(m):
 def test_andon_current_is_visible_for_every_colour(m):
     """Read the series resistor the design actually places, not a literal."""
     by_lcsc = {p.lcsc: p for p in m.parts if p.lcsc in ANDON_LCSC.values()}
-    vf = {"C84256": 2.1, "C2296": 2.2, "C2297": 2.8, "C34499": 2.9}   # datasheet typicals
+    vf = {"C84256": 2.1, "C2296": 2.2, "C2297": 2.8, "C34499": 2.9}  # datasheet typicals
     for net, lcsc in ANDON_LCSC.items():
         rs = resistors_between(m, NVCC_GPIO1, by_lcsc[lcsc].nets["2"])
         assert len(rs) == 1, (net, rs)
@@ -352,8 +376,7 @@ def test_low_side_outputs(m, by_ref):
 
 def test_every_output_has_a_flyback_to_the_load_supply(m):
     for i in range(m.N_DO):
-        fly = [p for p in m.parts
-               if p.nets.get("1") == "P24V_FIELD" and p.nets.get("2") == f"DO{i}"]
+        fly = [p for p in m.parts if p.nets.get("1") == "P24V_FIELD" and p.nets.get("2") == f"DO{i}"]
         assert len(fly) == 1, f"DO{i}"
         assert fly[0].lcsc == "C14996", "SS210, 100 V"
 
@@ -369,9 +392,11 @@ def test_every_diode_on_a_24v_node_outranks_the_tvs_clamp(m):
     tvs = _rating(_diode(m, {"1": "P24V", "2": "GND"}))
     clamp = tvs["vclamp"]
     assert tvs["vwm"] > V24_MAX, "the TVS must not conduct on a legal 30 V rail"
-    on_24v = {_diode(m, {"1": "P24V", "2": "BP_24V"}).ref: "backplane input block",
-              _diode(m, {"1": "BUCK_PH", "2": "GND"}).ref: "buck catch diode"}
-    for i in range(m.N_DO):      # locate the flybacks by connectivity, not by refdes
+    on_24v = {
+        _diode(m, {"1": "P24V", "2": "BP_24V"}).ref: "backplane input block",
+        _diode(m, {"1": "BUCK_PH", "2": "GND"}).ref: "buck catch diode",
+    }
+    for i in range(m.N_DO):  # locate the flybacks by connectivity, not by refdes
         fly = [p for p in m.parts if p.nets.get("1") == "P24V_FIELD" and p.nets.get("2") == f"DO{i}"]
         assert len(fly) == 1, f"DO{i} flyback"
         on_24v[fly[0].ref] = f"DO{i} flyback"
@@ -404,9 +429,12 @@ def test_nothing_can_overdrive_the_fet_gates(m, by_ref):
     for i in range(m.N_DO):
         assert resistors_between(m, f"DO{i}_G", f"DO{i}_GR") == [120.0], i
     gates = {p.nets["1"] for p in m.parts if p.lcsc == "C7420347"}
-    assert gates == ({f"DO{i}_GR" for i in range(m.N_DO)}
-                     | {f"AO{i}_GR" for i in range(m.N_AO)}), sorted(gates)
-    vreg_max = ao_pwm.v_reg(vref=ao_pwm.CJ431["vref_max"], iref=ao_pwm.CJ431["iref_max"]) * (1 + 2 * ao_pwm.R_TOL)
+    assert gates == ({f"DO{i}_GR" for i in range(m.N_DO)} | {f"AO{i}_GR" for i in range(m.N_AO)}), sorted(
+        gates
+    )
+    vreg_max = ao_pwm.v_reg(vref=ao_pwm.CJ431["vref_max"], iref=ao_pwm.CJ431["iref_max"]) * (
+        1 + 2 * ao_pwm.R_TOL
+    )
     assert vreg_max < vgs_max - 5.0, ("an open loop drives the gate to the rail", vreg_max)
     assert V24_MAX > vgs_max, "which is why the op-amp is NOT on the field rail"
 
@@ -417,7 +445,7 @@ def _di_divider(m, i):
     top = resistors_between(m, f"DI{i}_FLD", f"DI{i}")
     bot = resistors_between(m, f"DI{i}", "GND")
     assert len(top) == 1, (i, top)
-    assert len(bot) == 2, (i, bot)        # two 1k5 in parallel
+    assert len(bot) == 2, (i, bot)  # two 1k5 in parallel
     return top[0], 1 / sum(1 / r for r in bot)
 
 
@@ -437,17 +465,20 @@ def test_digital_inputs_are_schmitt_gated(m, by_ref, core):
             used.add(a)
     assert used == {f"DI{i}" for i in range(m.N_DI)}
     # the MCU reads the inverted output, so the net that reaches a GPIO is the _N one
-    assert {n for n, _a, _w in core.PINMAP.values() if n.startswith("DI")} == \
-        {f"DI{i}_N" for i in range(m.N_DI)}
+    assert {n for n, _a, _w in core.PINMAP.values() if n.startswith("DI")} == {
+        f"DI{i}_N" for i in range(m.N_DI)
+    }
 
 
 def test_digital_input_divider_and_clamp(m):
     for i in range(m.N_DI):
         top, bot = _di_divider(m, i)
         assert (top, round(bot, 1)) == (DI_R_TOP, DI_R_BOT)
-        assert [p.value for p in m.parts
-                if p.ref.startswith("R") and set(p.nets.values()) == {f"DI{i}_FLD", f"DI{i}"}] \
-            == ["4k7 1206"], "the top resistor must be the 250 mW package"
+        assert [
+            p.value
+            for p in m.parts
+            if p.ref.startswith("R") and set(p.nets.values()) == {f"DI{i}_FLD", f"DI{i}"}
+        ] == ["4k7 1206"], "the top resistor must be the 250 mW package"
         assert {f"DI{i}", "GND"} in _two_pin_nets(m, "100n"), "RC filter on the gate input"
         clamp = [p for p in m.parts if p.nets == {"1": NVCC_GPIO1, "2": f"DI{i}"}]
         assert len(clamp) == 1 and clamp[0].lcsc == "C191023", f"DI{i} clamp"
@@ -468,10 +499,10 @@ def test_digital_input_series_resistor_is_within_its_power_rating(m):
         top, bot = _di_divider(m, i)
         # above the Schottky knee the clamp holds the node, so the top resistor sees (V - Vclamp)
         i_top = max(V24_MAX / (top + bot), (V24_MAX - (V3V3 + SCHOTTKY_VF)) / top)
-        p_top = i_top ** 2 * top
+        p_top = i_top**2 * top
         assert p_top < 0.6 * 0.250, (i, round(p_top * 1e3, 1))
-        p_bot_each = ((V3V3 + SCHOTTKY_VF) ** 2) / 1500.0        # worst case: node held at the clamp
-        assert p_bot_each < 0.5 * 0.0625, round(p_bot_each * 1e3, 1)   # 0402 is 62.5 mW
+        p_bot_each = ((V3V3 + SCHOTTKY_VF) ** 2) / 1500.0  # worst case: node held at the clamp
+        assert p_bot_each < 0.5 * 0.0625, round(p_bot_each * 1e3, 1)  # 0402 is 62.5 mW
 
 
 def test_digital_input_switching_points_land_in_the_iec_undefined_band(m):
@@ -494,10 +525,10 @@ def test_digital_input_worst_case_window_is_the_documented_deviation(m):
         top, bot = _di_divider(m, i)
         k_hi = bot * (1 + R_TOL) / (top * (1 - R_TOL) + bot * (1 + R_TOL))
         k_lo = bot * (1 - R_TOL) / (top * (1 + R_TOL) + bot * (1 - R_TOL))
-        v_off_guaranteed = HC14_VTN_MIN / k_hi     # below this every part reads 0
-        v_on_guaranteed = HC14_VTP_MAX / k_lo      # above this every part reads 1
+        v_off_guaranteed = HC14_VTN_MIN / k_hi  # below this every part reads 0
+        v_on_guaranteed = HC14_VTP_MAX / k_lo  # above this every part reads 1
         assert 4.2 <= v_off_guaranteed <= 5.0, (i, round(v_off_guaranteed, 2))
-        assert v_on_guaranteed <= 19.2, (i, round(v_on_guaranteed, 2))      # docs/backplane.md rail min
+        assert v_on_guaranteed <= 19.2, (i, round(v_on_guaranteed, 2))  # docs/backplane.md rail min
         # the miss against IEC's 5 V / 15 V is small and symmetric -- that is the design choice
         assert 0.80 < (v_off_guaranteed / 5.0) / (15.0 / v_on_guaranteed) < 1.25
 
@@ -580,8 +611,7 @@ def test_the_adc_source_resistance_meets_the_datasheet_limit(m, core):
         assert series == [120.0], (i, series)
         shunt = resistors_between(m, f"AI{i}", "GND")
         assert shunt == [120.0], (i, shunt)
-        filt = [p for p in m.parts if set(p.nets.values()) == {f"AI{i}_S", "GND"}
-                and p.ref.startswith("C")]
+        filt = [p for p in m.parts if set(p.nets.values()) == {f"AI{i}_S", "GND"} and p.ref.startswith("C")]
         assert len(filt) == 1 and filt[0].value == "4u7", (i, filt)
     # worst case the sampling capacitor sees the series R plus the shunt, with the loop open
     r_source = 120.0 + 120.0
@@ -597,18 +627,18 @@ def test_the_adc_source_resistance_meets_the_datasheet_limit(m, core):
 def test_the_twelve_bit_resolution_is_stated_in_milliamps(m):
     """12-bit on the rail, not 16-bit with its own reference. The claim this board may make is the
     ENOB, not the code width -- and in mA, because that is what the field cares about."""
-    lsb_v = VREF_ADC / 2 ** ADC_BITS
+    lsb_v = VREF_ADC / 2**ADC_BITS
     lsb_ua = lsb_v / 120 * 1e6
     assert round(lsb_v * 1e6, 1) == 805.7 and round(lsb_ua, 2) == 6.71, (lsb_v, lsb_ua)
     span_ua = 16e3
     for enob, want_ua in ((ADC_ENOB_MIN, 25.1), (ADC_ENOB_TYP, 16.5)):
-        eff_ua = VREF_ADC / 2 ** enob / 120 * 1e6
+        eff_ua = VREF_ADC / 2**enob / 120 * 1e6
         assert round(eff_ua, 1) == want_ua, (enob, round(eff_ua, 2))
         assert eff_ua / span_ua < 0.002, "better than 0.2 % of span"
     # and it is honestly worse than the part it replaced: ADS1115, 16-bit, +/-4.096 V PGA
-    ads_ua = 4.096 / 2 ** 15 / 120 * 1e6
+    ads_ua = 4.096 / 2**15 / 120 * 1e6
     assert round(ads_ua, 2) == 1.04
-    assert VREF_ADC / 2 ** ADC_ENOB_MIN / 120 * 1e6 / ads_ua > 20, "~24x coarser, stated as such"
+    assert VREF_ADC / 2**ADC_ENOB_MIN / 120 * 1e6 / ads_ua > 20, "~24x coarser, stated as such"
 
 
 def test_the_4_20ma_outputs_use_only_jlc_free_parts(m, core):
@@ -617,6 +647,7 @@ def test_the_4_20ma_outputs_use_only_jlc_free_parts(m, core):
     a FlexPWM pad and two RC stages, the loop driver an LM2904 (PREFERRED) on a CJ431 (BASIC) rail.
     Every part of the chain is read off the placed design."""
     import csv
+
     cls = {r["lcsc"]: r["jlc_class"] for r in csv.DictReader(open(ROOT / "bom/unique_parts.csv"))}
     assert m.N_AO == 6, "one full six-contact port of current outputs"
     for lcsc in ("C478093", "C882648"):
@@ -643,7 +674,11 @@ def test_the_4_20ma_outputs_use_only_jlc_free_parts(m, core):
         assert resistors_between(m, f"AO{i}_SNS", "GND") == [120.0, 120.0], "2 x 120R = 60R sense"
         assert resistors_between(m, f"AO{i}_GATE", f"AO{i}_GR") == [1500.0], "gate stopper"
         assert resistors_between(m, f"AO{i}_GATE", f"AO{i}_CC") == [120.0], "Rc in series with Ccomp"
-        cc = [p for p in m.parts if p.ref.startswith("C") and set(p.nets.values()) == {f"AO{i}_CC", f"AO{i}_SNS"}]
+        cc = [
+            p
+            for p in m.parts
+            if p.ref.startswith("C") and set(p.nets.values()) == {f"AO{i}_CC", f"AO{i}_SNS"}
+        ]
         assert len(cc) == 1 and cc[0].value == "100n", "Ccomp from the Rc node to the sense node"
         amps = [o for o in opa if o.nets["3"] == f"AO{i}_SET" or o.nets["5"] == f"AO{i}_SET"]
         assert len(amps) == 1, i
@@ -653,8 +688,14 @@ def test_the_4_20ma_outputs_use_only_jlc_free_parts(m, core):
         assert o.nets["1" if pin == "3" else "7"] == f"AO{i}_GATE"
     # six distinct PWM pads, A/B pairs sharing a submodule: three timebases for six channels
     fns = sorted(core.PINMAP[p][1].split()[1] for p in core.AO_PADS)
-    assert fns == ["FLEXPWM1_PWMA03", "FLEXPWM1_PWMB03", "FLEXPWM2_PWMA03", "FLEXPWM2_PWMB03",
-                   "FLEXPWM3_PWMA02", "FLEXPWM3_PWMB02"], fns
+    assert fns == [
+        "FLEXPWM1_PWMA03",
+        "FLEXPWM1_PWMB03",
+        "FLEXPWM2_PWMA03",
+        "FLEXPWM2_PWMB03",
+        "FLEXPWM3_PWMA02",
+        "FLEXPWM3_PWMB02",
+    ], fns
     assert ao_pwm.bits(ao_pwm.codes_across()) >= ao_pwm.BITS_TARGET, "10 bits across 4-20 mA"
     # the two pads the DAC's LDACs used are back to spare only if nothing else took them: the PWM
     # pads are GPIO_AD_B0_00/01 and the pin map's PWM pads are all free pads
@@ -829,7 +870,7 @@ def test_flexcan_pads_came_out_of_the_reserved_set(core):
 def test_can_transceiver_is_slope_controlled_and_terminated(m):
     trx = [p for p in m.parts if p.lcsc == "C12084"]
     for t in trx:
-        assert t.nets["3"] == NVCC_GPIO1 and t.nets["2"] == "GND"       # VCC / GND
+        assert t.nets["3"] == NVCC_GPIO1 and t.nets["2"] == "GND"  # VCC / GND
         rs = t.nets["8"]
         slope = resistors_between(m, rs, "GND")
         assert slope == [10000.0], "10k..100k on RS is slope-control mode (SLOS346O sec 10)"
@@ -857,13 +898,14 @@ def test_can_pair_protection_passes_the_legal_common_mode(m):
     assert arr["vwm_pos"] >= CAN_VCM_MAX, "must not conduct at the top of the common-mode range"
     assert -arr["vwm_neg"] <= CAN_VCM_MIN, "nor at the bottom"
     assert arr["vwm_pos"] < trx["vbus_abs_max"], "positive side is inside the transceiver rating"
-    assert -arr["vwm_neg"] < trx["vbus_abs_min"], \
+    assert -arr["vwm_neg"] < trx["vbus_abs_min"], (
         "negative side is not -- documented, and why the field GND must be common"
+    )
 
 
 # --------------------------------------------------------------- the 12-port field block
-PAIRS = [(1, 2), (3, 6), (4, 5), (7, 8)]   # T568 twisted pairs on an 8P8C
-V_PIN, G_PIN = 7, 8                        # the common field supply pair, identical on all 12 ports
+PAIRS = [(1, 2), (3, 6), (4, 5), (7, 8)]  # T568 twisted pairs on an 8P8C
+V_PIN, G_PIN = 7, 8  # the common field supply pair, identical on all 12 ports
 
 
 def _port(m, p):
@@ -968,8 +1010,7 @@ def test_every_populated_port_is_full_except_where_the_silicon_runs_out(m):
 def test_the_spare_port_is_spare_only_in_its_signal_contacts(m):
     """The spare port is unpopulated for area, not for want of connector: it still carries the same
     +24 V and GND, so a 100 x 160 mm build can fit channels without re-terminating the harness."""
-    spare = [p for p in range(1, m.RJ_PORTS + 1)
-             if all(_port(m, p)[n] == "NC" for n in range(1, 7))]
+    spare = [p for p in range(1, m.RJ_PORTS + 1) if all(_port(m, p)[n] == "NC" for n in range(1, 7))]
     assert spare == list(m.fieldmap.SPARE_PORTS)
     for p in spare:
         pins = _port(m, p)
@@ -987,21 +1028,18 @@ def test_populated_channel_counts_match_the_published_allocation(m):
     """The brief allows fewer channels than contacts if 100 x 100 mm will not hold them; this pins
     what was actually built so docs/field-io.md cannot drift from it."""
     assert (m.N_DO, m.N_DI, m.N_AI, m.N_AO, m.N_CAN) == (12, 18, 16, 6, 2)
-    populated = sum(1 for p in range(1, m.RJ_PORTS + 1)
-                    if any(_port(m, p)[n] != "NC" for n in range(1, 7)))
+    populated = sum(1 for p in range(1, m.RJ_PORTS + 1) if any(_port(m, p)[n] != "NC" for n in range(1, 7)))
     assert populated == 11, "11 of 12: port 7 is the spare (docs/field-io.md)"
     signal_contacts = sum(1 for (p, n), v in m.RJ_PINOUT.items() if n <= 6 and v != "NC")
     assert signal_contacts == 64 == 2 * 6 + 12 + 18 + 16 + 6
 
 
-
 # --------------------------------------------------------------- removed connectors, DNP pads
 # The signal set the SM07B-SRSS-TB (J5) carried, pad for pad. VREF and the 3V3 service rail are the
 # same net on this part -- NVCC_GPIO is 3.3 V -- so the seven pins are six distinct nets.
-DEBUG_NETS = {"VDD_3V3", "ONOFF", "WAKEUP", "GND", "CONSOLE_TXD", "CONSOLE_RXD"}   # the TP pads
+DEBUG_NETS = {"VDD_3V3", "ONOFF", "WAKEUP", "GND", "CONSOLE_TXD", "CONSOLE_RXD"}  # the TP pads
 # The four MDI contacts of the deleted HR911130A (J1), its two centre taps, the PHY's two LEDs.
-ETH_PAD_NETS = {"ETH_TXP", "ETH_TXN", "ETH_RXP", "ETH_RXN", "VDD_3V3", "GND",
-                "ETH_LED_G", "ETH_LED_Y"}
+ETH_PAD_NETS = {"ETH_TXP", "ETH_TXN", "ETH_RXP", "ETH_RXN", "VDD_3V3", "GND", "ETH_LED_G", "ETH_LED_Y"}
 
 
 def _pads(m):
@@ -1015,9 +1053,11 @@ def test_the_magjack_and_the_old_headers_are_gone(m, by_ref):
     for lcsc in ("C54408", "C160406"):
         assert not [p for p in m.parts if p.lcsc == lcsc], lcsc
     import csv
+
     rows = list(csv.DictReader(open(ROOT / "bom/unique_parts.csv", newline="")))
-    assert not [r for r in rows if r["lcsc"] in ("C54408", "C160406")], \
+    assert not [r for r in rows if r["lcsc"] in ("C54408", "C160406")], (
         "and not left as a dead row in bom/unique_parts.csv either"
+    )
     # the connectors: USB-C, microSD, Qwiic, the pogo footprint, the DIN header, the block
     conns = sorted(p.ref for p in m.parts if p.ref.startswith("J"))
     assert conns == ["J2", "J3", "J4", "J5", "J6", "J7"], conns
@@ -1029,8 +1069,9 @@ def test_the_console_is_on_test_pads_not_a_header(m, by_ref, core):
     LPUART1 is also the ROM's serial-download UART (HDG Table 8) and a floating RX reads as a start
     bit. It is NOT on an RJ45 port (docs/field-io.md "Debug and console access" says why)."""
     assert by_ref["J4"].lcsc == "C160404" and by_ref["J4"].value == "SM04B-SRSS-TB"
-    assert set(by_ref["J4"].nets.values()) == {"GND", "QWIIC_3V3", "QWIIC_SDA", "QWIIC_SCL"}, \
+    assert set(by_ref["J4"].nets.values()) == {"GND", "QWIIC_3V3", "QWIIC_SDA", "QWIIC_SCL"}, (
         "J4 is the Qwiic connector now, with no UART on it"
+    )
     pads = {p.ref: p.nets["1"] for p in _pads(m)}
     assert pads["TP16"] == "CONSOLE_TXD" and pads["TP17"] == "CONSOLE_RXD"
     assert pads["TP9"] == "VDD_3V3" and pads["TP15"] == "GND", "the header's other two pins"
@@ -1063,8 +1104,9 @@ def test_the_qwiic_connector_is_i2c_on_lpi2c1_with_protection(m, by_ref, core):
     assert q.nets["2"] == "GND" and q.nets["5"] == "VDD_3V3"
     # 3V3: only through the F2 position, a 0R, so a fuse or PTC can replace it
     assert resistors_between(m, "VDD_3V3", "QWIIC_3V3") == [0.0]
-    assert all("QWIIC_3V3" not in p.nets.values() or p.ref in ("J4",) or p.value in ("0R", "1u")
-               for p in m.parts)
+    assert all(
+        "QWIIC_3V3" not in p.nets.values() or p.ref in ("J4",) or p.value in ("0R", "1u") for p in m.parts
+    )
     # budget: the cable's conservative limit, on top of the 0.7 A design point, inside the buck
     qwiic_a, board_a = 0.226, BOARD_3V3_A
     assert board_a + qwiic_a < 3.0 * 0.5, "under half the TPS5430's rating, as the Qwiic FAQ asks"
@@ -1079,9 +1121,22 @@ def test_the_pogo_footprint_wires_the_arm_10_pin_swd_pinout(m, by_ref, core):
     j5 = by_ref["J5"]
     assert j5.footprint == "imx8nano:TC2050-IDC-NL_2x05_P1.27mm"
     assert j5.in_bom is False and j5.dnp is True and not j5.lcsc
-    assert j5.nets == {"1": "VDD_3V3", "2": "SWDIO", "3": "GND", "4": "SWCLK", "5": "GND",
-                       "6": "NC", "7": "NC", "8": "NC", "9": "GND", "10": "POR_B"}
-    assert core.PINMAP["GPIO_AD_B0_06"][1] == "ALT0 JTAG_TMS" and core.PINMAP["GPIO_AD_B0_07"][1] == "ALT0 JTAG_TCK"
+    assert j5.nets == {
+        "1": "VDD_3V3",
+        "2": "SWDIO",
+        "3": "GND",
+        "4": "SWCLK",
+        "5": "GND",
+        "6": "NC",
+        "7": "NC",
+        "8": "NC",
+        "9": "GND",
+        "10": "POR_B",
+    }
+    assert (
+        core.PINMAP["GPIO_AD_B0_06"][1] == "ALT0 JTAG_TMS"
+        and core.PINMAP["GPIO_AD_B0_07"][1] == "ALT0 JTAG_TCK"
+    )
     assert core.PINMAP["GPIO_AD_B0_10"][0] == "PHY_INT_B" and core.PINMAP["GPIO_AD_B0_09"][0] == "PHY_RST_B"
     # VTref is the card's one I/O rail, and nRESET is the MCU's own power-on-reset input
     assert core.POWER_NET["NVCC_GPIO"] == "VDD_3V3" and core.SIGNAL_NET["POR_B"] == "POR_B"
@@ -1098,19 +1153,34 @@ def test_the_phy_and_everything_that_serves_it_survived(m, by_ref, core):
     this test deliberately -- do not let it rot into a pass."""
     phy = by_ref["U2"]
     assert phy.value == "KSZ8081RNBCA-TR" and phy.lcsc == "C89763"
-    rmii = {"RMII_TXD0", "RMII_TXD1", "RMII_TXEN", "RMII_RXD0", "RMII_RXD1", "RMII_CRS_DV",
-            "RMII_RXER", "RMII_REFCLK", "ENET_MDC", "ENET_MDIO"}
+    rmii = {
+        "RMII_TXD0",
+        "RMII_TXD1",
+        "RMII_TXEN",
+        "RMII_RXD0",
+        "RMII_RXD1",
+        "RMII_CRS_DV",
+        "RMII_RXER",
+        "RMII_REFCLK",
+        "ENET_MDC",
+        "ENET_MDIO",
+    }
     nets = _nodes(m)
     for n in rmii:
-        assert len(nets[n]) >= 2, n                       # MCU ball + PHY pin
+        assert len(nets[n]) >= 2, n  # MCU ball + PHY pin
         assert n in phy.nets.values(), n
     for n in rmii:
         assert pads_for(core, n), (n, "no MCU pad carries it any more")
     # REXT trim chain (6.44k), CONFIG0 / PHYAD straps, MDIO + INTRP pull-ups, reset pull-up
     assert resistors_between(m, "PHY_REXT", "PHY_REXT_A") == [4700.0]
     assert resistors_between(m, "PHY_REXT_C", "GND") == [120.0]
-    for net, val in (("PHY_CONFIG0", "4k7"), ("PHY_AD1", "4k7"),
-                     ("ENET_MDIO", "1k5"), ("PHY_INT_B", "1k5"), ("PHY_RST_B", "10k")):
+    for net, val in (
+        ("PHY_CONFIG0", "4k7"),
+        ("PHY_AD1", "4k7"),
+        ("ENET_MDIO", "1k5"),
+        ("PHY_INT_B", "1k5"),
+        ("PHY_RST_B", "10k"),
+    ):
         assert {net, NVCC_GPIO1} in _two_pin_nets(m, val), net
     assert {"PHY_AD0", "GND"} in _two_pin_nets(m, "1k5"), "PHYAD0 forced low for MDIO address 2"
     assert core.PINMAP["GPIO_AD_B0_09"][0] == "PHY_RST_B", "the MCU still drives PHY reset"
@@ -1123,7 +1193,7 @@ def test_every_dnp_pad_is_off_the_bom_and_off_the_cpl(m):
     """A test pad is copper, not a part. in_bom no AND dnp yes, so neither spelling of 'skip this'
     can be the only thing keeping it off the BOM, and no LCSC is needed or implied."""
     pads = _pads(m)
-    assert len(pads) == 14, sorted(p.ref for p in pads)    # TP1..TP17 less TP10..TP12 (SWD is on J5)
+    assert len(pads) == 14, sorted(p.ref for p in pads)  # TP1..TP17 less TP10..TP12 (SWD is on J5)
     for p in pads:
         assert p.in_bom is False, p.ref
         assert p.dnp is True, p.ref
@@ -1140,14 +1210,13 @@ def test_the_mdi_pairs_end_on_pads_so_erc_and_the_future_jack_both_work(m, by_re
     Nothing is terminated here: no magnetics, no Bob-Smith network, so the pairs are PHY-side only
     and the card has an Ethernet PHY with no Ethernet port."""
     phy = by_ref["U2"]
-    eth = {p.ref: next(iter(p.nets.values())) for p in _pads(m)
-           if p.ref in {f"TP{i}" for i in range(1, 9)}}
+    eth = {p.ref: next(iter(p.nets.values())) for p in _pads(m) if p.ref in {f"TP{i}" for i in range(1, 9)}}
     assert len(eth) == 8
     assert set(eth.values()) == ETH_PAD_NETS, sorted(eth.values())
     nets = _nodes(m)
     for n in ("ETH_TXP", "ETH_TXN", "ETH_RXP", "ETH_RXN"):
         assert n in phy.nets.values(), n
-        assert len(nets[n]) == 2, (n, nets[n])            # exactly the PHY pin and its pad
+        assert len(nets[n]) == 2, (n, nets[n])  # exactly the PHY pin and its pad
         assert any(r.startswith("TP") for r, _ in nets[n]), n
     # the two centre taps a magjack needs are real rails, not invented nets
     assert {"VDD_3V3", "GND"} <= set(eth.values())
@@ -1155,14 +1224,13 @@ def test_the_mdi_pairs_end_on_pads_so_erc_and_the_future_jack_both_work(m, by_re
     for n in ("ETH_LED_G_A", "ETH_LED_Y_A"):
         assert not nets[n], (n, "dead anode net left behind")
     for n in ("ETH_LED_G", "ETH_LED_Y"):
-        assert len(nets[n]) == 2, (n, nets[n])            # PHY sink pin and its pad
+        assert len(nets[n]) == 2, (n, nets[n])  # PHY sink pin and its pad
 
 
 def test_the_debug_pads_are_what_the_pogo_footprint_does_not_carry(m, by_ref, core):
     """The old JST-SH header's seven signals: SWDIO, SWCLK and nRESET moved to the pogo footprint
     J5, VREF is J5 pin 1 and TP9, GND is TP15 and J5's three grounds, ONOFF / WAKEUP stay as pads."""
-    dbg = {p.ref: next(iter(p.nets.values())) for p in _pads(m)
-           if p.ref in {f"TP{i}" for i in range(9, 18)}}
+    dbg = {p.ref: next(iter(p.nets.values())) for p in _pads(m) if p.ref in {f"TP{i}" for i in range(9, 18)}}
     assert set(dbg) == {"TP9", "TP13", "TP14", "TP15", "TP16", "TP17"}, sorted(dbg)
     assert set(dbg.values()) == DEBUG_NETS, sorted(dbg.values())
     # VREF is 3V3 here, and that is the one thing that differs from the i.MX 8M Nano build, where
@@ -1204,13 +1272,17 @@ def test_the_backplane_bus_is_native_i2c(m, core):
 
 def test_field_io_pin_allocation_is_complete_and_unique(m, core):
     """Every field-I/O net has exactly one pad, and no pad carries two nets."""
-    want = ({f"DO{i}_G" for i in range(m.N_DO)} | {f"DI{i}_N" for i in range(m.N_DI)}
-            | {"BID0", "BID1", "BID2"}
-            | {f"AI{i}_S" for i in range(m.N_AI)}
-            | {"ANDON_R", "ANDON_Y", "ANDON_G", "ANDON_W"}
-            | {"SMBCLK", "SMBDAT", "SMBALERT_N"}
-            | {f"CAN{b}_TX" for b in (1, 2)} | {f"CAN{b}_RX" for b in (1, 2)}
-            | {"RS422A_TXD", "RS422A_RXD", "RS422B_TXD", "RS422B_RXD"})
+    want = (
+        {f"DO{i}_G" for i in range(m.N_DO)}
+        | {f"DI{i}_N" for i in range(m.N_DI)}
+        | {"BID0", "BID1", "BID2"}
+        | {f"AI{i}_S" for i in range(m.N_AI)}
+        | {"ANDON_R", "ANDON_Y", "ANDON_G", "ANDON_W"}
+        | {"SMBCLK", "SMBDAT", "SMBALERT_N"}
+        | {f"CAN{b}_TX" for b in (1, 2)}
+        | {f"CAN{b}_RX" for b in (1, 2)}
+        | {"RS422A_TXD", "RS422A_RXD", "RS422B_TXD", "RS422B_RXD"}
+    )
     got = {n for _pad, (n, _a, _w) in core.PINMAP.items()}
     assert want <= got, sorted(want - got)
     for net in want:

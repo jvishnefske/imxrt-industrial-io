@@ -40,13 +40,24 @@ The inductor itself is sized by sec. 7.2.1.2.4.1, equations (4)-(6), which are h
 This module is the arithmetic only. design/imx8nano.py places the parts and
 tests/test_economy.py reads them back out of the design and runs these functions on them.
 """
+
 import math
 
 # The inductor, by LCSC number: tests/test_economy.py reads the PLACED parts and looks each one up
 # here, so a different part number on the board fails until its ratings are entered.
 INDUCTORS = {
-    "C168076": dict(mpn="FNR6045S100MT", maker="cjiang", l=10e-6, tol=0.20,   # at 100 kHz, 1 V
-                    isat=3.2, isat_typ=3.5, irms=2.45, irms_typ=2.7, dcr_max=0.062, dcr_typ=0.048),
+    "C168076": dict(
+        mpn="FNR6045S100MT",
+        maker="cjiang",
+        l=10e-6,
+        tol=0.20,  # at 100 kHz, 1 V
+        isat=3.2,
+        isat_typ=3.5,
+        irms=2.45,
+        irms_typ=2.7,
+        dcr_max=0.062,
+        dcr_typ=0.048,
+    ),
 }
 L_OUT = INDUCTORS["C168076"]["l"]
 L_TOL = INDUCTORS["C168076"]["tol"]
@@ -54,18 +65,18 @@ L_TOL = INDUCTORS["C168076"]["tol"]
 # column: Isat 3.5 / 3.2 A (inductance down ~30 %), Irms 2.7 / 2.45 A (40 K rise), DCR 48 / 62 mOhm.
 # LCSC's parametric listing mixes the typical currents with the maximum DCR. The design uses the
 # guaranteed column, so every margin below is against 3.2 A and 2.45 A, not 3.5 and 2.7.
-L_ISAT = INDUCTORS["C168076"]["isat"]        # A, saturation current, guaranteed column (3.5 typical)
+L_ISAT = INDUCTORS["C168076"]["isat"]  # A, saturation current, guaranteed column (3.5 typical)
 L_ISAT_TYP = INDUCTORS["C168076"]["isat_typ"]
-L_IRMS = INDUCTORS["C168076"]["irms"]        # A, rated RMS for a 40 K rise (2.7 typical)
+L_IRMS = INDUCTORS["C168076"]["irms"]  # A, rated RMS for a 40 K rise (2.7 typical)
 L_DCR_MAX = INDUCTORS["C168076"]["dcr_max"]  # Ohm (48 mOhm typical)
-SAT_MARGIN = 1.2        # the card keeps 20 % between the worst-corner peak and Isat
-F_SW = 500e3            # TPS5430 oscillator, 400 / 500 / 600 kHz
-I_OUT_MAX = 3.0         # A: the regulator's rating. The board's own load is ~0.7 A.
-I_LOAD_LIMIT = 2.0      # A: what the 3.2 A inductor allows (i_load_limit below); 0.93 A is the card's worst
-I_LIMIT = (4.0, 5.0, 6.0)   # A: high-side peak current limit, min / typ / max
-VREF = 1.221            # TPS5430 VSENSE reference, V
-F_LC_MAX = 7000.0       # SLVS632 sec. 7.2.3.2.1
-N_COUT = 8              # 10u/50V 1206 at the inductor (six were enough behind 15 uH)
+SAT_MARGIN = 1.2  # the card keeps 20 % between the worst-corner peak and Isat
+F_SW = 500e3  # TPS5430 oscillator, 400 / 500 / 600 kHz
+I_OUT_MAX = 3.0  # A: the regulator's rating. The board's own load is ~0.7 A.
+I_LOAD_LIMIT = 2.0  # A: what the 3.2 A inductor allows (i_load_limit below); 0.93 A is the card's worst
+I_LIMIT = (4.0, 5.0, 6.0)  # A: high-side peak current limit, min / typ / max
+VREF = 1.221  # TPS5430 VSENSE reference, V
+F_LC_MAX = 7000.0  # SLVS632 sec. 7.2.3.2.1
+N_COUT = 8  # 10u/50V 1206 at the inductor (six were enough behind 15 uH)
 
 # Fraction of the nominal capacitance left at 3.3 V DC bias, per LCSC part. These are ESTIMATES
 # from the usual class-II bias behaviour for the case size and voltage rating (a 50 V 1206 at 7 %
@@ -73,12 +84,12 @@ N_COUT = 8              # 10u/50V 1206 at the inductor (six were enough behind 1
 # manufacturer curves were not read. tests/test_economy.py therefore also checks the result at
 # 0.6x and 1.2x of this table (docs/economy-bom.md "Buck output filter").
 DC_BIAS_3V3 = {
-    "C13585": 0.97,     # 10u/50V 1206 X5R, CL31A106KBHNNNE
-    "C45783": 0.85,     # 22u/25V 0805 X5R, CL21A226MAQNNNE
-    "C23733": 0.55,     # 4u7/10V 0402 X5R, CL05A475MP5NRNC
-    "C52923": 0.90,     # 1u/25V 0402 X5R, CL05A105KA5NQNC
-    "C16772": 0.90,     # 220n/16V 0402 X7R, CL05B224KO5NNNC
-    "C1525": 0.95,      # 100n/16V 0402 X7R, CL05B104KO5NNNC
+    "C13585": 0.97,  # 10u/50V 1206 X5R, CL31A106KBHNNNE
+    "C45783": 0.85,  # 22u/25V 0805 X5R, CL21A226MAQNNNE
+    "C23733": 0.55,  # 4u7/10V 0402 X5R, CL05A475MP5NRNC
+    "C52923": 0.90,  # 1u/25V 0402 X5R, CL05A105KA5NQNC
+    "C16772": 0.90,  # 220n/16V 0402 X7R, CL05B224KO5NNNC
+    "C1525": 0.95,  # 100n/16V 0402 X7R, CL05B104KO5NNNC
 }
 
 
@@ -113,10 +124,12 @@ def targets(v_out, flc):
 
 def network(r1, r2, r3, c6, c7):
     """Equations (21)-(23) solved the other way: what a given set of parts makes."""
-    return dict(fp1=1.0 / (2 * math.pi * c7 * parallel(r1, r2)),
-                fz1=1.0 / (2 * math.pi * r3 * c7),
-                fz2=1.0 / (2 * math.pi * r1 * c6),
-                v_out=VREF * (1.0 + r1 / r2))
+    return dict(
+        fp1=1.0 / (2 * math.pi * c7 * parallel(r1, r2)),
+        fz1=1.0 / (2 * math.pi * r3 * c7),
+        fz2=1.0 / (2 * math.pi * r1 * c6),
+        v_out=VREF * (1.0 + r1 / r2),
+    )
 
 
 def effective_c(caps, scale=1.0):
@@ -133,7 +146,7 @@ def l_min(v_in_max, v_out, k_ind, i_out=I_OUT_MAX, f_sw=F_SW):
 def i_rms(v_in_max, v_out, i_out=I_OUT_MAX, l_out=L_OUT, f_sw=F_SW):
     """Equation (5), with the datasheet's own 0.8 derating of the inductance."""
     ripple = v_out * (v_in_max - v_out) / (v_in_max * l_out * f_sw * 0.8)
-    return math.sqrt(i_out ** 2 + ripple ** 2 / 12.0)
+    return math.sqrt(i_out**2 + ripple**2 / 12.0)
 
 
 def i_peak(v_in_max, v_out, i_out=I_OUT_MAX, l_out=L_OUT, f_sw=F_SW):
@@ -150,4 +163,3 @@ def i_load_limit(isat=None, margin=SAT_MARGIN, v_in_max=28.8, v_out=3.3, l_tol=L
     isat = L_ISAT if isat is None else isat
     ripple_half = i_peak(v_in_max, v_out, i_out=0.0, l_out=L_OUT * (1 - l_tol), f_sw=400e3)
     return isat / margin - ripple_half
-

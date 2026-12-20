@@ -1,4 +1,5 @@
 """Regression tests for inputs found by the fuzz targets in fuzz/."""
+
 import pytest
 
 from gen import balls as B, pinparse, sexp
@@ -15,7 +16,9 @@ def test_sexp_leading_close_paren_is_valueerror_not_indexerror():
 def test_dump_keeps_atoms_that_follow_a_list_in_place():
     """dump() used to hoist every atom in front of the sub-lists, so a KiCad 7
     `(fp_text ... (at 0 0) hide (effects ...))` came back reordered."""
-    tree = sexp.parse('(fp_text reference "REF**" (at 0 0) (layer "F.SilkS") hide (effects (font (size 1 1))))')
+    tree = sexp.parse(
+        '(fp_text reference "REF**" (at 0 0) (layer "F.SilkS") hide (effects (font (size 1 1))))'
+    )
     assert sexp.parse(dump(tree)) == tree
     assert dump(tree).index("hide") > dump(tree).index("(layer")
 

@@ -12,6 +12,7 @@ Source: github.com/nxp-mcuxpresso/mcux-sdk, devices/MIMXRT1062/drivers/fsl_iomux
 (BSD-3-Clause). The pad names are matched against data/rt1062_balls.csv, so a pad the ball
 map does not have is an error rather than a silent row.
 """
+
 import argparse
 import csv
 import re
@@ -21,8 +22,10 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "tools"))
 
-DEF = re.compile(r"#define\s+IOMUXC_(\S+)\s+(0x[0-9A-Fa-f]+)U,\s*(0x[0-9A-Fa-f]+)U,\s*"
-                 r"(0x[0-9A-Fa-f]+U|0),\s*(0x[0-9A-Fa-f]+U|0),\s*(0x[0-9A-Fa-f]+)U")
+DEF = re.compile(
+    r"#define\s+IOMUXC_(\S+)\s+(0x[0-9A-Fa-f]+)U,\s*(0x[0-9A-Fa-f]+)U,\s*"
+    r"(0x[0-9A-Fa-f]+U|0),\s*(0x[0-9A-Fa-f]+U|0),\s*(0x[0-9A-Fa-f]+)U"
+)
 COLUMNS = ["pad", "alt", "function", "mux_reg", "conf_reg", "input_reg", "input_val", "source"]
 SOURCE = "NXP MCUXpresso SDK devices/MIMXRT1062/drivers/fsl_iomuxc.h (BSD-3-Clause)"
 
@@ -44,10 +47,18 @@ def build(text, pads):
         if pad is None:
             unknown.add(sym)
             continue
-        rows.append(dict(pad=pad, alt=int(alt, 16), function=sym[len(pad) + 1:],
-                         mux_reg=_hex(mux), conf_reg=_hex(creg),
-                         input_reg=_hex(ireg), input_val=int(ival.rstrip("Uu"), 16) if ival != "0" else 0,
-                         source=SOURCE))
+        rows.append(
+            dict(
+                pad=pad,
+                alt=int(alt, 16),
+                function=sym[len(pad) + 1 :],
+                mux_reg=_hex(mux),
+                conf_reg=_hex(creg),
+                input_reg=_hex(ireg),
+                input_val=int(ival.rstrip("Uu"), 16) if ival != "0" else 0,
+                source=SOURCE,
+            )
+        )
     return sorted(rows, key=lambda r: (r["pad"], r["alt"])), unknown
 
 
@@ -57,13 +68,13 @@ def main(argv=None):
     ap.add_argument("-o", default=str(ROOT / "data/rt1062_pinmux.csv"))
     a = ap.parse_args(argv)
     from gen import balls as B
+
     pads = {r["name"] for r in B.load_balls() if r["name"].startswith("GPIO_")} | {"SNVS_WAKEUP"}
     rows, unknown = build(Path(a.header).read_text(), pads)
     # Not pad functions of this package: SW_MUX/SW_PAD helper macros, and the GPIO_SPI_B* pads,
     # which the shared SDK header defines for the MIMXRT1064 (FlexSPI2 / internal flash) and which
     # the 196-ball MIMXRT1062 ball map does not have. Anything else is a surprise.
-    odd = {s for s in unknown
-           if not s.startswith(("SNVS_", "SW_", "GPR", "SELECT_INPUT", "GPIO_SPI_B"))}
+    odd = {s for s in unknown if not s.startswith(("SNVS_", "SW_", "GPR", "SELECT_INPUT", "GPIO_SPI_B"))}
     if odd:
         print(f"WARNING {len(odd)} unmatched IOMUXC symbols, e.g. {sorted(odd)[:5]}", file=sys.stderr)
     with open(a.o, "w", newline="") as f:

@@ -3,6 +3,7 @@
 Oracles: split_ball raises only ValueError; an accepted id maps to a grid
 cell, formats back to exactly the same id, and ball_xy lies on the package.
 """
+
 import sys
 
 import atheris

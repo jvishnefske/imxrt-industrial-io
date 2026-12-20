@@ -8,6 +8,7 @@ Reads the design's pin map (design/rt1062_core.py), the ball map and the SDK IOM
 that can carry it, what the board uses that pad for today, and which spare pads could take over a
 displaced signal.
 """
+
 import csv
 import sys
 from pathlib import Path
@@ -43,8 +44,11 @@ def providers(function, balls=None, mux=None):
     """[(pad, ball, alt, board use)] for every pad with `function` as an ALT."""
     if balls is None:
         balls, mux = load()
-    return [(r["pad"], balls[r["pad"]]["ball"], int(r["alt"]), use(r["pad"]))
-            for r in mux if r["function"] == function]
+    return [
+        (r["pad"], balls[r["pad"]]["ball"], int(r["alt"]), use(r["pad"]))
+        for r in mux
+        if r["function"] == function
+    ]
 
 
 def spare_gpio(balls=None, mux=None):
@@ -53,8 +57,12 @@ def spare_gpio(balls=None, mux=None):
         balls, mux = load()
     out = []
     for r in mux:
-        if (r["alt"] == "5" and r["function"].startswith("GPIO") and r["pad"] in balls
-                and use(r["pad"]) == "spare"):
+        if (
+            r["alt"] == "5"
+            and r["function"].startswith("GPIO")
+            and r["pad"] in balls
+            and use(r["pad"]) == "spare"
+        ):
             out.append((r["pad"], balls[r["pad"]]["ball"], r["function"]))
     return sorted(out)
 

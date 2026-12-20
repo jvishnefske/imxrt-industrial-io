@@ -28,6 +28,7 @@ are set per group from that geometry, not from zero.
 
 usage: path_metric.py [--json] [--all] [BOARD ...]      # two boards print side by side
 """
+
 import argparse
 import json
 import math
@@ -93,10 +94,15 @@ def detour(conn, sink, interior):
 
 def _mk(group, name, conn, sink, prot_pts, series_pts, interior):
     r, path, line = detour(conn, sink, interior)
-    return dict(group=group, name=name,
-                prot=round(max(math.dist(conn, p) for p in prot_pts), 2),
-                series=round(min(math.dist(conn, p) for p in series_pts), 2) if series_pts else None,
-                detour=round(r, 2), path=round(path, 1), line=round(line, 1))
+    return dict(
+        group=group,
+        name=name,
+        prot=round(max(math.dist(conn, p) for p in prot_pts), 2),
+        series=round(min(math.dist(conn, p) for p in series_pts), 2) if series_pts else None,
+        detour=round(r, 2),
+        path=round(path, 1),
+        line=round(line, 1),
+    )
 
 
 def channels(fps):
@@ -117,11 +123,12 @@ def channels(fps):
         sink = pt(fps, one(refs_on(fps, node, "U"), ("DI sink", node)), node)
         rbot = refs_on(fps, node, "R")
         caps = refs_on(fps, node, "C")
-        interior = ([pt(fps, rtop, n), pt(fps, rtop, node), pt(fps, clamp, node)]
-                    + [pt(fps, r, node) for r in rbot if r != rtop]
-                    + [pt(fps, c, node) for c in caps])
-        out.append(_mk("DI", node, conn, sink, [pt(fps, clamp, node)],
-                       [pt(fps, rtop, n)], interior))
+        interior = (
+            [pt(fps, rtop, n), pt(fps, rtop, node), pt(fps, clamp, node)]
+            + [pt(fps, r, node) for r in rbot if r != rtop]
+            + [pt(fps, c, node) for c in caps]
+        )
+        out.append(_mk("DI", node, conn, sink, [pt(fps, clamp, node)], [pt(fps, rtop, n)], interior))
 
     # AI<i>: J7 on AI<i> -> 120R shunt + 120R series -> node AI<i>_S (4u7, 2 clamps) -> U1 ball
     for n in sorted(j7):
@@ -136,11 +143,23 @@ def channels(fps):
         clamps = refs_on(fps, node, "D")
         assert len(clamps) == 2, (n, clamps)
         sink = pt(fps, "U1", node)
-        interior = ([pt(fps, r, n) for r in rs] + [pt(fps, rser, node)]
-                    + [pt(fps, d, node) for d in clamps]
-                    + [pt(fps, c, node) for c in refs_on(fps, node, "C")])
-        out.append(_mk("AI", n, conn, sink, [pt(fps, d, node) for d in clamps],
-                       [pt(fps, r, n) for r in shunts + [rser]], interior))
+        interior = (
+            [pt(fps, r, n) for r in rs]
+            + [pt(fps, rser, node)]
+            + [pt(fps, d, node) for d in clamps]
+            + [pt(fps, c, node) for c in refs_on(fps, node, "C")]
+        )
+        out.append(
+            _mk(
+                "AI",
+                n,
+                conn,
+                sink,
+                [pt(fps, d, node) for d in clamps],
+                [pt(fps, r, n) for r in shunts + [rser]],
+                interior,
+            )
+        )
 
     # DO<i>: U1 ball on DO<i>_G -> 120R -> DO<i>_GR -> FET -> contact DO<i> + flyback diode
     for n in sorted(j7):
@@ -151,18 +170,28 @@ def channels(fps):
         fly = one(refs_on(fps, n, "D"), ("DO flyback", n))
         fet = one(refs_on(fps, n, "Q"), ("DO fet", n))
         gr = next(x for x in nets_of[fet] if x.endswith("_GR"))
-        rgate = one([r for r in refs_on(fps, gr, "R") if f"DO{m.group(1)}_G" in nets_of[r]],
-                    ("DO gate R", gr))
+        rgate = one(
+            [r for r in refs_on(fps, gr, "R") if f"DO{m.group(1)}_G" in nets_of[r]], ("DO gate R", gr)
+        )
         sink = pt(fps, "U1", f"DO{m.group(1)}_G")
-        interior = [pt(fps, fly, n), pt(fps, fet, n), pt(fps, fet, gr),
-                    pt(fps, rgate, gr), pt(fps, rgate, f"DO{m.group(1)}_G")]
-        out.append(_mk("DO", n, conn, sink, [pt(fps, fly, n)],
-                       [pt(fps, fet, n)], interior))
+        interior = [
+            pt(fps, fly, n),
+            pt(fps, fet, n),
+            pt(fps, fet, gr),
+            pt(fps, rgate, gr),
+            pt(fps, rgate, f"DO{m.group(1)}_G"),
+        ]
+        out.append(_mk("DO", n, conn, sink, [pt(fps, fly, n)], [pt(fps, fet, n)], interior))
 
     # differential pairs on J7: PSM712 array + termination ahead of the transceiver
-    for a, b, grp in (("TXA_P", "TXA_N", "422"), ("TXB_P", "TXB_N", "422"),
-                      ("RXA_P", "RXA_N", "422"), ("RXB_P", "RXB_N", "422"),
-                      ("CAN1_H", "CAN1_L", "CAN"), ("CAN2_H", "CAN2_L", "CAN")):
+    for a, b, grp in (
+        ("TXA_P", "TXA_N", "422"),
+        ("TXB_P", "TXB_N", "422"),
+        ("RXA_P", "RXA_N", "422"),
+        ("RXB_P", "RXB_N", "422"),
+        ("CAN1_H", "CAN1_L", "CAN"),
+        ("CAN2_H", "CAN2_L", "CAN"),
+    ):
         if a not in j7:
             continue
         conn = tuple((x + y) / 2 for x, y in zip(pt(fps, "J7", a), pt(fps, "J7", b)))
@@ -173,8 +202,17 @@ def channels(fps):
         # an element of the signal path (the RS-422 receive pairs carry 4 x 1k5 of those)
         terms = [r for r in refs_on(fps, a, "R") if not {"VDD_3V3", "GND"} & nets_of[r]]
         interior = [pt(fps, tvs, a, b)] + [pt(fps, r, a) for r in terms]
-        out.append(_mk(grp, a[:-2], conn, sink, [pt(fps, tvs, a, b)],
-                       [pt(fps, r, a) for r in terms] or None, interior))
+        out.append(
+            _mk(
+                grp,
+                a[:-2],
+                conn,
+                sink,
+                [pt(fps, tvs, a, b)],
+                [pt(fps, r, a) for r in terms] or None,
+                interior,
+            )
+        )
 
     # USB: J2 -> SRV05-4 (U5) -> U1, one net per data line. The array is a shunt part with two
     # pads on each line (design/rt1062_core.py), so the line passes over it rather than through
@@ -195,9 +233,17 @@ def channels(fps):
         conn = min(fps["J6"]["BP_24V"], key=lambda p: math.dist(p, pt(fps, schky, "BP_24V")))
         sink = pt(fps, buck, "P24V")
         interior = [pt(fps, schky, "BP_24V"), pt(fps, schky, "P24V"), pt(fps, tvs, "P24V")]
-        out.append(_mk("24V", "BP_24V", conn, sink,
-                       [pt(fps, schky, "BP_24V"), pt(fps, tvs, "P24V")],
-                       [pt(fps, schky, "BP_24V")], interior))
+        out.append(
+            _mk(
+                "24V",
+                "BP_24V",
+                conn,
+                sink,
+                [pt(fps, schky, "BP_24V"), pt(fps, tvs, "P24V")],
+                [pt(fps, schky, "BP_24V")],
+                interior,
+            )
+        )
     return out
 
 
@@ -214,7 +260,8 @@ def measure(pcb):
             prot_mean=round(sum(c["prot"] for c in cs) / len(cs), 2),
             series_max=max(c["series"] for c in cs if c["series"] is not None),
             detour_max=max(c["detour"] for c in cs),
-            worst=max(cs, key=lambda c: c["prot"])["name"])
+            worst=max(cs, key=lambda c: c["prot"])["name"],
+        )
     return dict(board=str(pcb), channels=chans, summary=summary)
 
 
@@ -222,8 +269,10 @@ def text(ms, show_all=False):
     out = []
     cols = [Path(m["board"]).stem for m in ms]
     w = 14
+
     def row(label, vals):
         out.append(f"{label:<26}" + "".join(f"{v:>{w}}" for v in vals))
+
     row("", cols)
     for g in sorted({g for m in ms for g in m["summary"]}):
         for k in ("prot_max", "prot_mean", "series_max", "detour_max"):
@@ -232,11 +281,13 @@ def text(ms, show_all=False):
     if show_all:
         for m in ms:
             out.append("")
-            out.append(f'{Path(m["board"]).stem}: per channel (prot / series / detour)')
+            out.append(f"{Path(m['board']).stem}: per channel (prot / series / detour)")
             for c in m["channels"]:
-                out.append(f'    {c["group"]:<4} {c["name"]:<10} {c["prot"]:6.2f} '
-                           f'{c["series"] if c["series"] is not None else float("nan"):6.2f} '
-                           f'{c["detour"]:6.2f}  ({c["path"]:.1f}/{c["line"]:.1f} mm)')
+                out.append(
+                    f"    {c['group']:<4} {c['name']:<10} {c['prot']:6.2f} "
+                    f"{c['series'] if c['series'] is not None else float('nan'):6.2f} "
+                    f"{c['detour']:6.2f}  ({c['path']:.1f}/{c['line']:.1f} mm)"
+                )
     return "\n".join(out)
 
 

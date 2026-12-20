@@ -5,6 +5,7 @@ Oracles: build() never raises; each row's pad + "_" + function rebuilds a
 symbol that matched, pads are known, register columns are 0x-hex, and rows
 are sorted by (pad, alt).
 """
+
 import re
 import sys
 

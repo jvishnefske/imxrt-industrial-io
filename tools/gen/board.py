@@ -10,6 +10,7 @@ JLCPCB Economic PCBA (docs/stackup.md "Single-sided load"). The BGA keeps a fan-
 everything, its decoupling stands in a band around the apron aimed at the balls it serves, and its
 dog-bone fan-out (gen.fanout) is emitted as copper: plain through vias, none in a pad.
 """
+
 import fnmatch
 import math
 import os
@@ -27,8 +28,8 @@ PCB_VERSION = "20241229"
 # Outline: 100x100 mm, JLCPCB's lowest 6-layer price tier (<=100x100). All four edges carry connectors;
 # see docs/backplane.md "Board outline" for the per-edge budget that makes it fit.
 BOARD_X, BOARD_Y = 100.0, 100.0
-ORIGIN = (60.0, 40.0)         # board top-left on the KiCad page (A3, 420x297)
-HOLE_INSET = 4.0              # rear hole centres 4 mm from each edge
+ORIGIN = (60.0, 40.0)  # board top-left on the KiCad page (A3, 420x297)
+HOLE_INSET = 4.0  # rear hole centres 4 mm from each edge
 # The front pair cannot stay in the front corners: the 12-port field block owns the whole front
 # edge, and even hanging 6.1 mm off it (footprint.RJ45_2X6["overhang"]) its 32.75 mm courtyard
 # still claims the first 26.65 mm of board behind the edge -- it starts at y 73.35. The two front
@@ -64,8 +65,7 @@ def rotate_pt(x, y, ang):
 
 def rot_bbox(bb, ang):
     pts = [rotate_pt(x, y, ang) for x in bb[0::2] for y in bb[1::2]]
-    return (min(p[0] for p in pts), min(p[1] for p in pts),
-            max(p[0] for p in pts), max(p[1] for p in pts))
+    return (min(p[0] for p in pts), min(p[1] for p in pts), max(p[0] for p in pts), max(p[1] for p in pts))
 
 
 # ---- stackup: JLCPCB JLC06161H-3313 (6 layers, nominal 1.6 mm). Source: jlcpcb.com/impedance
@@ -92,11 +92,11 @@ COPPER = ["F.Cu", "In1.Cu", "In2.Cu", "In3.Cu", "In4.Cu", "B.Cu"]
 # In3 rather than In2 for the 3V3 plane keeps In2 the only inner signal layer, referenced to the
 # 3V3 plane 0.1088 mm above it, with no broadside-coupled signal pair; docs/stackup.md "Plane roles".
 PLANE_NET = {"In1.Cu": "GND", "In3.Cu": "VDD_3V3", "In4.Cu": "GND"}
-ZONE_EDGE = 0.25          # zone outline inset from Edge.Cuts; RULES min_copper_edge_clearance is 0.2
-ZONE_CLEARANCE = 0.2      # zone to foreign copper (netclass clearance is 0.1 Default / 0.15 Power);
+ZONE_EDGE = 0.25  # zone outline inset from Edge.Cuts; RULES min_copper_edge_clearance is 0.2
+ZONE_CLEARANCE = 0.2  # zone to foreign copper (netclass clearance is 0.1 Default / 0.15 Power);
 #                           enforced by the .kicad_dru outside U1's courtyard, see dru_text
 ZONE_MIN_THICKNESS = 0.25  # no slivers: JLC's inner-layer minimum is 0.09 mm
-THERMAL_GAP, THERMAL_SPOKE = 0.3, 0.5   # relief on THT pads only; SMD pads and vias connect solid
+THERMAL_GAP, THERMAL_SPOKE = 0.3, 0.5  # relief on THT pads only; SMD pads and vias connect solid
 
 # Rails that get plane copper of their own rather than a routed track, as
 # (layer, net, margin mm, zone priority): a rectangle around that net's pads, at a higher priority
@@ -130,8 +130,12 @@ THERMAL_GAP, THERMAL_SPOKE = 0.3, 0.5   # relief on THT pads only; SMD pads and 
 # boxes cannot be disjoint), and two same-priority zones of different nets have no rule for who
 # owns the copper where they cross. Smallest area wins, which is the usual convention and the one
 # that loses the least copper: P24V (120 mm2) over BP_24V (380) over P24V_FIELD (5 600).
-ISLANDS = (("In3.Cu", "VDD_SOC", 1.0, 1), ("F.Cu", "P24V_FIELD", 1.0, 1),
-           ("F.Cu", "BP_24V", 1.0, 2), ("F.Cu", "P24V", 1.0, 3))
+ISLANDS = (
+    ("In3.Cu", "VDD_SOC", 1.0, 1),
+    ("F.Cu", "P24V_FIELD", 1.0, 1),
+    ("F.Cu", "BP_24V", 1.0, 2),
+    ("F.Cu", "P24V", 1.0, 3),
+)
 
 # ---- JLCPCB 6-layer capabilities used as board rules (mm). Vias are JLC's smallest NO-SURCHARGE
 # through via, not its capability minimum: "0.1mm or 0.15mm hole size with any size via diameter,
@@ -143,16 +147,25 @@ ISLANDS = (("In3.Cu", "VDD_SOC", 1.0, 1), ("F.Cu", "P24V_FIELD", 1.0, 1),
 # plating, so fewer vias per amp. No blind, buried or micro vias and no via-in-pad anywhere.
 VIA_DIA, VIA_DRILL = fanout.VIA_DIA, fanout.VIA_DRILL
 POWER_VIA = (0.6, 0.3)
-RULES = dict(min_clearance=0.1, min_track_width=0.1, min_via_diameter=VIA_DIA,
-             min_through_hole_diameter=VIA_DRILL,
-             min_via_annular_width=round((VIA_DIA - VIA_DRILL) / 2, 4), min_copper_edge_clearance=0.2, min_hole_clearance=0.2,
-             min_hole_to_hole=0.25, min_text_height=0.8, min_text_thickness=0.15,
-             min_silk_clearance=0.0, min_connection_width=0.1)
+RULES = dict(
+    min_clearance=0.1,
+    min_track_width=0.1,
+    min_via_diameter=VIA_DIA,
+    min_through_hole_diameter=VIA_DRILL,
+    min_via_annular_width=round((VIA_DIA - VIA_DRILL) / 2, 4),
+    min_copper_edge_clearance=0.2,
+    min_hole_clearance=0.2,
+    min_hole_to_hole=0.25,
+    min_text_height=0.8,
+    min_text_thickness=0.15,
+    min_silk_clearance=0.0,
+    min_connection_width=0.1,
+)
 
 # Differential pairs on this variant: 100 ohm Ethernet MDI (ETH_*) and 90 ohm USB (USB_DP/DN).
 # Widths from diff_z() on F.Cu over the 0.0994 mm 3313 prepreg; see docs/stackup.md.
-ETH_W, ETH_GAP = 0.16, 0.27      # diff_z -> 99.9 ohm
-USB_W, USB_GAP = 0.18, 0.19      # diff_z -> 90.0 ohm
+ETH_W, ETH_GAP = 0.16, 0.27  # diff_z -> 99.9 ohm
+USB_W, USB_GAP = 0.18, 0.19  # diff_z -> 90.0 ohm
 
 
 def diff_z(w, s, h=0.0994, t=0.035, er=4.1):
@@ -160,35 +173,77 @@ def diff_z(w, s, h=0.0994, t=0.035, er=4.1):
     weff = w + (t / math.pi) * (1 + math.log(2 * h / t))
     u = weff / h
     ee = (er + 1) / 2 + (er - 1) / 2 * (1 + 12 / u) ** -0.5
-    z0 = 60 / math.sqrt(ee) * math.log(8 / u + u / 4) if u <= 1 else \
-        120 * math.pi / (math.sqrt(ee) * (u + 1.393 + 0.667 * math.log(u + 1.444)))
+    z0 = (
+        60 / math.sqrt(ee) * math.log(8 / u + u / 4)
+        if u <= 1
+        else 120 * math.pi / (math.sqrt(ee) * (u + 1.393 + 0.667 * math.log(u + 1.444)))
+    )
     return z0, 2 * z0 * (1 - 0.48 * math.exp(-0.96 * s / h))
 
 
 def project_json(name="imx8nano"):
     def nc(n, track, via, drill, clr=0.1, dpw=0.15, dpg=0.1):
-        return {"bus_width": 12, "clearance": clr, "diff_pair_gap": dpg, "diff_pair_via_gap": 0.25,
-                "diff_pair_width": dpw, "line_style": 0, "microvia_diameter": 0.3, "microvia_drill": 0.1,
-                "name": n, "pcb_color": "rgba(0, 0, 0, 0.000)", "priority": 0, "schematic_color": "rgba(0, 0, 0, 0.000)",
-                "track_width": track, "via_diameter": via, "via_drill": drill, "wire_width": 6}
-    classes = [nc("Default", 0.1, VIA_DIA, VIA_DRILL), nc("Power", 0.3, *POWER_VIA, 0.15),
-               nc("Eth", ETH_W, VIA_DIA, VIA_DRILL, 0.15, ETH_W, ETH_GAP),
-               nc("USB", USB_W, VIA_DIA, VIA_DRILL, 0.15, USB_W, USB_GAP)]
+        return {
+            "bus_width": 12,
+            "clearance": clr,
+            "diff_pair_gap": dpg,
+            "diff_pair_via_gap": 0.25,
+            "diff_pair_width": dpw,
+            "line_style": 0,
+            "microvia_diameter": 0.3,
+            "microvia_drill": 0.1,
+            "name": n,
+            "pcb_color": "rgba(0, 0, 0, 0.000)",
+            "priority": 0,
+            "schematic_color": "rgba(0, 0, 0, 0.000)",
+            "track_width": track,
+            "via_diameter": via,
+            "via_drill": drill,
+            "wire_width": 6,
+        }
+
+    classes = [
+        nc("Default", 0.1, VIA_DIA, VIA_DRILL),
+        nc("Power", 0.3, *POWER_VIA, 0.15),
+        nc("Eth", ETH_W, VIA_DIA, VIA_DRILL, 0.15, ETH_W, ETH_GAP),
+        nc("USB", USB_W, VIA_DIA, VIA_DRILL, 0.15, USB_W, USB_GAP),
+    ]
     for i, c in enumerate(classes):
         c["priority"] = 2147483647 if c["name"] == "Default" else i
-    pats = ([("Power", p) for p in ("VDD_*", "NVCC_*", "P24V*", "BP_24V", "DCDC_LP")]
-            + [("Eth", "ETH_T*"), ("Eth", "ETH_R*"), ("USB", "USB_DP_SOC"), ("USB", "USB_DN_SOC")])
-    return {"meta": {"filename": f"{name}.kicad_pro", "version": 1}, "sheets": [], "text_variables": {},
-            "board": {"design_settings": {"rules": dict(RULES), "track_widths": [0.0, 0.1, 0.15, 0.3],
-                                          "via_dimensions": [{"diameter": 0.0, "drill": 0.0},
-                                                             {"diameter": VIA_DIA, "drill": VIA_DRILL},
-                                                             {"diameter": POWER_VIA[0], "drill": POWER_VIA[1]}],
-                                          "diff_pair_dimensions": [{"gap": 0.0, "via_gap": 0.0, "width": 0.0},
-                                                                   {"gap": ETH_GAP, "via_gap": 0.25, "width": ETH_W},
-                                                                   {"gap": USB_GAP, "via_gap": 0.25, "width": USB_W}]}},
-            "net_settings": {"classes": classes, "meta": {"version": 3}, "net_colors": None,
-                             "netclass_assignments": None,
-                             "netclass_patterns": [{"netclass": c, "pattern": p} for c, p in pats]}}
+    pats = [("Power", p) for p in ("VDD_*", "NVCC_*", "P24V*", "BP_24V", "DCDC_LP")] + [
+        ("Eth", "ETH_T*"),
+        ("Eth", "ETH_R*"),
+        ("USB", "USB_DP_SOC"),
+        ("USB", "USB_DN_SOC"),
+    ]
+    return {
+        "meta": {"filename": f"{name}.kicad_pro", "version": 1},
+        "sheets": [],
+        "text_variables": {},
+        "board": {
+            "design_settings": {
+                "rules": dict(RULES),
+                "track_widths": [0.0, 0.1, 0.15, 0.3],
+                "via_dimensions": [
+                    {"diameter": 0.0, "drill": 0.0},
+                    {"diameter": VIA_DIA, "drill": VIA_DRILL},
+                    {"diameter": POWER_VIA[0], "drill": POWER_VIA[1]},
+                ],
+                "diff_pair_dimensions": [
+                    {"gap": 0.0, "via_gap": 0.0, "width": 0.0},
+                    {"gap": ETH_GAP, "via_gap": 0.25, "width": ETH_W},
+                    {"gap": USB_GAP, "via_gap": 0.25, "width": USB_W},
+                ],
+            }
+        },
+        "net_settings": {
+            "classes": classes,
+            "meta": {"version": 3},
+            "net_colors": None,
+            "netclass_assignments": None,
+            "netclass_patterns": [{"netclass": c, "pattern": p} for c, p in pats],
+        },
+    }
 
 
 # The one place the netclass clearances cannot hold: inside the BGA's land field. A no-surcharge
@@ -214,16 +269,20 @@ def dru_text(ref="U1"):
     (zone_rect writes BGA_FIELD_CLEARANCE, because KiCad's zone setting is a floor no custom rule can
     lower); the first rule puts ZONE_CLEARANCE back for every zone-to-item pair outside it. The
     second gives two items that both touch U1's courtyard the BGA clearance."""
+
     def mm(v):
         return f"{v:g}mm"
-    return (f'(version 1)\n'
-            f'(rule "plane clearance outside the BGA"\n'
-            f'  (condition "(A.Type == \'Zone\' && !B.intersectsCourtyard(\'{ref}\')) || '
-            f'(B.Type == \'Zone\' && !A.intersectsCourtyard(\'{ref}\'))")\n'
-            f'  (constraint clearance (min {mm(ZONE_CLEARANCE)})))\n'
-            f'(rule "{ref} fan-out clearance"\n'
-            f'  (condition "A.intersectsCourtyard(\'{ref}\') && B.intersectsCourtyard(\'{ref}\')")\n'
-            f'  (constraint clearance (min {mm(BGA_FIELD_CLEARANCE)})))\n')
+
+    return (
+        f"(version 1)\n"
+        f'(rule "plane clearance outside the BGA"\n'
+        f"  (condition \"(A.Type == 'Zone' && !B.intersectsCourtyard('{ref}')) || "
+        f"(B.Type == 'Zone' && !A.intersectsCourtyard('{ref}'))\")\n"
+        f"  (constraint clearance (min {mm(ZONE_CLEARANCE)})))\n"
+        f'(rule "{ref} fan-out clearance"\n'
+        f"  (condition \"A.intersectsCourtyard('{ref}') && B.intersectsCourtyard('{ref}')\")\n"
+        f"  (constraint clearance (min {mm(BGA_FIELD_CLEARANCE)})))\n"
+    )
 
 
 # ------------------------------------------------------------------ library / netlist
@@ -277,15 +336,19 @@ def stub_footprint(fpid, pins):
     pads = ""
     for i, p in enumerate(pins):
         x, y = (i % half - (half - 1) / 2) * 2.54, -2.54 if i < half else 2.54
-        pads += (f'(pad {q(p)} thru_hole circle (at {num(x)} {num(y)}) (size 1.6 1.6) (drill 1) '
-                 f'(layers "*.Cu" "*.Mask"))\n')
-    c = f'(layer "F.CrtYd") (stroke (width 0.05) (type default)) (fill no)'
-    txt = (f'(footprint {q(name)} (version 1) (layer "F.Cu") (descr "PLACEHOLDER generated by gen.board: replace")\n'
-           f'(property "Reference" "REF**" (at 0 {num(-h / 2 - 1)} 0) (layer "F.SilkS"))\n'
-           f'(property "Value" {q(name)} (at 0 {num(h / 2 + 1)} 0) (layer "F.Fab"))\n'
-           f'(attr through_hole)\n(fp_rect (start {num(-w / 2)} {num(-h / 2)}) (end {num(w / 2)} {num(h / 2)}) {c})\n'
-           f'(fp_rect (start {num(-w / 2)} {num(-h / 2)}) (end {num(w / 2)} {num(h / 2)}) '
-           f'(layer "F.SilkS") (stroke (width 0.12) (type default)) (fill no))\n{pads})')
+        pads += (
+            f"(pad {q(p)} thru_hole circle (at {num(x)} {num(y)}) (size 1.6 1.6) (drill 1) "
+            f'(layers "*.Cu" "*.Mask"))\n'
+        )
+    c = '(layer "F.CrtYd") (stroke (width 0.05) (type default)) (fill no)'
+    txt = (
+        f'(footprint {q(name)} (version 1) (layer "F.Cu") (descr "PLACEHOLDER generated by gen.board: replace")\n'
+        f'(property "Reference" "REF**" (at 0 {num(-h / 2 - 1)} 0) (layer "F.SilkS"))\n'
+        f'(property "Value" {q(name)} (at 0 {num(h / 2 + 1)} 0) (layer "F.Fab"))\n'
+        f"(attr through_hole)\n(fp_rect (start {num(-w / 2)} {num(-h / 2)}) (end {num(w / 2)} {num(h / 2)}) {c})\n"
+        f"(fp_rect (start {num(-w / 2)} {num(-h / 2)}) (end {num(w / 2)} {num(h / 2)}) "
+        f'(layer "F.SilkS") (stroke (width 0.12) (type default)) (fill no))\n{pads})'
+    )
     return sexp.parse(txt)
 
 
@@ -293,8 +356,10 @@ def read_netlist(path):
     t = sexp.parse(Path(path).read_text())
     comps = {}
     for c in sexp.find(sexp.find1(t, "components"), "comp"):
-        comps[sexp.find1(c, "ref")[1]] = dict(value=sexp.find1(c, "value")[1], fp=sexp.find1(c, "footprint")[1])
-    nets = {}   # name -> [(ref, pin)]
+        comps[sexp.find1(c, "ref")[1]] = dict(
+            value=sexp.find1(c, "value")[1], fp=sexp.find1(c, "footprint")[1]
+        )
+    nets = {}  # name -> [(ref, pin)]
     for n in sexp.find(sexp.find1(t, "nets"), "net"):
         name = sexp.find1(n, "name")[1].lstrip("/")
         nodes = [(sexp.find1(x, "ref")[1], sexp.find1(x, "pin")[1]) for x in sexp.find(n, "node")]
@@ -346,22 +411,44 @@ def bbox(mod):
             ly = sexp.find1(g, "layer")
             if ly and ly[1] in ("F.CrtYd", "B.CrtYd"):
                 for x, y in _pts(g):
-                    xs.append(x); ys.append(y)
+                    xs.append(x)
+                    ys.append(y)
     for p in sexp.find(mod, "pad"):
         a, s = sexp.find1(p, "at"), sexp.find1(p, "size")
         if a and s:
             ax, ay, w, h = float(a[1]), float(a[2]), float(s[1]), float(s[2])
-            xs += [ax - w / 2, ax + w / 2]; ys += [ay - h / 2, ay + h / 2]
+            xs += [ax - w / 2, ax + w / 2]
+            ys += [ay - h / 2, ay + h / 2]
     if not xs:
         return (-1, -1, 1, 1)
     return (min(xs), min(ys), max(xs), max(ys))
 
 
 # schematic pin number -> stock footprint pad name where the schematic uses its own numbering
-PIN_ALIAS = {"USB_C_Receptacle_HRO_TYPE-C-31-M-12": {
-    "1": "A1", "2": "B12", "15": "B1", "16": "A12", "3": "A4", "4": "B9", "13": "B4", "14": "A9", "6": "A5", "12": "B5",
-    "8": "A6", "9": "A7", "10": "B6", "7": "B7", "11": "A8", "5": "B8",
-    "17": "SH", "18": "SH", "19": "SH", "20": "SH"}}
+PIN_ALIAS = {
+    "USB_C_Receptacle_HRO_TYPE-C-31-M-12": {
+        "1": "A1",
+        "2": "B12",
+        "15": "B1",
+        "16": "A12",
+        "3": "A4",
+        "4": "B9",
+        "13": "B4",
+        "14": "A9",
+        "6": "A5",
+        "12": "B5",
+        "8": "A6",
+        "9": "A7",
+        "10": "B6",
+        "7": "B7",
+        "11": "A8",
+        "5": "B8",
+        "17": "SH",
+        "18": "SH",
+        "19": "SH",
+        "20": "SH",
+    }
+}
 UNMATCHED = []
 
 
@@ -389,7 +476,7 @@ def build_footprint(mod, ref, value, at, pinnet, netcode, rot=0):
     UNMATCHED.extend((ref, k) for k in pinnet if k not in {p[1] for p in pads} and not (k == "EP"))
     ep = max((p[1] for p in pads if p[1].isdigit()), key=int, default=None)
     if "EP" in pinnet and "EP" not in [p[1] for p in pads] and ep:
-        pinnet = {**pinnet, ep: pinnet["EP"]}   # stock QFN footprints number the exposed pad N+1
+        pinnet = {**pinnet, ep: pinnet["EP"]}  # stock QFN footprints number the exposed pad N+1
     for i, pad in enumerate(pads):
         net = pinnet.get(pad[1])
         for u in [x for x in pad if isinstance(x, list) and x[0] == "uuid"]:
@@ -424,21 +511,24 @@ class Grid:
     space a part really consumes: at R = 0.5 a 1.82 x 0.92 mm 0402 courtyard booked 3.0 x 2.0 mm
     of board. R = 0.25 books 2.5 x 1.5 mm, which is what lets the BGA's decoupling band hold its
     caps. The cost is the `offs` spiral, which is O((2 * BOARD / R)^2) to build."""
+
     R = 0.25
     # Gap left between two placed courtyards. A KiCad courtyard already carries the assembly
     # clearance, so this is pure extra; 0.15 mm (was 0.25) is what the 12-port field block leaves
     # room for -- it alone is 29% of the board (docs/stackup.md "Placement density").
     MARGIN = 0.15
-    HOLE_KEEPOUT = 4.0      # M3 pad is 6 mm across, so this is 1 mm of clear board round it
+    HOLE_KEEPOUT = 4.0  # M3 pad is 6 mm across, so this is 1 mm of clear board round it
 
     def __init__(self):
         self.occ = set()
         self.reserved = set()
         n = int(max(BOARD_X, BOARD_Y) / self.R)
         self.n = n
-        self.offs = sorted(((dx, dy) for dx in range(-n, n + 1) for dy in range(-n, n + 1)),
-                           key=lambda o: o[0] ** 2 + o[1] ** 2)
-        for cx, cy in hole_centres():   # keep-out around the 6 mm hole pads
+        self.offs = sorted(
+            ((dx, dy) for dx in range(-n, n + 1) for dy in range(-n, n + 1)),
+            key=lambda o: o[0] ** 2 + o[1] ** 2,
+        )
+        for cx, cy in hole_centres():  # keep-out around the 6 mm hole pads
             k = self.HOLE_KEEPOUT
             self._mark(cx - k, cy - k, cx + k, cy + k)
 
@@ -484,8 +574,9 @@ class Grid:
         self._mark(*b)
         return centre
 
-    def place(self, target, bb, margin=MARGIN, edge=1.0, honour_reserved=False, inside=None,
-              fits=None, keepout=()):
+    def place(
+        self, target, bb, margin=MARGIN, edge=1.0, honour_reserved=False, inside=None, fits=None, keepout=()
+    ):
         """First free centre for bbox `bb` nearest `target` (board coords).
 
         `inside` confines the whole footprint bbox to a rectangle. It is how the BGA's decoupling
@@ -506,8 +597,11 @@ class Grid:
         # spiral is farther from the target than any centre the box admits (its far corner).
         rmax2 = None
         if inside:
-            far = max(math.hypot(x - tx * self.R, y - ty * self.R)
-                      for x in (inside[0], inside[2]) for y in (inside[1], inside[3]))
+            far = max(
+                math.hypot(x - tx * self.R, y - ty * self.R)
+                for x in (inside[0], inside[2])
+                for y in (inside[1], inside[3])
+            )
             rmax2 = (far / self.R + 1) ** 2
         for dx, dy in self.offs:
             if rmax2 is not None and dx * dx + dy * dy > rmax2:
@@ -517,9 +611,10 @@ class Grid:
             if b[0] < edge or b[1] < edge or b[2] > BOARD_X - edge or b[3] > BOARD_Y - edge:
                 continue
             if (int(cx // self.R), int(cy // self.R)) in self.occ:
-                continue            # cheap reject: the centre cell alone kills most candidates
-            if inside and not (inside[0] <= b[0] and b[2] <= inside[2]
-                               and inside[1] <= b[1] and b[3] <= inside[3]):
+                continue  # cheap reject: the centre cell alone kills most candidates
+            if inside and not (
+                inside[0] <= b[0] and b[2] <= inside[2] and inside[1] <= b[1] and b[3] <= inside[3]
+            ):
                 continue
             if fits is not None and not fits(cx, cy):
                 continue
@@ -529,21 +624,27 @@ class Grid:
                 self._mark(*b)
                 return cx, cy
         if inside and fits is None:
-            return self.place(target, bb, margin, edge, honour_reserved, keepout=keepout)  # box full: spill out
+            return self.place(
+                target, bb, margin, edge, honour_reserved, keepout=keepout
+            )  # box full: spill out
         raise RuntimeError(f"board full placing bbox {bb}")
 
 
 ANCHORS = {  # footprint-name prefix -> target centre (board mm); everything else clusters around its main IC
-    "BGA-196": (52, 42),                            # RT1062
-    "QFN-32": (76, 40),                             # Ethernet PHY, inboard of its DNP MDI pads (was y 34; at 34 its VDD_3V3 pad found no via seat once the 4-20 mA parts crowded the right side)
-    "SOIC-8_5.3x5.3": (52, 60),                     # QSPI boot flash, close to the MCU's SD_B1 balls
+    "BGA-196": (52, 42),  # RT1062
+    "QFN-32": (
+        76,
+        40,
+    ),  # Ethernet PHY, inboard of its DNP MDI pads (was y 34; at 34 its VDD_3V3 pad found no via seat once the 4-20 mA parts crowded the right side)
+    "SOIC-8_5.3x5.3": (52, 60),  # QSPI boot flash, close to the MCU's SD_B1 balls
     # The 12-port field block owns the whole front edge and everything from y 73.35 forward, so
     # the left and right edge parts have to fit between the rear M3 keep-out (y <= 8.5) and the
     # relocated front one (y 63.5..71.5). Nothing is anchored into the block's courtyard.
     # The right edge is no longer a magjack: J1 is gone and that 16 x 21.5 mm is where the two DNP
     # pad clusters sit (TP_CLUSTERS below), with the rest re-flowed into what is left.
-    "TI_SO-PowerPAD-8": (28, 26),                   # 24 V -> 3.3 V buck, next to the backplane header
-    "Crystal_SMD_3225": (40, 60), "Crystal_SMD_3215": (62, 56),   # 24 MHz and 32.768 kHz
+    "TI_SO-PowerPAD-8": (28, 26),  # 24 V -> 3.3 V buck, next to the backplane header
+    "Crystal_SMD_3225": (40, 60),
+    "Crystal_SMD_3215": (62, 56),  # 24 MHz and 32.768 kHz
 }
 
 # Refdes-keyed hints for the edge connectors and the andon stack: (centre, rotation deg, board edge).
@@ -569,8 +670,10 @@ TP_PITCH = 3.0
 # The debug cluster is TP9 (3V3), TP13/TP14 (ONOFF, WAKEUP), TP15 (GND) and the console TP16/TP17;
 # TP10..TP12 (SWDIO, SWCLK, nRESET) are gone because the same three signals are pads 2, 4 and 10 of
 # the Tag-Connect pogo footprint J5 now. Slots are the cluster's grid positions, refdes -> slot.
-TP_CLUSTERS = {"eth": ((1, 2, 3, 4, 5, 6, 7, 8), 4, (85.0, 27.0)),
-               "debug": ((9, 13, 14, 15, 16, 17), 4, (85.0, 38.0))}
+TP_CLUSTERS = {
+    "eth": ((1, 2, 3, 4, 5, 6, 7, 8), 4, (85.0, 27.0)),
+    "debug": ((9, 13, 14, 15, 16, 17), 4, (85.0, 38.0)),
+}
 
 
 def tp_anchors():
@@ -583,7 +686,7 @@ def tp_anchors():
 
 
 REF_ANCHOR = {
-    "J6": ((BOARD_X / 2, 10.8), 0, "rear"),                     # DIN 41612 backplane header
+    "J6": ((BOARD_X / 2, 10.8), 0, "rear"),  # DIN 41612 backplane header
     # The one 12-port field block, centred on the front edge on its card-edge datum: the mating
     # face hangs RJ45["overhang"] = 6.1 mm off the board (the hole-edge rule that sizes the
     # overhang lives with the footprint, tools/gen/footprint.py). Its courtyard is 89.66 x 32.75 mm
@@ -591,8 +694,10 @@ REF_ANCHOR = {
     # else can share the front edge -- see docs/field-io.md.
     "J7": ((BOARD_X / 2, 83.0), 0, "front"),
     # andon stack: the 6 mm strip right of the field block, above the relocated M3 hole at y 67.5
-    "D2": ((97.3, 71.0), 0, None), "D3": ((97.3, 75.0), 0, None),            # red / yellow
-    "D4": ((97.3, 79.0), 0, None), "D5": ((97.3, 83.0), 0, None),            # green / white, F.Cu
+    "D2": ((97.3, 71.0), 0, None),
+    "D3": ((97.3, 75.0), 0, None),  # red / yellow
+    "D4": ((97.3, 79.0), 0, None),
+    "D5": ((97.3, 83.0), 0, None),  # green / white, F.Cu
     # USB-C: same courtyard asymmetry as an RJ45 (opening at +y), so rotation 270 aims it at -x.
     "J2": ((5.3, 30.0), 270, "left"),
     # microSD: the card goes in from the footprint's -y side (its outline on F.Fab runs to
@@ -610,7 +715,7 @@ REF_ANCHOR = {
     "J5": ((93.0, 15.5), 90, None),
     **tp_anchors(),
 }
-EDGE_TOL = 2.0          # mm: how far a mating face may sit inside its board edge
+EDGE_TOL = 2.0  # mm: how far a mating face may sit inside its board edge
 # Footprints whose pads keep a bigger clearance than the netclass to every other net's copper: the
 # Tag-Connect pogo pads want 0.020 in (0.508 mm) of nothing around each contact, or the spring pin
 # lands on a via's rim (footprint.TC2050["clearance"]). The generated plane-pad vias honour it.
@@ -650,8 +755,11 @@ def din_card_edge(mod, spec=DIN_C2):
     The drawing puts row a 5.3 mm behind the PCB front edge, so the datum is that far in front of
     the row-a pad line. Derived from the placed pads rather than hard-coded, so a change of
     footprint moves the datum with it instead of silently mis-placing the part."""
-    ys = [float(sexp.find1(p, "at")[2]) for p in sexp.find(mod, "pad")
-          if isinstance(p[1], str) and p[1][:1] == spec["rows"][0] and p[1][1:].isdigit()]
+    ys = [
+        float(sexp.find1(p, "at")[2])
+        for p in sexp.find(mod, "pad")
+        if isinstance(p[1], str) and p[1][:1] == spec["rows"][0] and p[1][1:].isdigit()
+    ]
     assert len(ys) == spec["positions"], ("row-a pads", len(ys))
     return min(ys) - spec["edge_to_row_a"]
 
@@ -663,8 +771,7 @@ def rj45_card_edge(mod, spec=RJ45):
     front of the peg row. Reading the peg row off the placed pads (local y 0 today) keeps the
     datum attached to the footprint, like din_card_edge, so a footprint change moves the datum
     with it instead of silently mis-placing the part."""
-    ys = {round(float(sexp.find1(p, "at")[2]), 6) for p in sexp.find(mod, "pad")
-          if p[2] == "np_thru_hole"}
+    ys = {round(float(sexp.find1(p, "at")[2]), 6) for p in sexp.find(mod, "pad") if p[2] == "np_thru_hole"}
     assert len(ys) == 1, ("peg row", sorted(ys))
     return ys.pop() + spec["face_to_peg"] - spec["overhang"]
 
@@ -678,7 +785,7 @@ def edge_datum(ref, mod, bb):
     # the edge and rotation its part is anchored at; anything else needs the datum resolved on its
     # own axis first, so fail loudly rather than place an overhanging part millimetres wrong.
     edge, rot = REF_ANCHOR[ref][2], REF_ANCHOR[ref][1]
-    if ref == "J6":   # DIN header: mating face at -y, datum behind the leading (min-y) side
+    if ref == "J6":  # DIN header: mating face at -y, datum behind the leading (min-y) side
         assert (edge, rot) == ("rear", 0), (ref, REF_ANCHOR[ref])
         return din_card_edge(mod) - bb[1]
     # 12-port field block: mating face at +y, datum behind the leading (max-y) side
@@ -695,8 +802,12 @@ def flush_centre(bb, edge, target, datum=0.0):
     still positioned along its edge by its anchor."""
     w, h = bb[2] - bb[0], bb[3] - bb[1]
     x, y = target
-    return {"rear": (x, h / 2 - datum), "front": (x, BOARD_Y - h / 2 + datum),
-            "left": (w / 2 - datum, y), "right": (BOARD_X - w / 2 + datum, y)}[edge]
+    return {
+        "rear": (x, h / 2 - datum),
+        "front": (x, BOARD_Y - h / 2 + datum),
+        "left": (w / 2 - datum, y),
+        "right": (BOARD_X - w / 2 + datum, y),
+    }[edge]
 
 
 # ---- converter clusters
@@ -744,76 +855,110 @@ def flush_centre(bb, edge, target, datum=0.0):
 COUT_VOUT_MM, COUT_GND_MM = 14.0, 12.0
 FB_WINDOW_MM = 6.0
 
-CLUSTERS = ({
-    "ic": "TI_SO-PowerPAD-8",   # TPS5430, the 24 V -> 3.3 V buck
-    "rules": (
-        # The catch diode conducts the full inductor current every switching cycle: its cathode is
-        # the PH node, its anode the power ground. Both ends pad-to-pad at the pins they serve.
-        dict(role="catch", ref="D", net="BUCK_PH", also="GND", r=5.0, keep=True,
-             pads=(("BUCK_PH", 3.5, 3.5, ("ic",)), ("GND", 3.5, 3.5, ("ic",)))),
-        # Bootstrap cap: the BOOT trace is the noise-sensitive end and holds its 3 mm. The PH end
-        # relaxes to 8: the one seat with both pads <= 3 (astride the package top, "the crown")
-        # is geometrically inside the only band where the catch diode can hold 3.5/3.5, and the
-        # diode's amp-scale loop outranks the boot cap's mA refresh charge.
-        dict(role="boot", ref="C", net="BUCK_BOOT", r=5.0, keep=True,
-             pads=(("BUCK_BOOT", 3.0, 3.0, ("ic",)), ("BUCK_PH", 3.0, 8.0, ("ic",)))),
-        # Input bypass: the loop the datasheet calls out first. U6's courtyard affords exactly one
-        # seat with both pads <= 3 (the VIN/GND flank), and the task of holding it goes to a 10 uF
-        # by size order; the second 10 uF relaxes to VIN 5.5 (its VIN run is P24V pour copper) but
-        # keeps its ground on the same via row at 3.
-        dict(role="cin", ref="C", net="P24V", also="GND", value="10u*", r=5.0, keep=True,
-             pads=(("P24V", 3.0, 5.5, ("ic",)), ("GND", 3.0, 3.0, ("ic",)))),
-        # The 100n HF bypass would like the flank seat too; with the 10 uF holding it (the task's
-        # stated priority) it relaxes to 5/5 and tucks into the next gap along the VIN side.
-        dict(role="cin_hf", ref="C", net="P24V", also="GND", r=5.0, keep=True,
-             pads=(("P24V", 3.0, 5.0, ("ic",)), ("GND", 3.0, 5.0, ("ic",)))),
-        # Inductor: PH pad to PH pin. 4 is unreachable once the catch diode owns the band above
-        # U6 and the 10 uF the VIN/GND flank: every centre whose pad would come within 4 needs
-        # cells one of them has booked, and the 6.6 mm body cannot get its pad closer than ~5.6
-        # from any centre left. 6 keeps the PH island one compact corner.
-        dict(role="ind", ref="L", net="BUCK_PH",
-             pads=(("BUCK_PH", 4.0, 6.0, ("ic",)),)),
-        # The entry Schottky (BP_24V -> P24V) is the one part with a pad on both 24 V pours, so
-        # wherever it drifts, BOTH rectangles follow. It seats BEFORE the output caps: six 1206s
-        # are a crowd of their own, and placed first they took the band behind J6 and left the
-        # Schottky 23.6 mm from its contact (tools/path_metric.py "24V" series, limit 12).
-        # Seated right after the loop parts it takes
-        # the band between J6's tail field and the buck, which is the order the entry path wants
-        # (tools/path_metric.py "24V") and what keeps the BP_24V pour against the header.
-        # r=9, not 8: the loop parts now own the ring around U6, and the Schottky's seat on the
-        # entry path -- the band between D8 and J6's tail -- starts 0.6 mm outside an 8 mm window.
-        # toward="BP_24V": inside its window the Schottky takes the side facing J6's 24 V
-        # contacts. Aimed at the window centre it used to land there only because the polymer can
-        # held the nearer seats; with the can gone it sat on the far side of U6, 16.8 mm of
-        # surge-exposed BP_24V copper from the contact instead of 6.6.
-        dict(role="entry", ref="D", net="BP_24V", r=9.0, toward="BP_24V"),  # entry Schottky
-        dict(role="fuse", ref="R", net="P24V", also="P24V_FIELD", r=8.0),  # F1 fuse-link position
-        # Output caps, anchored on the INDUCTOR's output pad and on the power ground they share
-        # with the catch diode -- U6 has no VDD_3V3 pin, which is exactly the hole the old
-        # centre-to-IC rule fell through. Six 10 uF 1206 ceramics now stand where the one 6.3 mm
-        # polymer can stood (docs/economy-bom.md "Buck output filter"); they are told apart from
-        # every other VDD_3V3 decoupler by value, and from the two input 10 uF by net (the `cin`
-        # rule above has already taken those).
-        dict(role="cout", ref="C", net="VDD_3V3", also="GND", value="10u*",
-             pads=(("VDD_3V3", 5.0, COUT_VOUT_MM, ("ind",)),
-                   ("GND", 5.0, COUT_GND_MM, ("catch", "ic")))),
-        # Before the TVS: the divider is a loop element (the FB node is the noise-sensitive
-        # input), so it outranks a part that is only here for the pour's shape -- measured, the
-        # TVS otherwise took the south-west corner and pushed two of the five resistors past 5 mm
-        # from the FB pin. Its window centres on U6's FB pad (the owner's pads matching the
-        # rule's own net), not on U6's centre.
-        dict(role="fb", ref="R", net="BUCK_FB*", r=FB_WINDOW_MM),         # feedback divider + R3
-        # The ceramic-output compensation capacitors (C6 across R1, C7 in series with R3, C4 on
-        # VSENSE) hang on the same node and share the divider's window.
-        dict(role="fbc", ref="C", net="BUCK_FB*", r=FB_WINDOW_MM),
-        # Last of the cluster: the TVS clamps across the rail rather than carrying a loop, so it
-        # takes whatever seat the loop and the divider leave. It still rides along so the P24V
-        # pour stays one small rectangle: the pour is sized from its pads' bounding box, and a
-        # TVS that drifts across the board drags hundreds of mm^2 of F.Cu with it (and inverted
-        # the smallest-pour-wins priority order).
-        dict(role="tvs", ref="D", net="P24V", also="GND", r=9.0),         # entry TVS
-    ),
-},)
+CLUSTERS = (
+    {
+        "ic": "TI_SO-PowerPAD-8",  # TPS5430, the 24 V -> 3.3 V buck
+        "rules": (
+            # The catch diode conducts the full inductor current every switching cycle: its cathode is
+            # the PH node, its anode the power ground. Both ends pad-to-pad at the pins they serve.
+            dict(
+                role="catch",
+                ref="D",
+                net="BUCK_PH",
+                also="GND",
+                r=5.0,
+                keep=True,
+                pads=(("BUCK_PH", 3.5, 3.5, ("ic",)), ("GND", 3.5, 3.5, ("ic",))),
+            ),
+            # Bootstrap cap: the BOOT trace is the noise-sensitive end and holds its 3 mm. The PH end
+            # relaxes to 8: the one seat with both pads <= 3 (astride the package top, "the crown")
+            # is geometrically inside the only band where the catch diode can hold 3.5/3.5, and the
+            # diode's amp-scale loop outranks the boot cap's mA refresh charge.
+            dict(
+                role="boot",
+                ref="C",
+                net="BUCK_BOOT",
+                r=5.0,
+                keep=True,
+                pads=(("BUCK_BOOT", 3.0, 3.0, ("ic",)), ("BUCK_PH", 3.0, 8.0, ("ic",))),
+            ),
+            # Input bypass: the loop the datasheet calls out first. U6's courtyard affords exactly one
+            # seat with both pads <= 3 (the VIN/GND flank), and the task of holding it goes to a 10 uF
+            # by size order; the second 10 uF relaxes to VIN 5.5 (its VIN run is P24V pour copper) but
+            # keeps its ground on the same via row at 3.
+            dict(
+                role="cin",
+                ref="C",
+                net="P24V",
+                also="GND",
+                value="10u*",
+                r=5.0,
+                keep=True,
+                pads=(("P24V", 3.0, 5.5, ("ic",)), ("GND", 3.0, 3.0, ("ic",))),
+            ),
+            # The 100n HF bypass would like the flank seat too; with the 10 uF holding it (the task's
+            # stated priority) it relaxes to 5/5 and tucks into the next gap along the VIN side.
+            dict(
+                role="cin_hf",
+                ref="C",
+                net="P24V",
+                also="GND",
+                r=5.0,
+                keep=True,
+                pads=(("P24V", 3.0, 5.0, ("ic",)), ("GND", 3.0, 5.0, ("ic",))),
+            ),
+            # Inductor: PH pad to PH pin. 4 is unreachable once the catch diode owns the band above
+            # U6 and the 10 uF the VIN/GND flank: every centre whose pad would come within 4 needs
+            # cells one of them has booked, and the 6.6 mm body cannot get its pad closer than ~5.6
+            # from any centre left. 6 keeps the PH island one compact corner.
+            dict(role="ind", ref="L", net="BUCK_PH", pads=(("BUCK_PH", 4.0, 6.0, ("ic",)),)),
+            # The entry Schottky (BP_24V -> P24V) is the one part with a pad on both 24 V pours, so
+            # wherever it drifts, BOTH rectangles follow. It seats BEFORE the output caps: six 1206s
+            # are a crowd of their own, and placed first they took the band behind J6 and left the
+            # Schottky 23.6 mm from its contact (tools/path_metric.py "24V" series, limit 12).
+            # Seated right after the loop parts it takes
+            # the band between J6's tail field and the buck, which is the order the entry path wants
+            # (tools/path_metric.py "24V") and what keeps the BP_24V pour against the header.
+            # r=9, not 8: the loop parts now own the ring around U6, and the Schottky's seat on the
+            # entry path -- the band between D8 and J6's tail -- starts 0.6 mm outside an 8 mm window.
+            # toward="BP_24V": inside its window the Schottky takes the side facing J6's 24 V
+            # contacts. Aimed at the window centre it used to land there only because the polymer can
+            # held the nearer seats; with the can gone it sat on the far side of U6, 16.8 mm of
+            # surge-exposed BP_24V copper from the contact instead of 6.6.
+            dict(role="entry", ref="D", net="BP_24V", r=9.0, toward="BP_24V"),  # entry Schottky
+            dict(role="fuse", ref="R", net="P24V", also="P24V_FIELD", r=8.0),  # F1 fuse-link position
+            # Output caps, anchored on the INDUCTOR's output pad and on the power ground they share
+            # with the catch diode -- U6 has no VDD_3V3 pin, which is exactly the hole the old
+            # centre-to-IC rule fell through. Six 10 uF 1206 ceramics now stand where the one 6.3 mm
+            # polymer can stood (docs/economy-bom.md "Buck output filter"); they are told apart from
+            # every other VDD_3V3 decoupler by value, and from the two input 10 uF by net (the `cin`
+            # rule above has already taken those).
+            dict(
+                role="cout",
+                ref="C",
+                net="VDD_3V3",
+                also="GND",
+                value="10u*",
+                pads=(("VDD_3V3", 5.0, COUT_VOUT_MM, ("ind",)), ("GND", 5.0, COUT_GND_MM, ("catch", "ic"))),
+            ),
+            # Before the TVS: the divider is a loop element (the FB node is the noise-sensitive
+            # input), so it outranks a part that is only here for the pour's shape -- measured, the
+            # TVS otherwise took the south-west corner and pushed two of the five resistors past 5 mm
+            # from the FB pin. Its window centres on U6's FB pad (the owner's pads matching the
+            # rule's own net), not on U6's centre.
+            dict(role="fb", ref="R", net="BUCK_FB*", r=FB_WINDOW_MM),  # feedback divider + R3
+            # The ceramic-output compensation capacitors (C6 across R1, C7 in series with R3, C4 on
+            # VSENSE) hang on the same node and share the divider's window.
+            dict(role="fbc", ref="C", net="BUCK_FB*", r=FB_WINDOW_MM),
+            # Last of the cluster: the TVS clamps across the rail rather than carrying a loop, so it
+            # takes whatever seat the loop and the divider leave. It still rides along so the P24V
+            # pour stays one small rectangle: the pour is sized from its pads' bounding box, and a
+            # TVS that drifts across the board drags hundreds of mm^2 of F.Cu with it (and inverted
+            # the smallest-pour-wins priority order).
+            dict(role="tvs", ref="D", net="P24V", also="GND", r=9.0),  # entry TVS
+        ),
+    },
+)
 
 
 # ---- connector guards
@@ -842,15 +987,15 @@ CLUSTERS = ({
 #          hop inboard (a DI clamp lives on DI<i>, but its contact is J7's pad on DI<i>_FLD).
 #          Without `via` the matched net itself must be on the connector.
 GUARDS = (
-    dict(conn="J2", ref="U", net=r"USB_D[PN]_SOC"),                 # USB ESD array
+    dict(conn="J2", ref="U", net=r"USB_D[PN]_SOC"),  # USB ESD array
     dict(conn="J7", ref="D", net=r"(?:TX|RX)[AB]_[PN]|CAN\d+_[HL]"),  # PSM712 pair arrays
-    dict(conn="J7", ref="R", net=r"RX[AB]_[PN]|CAN\d+_[HL]"),       # 120R pair terminations
-    dict(conn="J7", ref="D", net=r"DO\d+"),                         # DO flyback diodes
-    dict(conn="J7", ref="R", net=r"DI\d+_FLD"),                     # DI divider top 4k7
-    dict(conn="J7", ref="R", net=r"AI\d+"),                         # AI 120R shunt + 120R series
-    dict(conn="J7", ref="D", net=r"(DI\d+)", via=r"\1_FLD"),        # DI clamp diodes
-    dict(conn="J7", ref="D", net=r"(AI\d+)_S", via=r"\1"),          # AI clamp diode pairs
-    dict(conn="J7", ref="Q", net=r"DO\d+"),                         # output FETs: drain = contact
+    dict(conn="J7", ref="R", net=r"RX[AB]_[PN]|CAN\d+_[HL]"),  # 120R pair terminations
+    dict(conn="J7", ref="D", net=r"DO\d+"),  # DO flyback diodes
+    dict(conn="J7", ref="R", net=r"DI\d+_FLD"),  # DI divider top 4k7
+    dict(conn="J7", ref="R", net=r"AI\d+"),  # AI 120R shunt + 120R series
+    dict(conn="J7", ref="D", net=r"(DI\d+)", via=r"\1_FLD"),  # DI clamp diodes
+    dict(conn="J7", ref="D", net=r"(AI\d+)_S", via=r"\1"),  # AI clamp diode pairs
+    dict(conn="J7", ref="Q", net=r"DO\d+"),  # output FETs: drain = contact
     # The receiving ICs seat behind their own port's protection ranks: each 74HC14 serves exactly
     # one port's six dividers and each transceiver one port's pairs. Left to the big-part
     # first-fit they anchored at board centre, landed NORTH of U1 (the guards had the south), and
@@ -860,8 +1005,8 @@ GUARDS = (
     # and ring packing from the contact finds the slack beside the quiet ports.
     dict(conn="J7", ref="U", net=r"(?:TX|RX)[AB]_[PN]|CAN\d+_[HL]", lane=False),
     dict(conn="J7", ref="U", net=r"(DI\d+)", via=r"\1_FLD", lane=False),
-    dict(conn="J7", ref="R", net=r"(DO\d+)_GR", via=r"\1"),         # gate 120R + 100k pulldown
-    dict(conn="J7", ref="R", net=r"(DI\d+)", via=r"\1_FLD"),        # 2 x 1k5 divider bottom
+    dict(conn="J7", ref="R", net=r"(DO\d+)_GR", via=r"\1"),  # gate 120R + 100k pulldown
+    dict(conn="J7", ref="R", net=r"(DI\d+)", via=r"\1_FLD"),  # 2 x 1k5 divider bottom
     # NOT the per-channel 100n / 4u7 anti-alias caps: they are filters, not protection, and the
     # band behind J7's courtyard does not hold them as well -- guarded, they overflowed it (the
     # last-placed 4u7 measured 45 mm out) and pushed the clamps with them. The crowd aims them at
@@ -900,9 +1045,15 @@ def guard_plan(comps, nets, taken=()):
     for i, rule in enumerate(GUARDS):
         pat = re.compile(rule["net"])
         for r in sorted(comps):
-            if (r in plan or r in taken or r in REF_ANCHOR or r == rule["conn"]
-                    or not r.startswith(rule["ref"]) or is_bga(comps[r]["fp"])):
-                continue    # (the processor is the far end, never a guard)
+            if (
+                r in plan
+                or r in taken
+                or r in REF_ANCHOR
+                or r == rule["conn"]
+                or not r.startswith(rule["ref"])
+                or is_bga(comps[r]["fp"])
+            ):
+                continue  # (the processor is the far end, never a guard)
             for n in sorted(nets_of.get(r, ())):
                 m = pat.fullmatch(n)
                 if not m:
@@ -943,8 +1094,7 @@ def cluster_plan(comps, nets):
                     continue
                 if rule.get("value") and not fnmatch.fnmatchcase(c["value"], rule["value"]):
                     continue
-                members[r] = (sorted((ns & nets_of[owner]) - {"GND"}), rule,
-                              spec["rules"].index(rule))
+                members[r] = (sorted((ns & nets_of[owner]) - {"GND"}), rule, spec["rules"].index(rule))
                 break
         plan[owner] = members
     return plan
@@ -952,7 +1102,7 @@ def cluster_plan(comps, nets):
 
 # A part may stand in the decoupling band around the BGA only if it is a two-terminal part this small:
 # the band exists for the BGA's decoupling, not for the next IC the placer happens to pull inwards.
-DECAP_MAX_PADS, DECAP_MAX_AREA = 2, 10.0    # mm^2 of courtyard; admits 0402..0805 and SOD-323
+DECAP_MAX_PADS, DECAP_MAX_AREA = 2, 10.0  # mm^2 of courtyard; admits 0402..0805 and SOD-323
 
 # Single-sided load: the BGA is on F.Cu, so the board around it carries three things in order.
 #   1. FANOUT_APRON: kept clear of every part, all round the 11 x 11 mm courtyard. The courtyard is
@@ -972,8 +1122,11 @@ BGA_CHANNEL = 2.5
 
 def pad_centroid(mod, pad_names):
     """Mean local (x, y) of the named pads of a footprint, or None."""
-    pts = [(float(sexp.find1(p, "at")[1]), float(sexp.find1(p, "at")[2]))
-           for p in sexp.find(mod, "pad") if p[1] in pad_names]
+    pts = [
+        (float(sexp.find1(p, "at")[1]), float(sexp.find1(p, "at")[2]))
+        for p in sexp.find(mod, "pad")
+        if p[1] in pad_names
+    ]
     if not pts:
         return None
     return sum(x for x, _ in pts) / len(pts), sum(y for _, y in pts) / len(pts)
@@ -999,18 +1152,20 @@ NOT_A_NET = frozenset({"NC"})
 # there because they have no impedance target, but the flash still has to sit at the FlexSPI balls
 # and a crystal that is not tight against its oscillator pins does not start. Matched anchored, in
 # order, first match wins.
-PULL_WEIGHT = ((r"XTAL\d+_[IO]", 8.0),            # load caps and bias R tight to the ball
-               (r"DCDC_LP", 8.0),                 # the on-chip buck's inductor: HDG sec.3 wants it
-               (r"ETH_.*|RMII_.*|ENET_.*", 4.0),  # 100 ohm MDI pairs and the RMII bus
-               (r"USB_D[PN](_SOC)?", 4.0),        # 90 ohm pair
-               (r"FLASH_.*", 3.0),                # FlexSPI A, the boot path
-               (r"SD_(CMD|CLK|D[0-3])", 2.0))     # USDHC1
+PULL_WEIGHT = (
+    (r"XTAL\d+_[IO]", 8.0),  # load caps and bias R tight to the ball
+    (r"DCDC_LP", 8.0),  # the on-chip buck's inductor: HDG sec.3 wants it
+    (r"ETH_.*|RMII_.*|ENET_.*", 4.0),  # 100 ohm MDI pairs and the RMII bus
+    (r"USB_D[PN](_SOC)?", 4.0),  # 90 ohm pair
+    (r"FLASH_.*", 3.0),  # FlexSPI A, the boot path
+    (r"SD_(CMD|CLK|D[0-3])", 2.0),
+)  # USDHC1
 # Parts whose pads are this board's outside world: the two card-edge connectors and the USB-C jack.
 # A net that reaches one of them pulls harder, which is what puts a protection or series element at
 # the connector it protects instead of halfway to the processor -- the PSM712 arrays on the RS-422
 # and CAN pairs, the USB ESD array, the 4k7/750R field-input dividers and their clamp diodes. It is
 # also the rule that aims each field-I/O channel at the J7 port contact that channel serves.
-HOT_PULL = 8.0     # the tier of PULL_WEIGHT that places before the big parts (place_all)
+HOT_PULL = 8.0  # the tier of PULL_WEIGHT that places before the big parts (place_all)
 EDGE_CONNECTORS = ("J2", "J6", "J7")
 CONNECTOR_PULL = 3.0
 
@@ -1065,6 +1220,7 @@ def refine(pos, slots, nets, net_refs, pad_local, origin_of, rounds=REFINE_ROUND
     cap in the BGA's band stays in that band, and a part that had to honour the escape channel
     still honours it.
     """
+
     def pad_board(r, n):
         ox, oy = origin_of(r)
         return [(ox + dx, oy + dy) for dx, dy in pad_local[(r, n)]]
@@ -1075,8 +1231,7 @@ def refine(pos, slots, nets, net_refs, pad_local, origin_of, rounds=REFINE_ROUND
         for n in net_refs.get(r, ()):
             pts = [p for r2 in nets_at[n] if r2 != r for p in pad_board(r2, n)]
             if pts:
-                out.append((weight[n], sum(p[0] for p in pts) / len(pts),
-                            sum(p[1] for p in pts) / len(pts)))
+                out.append((weight[n], sum(p[0] for p in pts) / len(pts), sum(p[1] for p in pts) / len(pts)))
         return out
 
     def cost(c, tg):
@@ -1130,12 +1285,15 @@ def decap_band_target(bga_mod, balls, k, half, avoid_left=False):
     single-sided equivalent of HDG Table 2's "next to balls F6, F7, F8". When `avoid_left` is set
     (VDD_3V3, because the In3 VDD_SOC island owns the strip left of U1), balls that would project
     onto the left edge project onto the top or bottom edge instead."""
-    pts = {p[1]: (float(sexp.find1(p, "at")[1]), float(sexp.find1(p, "at")[2]))
-           for p in sexp.find(bga_mod, "pad") if p[1] in balls}
+    pts = {
+        p[1]: (float(sexp.find1(p, "at")[1]), float(sexp.find1(p, "at")[2]))
+        for p in sexp.find(bga_mod, "pad")
+        if p[1] in balls
+    }
     order = sorted(pts, key=lambda b: (-max(abs(pts[b][0]), abs(pts[b][1])), b))
     x, y = pts[order[k % len(order)]]
     d = half + FANOUT_APRON + BGA_CHANNEL / 2
-    side = (("left" if x < 0 else "right") if abs(x) > abs(y) else ("top" if y < 0 else "bottom"))
+    side = ("left" if x < 0 else "right") if abs(x) > abs(y) else ("top" if y < 0 else "bottom")
     if avoid_left and side == "left":
         side = "bottom" if k % 3 == 0 else "top"
         return (max(-d, min(d, x)), -d if side == "top" else d), side
@@ -1143,7 +1301,7 @@ def decap_band_target(bga_mod, balls, k, half, avoid_left=False):
     return (x * t, y * t), side
 
 
-SOC_CAP_STEP = 1.25    # mm along the band between VDD_SOC caps (an 0402 courtyard is 0.94 tall)
+SOC_CAP_STEP = 1.25  # mm along the band between VDD_SOC caps (an 0402 courtyard is 0.94 tall)
 
 
 def soc_band_target(k, half):
@@ -1167,8 +1325,9 @@ def place_all(comps, mods, nets):
             pads_on.setdefault((r, n), set()).add(pad)
             if n.lower() != "gnd":
                 pins_of.setdefault(r, []).append((n, len(nodes)))
-    rot = {r: REF_ANCHOR[r][1] if r in REF_ANCHOR else BGA_ROT if is_bga(comps[r]["fp"]) else 0
-           for r in comps}
+    rot = {
+        r: REF_ANCHOR[r][1] if r in REF_ANCHOR else BGA_ROT if is_bga(comps[r]["fp"]) else 0 for r in comps
+    }
     bbs = {r: rot_bbox(bbox(mods[r]), rot[r]) for r in comps}
     area = {r: (b[2] - b[0]) * (b[3] - b[1]) for r, b in bbs.items()}
     big = [r for r in comps if area[r] > 30 and not r.startswith("H")]
@@ -1176,8 +1335,11 @@ def place_all(comps, mods, nets):
     anchor = {}
     for r in big:
         name = comps[r]["fp"].split(":")[1]
-        anchor[r] = (REF_ANCHOR[r][0] if r in REF_ANCHOR else
-                     next((v for k, v in ANCHORS.items() if name.startswith(k) or k in name), centre))
+        anchor[r] = (
+            REF_ANCHOR[r][0]
+            if r in REF_ANCHOR
+            else next((v for k, v in ANCHORS.items() if name.startswith(k) or k in name), centre)
+        )
     gf, pos = Grid(), {}
     # How each part was booked, for `refine` to re-place it under exactly the same constraints:
     # ref -> (grid, bbox, margin, edge, honour_reserved, inside). Only parts in here may move, so
@@ -1197,8 +1359,9 @@ def place_all(comps, mods, nets):
         if is_bga(comps[r]["fp"]):
             pos[r] = gf.place(anchor[r], bbs[r], margin=FANOUT_APRON)
             b, c = bbs[r], FANOUT_APRON + BGA_CHANNEL
-            gf.reserve((pos[r][0] + b[0] - c, pos[r][1] + b[1] - c,
-                        pos[r][0] + b[2] + c, pos[r][1] + b[3] + c))
+            gf.reserve(
+                (pos[r][0] + b[0] - c, pos[r][1] + b[1] - c, pos[r][0] + b[2] + c, pos[r][1] + b[3] + c)
+            )
     # Converter owners before the rest of the big parts: each cluster IC takes its anchor first,
     # and its `keep` loop windows are reserved so the space the loops need still exists once the
     # other big parts and the crowd have been placed. The members themselves follow the
@@ -1234,19 +1397,21 @@ def place_all(comps, mods, nets):
             half = (bbs[b][2] - bbs[b][0]) / 2
             w2 = (bbs[r][2] - bbs[r][0]) / 2
             tgt = (pos[b][0] - half - FANOUT_APRON - BGA_CHANNEL - Grid.MARGIN - w2, cyl)
-            box = (0.5, pos[b][1] - 2 * half, pos[b][0] - half - FANOUT_APRON - BGA_CHANNEL,
-                   pos[b][1] + 2 * half)
-            pos[r] = gf.place(tgt, bbs[r], margin=Grid.MARGIN, edge=0.5, honour_reserved=True,
-                              inside=box)
+            box = (
+                0.5,
+                pos[b][1] - 2 * half,
+                pos[b][0] - half - FANOUT_APRON - BGA_CHANNEL,
+                pos[b][1] + 2 * half,
+            )
+            pos[r] = gf.place(tgt, bbs[r], margin=Grid.MARGIN, edge=0.5, honour_reserved=True, inside=box)
             slots[r] = (gf, bbs[r], Grid.MARGIN, 0.5, True, box)
 
     windows = {}
     for o, members in sorted(clusters.items()):
-        if o not in anchor:   # an owner below the `big` threshold still aims like one
+        if o not in anchor:  # an owner below the `big` threshold still aims like one
             name = comps[o]["fp"].split(":")[1]
-            anchor[o] = next((v for k, v in ANCHORS.items() if name.startswith(k) or k in name),
-                             centre)
-        if o not in pos:    # (the BGA owns a cluster too, and already stands)
+            anchor[o] = next((v for k, v in ANCHORS.items() if name.startswith(k) or k in name), centre)
+        if o not in pos:  # (the BGA owns a cluster too, and already stands)
             pos[o] = gf.place(anchor[o], bbs[o], margin=0.25, edge=0.5, honour_reserved=True)
         for m, (anets, rule, _i) in sorted(members.items()):
             pads = set().union(*(pads_on[(o, n)] for n in anets)) if anets else set()
@@ -1254,22 +1419,27 @@ def place_all(comps, mods, nets):
                 # No shared net (the lower FB resistors): anchor on the owner's pads matching the
                 # rule's own net pattern -- the FB pin for the divider -- before falling back to
                 # the owner's centre.
-                pads = set().union(set(), *(pts for (r2, n), pts in pads_on.items()
-                                            if r2 == o and fnmatch.fnmatchcase(n, rule["net"])))
+                pads = set().union(
+                    set(),
+                    *(
+                        pts
+                        for (r2, n), pts in pads_on.items()
+                        if r2 == o and fnmatch.fnmatchcase(n, rule["net"])
+                    ),
+                )
             cx, cy = pad_point(o, pads)
             if rule.get("keep"):
                 # The reservation protects the loop area against the big parts and the crowd
                 # until the member seats; +/- r around the owner's pads of the shared nets.
                 gf.reserve((cx - rule["r"], cy - rule["r"], cx + rule["r"], cy + rule["r"]))
             if "pads" in rule:
-                continue    # seated by pad-to-pad rules below, not by a centre window
+                continue  # seated by pad-to-pad rules below, not by a centre window
             # The window bounds the member's CENTRE to +/- r of the anchor, so it is the anchor
             # box grown by the member's own half-size: the IC occupies the middle of the window
             # and a part constrained courtyard-and-all to +/- r has nowhere legal left to stand.
             w2 = (bbs[m][2] - bbs[m][0]) / 2 + Grid.MARGIN
             h2 = (bbs[m][3] - bbs[m][1]) / 2 + Grid.MARGIN
-            windows[m] = (cx - rule["r"] - w2, cy - rule["r"] - h2,
-                          cx + rule["r"] + w2, cy + rule["r"] + h2)
+            windows[m] = (cx - rule["r"] - w2, cy - rule["r"] - h2, cx + rule["r"] + w2, cy + rule["r"] + h2)
     # The refdes-anchored big parts first -- the three edge connectors among them -- because the
     # connector guards below are aimed at connector pads and must run before the OTHER big parts:
     # measured before this split, the 74HC14s and the boot flash (anchored mid-board) had already
@@ -1279,8 +1449,9 @@ def place_all(comps, mods, nets):
             continue
         if r in EDGE_FLUSH:
             datum = edge_datum(r, mods[r], bbs[r])
-            pos[r] = gf.place_at(flush_centre(bbs[r], REF_ANCHOR[r][2], anchor[r], datum),
-                                 bbs[r], margin=0.25)
+            pos[r] = gf.place_at(
+                flush_centre(bbs[r], REF_ANCHOR[r][2], anchor[r], datum), bbs[r], margin=0.25
+            )
         else:
             pos[r] = gf.place(anchor[r], bbs[r], margin=0.25, edge=0.3, honour_reserved=True)
     # Everything else that is anchored by refdes (the andon stack, the DNP pad clusters) is placed
@@ -1299,23 +1470,26 @@ def place_all(comps, mods, nets):
     # shortest total pad-to-pad distance wins. All rotations are tried at the `target` limits
     # first; only if no seat exists anywhere does the search rerun at `relaxed` -- so the task's
     # numbers are always attempted before the documented fallbacks.
-    role_pads = {}      # role -> [(net, board pad points)] of its placed members, for anchors
+    role_pads = {}  # role -> [(net, board pad points)] of its placed members, for anchors
 
     def pad_pts(r, net):
         """Every board point of `r`'s pads on `net` (repeated pad names kept, e.g. U6's vias)."""
         names = pads_on.get((r, net), ())
         ox2, oy2 = origin_of(r)
-        return [(ox2 + dx, oy2 + dy) for p in sexp.find(mods[r], "pad") if p[1] in names
-                for dx, dy in [rotate_pt(float(sexp.find1(p, "at")[1]),
-                                         float(sexp.find1(p, "at")[2]), rot[r])]]
+        return [
+            (ox2 + dx, oy2 + dy)
+            for p in sexp.find(mods[r], "pad")
+            if p[1] in names
+            for dx, dy in [rotate_pt(float(sexp.find1(p, "at")[1]), float(sexp.find1(p, "at")[2]), rot[r])]
+        ]
 
     def place_pads_member(o, m, rule):
         mbb = bbox(mods[m])
-        cons = []       # (member net, local pad centroid, anchor points, target, relaxed)
+        cons = []  # (member net, local pad centroid, anchor points, target, relaxed)
         for net, tgt, relax, srcs in rule["pads"]:
             apts = []
             for s in srcs:
-                for r2 in ([o] if s == "ic" else role_pads.get(s, ())):
+                for r2 in [o] if s == "ic" else role_pads.get(s, ()):
                     apts += pad_pts(r2, net)
             if not apts:
                 raise RuntimeError(f"cluster {m}: no anchor pads for {net} on {srcs}")
@@ -1333,32 +1507,43 @@ def place_all(comps, mods, nets):
                     off = (dx - bc[0], dy - bc[1])
                     offs.append((off, apts, lim))
                     # centres where SOME anchor can still satisfy this constraint
-                    dom = (max(dom[0], min(a[0] for a in apts) - off[0] - lim),
-                           max(dom[1], min(a[1] for a in apts) - off[1] - lim),
-                           min(dom[2], max(a[0] for a in apts) - off[0] + lim),
-                           min(dom[3], max(a[1] for a in apts) - off[1] + lim))
+                    dom = (
+                        max(dom[0], min(a[0] for a in apts) - off[0] - lim),
+                        max(dom[1], min(a[1] for a in apts) - off[1] - lim),
+                        min(dom[2], max(a[0] for a in apts) - off[0] + lim),
+                        min(dom[3], max(a[1] for a in apts) - off[1] + lim),
+                    )
                     n = len(apts)
-                    tpts.append((sum(a[0] for a in apts) / n - off[0],
-                                 sum(a[1] for a in apts) / n - off[1]))
+                    tpts.append((sum(a[0] for a in apts) / n - off[0], sum(a[1] for a in apts) / n - off[1]))
                 if dom[0] > dom[2] or dom[1] > dom[3]:
                     continue
                 w2 = (bb[2] - bb[0]) / 2 + Grid.MARGIN
                 h2 = (bb[3] - bb[1]) / 2 + Grid.MARGIN
                 inside = (dom[0] - w2, dom[1] - h2, dom[2] + w2, dom[3] + h2)
-                target = (sum(p[0] for p in tpts) / len(tpts),
-                          sum(p[1] for p in tpts) / len(tpts))
+                target = (sum(p[0] for p in tpts) / len(tpts), sum(p[1] for p in tpts) / len(tpts))
 
                 def fits(cx, cy, offs=offs):
-                    return all(min(math.dist((cx + off[0], cy + off[1]), a) for a in apts)
-                               <= lim + 1e-9 for off, apts, lim in offs)
+                    return all(
+                        min(math.dist((cx + off[0], cy + off[1]), a) for a in apts) <= lim + 1e-9
+                        for off, apts, lim in offs
+                    )
 
                 try:
-                    c = gf.place(target, bb, margin=Grid.MARGIN, edge=0.5,
-                                 honour_reserved=False, inside=inside, fits=fits)
+                    c = gf.place(
+                        target,
+                        bb,
+                        margin=Grid.MARGIN,
+                        edge=0.5,
+                        honour_reserved=False,
+                        inside=inside,
+                        fits=fits,
+                    )
                 except RuntimeError:
                     continue
-                cost = sum(min(math.dist((c[0] + off[0], c[1] + off[1]), a) for a in apts)
-                           for off, apts, _lim in offs)
+                cost = sum(
+                    min(math.dist((c[0] + off[0], c[1] + off[1]), a) for a in apts)
+                    for off, apts, _lim in offs
+                )
                 gf.release(box_of(c, bb, Grid.MARGIN))
                 if best is None or cost < best[0]:
                     best = (cost, ang, bb, c)
@@ -1370,8 +1555,7 @@ def place_all(comps, mods, nets):
         raise RuntimeError(f"cluster {m} has no seat within its relaxed pad limits {rule['pads']}")
 
     for o, members in sorted(clusters.items()):
-        for m, (_anets, rule, _i) in sorted(members.items(),
-                                            key=lambda kv: (kv[1][2], -area[kv[0]], kv[0])):
+        for m, (_anets, rule, _i) in sorted(members.items(), key=lambda kv: (kv[1][2], -area[kv[0]], kv[0])):
             if "pads" in rule:
                 place_pads_member(o, m, rule)
             else:
@@ -1381,13 +1565,16 @@ def place_all(comps, mods, nets):
                     # Aim at the side of the window that faces the far end of the member's own
                     # net: the nearest already-placed pad of `toward` on any other part, clamped
                     # into the window.
-                    far = [p for r2 in sorted({r2 for r2, _ in nets.get(rule["toward"], ())})
-                           if r2 not in (m, o) and r2 in pos for p in pad_pts(r2, rule["toward"])]
+                    far = [
+                        p
+                        for r2 in sorted({r2 for r2, _ in nets.get(rule["toward"], ())})
+                        if r2 not in (m, o) and r2 in pos
+                        for p in pad_pts(r2, rule["toward"])
+                    ]
                     if far:
                         fx, fy = min(far, key=lambda p: math.dist(p, tgt))
                         tgt = (min(max(fx, w[0]), w[2]), min(max(fy, w[1]), w[3]))
-                pos[m] = gf.place(tgt, bbs[m],
-                                  margin=Grid.MARGIN, edge=0.5, honour_reserved=False, inside=w)
+                pos[m] = gf.place(tgt, bbs[m], margin=Grid.MARGIN, edge=0.5, honour_reserved=False, inside=w)
             role_pads.setdefault(rule["role"], []).append(m)
             # No `slots` entry: members stay where the spiral put them. The spiral minimises
             # distance to the loop anchor, which is the whole point here; `refine` would trade
@@ -1420,8 +1607,7 @@ def place_all(comps, mods, nets):
 
     def crowd_target(r):
         """(big part, net, is_bga_decap) the crowd part `r` should be aimed at, or None."""
-        decap = (len(npads.get(r, ())) <= DECAP_MAX_PADS and area[r] <= DECAP_MAX_AREA
-                 and r[0] in "CR")
+        decap = len(npads.get(r, ())) <= DECAP_MAX_PADS and area[r] <= DECAP_MAX_AREA and r[0] in "CR"
         score = {}
         for n, size in pins_of.get(r, []):
             for b in big:
@@ -1433,8 +1619,7 @@ def place_all(comps, mods, nets):
                     # stood 18.9 mm from the switch-node balls HDG sec. 3 wants it next to.
                     # Only the top tier: applied to every weighted net it re-aimed the RMII
                     # series parts at U1 and they dragged the PHY off its MDI pads (measured).
-                    hot = next((k for pat, k in PULL_WEIGHT
-                                if k >= HOT_PULL and re.fullmatch(pat, n)), 1.0)
+                    hot = next((k for pat, k in PULL_WEIGHT if k >= HOT_PULL and re.fullmatch(pat, n)), 1.0)
                     score[(b, n)] = score.get((b, n), 0) + hot * len(pads_on[(b, n)]) / size
         if not score:
             return None
@@ -1443,8 +1628,7 @@ def place_all(comps, mods, nets):
         # BGA: a zone net (the plane serves the current; the band is about the decoupling being at
         # the balls) or a net that nothing but bypass elements touches. A crystal is small enough to
         # pass the pad and area tests but has no business in the band.
-        band = (decap and is_bga(comps[b]["fp"])
-                and (n in ZONE_NETS or is_bypass(b, n)))
+        band = decap and is_bga(comps[b]["fp"]) and (n in ZONE_NETS or is_bypass(b, n))
         return b, n, band
 
     guards = guard_plan(comps, nets, taken=in_cluster)
@@ -1459,11 +1643,11 @@ def place_all(comps, mods, nets):
     #      called C40. With the crystals, the DCDC inductor and the FlexSPI flash's parts asking
     #      first, `refine` starts from a placement that is already close to right -- the 24 MHz
     #      crystal came out 24 mm from its oscillator balls before this, and 2.6 mm after.
-    pull_of = {r: sum(pull_weight(n, nets[n]) for n in nets_of.get(r, ()) if n not in NO_PULL)
-               for r in aim}
+    pull_of = {r: sum(pull_weight(n, nets[n]) for n in nets_of.get(r, ()) if n not in NO_PULL) for r in aim}
     refdes = {r: (re.sub(r"\d+", "", r), int(re.sub(r"\D", "", r) or 0)) for r in aim}
     in_band = [r for r in aim if aim[r] and aim[r][2]]
     rest = [r for r in aim if r not in set(in_band)]
+
     # Inside the band the rails that are nothing but their capacitors go first: VDD_HIGH_CAP,
     # VDD_SNVS_CAP, VDD_USB_CAP and NVCC_PLL are the outputs of on-chip LDOs, the capacitor IS the
     # regulator's output filter and no plane stands behind it -- where a VDD_3V3 part that loses
@@ -1482,9 +1666,10 @@ def place_all(comps, mods, nets):
         outer_reach = max(max(abs(x), abs(y)) for x, y in pts if x is not None)
         return (0, round(outer_reach, 4))
 
-    order = (sorted(in_band, key=lambda r: (band_rank(r), refdes[r]))
-             + sorted(rest, key=lambda r: (-pull_of[r], refdes[r])))
-    band_turn = {}      # net -> how many of its caps have been aimed so far (round robin)
+    order = sorted(in_band, key=lambda r: (band_rank(r), refdes[r])) + sorted(
+        rest, key=lambda r: (-pull_of[r], refdes[r])
+    )
+    band_turn = {}  # net -> how many of its caps have been aimed so far (round robin)
 
     def band_seat(r, b, n):
         """(target, rotation, inside box) for BGA decap `r` on rail `n`: see decap_band_target."""
@@ -1504,8 +1689,10 @@ def place_all(comps, mods, nets):
         b0 = bbox(mods[r])
         if max(b0[2] - b0[0], b0[3] - b0[1]) + 2 * 0.125 + Grid.R > BGA_CHANNEL:
             want = (want[1], want[0])
-        ang = max((0, 90, 180, 270), key=lambda a: (
-            sum(p * w for p, w in zip(rotate_pt(lc[0], lc[1], a), want)), -a))
+        ang = max(
+            (0, 90, 180, 270),
+            key=lambda a: (sum(p * w for p, w in zip(rotate_pt(lc[0], lc[1], a), want)), -a),
+        )
         outer = half + FANOUT_APRON + BGA_CHANNEL
         inside = (pos[b][0] - outer, pos[b][1] - outer, pos[b][0] + outer, pos[b][1] + outer)
         return tgt, ang, inside
@@ -1516,13 +1703,22 @@ def place_all(comps, mods, nets):
         A VDD_3V3 pad inside it has no legal via seat (plane_pad_vias keeps 3V3 vias off the island),
         so the 3V3 caps, which the band seats first-fit and spills out of when it is full, may not
         take the strip. The VDD_SOC caps (C1..C7, L1) seat before any 3V3 cap that needs it."""
-        boxes = [box_of(pos[q], bbs[q], 0.0) for q in pos
-                 if (q, fanout.SOC_NET) in pads_on and not is_bga(comps[q]["fp"])]
+        boxes = [
+            box_of(pos[q], bbs[q], 0.0)
+            for q in pos
+            if (q, fanout.SOC_NET) in pads_on and not is_bga(comps[q]["fp"])
+        ]
         if not boxes:
             return ()
         g = next(mm for _l, net, mm, _p in ISLANDS if net == fanout.SOC_NET) + VIA_DIA / 2 + ZONE_CLEARANCE
-        return ((min(x[0] for x in boxes) - g, min(x[1] for x in boxes) - g,
-                 max(x[2] for x in boxes) + g, max(x[3] for x in boxes) + g),)
+        return (
+            (
+                min(x[0] for x in boxes) - g,
+                min(x[1] for x in boxes) - g,
+                max(x[2] for x in boxes) + g,
+                max(x[3] for x in boxes) + g,
+            ),
+        )
 
     def place_crowd(r):
         tgt, inside, band = centre, None, False
@@ -1550,8 +1746,15 @@ def place_all(comps, mods, nets):
         # the most closely coupled parts on the board and the band is only BGA_CHANNEL (2.5 mm) deep (the
         # courtyard-overlap test is the real gate, and it is checked exactly).
         m = 0.125 if band else Grid.MARGIN
-        pos[r] = grid(r).place(tgt, bbs[r], margin=m, edge=0.5, honour_reserved=not band,
-                               inside=inside, keepout=soc_island_keepout() if aim[r] and aim[r][1] == "VDD_3V3" else ())
+        pos[r] = grid(r).place(
+            tgt,
+            bbs[r],
+            margin=m,
+            edge=0.5,
+            honour_reserved=not band,
+            inside=inside,
+            keepout=soc_island_keepout() if aim[r] and aim[r][1] == "VDD_3V3" else (),
+        )
         slots[r] = (grid(r), bbs[r], m, 0.5, not band, inside)
 
     # The crowd's hottest pull tier -- the crystal networks and the on-chip DCDC's L1, the nets
@@ -1565,16 +1768,22 @@ def place_all(comps, mods, nets):
     # early at all -- it stood 15 mm from its balls on the last double-sided board and 18.9 mm on
     # the first single-sided one.
     def top_tier(r):
-        return any(k >= HOT_PULL and re.fullmatch(pat, n)
-                   for n in nets_of.get(r, ()) for pat, k in PULL_WEIGHT)
+        return any(
+            k >= HOT_PULL and re.fullmatch(pat, n) for n in nets_of.get(r, ()) for pat, k in PULL_WEIGHT
+        )
 
     # Largest body first (the crystals before their 0402 load caps), ahead of both guards and big parts.
     for r in sorted(order, key=lambda r: -area[r]):
         # Only a part whose aim IC already stands can place early: two Eth-class nets also sum to
         # 8.0, and those parts aim at the PHY, which is itself still waiting in the big-part pass.
-        if (r not in pos and r not in in_band and r not in guards
-                and (pull_of[r] >= HOT_PULL or top_tier(r))
-                and aim[r] and aim[r][0] in pos):
+        if (
+            r not in pos
+            and r not in in_band
+            and r not in guards
+            and (pull_of[r] >= HOT_PULL or top_tier(r))
+            and aim[r]
+            and aim[r][0] in pos
+        ):
             place_crowd(r)
     # Connector guards, in rule order (= path order: the first element of a channel seats first and
     # takes the row nearest its contact), then by channel net so adjacent channels interleave
@@ -1587,16 +1796,13 @@ def place_all(comps, mods, nets):
             continue
         tgt, lane = pad_point(conn, pads_on[(conn, cnet)]), None
         if GUARDS[_i].get("lane", True):
-            lane = {"front": (tgt[0] - GUARD_LANE, tgt[1] - GUARD_DEPTH,
-                              tgt[0] + GUARD_LANE, BOARD_Y - 0.5),
-                    "rear": (tgt[0] - GUARD_LANE, 0.5,
-                             tgt[0] + GUARD_LANE, tgt[1] + GUARD_DEPTH),
-                    "left": (0.5, tgt[1] - GUARD_LANE,
-                             tgt[0] + GUARD_DEPTH, tgt[1] + GUARD_LANE),
-                    "right": (tgt[0] - GUARD_DEPTH, tgt[1] - GUARD_LANE,
-                              BOARD_X - 0.5, tgt[1] + GUARD_LANE)}[REF_ANCHOR[conn][2]]
-        pos[g] = gf.place(tgt, bbs[g], margin=Grid.MARGIN, edge=0.5,
-                          honour_reserved=True, inside=lane)
+            lane = {
+                "front": (tgt[0] - GUARD_LANE, tgt[1] - GUARD_DEPTH, tgt[0] + GUARD_LANE, BOARD_Y - 0.5),
+                "rear": (tgt[0] - GUARD_LANE, 0.5, tgt[0] + GUARD_LANE, tgt[1] + GUARD_DEPTH),
+                "left": (0.5, tgt[1] - GUARD_LANE, tgt[0] + GUARD_DEPTH, tgt[1] + GUARD_LANE),
+                "right": (tgt[0] - GUARD_DEPTH, tgt[1] - GUARD_LANE, BOARD_X - 0.5, tgt[1] + GUARD_LANE),
+            }[REF_ANCHOR[conn][2]]
+        pos[g] = gf.place(tgt, bbs[g], margin=Grid.MARGIN, edge=0.5, honour_reserved=True, inside=lane)
     # ... then the rest of the big parts, so a mid-board IC can take neither a guard's seat nor a
     # hot part's ...
     for r in sorted(big, key=lambda r: -area[r]):
@@ -1611,9 +1817,15 @@ def place_all(comps, mods, nets):
     # Second pass: pull every movable part onto the pads it is wired to (see `refine`). First-fit
     # gives each part one target; this is what makes a twelve-channel stage line up behind its
     # twelve port contacts instead of clustering at the one anchor they share.
-    pad_local = {k: [rotate_pt(float(sexp.find1(p, "at")[1]), float(sexp.find1(p, "at")[2]), rot[r])
-                     for p in sexp.find(mods[r], "pad") if p[1] in pads]
-                 for k, pads in pads_on.items() for r in (k[0],)}
+    pad_local = {
+        k: [
+            rotate_pt(float(sexp.find1(p, "at")[1]), float(sexp.find1(p, "at")[2]), rot[r])
+            for p in sexp.find(mods[r], "pad")
+            if p[1] in pads
+        ]
+        for k, pads in pads_on.items()
+        for r in (k[0],)
+    }
     pull_nets = {r: sorted(ns - NO_PULL - NOT_A_NET) for r, ns in nets_of.items()}
     refine(pos, slots, nets, pull_nets, pad_local, origin_of)
     # Grid.place quietly spills out of a full `inside` box; for a cluster member that would be a
@@ -1621,12 +1833,10 @@ def place_all(comps, mods, nets):
     for m, w in windows.items():
         b = box_of(pos[m], bbs[m], Grid.MARGIN)
         eps = 1e-9
-        if not (w[0] <= b[0] + eps and w[1] <= b[1] + eps
-                and b[2] <= w[2] + eps and b[3] <= w[3] + eps):
+        if not (w[0] <= b[0] + eps and w[1] <= b[1] + eps and b[2] <= w[2] + eps and b[3] <= w[3] + eps):
             raise RuntimeError(f"cluster part {m} escaped its window {w}: {b}")
     # convert bbox centre -> footprint origin
-    return {r: (pos[r][0], pos[r][1], 0) if r.startswith("H") else
-            (*origin_of(r), rot[r]) for r in pos}
+    return {r: (pos[r][0], pos[r][1], 0) if r.startswith("H") else (*origin_of(r), rot[r]) for r in pos}
 
 
 # ------------------------------------------------------------------ board text
@@ -1634,33 +1844,59 @@ def layers_block():
     # Copper layer order is F, In1..In4, B; the KiCad layer *type* is "power" on the three plane
     # layers (PLANE_NET) and "signal" on the rest, which is what a fab house reads off the stackup.
     L = [(0, "F.Cu"), (4, "In1.Cu"), (6, "In2.Cu"), (8, "In3.Cu"), (10, "In4.Cu"), (2, "B.Cu")]
-    U = [(9, "F.Adhes", "F.Adhesive"), (11, "B.Adhes", "B.Adhesive"), (13, "F.Paste", None), (15, "B.Paste", None),
-         (5, "F.SilkS", "F.Silkscreen"), (7, "B.SilkS", "B.Silkscreen"), (1, "F.Mask", None), (3, "B.Mask", None),
-         (17, "Dwgs.User", "User.Drawings"), (19, "Cmts.User", "User.Comments"), (21, "Eco1.User", "User.Eco1"),
-         (23, "Eco2.User", "User.Eco2"), (25, "Edge.Cuts", None), (27, "Margin", None),
-         (31, "F.CrtYd", "F.Courtyard"), (29, "B.CrtYd", "B.Courtyard"), (35, "F.Fab", None), (33, "B.Fab", None)]
+    U = [
+        (9, "F.Adhes", "F.Adhesive"),
+        (11, "B.Adhes", "B.Adhesive"),
+        (13, "F.Paste", None),
+        (15, "B.Paste", None),
+        (5, "F.SilkS", "F.Silkscreen"),
+        (7, "B.SilkS", "B.Silkscreen"),
+        (1, "F.Mask", None),
+        (3, "B.Mask", None),
+        (17, "Dwgs.User", "User.Drawings"),
+        (19, "Cmts.User", "User.Comments"),
+        (21, "Eco1.User", "User.Eco1"),
+        (23, "Eco2.User", "User.Eco2"),
+        (25, "Edge.Cuts", None),
+        (27, "Margin", None),
+        (31, "F.CrtYd", "F.Courtyard"),
+        (29, "B.CrtYd", "B.Courtyard"),
+        (35, "F.Fab", None),
+        (33, "B.Fab", None),
+    ]
     s = ["\t(layers"]
-    s += [f'\t\t({i} {q(n)} {"power" if n in PLANE_NET else "signal"})' for i, n in L]
-    s += [f'\t\t({i} {q(n)} user' + (f' {q(a)}' if a else "") + ")" for i, n, a in U]
+    s += [f"\t\t({i} {q(n)} {'power' if n in PLANE_NET else 'signal'})" for i, n in L]
+    s += [f"\t\t({i} {q(n)} user" + (f" {q(a)}" if a else "") + ")" for i, n, a in U]
     return "\n".join(s + ["\t)"])
 
 
 def setup_block():
     s = ["\t(setup", "\t\t(stackup"]
-    for n, t, th in (("F.SilkS", "Top Silk Screen", None), ("F.Paste", "Top Solder Paste", None),
-                     ("F.Mask", "Top Solder Mask", 0.01)):
-        s.append(f'\t\t\t(layer {q(n)} (type {q(t)})' + (f" (thickness {th})" if th else "") + ")")
+    for n, t, th in (
+        ("F.SilkS", "Top Silk Screen", None),
+        ("F.Paste", "Top Solder Paste", None),
+        ("F.Mask", "Top Solder Mask", 0.01),
+    ):
+        s.append(f"\t\t\t(layer {q(n)} (type {q(t)})" + (f" (thickness {th})" if th else "") + ")")
     for n, t, th, er, mat in STACKUP:
         if t == "copper":
             s.append(f'\t\t\t(layer {q(n)} (type "copper") (thickness {th}))')
         else:
-            s.append(f'\t\t\t(layer {q(n)} (type {q(t)}) (thickness {th}) (material {q(mat)}) '
-                     f'(epsilon_r {er}) (loss_tangent 0.02))')
+            s.append(
+                f"\t\t\t(layer {q(n)} (type {q(t)}) (thickness {th}) (material {q(mat)}) "
+                f"(epsilon_r {er}) (loss_tangent 0.02))"
+            )
     s.append('\t\t\t(layer "B.Mask" (type "Bottom Solder Mask") (thickness 0.01))')
     s.append('\t\t\t(layer "B.Paste" (type "Bottom Solder Paste"))')
     s.append('\t\t\t(layer "B.SilkS" (type "Bottom Silk Screen"))')
-    s += ['\t\t\t(copper_finish "ENIG")', "\t\t\t(dielectric_constraints no)", "\t\t)",
-          "\t\t(pad_to_mask_clearance 0)", "\t\t(allow_soldermask_bridges_in_footprints no)", "\t)"]
+    s += [
+        '\t\t\t(copper_finish "ENIG")',
+        "\t\t\t(dielectric_constraints no)",
+        "\t\t)",
+        "\t\t(pad_to_mask_clearance 0)",
+        "\t\t(allow_soldermask_bridges_in_footprints no)",
+        "\t)",
+    ]
     return "\n".join(s)
 
 
@@ -1694,8 +1930,7 @@ def pad_boxes(fps, wanted):
             hw, hh = rot_bbox((0.0, 0.0, float(size[1]), float(size[2])), pang)[2:]
             x, y, b = fx + dx, fy + dy, box.get(net[2])
             n = (x - hw / 2, y - hh / 2, x + hw / 2, y + hh / 2)
-            box[net[2]] = ((min(b[0], n[0]), min(b[1], n[1]), max(b[2], n[2]), max(b[3], n[3]))
-                           if b else n)
+            box[net[2]] = (min(b[0], n[0]), min(b[1], n[1]), max(b[2], n[2]), max(b[3], n[3])) if b else n
     return box
 
 
@@ -1711,17 +1946,21 @@ def zone_poly(net, code, layer, poly, priority=0, name=None):
     only, so SMD pads and vias land solid on the plane."""
     pts = " ".join(f"(xy {num(x)} {num(y)})" for x, y in poly)
     name = name or f"{layer} {net}"
-    s = [f'\t(zone (net {code}) (net_name {q(net)}) (layer {q(layer)}) (uuid {q(uid("zone:" + name))})',
-         f'\t\t(name {q(name)})',
-         '\t\t(hatch edge 0.5)']
+    s = [
+        f"\t(zone (net {code}) (net_name {q(net)}) (layer {q(layer)}) (uuid {q(uid('zone:' + name))})",
+        f"\t\t(name {q(name)})",
+        "\t\t(hatch edge 0.5)",
+    ]
     if priority:
-        s.append(f'\t\t(priority {priority})')
-    s += [f'\t\t(connect_pads thru_hole_only (clearance {BGA_FIELD_CLEARANCE}))',
-          f'\t\t(min_thickness {ZONE_MIN_THICKNESS})',
-          '\t\t(filled_areas_thickness no)',
-          f'\t\t(fill yes (thermal_gap {THERMAL_GAP}) (thermal_bridge_width {THERMAL_SPOKE}))',
-          f'\t\t(polygon (pts {pts}))',
-          '\t)']
+        s.append(f"\t\t(priority {priority})")
+    s += [
+        f"\t\t(connect_pads thru_hole_only (clearance {BGA_FIELD_CLEARANCE}))",
+        f"\t\t(min_thickness {ZONE_MIN_THICKNESS})",
+        "\t\t(filled_areas_thickness no)",
+        f"\t\t(fill yes (thermal_gap {THERMAL_GAP}) (thermal_bridge_width {THERMAL_SPOKE}))",
+        f"\t\t(polygon (pts {pts}))",
+        "\t)",
+    ]
     return "\n".join(s)
 
 
@@ -1738,8 +1977,11 @@ def soc_island_rects(fps, plane):
     (u1,) = bga
     at = sexp.find1(u1, "at")
     X, Y = float(at[1]), float(at[2])
-    half = -min(float(sexp.find1(g, "start")[1]) for g in sexp.find(u1, "fp_rect")
-                if sexp.find1(g, "layer")[1] == "F.CrtYd")
+    half = -min(
+        float(sexp.find1(g, "start")[1])
+        for g in sexp.find(u1, "fp_rect")
+        if sexp.find1(g, "layer")[1] == "F.CrtYd"
+    )
     (r0, r1), (c0, c1) = fanout.SOC_ROWS, fanout.SOC_COLS
     h = fanout.PITCH / 2
     fx0 = X - half - FANOUT_APRON
@@ -1751,40 +1993,49 @@ def soc_island_rects(fps, plane):
         return [((fx0, fy0), (fx1, fy0), (fx1, fy1), (fx0, fy1))]
     m = next(mm for _l, net, mm, _p in ISLANDS if net == fanout.SOC_NET)
     px0, py0, px1, py1 = others[0] - m, others[1] - m, others[2] + m, others[3] + m
-    px1 = min(px1, X - half)     # the margin may not carry the island into the land field
+    px1 = min(px1, X - half)  # the margin may not carry the island into the land field
     if others[2] > X - half + 1e-6:
-        bad = sorted(next(p[2] for p in sexp.find(f, "property") if p[1] == "Reference")
-                     for f in fps if f is not u1 and (pad_boxes([f], {fanout.SOC_NET}).get(
-                         fanout.SOC_NET, (0, 0, -1e9, 0))[2] > X - half))
-        raise RuntimeError(f"VDD_SOC parts {bad} reach past the BGA courtyard's left edge "
-                           f"({px1:.2f} > {X - half:.2f}); the island would enclose 3V3 vias")
+        bad = sorted(
+            next(p[2] for p in sexp.find(f, "property") if p[1] == "Reference")
+            for f in fps
+            if f is not u1
+            and (pad_boxes([f], {fanout.SOC_NET}).get(fanout.SOC_NET, (0, 0, -1e9, 0))[2] > X - half)
+        )
+        raise RuntimeError(
+            f"VDD_SOC parts {bad} reach past the BGA courtyard's left edge "
+            f"({px1:.2f} > {X - half:.2f}); the island would enclose 3V3 vias"
+        )
     px0, py0, py1 = max(plane[0], px0), max(plane[1], min(py0, fy0)), min(plane[3], max(py1, fy1))
     px1 = max(px1, fx0)
     # One outline, the union of the two boxes (an L / T: the parts box spans the field box's height
     # and ends where the field box begins). Two overlapping zones of one net are a KiCad
     # `zones_intersect` error, and two abutting ones fill as two pieces.
-    return [((px0, py0), (px1, py0), (px1, fy0), (fx1, fy0), (fx1, fy1), (px1, fy1), (px1, py1),
-             (px0, py1))]
+    return [((px0, py0), (px1, py0), (px1, fy0), (fx1, fy0), (fx1, fy1), (px1, fy1), (px1, py1), (px0, py1))]
 
 
 def zone_blocks(fps, codes, outline):
     """The plane zones: PLANE_NET over the whole board inside ZONE_EDGE, plus the ISLANDS rails."""
     x0, y0, x1, y1 = outline
     plane = (x0 + ZONE_EDGE, y0 + ZONE_EDGE, x1 - ZONE_EDGE, y1 - ZONE_EDGE)
-    s = [zone_rect(net, codes[net], layer, plane, name=f"{layer} {net} plane")
-         for layer, net in PLANE_NET.items()]
+    s = [
+        zone_rect(net, codes[net], layer, plane, name=f"{layer} {net} plane")
+        for layer, net in PLANE_NET.items()
+    ]
     boxes = pad_boxes(fps, {net for _l, net, _m, _p in ISLANDS})
     for layer, net, margin, prio in ISLANDS:
         if net == fanout.SOC_NET and any(is_bga(f[1]) for f in fps):
             (poly,) = soc_island_rects(fps, plane)
-            s.append(zone_poly(net, codes[net], layer, poly, priority=prio,
-                               name=f"{layer} {net} island"))
+            s.append(zone_poly(net, codes[net], layer, poly, priority=prio, name=f"{layer} {net} island"))
             continue
         bb = boxes.get(net)
         if bb is None:
             raise RuntimeError(f"island net {net} has no pads on the board")
-        r = (max(plane[0], bb[0] - margin), max(plane[1], bb[1] - margin),
-             min(plane[2], bb[2] + margin), min(plane[3], bb[3] + margin))
+        r = (
+            max(plane[0], bb[0] - margin),
+            max(plane[1], bb[1] - margin),
+            min(plane[2], bb[2] + margin),
+            min(plane[3], bb[3] + margin),
+        )
         s.append(zone_rect(net, codes[net], layer, r, priority=prio, name=f"{layer} {net} island"))
     return s
 
@@ -1806,14 +2057,18 @@ def fanout_blocks(comps, pinnet, codes, pos, origin):
         code = codes[net]
         if kind == "via":
             vx, vy = data
-            out.append(f'\t(via (at {num(ox + vx)} {num(oy + vy)}) (size {num(VIA_DIA)}) '
-                       f'(drill {num(VIA_DRILL)}) (layers "F.Cu" "B.Cu") (net {code}) '
-                       f'(uuid {q(uid(f"fanout:via:{i}"))}))')
+            out.append(
+                f"\t(via (at {num(ox + vx)} {num(oy + vy)}) (size {num(VIA_DIA)}) "
+                f'(drill {num(VIA_DRILL)}) (layers "F.Cu" "B.Cu") (net {code}) '
+                f"(uuid {q(uid(f'fanout:via:{i}'))}))"
+            )
         else:
             (x0, y0), (x1, y1) = data
-            out.append(f'\t(segment (start {num(ox + x0)} {num(oy + y0)}) (end {num(ox + x1)} '
-                       f'{num(oy + y1)}) (width {num(fanout.STUB_W)}) (layer "F.Cu") (net {code}) '
-                       f'(uuid {q(uid(f"fanout:stub:{i}"))}))')
+            out.append(
+                f"\t(segment (start {num(ox + x0)} {num(oy + y0)}) (end {num(ox + x1)} "
+                f'{num(oy + y1)}) (width {num(fanout.STUB_W)}) (layer "F.Cu") (net {code}) '
+                f"(uuid {q(uid(f'fanout:stub:{i}'))}))"
+            )
     return out
 
 
@@ -1824,17 +2079,26 @@ def emit_pcb(comps, nets, mods, pos):
     for n, nodes in nets.items():
         for r, p in nodes:
             pinnet.setdefault(r, {})[p] = n
-    out = [f'(kicad_pcb (version {PCB_VERSION}) (generator "imx8nano-gen") (generator_version "0.1")',
-           '\t(general (thickness 1.6) (legacy_teardrops no))', '\t(paper "A3")', layers_block(), setup_block(),
-           '\t(net 0 "")']
+    out = [
+        f'(kicad_pcb (version {PCB_VERSION}) (generator "imx8nano-gen") (generator_version "0.1")',
+        "\t(general (thickness 1.6) (legacy_teardrops no))",
+        '\t(paper "A3")',
+        layers_block(),
+        setup_block(),
+        '\t(net 0 "")',
+    ]
     out += [f"\t(net {c} {q(n)})" for n, c in codes.items()]
     x0, y0, x1, y1 = ox, oy, ox + BOARD_X, oy + BOARD_Y
-    out.append(f'\t(gr_rect (start {num(x0)} {num(y0)}) (end {num(x1)} {num(y1)}) (stroke (width 0.1) (type default)) '
-               f'(fill no) (layer "Edge.Cuts") (uuid {q(uid("outline"))}))')
+    out.append(
+        f"\t(gr_rect (start {num(x0)} {num(y0)}) (end {num(x1)} {num(y1)}) (stroke (width 0.1) (type default)) "
+        f'(fill no) (layer "Edge.Cuts") (uuid {q(uid("outline"))}))'
+    )
     fps = []
     for r in sorted(comps):
         x, y, rot = pos[r]
-        fps.append(build_footprint(mods[r], r, comps[r]["value"], (ox + x, oy + y), pinnet.get(r, {}), codes, rot))
+        fps.append(
+            build_footprint(mods[r], r, comps[r]["value"], (ox + x, oy + y), pinnet.get(r, {}), codes, rot)
+        )
     out += ["\t" + dump(fp, 1) for fp in fps]
     out += fanout_blocks(comps, pinnet, codes, pos, (ox, oy))
     out += zone_blocks(fps, codes, (x0, y0, x1, y1))
@@ -1855,11 +2119,14 @@ PLANE_PAD_NETS = frozenset(PLANE_NET.values()) | {"VDD_SOC"}
 
 def plane_pad_vias(tree, comps):
     from . import padvia
+
     island = None
     for z in sexp.find(tree, "zone"):
         if sexp.find1(z, "name")[1] == f"In3.Cu {fanout.SOC_NET} island":
-            island = [(float(p[1]), float(p[2]))
-                      for p in sexp.find(sexp.find1(sexp.find1(z, "polygon"), "pts"), "xy")]
+            island = [
+                (float(p[1]), float(p[2]))
+                for p in sexp.find(sexp.find1(sexp.find1(z, "polygon"), "pts"), "xy")
+            ]
     keep = VIA_DIA / 2 + ZONE_CLEARANCE
 
     def inside(p, poly, grow):
@@ -1878,7 +2145,8 @@ def plane_pad_vias(tree, comps):
             # well inside the island: a via radius plus the fill's minimum width from every edge
             return padvia._in_poly(p, island) and all(
                 padvia._pt_seg(p, a, b) >= VIA_DIA / 2 + ZONE_MIN_THICKNESS
-                for a, b in zip(island, island[1:] + island[:1]))
+                for a, b in zip(island, island[1:] + island[:1])
+            )
         if net == "VDD_3V3":
             return not inside(p, island, keep)
         return True
@@ -1889,6 +2157,7 @@ def plane_pad_vias(tree, comps):
 
 def generate(sch, out_pcb, netlist=None):
     from . import kicli
+
     netlist = netlist or ROOT / "build/imx8nano.net"
     Path(netlist).parent.mkdir(parents=True, exist_ok=True)
     kicli.export_netlist(sch, netlist)

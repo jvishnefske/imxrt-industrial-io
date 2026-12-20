@@ -1,4 +1,3 @@
-import shutil
 import subprocess
 import sys
 from pathlib import Path
@@ -8,8 +7,13 @@ import pytest
 from gen import balls as B, symbol, footprint, sexp, bom, kicli
 from gen.schematic import Design, Part, emit_schematic
 
-IGN = {"pin_not_connected", "power_pin_not_driven", "lib_symbol_issues", "footprint_link_issues",
-       "ground_pin_not_ground"}
+IGN = {
+    "pin_not_connected",
+    "power_pin_not_driven",
+    "lib_symbol_issues",
+    "footprint_link_issues",
+    "ground_pin_not_ground",
+}
 ROOT = Path(__file__).resolve().parents[1]
 
 
@@ -24,19 +28,28 @@ def test_ball_data(rows):
     assert len(rows) == 196
     assert set(names) == B.full_grid(), "the 10 x 10 mm MAPBGA is a full 14 x 14 grid"
     assert names["A1"] == "VSS" and names["P14"] == "VSS"
-    assert names["K14"] == "GPIO_AD_B0_12" and names["L14"] == "GPIO_AD_B0_13"   # LPUART1 console
-    assert names["F11"] == "GPIO_AD_B0_04" and names["G14"] == "GPIO_AD_B0_05"   # BOOT_MODE[1:0]
+    assert names["K14"] == "GPIO_AD_B0_12" and names["L14"] == "GPIO_AD_B0_13"  # LPUART1 console
+    assert names["F11"] == "GPIO_AD_B0_04" and names["G14"] == "GPIO_AD_B0_05"  # BOOT_MODE[1:0]
     assert names["P11"] == "XTALI" and names["N11"] == "XTALO"
     assert sum(1 for r in rows if r["name"] == "VSS") == 19
-    assert {r["ball"] for r in rows if r["name"] == "VDD_SOC_IN"} == \
-        {"F6", "F7", "F8", "F9", "G6", "G9", "H6", "H9", "J9"}
+    assert {r["ball"] for r in rows if r["name"] == "VDD_SOC_IN"} == {
+        "F6",
+        "F7",
+        "F8",
+        "F9",
+        "G6",
+        "G9",
+        "H6",
+        "H9",
+        "J9",
+    }
     assert {r["ball"] for r in rows if r["name"] == "DCDC_IN"} == {"L1", "L2"}
 
 
 def test_ball_xy():
     assert B.ball_xy("A1") == pytest.approx((-4.225, -4.225))
     assert B.ball_xy("P14") == pytest.approx((4.225, 4.225))
-    for bad in ("I5", "O1", "A15", "Q1"):   # I and O are skipped, the grid stops at column 14
+    for bad in ("I5", "O1", "A15", "Q1"):  # I and O are skipped, the grid stops at column 14
         with pytest.raises(ValueError):
             B.split_ball(bad)
 
@@ -71,7 +84,9 @@ def test_footprint(rows):
     at = sexp.find1(a1, "at")
     assert (float(at[1]), float(at[2])) == (-4.225, -4.225)
     size = sexp.find1(a1, "size")
-    assert float(size[1]) == pytest.approx(0.31)   # NSMD by default: copper == pad (largest land a 0.40 via allows)
+    assert float(size[1]) == pytest.approx(
+        0.31
+    )  # NSMD by default: copper == pad (largest land a 0.40 via allows)
     assert float(sexp.find1(a1, "solder_mask_margin")[1]) == pytest.approx(0.0)
     # every pad is on a 0.65 mm grid inside the 10 mm body
     for p in pads:
@@ -83,7 +98,9 @@ def test_footprint(rows):
 def test_footprint_mask_defined_pad():
     tree = sexp.parse(footprint.emit_bga(["A1"], solder_mask_defined=True))
     pad = sexp.find(tree, "pad")[0]
-    assert float(sexp.find1(pad, "size")[1]) == pytest.approx(footprint.PAD_DIA + 0.05)   # land + 0.05 under the mask
+    assert float(sexp.find1(pad, "size")[1]) == pytest.approx(
+        footprint.PAD_DIA + 0.05
+    )  # land + 0.05 under the mask
     assert float(sexp.find1(pad, "solder_mask_margin")[1]) == pytest.approx(-0.025)
 
 
@@ -91,12 +108,18 @@ def _design(tmp_path, rows):
     sym = symbol.build_symbol(rows)
     # K14 is GPIO_AD_B0_12, a bidirectional pad: an input-only pad (XTALI) would make ERC
     # complain that the two pull-down resistors do not drive it.
-    soc = Part("U1", sym.name, nets={"A1": "GND", "K14": "XTALI"},
-               unit_pos={i + 1: (60 + 70 * (i % 4), 80 + 150 * (i // 4)) for i in range(len(sym.units))})
-    parts = [soc,
-             Part("R1", "R", "10k", "R_0402", "C25744", nets={"1": "XTALI", "2": "GND"}),
-             Part("R2", "R", "10k", "R_0402", "C25744", nets={"1": "XTALI", "2": "GND"}, pos=(70, 50)),
-             Part("C1", "C", "100nF", "C_0402", "C1525", nets={"1": "GND", "2": "GND"}, pos=(90, 50))]
+    soc = Part(
+        "U1",
+        sym.name,
+        nets={"A1": "GND", "K14": "XTALI"},
+        unit_pos={i + 1: (60 + 70 * (i % 4), 80 + 150 * (i // 4)) for i in range(len(sym.units))},
+    )
+    parts = [
+        soc,
+        Part("R1", "R", "10k", "R_0402", "C25744", nets={"1": "XTALI", "2": "GND"}),
+        Part("R2", "R", "10k", "R_0402", "C25744", nets={"1": "XTALI", "2": "GND"}, pos=(70, 50)),
+        Part("C1", "C", "100nF", "C_0402", "C1525", nets={"1": "GND", "2": "GND"}, pos=(90, 50)),
+    ]
     p = tmp_path / "t.kicad_sch"
     p.write_text(emit_schematic(Design("t", parts, {sym.name: sym})))
     return p
@@ -117,10 +140,18 @@ def test_schematic_and_bom(tmp_path, rows):
 def test_bom_budget_cli(tmp_path, rows):
     p = _design(tmp_path, rows)
     script = ROOT / "tools" / "bom_unique.py"
-    ok = tmp_path / "ok.txt"; ok.write_text("# c\n3\n")
-    bad = tmp_path / "bad.txt"; bad.write_text("2\n")
-    run = lambda b: subprocess.run([sys.executable, str(script), "--budget", str(b), str(p)],
-                                   capture_output=True, text=True)
+    ok = tmp_path / "ok.txt"
+    ok.write_text("# c\n3\n")
+    bad = tmp_path / "bad.txt"
+    bad.write_text("2\n")
+
+    def run(b):
+        return subprocess.run(
+            [sys.executable, str(script), "--budget", str(b), str(p)],
+            capture_output=True,
+            text=True,
+        )
+
     assert run(ok).returncode == 0
     assert run(bad).returncode == 1
 
@@ -135,15 +166,17 @@ def test_pinparse_roundtrip_if_available(tmp_path):
     if not txt.exists():
         pytest.skip("datasheet text not present")
     from gen import pinparse
+
     assert len(pinparse.build(txt.read_text())) == 196
 
 
 @pytest.mark.skipif(not kicli.have_kicad_cli(), reason="kicad-cli not available")
 def test_erc_clean_on_generated(tmp_path, rows):
     p = _design(tmp_path, rows)
-    n, rep = kicli.run_erc(p, tmp_path / "erc.json",
-                         ignore=IGN)
-    assert n == 0, [(v['type'], v['description']) for s in rep['sheets'] for v in s['violations'] if v['type'] not in IGN][:5]
+    n, rep = kicli.run_erc(p, tmp_path / "erc.json", ignore=IGN)
+    assert n == 0, [
+        (v["type"], v["description"]) for s in rep["sheets"] for v in s["violations"] if v["type"] not in IGN
+    ][:5]
     out = kicli.export_bom(p, tmp_path / "bom.csv")
     assert "C25744" in out.read_text()
 
@@ -162,8 +195,14 @@ def test_rj45_2x6_body_and_pitch_match_the_drawing():
     assert S["peg_span"] == 81.30 and S["tab_span"] == 86.86
     assert S["face_to_peg"] == 10.8
     # every hole row sits inside the 32.5 mm body: front face at -10.8, back face at +21.7
-    for d in (S["d_upper"], S["d_lower"], S["d_led"], S["tab_depth_front"],
-              S["tab_depth_left"], S["tab_depth_right"]):
+    for d in (
+        S["d_upper"],
+        S["d_lower"],
+        S["d_led"],
+        S["tab_depth_front"],
+        S["tab_depth_left"],
+        S["tab_depth_right"],
+    ):
         assert -S["face_to_peg"] < d < S["body_d"] - S["face_to_peg"], d
 
 
@@ -182,7 +221,7 @@ def test_rj45_2x6_pad_grid():
     # 12 ports of 8 contacts, 1.27 mm apart, mirrored between the upper and the lower jack of a column
     for p in range(1, 13):
         xs = [byn[(p - 1) * 8 + n][0] for n in range(1, 9)]
-        step = -1.27 if p <= 6 else 1.27          # upper ports count down in x, lower ports up
+        step = -1.27 if p <= 6 else 1.27  # upper ports count down in x, lower ports up
         assert [round(b - a, 6) for a, b in zip(xs, xs[1:])] == [step] * 7, p
         assert round(max(xs) - min(xs), 4) == 8.89
     # column pitch, taken between the port centres of the upper row
@@ -213,6 +252,7 @@ def test_rj45_2x6_holes_and_pads_clear_jlc_minima():
     pads = footprint.rj45_2x6_pads()
     import itertools
     import math
+
     for a, b in itertools.combinations(pads, 2):
         d = math.hypot(a[1] - b[1], a[2] - b[2])
         assert d - a[3] / 2 - b[3] / 2 >= 0.25, (a[0], b[0], "hole-to-hole")
@@ -221,6 +261,7 @@ def test_rj45_2x6_holes_and_pads_clear_jlc_minima():
 
 def test_rj45_2x6_kicad_mod_is_well_formed():
     from gen import board
+
     tree = sexp.parse(footprint.emit_rj45_2x6())
     pads = sexp.find(tree, "pad")
     assert len(pads) == 126
@@ -261,8 +302,12 @@ def test_rj45_2x6_draws_nothing_in_front_of_the_board_edge():
             ys += [float(xy[2]) for xy in sexp.walk(g, "xy")]
             limit = face if layer in ("F.CrtYd", "F.Fab") else edge - 0.01
             assert max(ys) <= limit, (key, layer, max(ys), limit)
-    silk = [g for k in ("fp_line", "fp_rect", "fp_circle") for g in sexp.find(tree, k)
-            if sexp.find1(g, "layer")[1] == "F.SilkS"]
+    silk = [
+        g
+        for k in ("fp_line", "fp_rect", "fp_circle")
+        for g in sexp.find(tree, k)
+        if sexp.find1(g, "layer")[1] == "F.SilkS"
+    ]
     assert silk, "there is silkscreen to be wrong about"
     for prop in sexp.find(tree, "property"):
         assert float(sexp.find1(prop, "at")[2]) <= edge - 0.01, prop[1]
@@ -275,6 +320,7 @@ def test_rj45_2x6_draws_nothing_in_front_of_the_board_edge():
 # pads renamed A1 -> a1 for the generated symbol, the flange holes unnamed NPTH, the silk clipped at
 # the laminate -- and these tests prove that is ALL it does.
 
+
 def _din_pads(tree, flip):
     """{name: sorted [(x, y, drill, dia)]} with the 180-degree transform optionally applied."""
     out = {}
@@ -284,8 +330,8 @@ def _din_pads(tree, flip):
             x, y = -x, -y
         name = p[1].lower() if p[2] == "thru_hole" else "npth"
         out.setdefault(name, []).append(
-            (round(x, 4), round(y, 4),
-             float(sexp.find1(p, "drill")[1]), float(sexp.find1(p, "size")[1])))
+            (round(x, 4), round(y, 4), float(sexp.find1(p, "drill")[1]), float(sexp.find1(p, "size")[1]))
+        )
     return {k: sorted(v) for k, v in out.items()}
 
 
@@ -294,8 +340,7 @@ def _rect(tree, layer, kinds=("fp_rect",)):
     for k in kinds + ("fp_line",):
         for g in sexp.find(tree, k):
             if sexp.find1(g, "layer")[1] == layer:
-                pts += [(float(c[1]), float(c[2])) for key in ("start", "end")
-                        for c in sexp.find(g, key)]
+                pts += [(float(c[1]), float(c[2])) for key in ("start", "end") for c in sexp.find(g, key)]
     xs, ys = [p[0] for p in pts], [p[1] for p in pts]
     return min(xs), min(ys), max(xs), max(ys)
 
@@ -323,18 +368,21 @@ def test_din41612_reproduces_the_digikey_model():
 
 def test_din41612_kicad_mod_is_well_formed():
     from gen import board
+
     S = footprint.DIN41612_C2_8609
     tree = sexp.parse(footprint.emit_din41612_c2())
     pads = sexp.find(tree, "pad")
     assert len(pads) == 50
     assert sum(1 for p in pads if p[2] == "np_thru_hole") == 2, "the two flange holes are NPTH"
     assert all(sexp.find1(p, "drill") for p in pads), "every hole is drilled"
-    assert {p[1] for p in pads if p[2] == "thru_hole"} \
-        == {f"{r}{i}" for r in S["drilled_rows"] for i in range(1, S["positions"] + 1)}
+    assert {p[1] for p in pads if p[2] == "thru_hole"} == {
+        f"{r}{i}" for r in S["drilled_rows"] for i in range(1, S["positions"] + 1)
+    }
     b = board.bbox(tree)
     x0, y0, x1, y1 = S["dk_graphics"]["courtyard"]
-    assert (b[0], b[1], b[2], b[3]) == pytest.approx((x0, y0, x1, y1), abs=0.001), \
+    assert (b[0], b[1], b[2], b[3]) == pytest.approx((x0, y0, x1, y1), abs=0.001), (
         "the courtyard is the footprint's extent, as the placer assumes"
+    )
 
 
 def test_din41612_silk_stops_at_the_laminate():
@@ -368,22 +416,28 @@ def test_tc2050_footprint_matches_the_tag_connect_drawing():
     holes, the plug head 0.49 x 0.265 in as the courtyard."""
     tree = sexp.parse(footprint.emit_tc2050_nl())
     pads = {p[1]: p for p in sexp.find(tree, "pad") if p[2] == "smd"}
-    assert sorted(pads, key=int) == [str(i) for i in range(1, 11)], "ten contacts (pad 7 is the cable's key position, still copper)"
+    assert sorted(pads, key=int) == [str(i) for i in range(1, 11)], (
+        "ten contacts (pad 7 is the cable's key position, still copper)"
+    )
     xy = {n: (float(sexp.find1(p, "at")[1]), float(sexp.find1(p, "at")[2])) for n, p in pads.items()}
     # the U numbering: 1..5 along the +y row left to right, 10..6 along the -y row left to right
     for i in range(5):
         assert xy[str(i + 1)] == pytest.approx(((i - 2) * 1.27, 0.635))
         assert xy[str(10 - i)] == pytest.approx(((i - 2) * 1.27, -0.635))
     for p in pads.values():
-        assert float(sexp.find1(p, "size")[1]) == pytest.approx(0.787, abs=0.001)    # 0.031 in
-        assert [l for l in sexp.find1(p, "layers")[1:]] == ["F.Cu", "F.Mask"], "no paste, nothing on B.Cu"
+        assert float(sexp.find1(p, "size")[1]) == pytest.approx(0.787, abs=0.001)  # 0.031 in
+        assert [layer for layer in sexp.find1(p, "layers")[1:]] == ["F.Cu", "F.Mask"], (
+            "no paste, nothing on B.Cu"
+        )
     holes = [p for p in sexp.find(tree, "pad") if p[2] == "np_thru_hole"]
-    assert sorted((float(sexp.find1(h, "at")[1]), float(sexp.find1(h, "at")[2])) for h in holes) == \
-        pytest.approx(sorted([(-3.81, 0.0), (3.81, -1.016), (3.81, 1.016)]))
-    assert all(float(sexp.find1(h, "drill")[1]) == pytest.approx(0.991, abs=0.001) for h in holes)   # 0.039 in
+    assert sorted(
+        (float(sexp.find1(h, "at")[1]), float(sexp.find1(h, "at")[2])) for h in holes
+    ) == pytest.approx(sorted([(-3.81, 0.0), (3.81, -1.016), (3.81, 1.016)]))
+    assert all(float(sexp.find1(h, "drill")[1]) == pytest.approx(0.991, abs=0.001) for h in holes)  # 0.039 in
     attr = sexp.find1(tree, "attr")
     assert "exclude_from_bom" in attr[1:] and "exclude_from_pos_files" in attr[1:], "a footprint, not a part"
     from gen import board
+
     b = board.bbox(tree)
     assert (b[2] - b[0], b[3] - b[1]) == pytest.approx((12.446, 6.731), abs=0.001), "the plug head"
     # nothing on a bottom layer: the card is a single-sided load

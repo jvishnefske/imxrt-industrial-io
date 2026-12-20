@@ -1,4 +1,5 @@
 """Shared setup for the atheris harnesses."""
+
 import os
 import sys
 

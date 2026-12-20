@@ -27,6 +27,7 @@ board (the schematic is generated before the board is):
   * J7 is the 12-port block flush on the front edge, so its footprint origin (the peg row) is
     `face_to_peg` behind that edge.
 """
+
 import sys
 from pathlib import Path
 
@@ -56,7 +57,7 @@ from gen.footprint import RJ45_2X6, rj45_2x6_pads  # noqa: E402
 # which shared a guard lane) are down to one, and it is no longer under or over anything busy.
 GROUP_PORTS = {"bus": (1, 2), "DI": (3, 4, 5), "AO": (6,), "DO": (8, 9), "AI": (10, 11, 12)}
 SPARE_PORTS = (7,)
-CONTACTS = 6             # signal contacts per port; 7 and 8 are the common +24 V / GND pair
+CONTACTS = 6  # signal contacts per port; 7 and 8 are the common +24 V / GND pair
 
 
 def _ball_xy():
@@ -147,9 +148,11 @@ def assign(group, pads, key=lambda p: p):
     diagonal is available to a track that has to get past 195 other balls. `key` extracts the pad
     name when the caller's list holds tuples (ADC_PADS carries the GPIO and channel names too)."""
     sl = slots(group, len(pads))
-    cost = [[abs(BALL_XY[key(p)][0] - CONTACT_XY[s][0]) + abs(BALL_XY[key(p)][1] - CONTACT_XY[s][1])
-             for s in sl] for p in pads]
-    col = min_cost_assignment(cost)            # pad index -> slot index
+    cost = [
+        [abs(BALL_XY[key(p)][0] - CONTACT_XY[s][0]) + abs(BALL_XY[key(p)][1] - CONTACT_XY[s][1]) for s in sl]
+        for p in pads
+    ]
+    col = min_cost_assignment(cost)  # pad index -> slot index
     out = [None] * len(pads)
     for i, j in enumerate(col):
         out[j] = pads[i]
@@ -158,5 +161,7 @@ def assign(group, pads, key=lambda p: p):
 
 def cost_of(group, pads, key=lambda p: p):
     """Total ball-to-contact Manhattan distance of a group as ordered, mm (the search's objective)."""
-    return sum(abs(BALL_XY[key(p)][0] - CONTACT_XY[s][0]) + abs(BALL_XY[key(p)][1] - CONTACT_XY[s][1])
-               for p, s in zip(pads, slots(group, len(pads))))
+    return sum(
+        abs(BALL_XY[key(p)][0] - CONTACT_XY[s][0]) + abs(BALL_XY[key(p)][1] - CONTACT_XY[s][1])
+        for p, s in zip(pads, slots(group, len(pads)))
+    )
