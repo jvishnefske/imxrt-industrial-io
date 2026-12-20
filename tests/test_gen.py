@@ -430,9 +430,11 @@ def test_tc2050_footprint_matches_the_tag_connect_drawing():
             "no paste, nothing on B.Cu"
         )
     holes = [p for p in sexp.find(tree, "pad") if p[2] == "np_thru_hole"]
-    assert sorted(
-        (float(sexp.find1(h, "at")[1]), float(sexp.find1(h, "at")[2])) for h in holes
-    ) == pytest.approx(sorted([(-3.81, 0.0), (3.81, -1.016), (3.81, 1.016)]))
+    hole_xy = sorted((float(sexp.find1(h, "at")[1]), float(sexp.find1(h, "at")[2])) for h in holes)
+    expected_xy = sorted([(-3.81, 0.0), (3.81, -1.016), (3.81, 1.016)])
+    assert len(hole_xy) == len(expected_xy)
+    for got, want in zip(hole_xy, expected_xy, strict=True):
+        assert got == pytest.approx(want)
     assert all(float(sexp.find1(h, "drill")[1]) == pytest.approx(0.991, abs=0.001) for h in holes)  # 0.039 in
     attr = sexp.find1(tree, "attr")
     assert "exclude_from_bom" in attr[1:] and "exclude_from_pos_files" in attr[1:], "a footprint, not a part"
