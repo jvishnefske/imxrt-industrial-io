@@ -23782,7 +23782,7 @@
 				(justify right top)
 			)
 		)
-		(property "Value" "1k"
+		(property "Value" "510R"
 			(at 519.43 340.36 0)
 			(effects
 				(font
@@ -23800,7 +23800,7 @@
 				(hide yes)
 			)
 		)
-		(property "LCSC" "C11702"
+		(property "LCSC" "C25123"
 			(at 520.446 338.074 0)
 			(effects
 				(font
@@ -23858,7 +23858,7 @@
 				(justify right top)
 			)
 		)
-		(property "Value" "1k"
+		(property "Value" "510R"
 			(at 519.43 321.31 0)
 			(effects
 				(font
@@ -23876,7 +23876,7 @@
 				(hide yes)
 			)
 		)
-		(property "LCSC" "C11702"
+		(property "LCSC" "C25123"
 			(at 520.446 320.294 0)
 			(effects
 				(font
