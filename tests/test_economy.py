@@ -6,6 +6,7 @@ the reason no basic part can do the job, every non-basic line is listed at all, 
 changes that bought the basic parts -- the all-ceramic TPS5430 output filter, the two-chip RS-422
 port, the shunt USB ESD array -- are checked on the parts the design actually places.
 """
+
 import csv
 import importlib.util
 import io
@@ -27,25 +28,42 @@ import jlc_class  # noqa: E402
 # has looked at it. Keep in step with docs/economy-bom.md "Remaining non-basic lines".
 NOT_BASIC = {
     # --- preferred extended: no loading fee on Economic PCBA ---
-    "C7420347": ("preferred", "HL2310A 60 V 3 A N-FET. The basic N-FETs are the 2N7002 (115 mA) "
-                              "and the AO3400A (30 V, below the 53.3 V TVS clamp)"),
+    "C7420347": (
+        "preferred",
+        "HL2310A 60 V 3 A N-FET. The basic N-FETs are the 2N7002 (115 mA) "
+        "and the AO3400A (30 V, below the 53.3 V TVS clamp)",
+    ),
     "C12084": ("preferred", "SN65HVD230 3.3 V CAN transceiver; the basic library has no CAN part"),
-    "C18229": ("preferred", "LM2904DR2G, the 4-20 mA loop driver: LM358DR2G (basic) is the same die "
-                            "at 0-70 C, so the -40..+105 C grade is the preferred one"),
+    "C18229": (
+        "preferred",
+        "LM2904DR2G, the 4-20 mA loop driver: LM358DR2G (basic) is the same die "
+        "at 0-70 C, so the -40..+105 C grade is the preferred one",
+    ),
     "C19077587": ("preferred", "SMBJ33CA 24 V rail TVS; the basic TVS parts stop at 6.5 V standoff"),
-    "C7420376": ("preferred", "SRV05-4 USB ESD array; the basic library has no low-capacitance "
-                              "array (PSM712 is 75 pF)"),
+    "C7420376": (
+        "preferred",
+        "SRV05-4 USB ESD array; the basic library has no low-capacitance array (PSM712 is 75 pF)",
+    ),
     # --- extended, SMT: one loading fee each ---
     "C2990557": ("extended", "MIMXRT1062CVL5B, the processor"),
     "C89763": ("extended", "KSZ8081RNBCA RMII PHY; no Ethernet PHY is basic or preferred"),
-    "C70590": ("extended", "24 MHz 3225 crystal; the basic crystals are 8/12/16/25 MHz and "
-                           "32.768 kHz, the only preferred one 11.0592 MHz"),
+    "C70590": (
+        "extended",
+        "24 MHz 3225 crystal; the basic crystals are 8/12/16/25 MHz and "
+        "32.768 kHz, the only preferred one 11.0592 MHz",
+    ),
     "C165948": ("extended", "USB-C receptacle; JLC has no basic or preferred connector at all"),
     "C585350": ("extended", "microSD socket; no basic or preferred connector"),
-    "C160404": ("extended", "SM04B-SRSS-TB, the Qwiic / STEMMA QT connector J4; every 4-pin 1 mm SH-style "
-                            "part at JLC is extended (live sweep of ~1 100 hits, docs/economy-bom.md)"),
-    "C168076": ("extended", "FNR6045S100MT 10 uH 3.2 A, the one inductor of both converters; the "
-                            "basic and preferred inductors are multilayer chips of 3-50 mA"),
+    "C160404": (
+        "extended",
+        "SM04B-SRSS-TB, the Qwiic / STEMMA QT connector J4; every 4-pin 1 mm SH-style "
+        "part at JLC is extended (live sweep of ~1 100 hits, docs/economy-bom.md)",
+    ),
+    "C168076": (
+        "extended",
+        "FNR6045S100MT 10 uH 3.2 A, the one inductor of both converters; the "
+        "basic and preferred inductors are multilayer chips of 3-50 mA",
+    ),
     # --- extended, through-hole: hand-soldered, no feeder to load ---
     "C464622": ("extended", "Amphenol DIN 41612 C/2 backplane header (THT)"),
     "C2942265": ("extended", "Glgnet 12-port RJ45 block (THT)"),
@@ -59,11 +77,13 @@ PASSIVE_EXCEPTIONS = {"C19077587", "C70590", "C168076"}
 EXTENDED_THT = {"C464622", "C2942265"}
 EXTENDED_SMT_MAX = 7
 # Lines this rework removed. None may come back as a BOM line without the count above moving.
-REMOVED = {"C478093": "MCP4728 DAC, with the six 4-20 mA outputs",
-           "C882648": "TLV9302 op-amp, with the six 4-20 mA outputs",
-           "C38117": "SWPA4030S 10 uH -> the shared FNR6045S100MT (and no longer listed by JLC)",
-           "C83374": "SWPA6045S 15 uH -> the shared FNR6045S100MT (and no longer listed by JLC)",
-           "C2849537": "PNLS6045-100M 10 uH 4.5 A -> FNR6045S100MT C168076 (owner's part number)"}
+REMOVED = {
+    "C478093": "MCP4728 DAC, with the six 4-20 mA outputs",
+    "C882648": "TLV9302 op-amp, with the six 4-20 mA outputs",
+    "C38117": "SWPA4030S 10 uH -> the shared FNR6045S100MT (and no longer listed by JLC)",
+    "C83374": "SWPA6045S 15 uH -> the shared FNR6045S100MT (and no longer listed by JLC)",
+    "C2849537": "PNLS6045-100M 10 uH 4.5 A -> FNR6045S100MT C168076 (owner's part number)",
+}
 
 
 def _bom():
@@ -127,7 +147,8 @@ def test_one_inductor_part_serves_both_converters(m):
     ls = [p for p in m.parts if p.ref.startswith("L")]
     assert {p.lcsc for p in ls} == {"C168076"}
     assert sorted(frozenset(p.nets.values()) for p in ls) == sorted(
-        [frozenset({"DCDC_LP", "VDD_SOC"}), frozenset({"BUCK_PH", "VDD_3V3"})])
+        [frozenset({"DCDC_LP", "VDD_SOC"}), frozenset({"BUCK_PH", "VDD_3V3"})]
+    )
     # HDG sec. 3 for the on-chip DCDC: 4.7-10 uH, Isat > 1 A, ESR < 0.2 Ohm
     assert 4.7e-6 <= buck_comp.L_OUT <= 10e-6
     assert buck_comp.L_ISAT > 1.0 and buck_comp.L_DCR_MAX < 0.2
@@ -157,15 +178,17 @@ def test_the_placed_inductors_hold_the_tps5430_selection_rules_at_the_load_limit
     placed = [p for p in m.parts if p.ref.startswith("L")]
     assert len(placed) == 2
     for p in placed:
-        r = buck_comp.INDUCTORS[p.lcsc]                       # KeyError: a part nobody has rated
+        r = buck_comp.INDUCTORS[p.lcsc]  # KeyError: a part nobody has rated
         assert _uh(p.value) == pytest.approx(r["l"]), (p.ref, p.value)
         low = r["l"] * (1 - r["tol"])
         # K_IND = 0.3 at the load limit needs 9.74 uH: the nominal part clears it, the -20 % part does
         # not (ripple 46 % of the load at that corner, which is inside the peak-current check below)
         assert buck_comp.l_min(vin, vout, 0.3, i_out=buck_comp.I_LOAD_LIMIT) <= r["l"]
         assert 10e-6 <= r["l"] <= 100e-6, "inside the range the datasheet says the part is used with"
+
         def worst(i, low=low):
             return buck_comp.i_peak(vin, vout, i_out=i, l_out=low, f_sw=400e3)
+
         # at the regulator's full 3 A the part FAILS its margin -- said out loud, not hidden
         assert worst(buck_comp.I_OUT_MAX) == pytest.approx(3.57, abs=0.01)
         assert r["isat"] < worst(buck_comp.I_OUT_MAX), "3.2 A < 3.57 A: not a 3 A inductor"
@@ -207,8 +230,9 @@ def test_every_placed_part_is_a_classified_bom_line(m):
     placed = {p.lcsc for p in m.parts if p.lcsc}
     assert placed == set(cls), placed ^ set(cls)
     for kind in ("R", "C"):
-        bad = {(p.ref, p.value) for p in m.parts
-               if p.ref.startswith(kind) and p.lcsc and cls[p.lcsc] != "basic"}
+        bad = {
+            (p.ref, p.value) for p in m.parts if p.ref.startswith(kind) and p.lcsc and cls[p.lcsc] != "basic"
+        }
         assert not bad, bad
 
 
@@ -220,14 +244,14 @@ def test_the_economy_doc_lists_every_line_with_its_class():
         if len(cells) >= 4 and re.fullmatch(r"C\d+", cells[1]) and cells[2] in jlc_class.CLASSES:
             seen[cells[1]] = cells[2]
     want = {r["lcsc"]: r["jlc_class"] for r in _bom()}
-    assert seen == want, {k: (seen.get(k), want.get(k)) for k in set(seen) | set(want)
-                          if seen.get(k) != want.get(k)}
+    assert seen == want, {
+        k: (seen.get(k), want.get(k)) for k in set(seen) | set(want) if seen.get(k) != want.get(k)
+    }
 
 
 # --------------------------------------------------------------- tools/jlc_class.py
 def _hit(code, lib, pref=False, stock=100):
-    return dict(componentCode=code, componentLibraryType=lib, preferredComponentFlag=pref,
-                stockCount=stock)
+    return dict(componentCode=code, componentLibraryType=lib, preferredComponentFlag=pref, stockCount=stock)
 
 
 def test_classify_reads_the_library_type_and_the_preferred_flag():
@@ -239,14 +263,18 @@ def test_classify_reads_the_library_type_and_the_preferred_flag():
 
 
 def test_check_flags_a_wrong_class_and_an_unlisted_part():
-    rows = [dict(lcsc="C1", value="10k", jlc_class="basic"),
-            dict(lcsc="C2", value="tvs", jlc_class="basic"),
-            dict(lcsc="C3", value="gone", jlc_class="extended")]
+    rows = [
+        dict(lcsc="C1", value="10k", jlc_class="basic"),
+        dict(lcsc="C2", value="tvs", jlc_class="basic"),
+        dict(lcsc="C3", value="gone", jlc_class="extended"),
+    ]
     live = {"C1": _hit("C1", "base", stock=7), "C2": _hit("C2", "expand", pref=True)}
     result = jlc_class.check(rows, fetch_fn=live.get)
     assert result[0] == ("C1", "10k", "basic", "basic", 7)
-    assert jlc_class.mismatches(result) == [("C2", "tvs", "basic", "preferred", 100),
-                                            ("C3", "gone", "extended", None, None)]
+    assert jlc_class.mismatches(result) == [
+        ("C2", "tvs", "basic", "preferred", 100),
+        ("C3", "gone", "extended", None, None),
+    ]
 
 
 def test_fetch_picks_the_exact_part_out_of_the_search_hits(monkeypatch):
@@ -276,21 +304,21 @@ def test_fetch_picks_the_exact_part_out_of_the_search_hits(monkeypatch):
 
 def test_main_writes_the_live_class_back(tmp_path, monkeypatch, capsys):
     p = tmp_path / "bom.csv"
-    p.write_text("value,lcsc,jlc_class,rationale\n10k,C1,extended,\"a, b\"\ntvs,C2,basic,x\n")
+    p.write_text('value,lcsc,jlc_class,rationale\n10k,C1,extended,"a, b"\ntvs,C2,basic,x\n')
     live = {"C1": _hit("C1", "base"), "C2": _hit("C2", "expand", pref=True)}
     monkeypatch.setattr(jlc_class, "fetch", live.get)
     assert jlc_class.main(["--csv", str(p)]) == 1
     assert "2 mismatch" in capsys.readouterr().out
     assert jlc_class.main(["--csv", str(p), "--write"]) == 0
-    assert p.read_text() == ("value,lcsc,jlc_class,rationale\n10k,C1,basic,\"a, b\"\n"
-                             "tvs,C2,preferred,x\n")
+    assert p.read_text() == ('value,lcsc,jlc_class,rationale\n10k,C1,basic,"a, b"\ntvs,C2,preferred,x\n')
     assert jlc_class.main(["--csv", str(p)]) == 0
 
 
 # --------------------------------------------------------------- TPS5430, all-ceramic output
 def _between(m, kind, a, b):
-    return [p for p in m.parts if p.ref.startswith(kind) and len(p.nets) == 2
-            and set(p.nets.values()) == {a, b}]
+    return [
+        p for p in m.parts if p.ref.startswith(kind) and len(p.nets) == 2 and set(p.nets.values()) == {a, b}
+    ]
 
 
 def _ohms(p):
@@ -327,8 +355,15 @@ def loop(m):
     assert len(za) == 2
     r3 = buck_comp.parallel(*za)
     rail = [(p.value, p.lcsc) for p in _between(m, "C", "VDD_3V3", "GND")]
-    return dict(r1=r1, r2=r2, r3=r3, c6=_c(m, "VDD_3V3", "BUCK_FB"),
-                c7=_c(m, "BUCK_FB", "BUCK_FB_Z"), c4=_c(m, "BUCK_FB", "GND"), rail=rail)
+    return dict(
+        r1=r1,
+        r2=r2,
+        r3=r3,
+        c6=_c(m, "VDD_3V3", "BUCK_FB"),
+        c7=_c(m, "BUCK_FB", "BUCK_FB_Z"),
+        c4=_c(m, "BUCK_FB", "GND"),
+        rail=rail,
+    )
 
 
 def test_farads_parses_the_bom_values():
@@ -393,9 +428,9 @@ def test_buck_compensation_poles_and_zeros_sit_where_the_datasheet_puts_them(loo
     flc = buck_comp.f_lc(buck_comp.effective_c(loop["rail"]))
     want = buck_comp.targets(3.3, flc)
     got = buck_comp.network(loop["r1"], loop["r2"], loop["r3"], loop["c6"], loop["c7"])
-    assert 2.3 <= got["fz2"] / flc <= 2.7, got["fz2"] / flc         # equation (20) and its band
-    assert 0.6 <= got["fz1"] / flc <= 0.8, got["fz1"] / flc         # equation (19): 0.7
-    assert 0.85 <= got["fp1"] / want["fp1"] <= 1.2, got["fp1"] / want["fp1"]   # TI's own: 1.07
+    assert 2.3 <= got["fz2"] / flc <= 2.7, got["fz2"] / flc  # equation (20) and its band
+    assert 0.6 <= got["fz1"] / flc <= 0.8, got["fz1"] / flc  # equation (19): 0.7
+    assert 0.85 <= got["fp1"] / want["fp1"] <= 1.2, got["fp1"] / want["fp1"]  # TI's own: 1.07
     assert 0 < loop["c4"] <= loop["c6"] / 10 + 1e-15, "C4 must be small against C6"
     # Not TI's example scaled any more (that was for 15 uH): the values are equations (21)-(23)
     # solved for this board's F_LC, each within the tolerance of a 10 % capacitor of the exact
@@ -450,8 +485,9 @@ def test_rs422_idle_pair_reads_mark_through_the_bias_network(m):
         dn = _r(m, f"RX{port}_N", "GND")
         term = _r(m, f"RX{port}_P", f"RX{port}_N")
         assert len(up) == 2 and len(dn) == 2 and len(term) == 1, port
-        assert not _r(m, "VDD_3V3", f"RX{port}_N") and not _r(m, f"RX{port}_P", "GND"), \
+        assert not _r(m, "VDD_3V3", f"RX{port}_N") and not _r(m, f"RX{port}_P", "GND"), (
             "bias polarity: P up, N down = mark"
+        )
         rup, rdn = buck_comp.parallel(*up), buck_comp.parallel(*dn)
         nominal = 3.3 * term[0] / (rup + term[0] + rdn)
         worst = part["vcc_min"] * term[0] * 0.99 / ((rup + rdn) * 1.01 + term[0] * 0.99)

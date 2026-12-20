@@ -4,6 +4,7 @@ Oracles: parse() raises only ValueError; writing the tree back with
 gen.board.dump and parsing again yields the same tree, with quoted strings and
 bare atoms (Sym) kept distinct.
 """
+
 import sys
 
 import atheris

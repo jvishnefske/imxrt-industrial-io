@@ -13,6 +13,7 @@ against the 14 x 14 grid instead (196 balls, no gaps, no duplicates).
 The `kicad_type` and `group` columns are ours, not NXP's: `group` splits the generated symbol
 into units, `kicad_type` is the electrical type ERC sees. See docs/pin-data.md.
 """
+
 import csv
 import re
 import sys
@@ -24,25 +25,55 @@ from gen.balls import split_ball
 # Modelled as power_out so ERC sees the net as driven by the chip.
 LDO_OUT = ("VDD_HIGH_CAP", "VDD_SNVS_CAP", "VDD_USB_CAP", "NVCC_PLL")
 # Supplies fed from the board.
-SUPPLY_IN = ("VDD_SOC_IN", "VDD_HIGH_IN", "VDD_SNVS_IN", "DCDC_IN", "DCDC_IN_Q", "VDDA_ADC_3P3",
-             "NVCC_EMC", "NVCC_GPIO", "NVCC_SD0", "NVCC_SD1")
+SUPPLY_IN = (
+    "VDD_SOC_IN",
+    "VDD_HIGH_IN",
+    "VDD_SNVS_IN",
+    "DCDC_IN",
+    "DCDC_IN_Q",
+    "VDDA_ADC_3P3",
+    "NVCC_EMC",
+    "NVCC_GPIO",
+    "NVCC_SD0",
+    "NVCC_SD1",
+)
 GROUNDS = ("VSS", "DCDC_GND", "NGND_KEL0")
 
 # group -> symbol unit. Order is gen.balls.GROUP_ORDER.
-PAD_GROUP = {"GPIO_EMC": "EMC", "GPIO_AD_B0": "AD_B0", "GPIO_AD_B1": "AD_B1", "GPIO_B0": "B0",
-             "GPIO_B1": "B1", "GPIO_SD_B0": "SD_B0", "GPIO_SD_B1": "SD_B1"}
+PAD_GROUP = {
+    "GPIO_EMC": "EMC",
+    "GPIO_AD_B0": "AD_B0",
+    "GPIO_AD_B1": "AD_B1",
+    "GPIO_B0": "B0",
+    "GPIO_B1": "B1",
+    "GPIO_SD_B0": "SD_B0",
+    "GPIO_SD_B1": "SD_B1",
+}
 
-COLUMNS = ["ball", "name", "power_group", "ball_type", "default_mode", "default_function",
-           "reset_state", "kicad_type", "group", "source"]
+COLUMNS = [
+    "ball",
+    "name",
+    "power_group",
+    "ball_type",
+    "default_mode",
+    "default_function",
+    "reset_state",
+    "kicad_type",
+    "group",
+    "source",
+]
 
-SOURCE = ("NXP IMXRT1060CEC Rev.1 07/2020 Tables 82/83 (10 x 10 mm, 0.65 mm pitch); "
-          "grid cross-checked vs Table 84 and the EasyEDA/LCSC C2990557 symbol")
+SOURCE = (
+    "NXP IMXRT1060CEC Rev.1 07/2020 Tables 82/83 (10 x 10 mm, 0.65 mm pitch); "
+    "grid cross-checked vs Table 84 and the EasyEDA/LCSC C2990557 symbol"
+)
 
 _SUPPLY_ROW = re.compile(r"^\s*([A-Z][A-Z0-9_]{2,})\s{2,}((?:[A-P]\d{1,2}\s*,\s*)*[A-P]\d{1,2})\s{2,}\S")
 # "GPIO_AD_B0_04   F11   NVCC_GPIO   Digital   ALT0   SRC.BOOT.MODE[0]   Input   100 K PD"
 _FUNC_ROW = re.compile(
     r"^\s*([A-Z][A-Z0-9_]+)\s{2,}([A-P]\d{1,2})\s{2,}(\S+(?:\s\S+)?)\s{2,}(\S+)\s{2,}"
-    r"(\S+)\s{2,}(\S+)\s{2,}(\S+)\s{2,}(.+?)\s*$")
+    r"(\S+)\s{2,}(\S+)\s{2,}(\S+)\s{2,}(.+?)\s*$"
+)
 # the no-function rows (clocks, USB, analog) are all em-dashes after the ball
 _BARE_ROW = re.compile(r"^\s*([A-Z][A-Z0-9_]+)\s{2,}([A-P]\d{1,2})\s{2,}[—-]\s")
 
@@ -99,15 +130,31 @@ def build(text):
             raise ValueError(f"duplicate ball {ball}: {seen[ball]} and {name}")
         seen[ball] = name
         pwr, bt, mode, func, rst = ("" if v in ("—", "-") else v for v in (pwr, bt, mode, func, rst))
-        rows.append(dict(ball=ball, name=name, power_group=pwr, ball_type=bt, default_mode=mode,
-                         default_function=func, reset_state=rst,
-                         kicad_type=_kicad_type(name, bt, rst), group=_group(name), source=SOURCE))
+        rows.append(
+            dict(
+                ball=ball,
+                name=name,
+                power_group=pwr,
+                ball_type=bt,
+                default_mode=mode,
+                default_function=func,
+                reset_state=rst,
+                kicad_type=_kicad_type(name, bt, rst),
+                group=_group(name),
+                source=SOURCE,
+            )
+        )
 
     body = text.split("6.1.2", 1)[-1].split("6.2 ", 1)[0]
     for line in body.splitlines():
         m = _SUPPLY_ROW.match(line)
-        if m and (m.group(1) in GROUNDS or m.group(1) in SUPPLY_IN or m.group(1) in LDO_OUT
-                  or m.group(1).startswith("DCDC") or m.group(1) == "GPANAIO"):
+        if m and (
+            m.group(1) in GROUNDS
+            or m.group(1) in SUPPLY_IN
+            or m.group(1) in LDO_OUT
+            or m.group(1).startswith("DCDC")
+            or m.group(1) == "GPANAIO"
+        ):
             for ball in re.split(r"\s*,\s*", m.group(2)):
                 emit(ball, m.group(1), pwr=m.group(1), bt="POWER")
             continue

@@ -20,21 +20,29 @@ def build_symbol(rows, name="MIMXRT1062CVL5B", split_max=60):
     units, n = {}, 1
     for g in order:
         grp = sorted(by_group[g], key=lambda r: (r["name"], _ball_key(r["ball"])))
-        chunks = [grp[i:i + split_max] for i in range(0, len(grp), split_max)]
+        chunks = [grp[i : i + split_max] for i in range(0, len(grp), split_max)]
         for i, ch in enumerate(chunks):
             pins = [Pin(r["ball"], r["name"], r["kicad_type"]) for r in ch]
             placed, rect = layout_two_sided(pins)
             label = g if len(chunks) == 1 else f"{g} {i + 1}"
             units[n] = Unit(placed, rect, label)
             n += 1
-    return SymbolDef(name, "U", units, value=name,
-                     footprint=f"imx8nano:{footprint.NAME}",
-                     description="NXP i.MX RT1062 Cortex-M7, MAPBGA-196 10x10mm 0.65mm (generated; units: "
-                                 + ", ".join(u.label for u in units.values()) + ")",
-                     datasheet="https://www.nxp.com/docs/en/data-sheet/IMXRT1060IEC.pdf")
+    return SymbolDef(
+        name,
+        "U",
+        units,
+        value=name,
+        footprint=f"imx8nano:{footprint.NAME}",
+        description="NXP i.MX RT1062 Cortex-M7, MAPBGA-196 10x10mm 0.65mm (generated; units: "
+        + ", ".join(u.label for u in units.values())
+        + ")",
+        datasheet="https://www.nxp.com/docs/en/data-sheet/IMXRT1060IEC.pdf",
+    )
 
 
 def emit_symbol_lib(rows, name="MIMXRT1062CVL5B", **kw):
     s = build_symbol(rows, name, **kw)
-    return (f'(kicad_symbol_lib (version {LIB_VERSION}) (generator "imx8nano-gen") '
-            f'(generator_version "0.1")\n{symbol_text(s)}\n)\n')
+    return (
+        f'(kicad_symbol_lib (version {LIB_VERSION}) (generator "imx8nano-gen") '
+        f'(generator_version "0.1")\n{symbol_text(s)}\n)\n'
+    )

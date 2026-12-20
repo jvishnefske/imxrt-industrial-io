@@ -1,4 +1,5 @@
 """tools/inductor_margin.py: the C168076 margin numbers of docs/inductor-margin.md, pinned."""
+
 import sys
 from pathlib import Path
 
@@ -15,10 +16,10 @@ def test_full_load_exceeds_isat_and_irms():
     r = im.row(3.0, "worst")
     assert r["peak"] == pytest.approx(3.57, abs=0.01)
     assert r["rms"] == pytest.approx(3.01, abs=0.02)
-    assert r["isat_margin"] < 1.0 < bc.SAT_MARGIN       # saturates, and far from the 20 % rule
-    assert r["irms_margin"] < 1.0                       # 2.45 A rating against 3.0 A
+    assert r["isat_margin"] < 1.0 < bc.SAT_MARGIN  # saturates, and far from the 20 % rule
+    assert r["irms_margin"] < 1.0  # 2.45 A rating against 3.0 A
     assert not im.ok(r)
-    assert im.row(3.0, "nominal")["peak"] == pytest.approx(3.356, abs=0.005)   # 24 V, 10 uH, 500 kHz
+    assert im.row(3.0, "nominal")["peak"] == pytest.approx(3.356, abs=0.005)  # 24 V, 10 uH, 500 kHz
 
 
 def test_firmware_limit_holds_the_rules():
@@ -47,26 +48,34 @@ def test_no_inductance_rescues_a_3p2_amp_part():
 
 def test_replacement_ratings_carry_full_load():
     assert not im.clears_full_load(3.2, 2.45)
-    assert im.clears_full_load(4.5, 4.5)                # PNLS6045-100M as JLC lists it
-    assert not im.clears_full_load(4.5, 2.7)            # Isat alone is not enough: Irms 3.01 A
+    assert im.clears_full_load(4.5, 4.5)  # PNLS6045-100M as JLC lists it
+    assert not im.clears_full_load(4.5, 2.7)  # Isat alone is not enough: Irms 3.01 A
 
 
 def test_amps_parses_jlc_units():
     assert im.amps("3.5A") == 3.5
     assert im.amps("780mA") == pytest.approx(0.78)
-    assert im.amps("780.0") == pytest.approx(0.78)      # bare number above 50: milliamps
+    assert im.amps("780.0") == pytest.approx(0.78)  # bare number above 50: milliamps
     assert im.amps("4.5") == 4.5
     assert im.amps("-") is None and im.amps(None) is None
 
 
 def _hit(code, mpn, lib, pref, isat, irms, price, size="SMD,6x6mm", ind="10uH", kind="Power Inductors"):
-    return dict(componentCode=code, componentModelEn=mpn, componentLibraryType=lib,
-                preferredComponentFlag=pref, stockCount=100, componentTypeEn=kind,
-                componentSpecificationEn=size, componentPrices=[dict(productPrice=price)],
-                attributes=[
-                    dict(attribute_name_en="Inductance", attribute_value_name=ind),
-                    dict(attribute_name_en="Current - Saturation(Isat)", attribute_value_name=isat),
-                    dict(attribute_name_en="Current Rating", attribute_value_name=irms)])
+    return dict(
+        componentCode=code,
+        componentModelEn=mpn,
+        componentLibraryType=lib,
+        preferredComponentFlag=pref,
+        stockCount=100,
+        componentTypeEn=kind,
+        componentSpecificationEn=size,
+        componentPrices=[dict(productPrice=price)],
+        attributes=[
+            dict(attribute_name_en="Inductance", attribute_value_name=ind),
+            dict(attribute_name_en="Current - Saturation(Isat)", attribute_value_name=isat),
+            dict(attribute_name_en="Current Rating", attribute_value_name=irms),
+        ],
+    )
 
 
 CANNED = [

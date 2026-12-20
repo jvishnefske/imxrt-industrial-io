@@ -17,6 +17,7 @@ grep: every such page contains the string "Extended Part" in its navigation text
 This needs the network, so it is a tool and not part of `just check`; tests/test_economy.py
 tests the classification and comparison logic against canned replies.
 """
+
 import argparse
 import csv
 import io
@@ -28,8 +29,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 CSV = ROOT / "bom/unique_parts.csv"
-URL = ("https://jlcpcb.com/api/overseas-pcb-order/v1/shoppingCart/smtGood/"
-       "selectSmtComponentList")
+URL = "https://jlcpcb.com/api/overseas-pcb-order/v1/shoppingCart/smtGood/selectSmtComponentList"
 CLASSES = ("basic", "preferred", "extended")
 
 
@@ -43,8 +43,9 @@ def classify(entry):
 def fetch(lcsc, tries=5, opener=urllib.request.urlopen):
     """The search hit whose part number is exactly `lcsc`, or None if JLC does not list it."""
     body = json.dumps({"keyword": lcsc, "currentPage": 1, "pageSize": 25}).encode()
-    req = urllib.request.Request(URL, data=body, headers={"Content-Type": "application/json",
-                                                          "User-Agent": "Mozilla/5.0"})
+    req = urllib.request.Request(
+        URL, data=body, headers={"Content-Type": "application/json", "User-Agent": "Mozilla/5.0"}
+    )
     for attempt in range(tries):
         try:
             with opener(req, timeout=40) as r:
@@ -63,8 +64,15 @@ def check(rows, fetch_fn=None):
     out = []
     for r in rows:
         hit = fetch_fn(r["lcsc"])
-        out.append((r["lcsc"], r["value"], r.get("jlc_class", ""),
-                    classify(hit) if hit else None, hit["stockCount"] if hit else None))
+        out.append(
+            (
+                r["lcsc"],
+                r["value"],
+                r.get("jlc_class", ""),
+                classify(hit) if hit else None,
+                hit["stockCount"] if hit else None,
+            )
+        )
     return out
 
 
@@ -83,8 +91,10 @@ def main(argv=None):
     result = check(rows)
     for lcsc, value, have, live, stock in result:
         flag = "" if have == live else "   <-- CSV says %r" % have
-        print(f"{lcsc:11} {live or 'NOT LISTED':10} stock {stock if stock is not None else '-':>9}"
-              f"  {value}{flag}")
+        print(
+            f"{lcsc:11} {live or 'NOT LISTED':10} stock {stock if stock is not None else '-':>9}"
+            f"  {value}{flag}"
+        )
     bad = mismatches(result)
     if a.write:
         for r, (_l, _v, _have, live, _s) in zip(rows, result):

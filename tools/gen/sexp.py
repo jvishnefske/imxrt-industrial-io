@@ -1,4 +1,5 @@
 """Minimal KiCad s-expression reader/writer (no third-party deps)."""
+
 import re
 
 _TOK = re.compile(r'\s*(?:(\()|(\))|"((?:[^"\\]|\\.)*)"|([^\s()"]+))')

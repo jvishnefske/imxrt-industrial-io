@@ -20,6 +20,7 @@ Sources, all primary unless marked:
   PHY  Micrel/Microchip KSZ8081MNX/KSZ8081RNB Rev.1.4 19-Aug-2015 (pin + strapping tables)
   FW   ~/src/middleware/firmware-imxrt + board-pins (the firmware this board must run)
 """
+
 import fieldmap
 
 # ------------------------------------------------------- field I/O channel counts
@@ -65,10 +66,13 @@ DI_PADS = fieldmap.assign("DI", [f"GPIO_EMC_{i}" for i in range(14, 32)])
 # FLEXPWM4 A2/A3 but are neither a pair nor free of the XBAR inputs the BGA's escape needs, and
 # LPI2C1's SD_B1 pair went to the Qwiic bus). Which pad drives which port contact is
 # `fieldmap.assign`'s answer, like the other groups.
-AO_PWM = {   # pad -> (ALT number, function)
-    "GPIO_EMC_33": (1, "FLEXPWM3_PWMA02"), "GPIO_EMC_34": (1, "FLEXPWM3_PWMB02"),
-    "GPIO_EMC_38": (1, "FLEXPWM1_PWMA03"), "GPIO_EMC_39": (1, "FLEXPWM1_PWMB03"),
-    "GPIO_AD_B0_00": (0, "FLEXPWM2_PWMA03"), "GPIO_AD_B0_01": (0, "FLEXPWM2_PWMB03"),
+AO_PWM = {  # pad -> (ALT number, function)
+    "GPIO_EMC_33": (1, "FLEXPWM3_PWMA02"),
+    "GPIO_EMC_34": (1, "FLEXPWM3_PWMB02"),
+    "GPIO_EMC_38": (1, "FLEXPWM1_PWMA03"),
+    "GPIO_EMC_39": (1, "FLEXPWM1_PWMB03"),
+    "GPIO_AD_B0_00": (0, "FLEXPWM2_PWMA03"),
+    "GPIO_AD_B0_01": (0, "FLEXPWM2_PWMB03"),
 }
 AO_PADS = fieldmap.assign("AO", list(AO_PWM))
 
@@ -101,9 +105,13 @@ AO_PADS = fieldmap.assign("AO", list(AO_PWM))
 # J7 contact it reads, not on the pad with the matching index. The three fields travel together, so
 # the (instance, channel) a given AIn reads changes with the permutation and stays unique.
 ADC_PADS = fieldmap.assign(
-    "AI", ([(f"GPIO_AD_B1_{i:02d}", f"GPIO1_IO{16 + i}", f"ADC1_IN{5 + i}") for i in range(11)]
-           + [(f"GPIO_AD_B1_{11 + i}", f"GPIO1_IO{27 + i}", f"ADC2_IN{i}") for i in range(5)]),
-    key=lambda t: t[0])
+    "AI",
+    (
+        [(f"GPIO_AD_B1_{i:02d}", f"GPIO1_IO{16 + i}", f"ADC1_IN{5 + i}") for i in range(11)]
+        + [(f"GPIO_AD_B1_{11 + i}", f"GPIO1_IO{27 + i}", f"ADC2_IN{i}") for i in range(5)]
+    ),
+    key=lambda t: t[0],
+)
 
 # ---------------------------------------------------------------- pin map
 # pad -> (net, "ALTn function", why). ALT numbers are checked against data/rt1062_pinmux.csv by
@@ -148,11 +156,14 @@ PINMAP = {
     # not have, so card detect is a polled GPIO (docs/rt1062-pinmap.md).
     "GPIO_AD_B0_14": ("SD_CD_B", "ALT5 GPIO1_IO14", "microSD card detect, polled GPIO"),
     # --- field digital I/O: the whole EMC bank except the SMBus pair, the spare tail and MDIO ---
-    **{pad: (f"DO{i}_G", f"ALT5 GPIO4_IO{pad[9:]}", f"field digital out {i} gate")
-       for i, pad in enumerate(DO_PADS)},
+    **{
+        pad: (f"DO{i}_G", f"ALT5 GPIO4_IO{pad[9:]}", f"field digital out {i} gate")
+        for i, pad in enumerate(DO_PADS)
+    },
     # _N: the 74HC14 Schmitt front end inverts, so a closed field contact reads 0 (docs/field-io.md)
-    **{pad: (f"DI{i}_N", f"ALT5 GPIO4_IO{pad[9:]}", f"field digital in {i}")
-       for i, pad in enumerate(DI_PADS)},
+    **{
+        pad: (f"DI{i}_N", f"ALT5 GPIO4_IO{pad[9:]}", f"field digital in {i}") for i, pad in enumerate(DI_PADS)
+    },
     # Backplane SMBus on native LPI2C4. These are the only LPI2C4 pads this board can use -- the
     # alternates are GPIO_AD_B0_12/13, which the boot ROM owns -- so they are also the reason the
     # digital-output field is split (see DO_PADS above).
@@ -191,12 +202,19 @@ PINMAP = {
     "GPIO_AD_B0_02": ("CAN2_TX", "ALT0 FLEXCAN2_TX", "field CAN bus 2 transmit (port 2)"),
     "GPIO_AD_B0_03": ("CAN2_RX", "ALT0 FLEXCAN2_RX", "field CAN bus 2 receive"),
     # --- 4-20 mA outputs: one FlexPWM pad each, filtered to the loop driver's setpoint ---
-    **{pad: (f"AO{i}_PWM", f"ALT{AO_PWM[pad][0]} {AO_PWM[pad][1]}",
-             f"4-20 mA output {i} setpoint, 12-bit PWM")
-       for i, pad in enumerate(AO_PADS)},
+    **{
+        pad: (
+            f"AO{i}_PWM",
+            f"ALT{AO_PWM[pad][0]} {AO_PWM[pad][1]}",
+            f"4-20 mA output {i} setpoint, 12-bit PWM",
+        )
+        for i, pad in enumerate(AO_PADS)
+    },
     # --- 4-20 mA inputs on the on-chip 12-bit ADCs (ADC_PADS above) ---
-    **{pad: (f"AI{i}_S", f"ALT5 {gpio}", f"4-20 mA input {i} shunt tap, {ch}")
-       for i, (pad, gpio, ch) in enumerate(ADC_PADS[:N_AI])},
+    **{
+        pad: (f"AI{i}_S", f"ALT5 {gpio}", f"4-20 mA input {i} shunt tap, {ch}")
+        for i, (pad, gpio, ch) in enumerate(ADC_PADS[:N_AI])
+    },
 }
 
 # Boot configuration straps BT_CFG[11:0] = GPIO_B0_04..15 (HDG Figure 4). All pulled low, i.e.
@@ -211,7 +229,8 @@ BT_CFG_PADS = [f"GPIO_B0_{4 + i:02d}" for i in range(12)]
 # capacity. Nothing else may use any of it.
 RESERVED = {
     # the one CAN-FD-capable FlexCAN instance; FlexCAN1/2 are classic CAN only
-    "GPIO_EMC_36": "FLEXCAN3_TX (ALT9, CAN-FD)", "GPIO_EMC_37": "FLEXCAN3_RX (ALT9, CAN-FD)",
+    "GPIO_EMC_36": "FLEXCAN3_TX (ALT9, CAN-FD)",
+    "GPIO_EMC_37": "FLEXCAN3_RX (ALT9, CAN-FD)",
 }
 
 # Supply balls -> board net. Everything the board drives is 3.3 V: this part has one GPIO voltage
@@ -219,29 +238,57 @@ RESERVED = {
 # there is no 1.8 V rail anywhere and no level translation (contrast the i.MX 8M Nano's
 # NVCC_I2C = 1.8 V, which forced bit-banged 3.3 V buses).
 POWER_NET = {
-    "DCDC_IN": "VDD_3V3", "DCDC_IN_Q": "VDD_3V3",
-    "VDD_HIGH_IN": "VDD_3V3", "VDD_SNVS_IN": "VDD_3V3", "VDDA_ADC_3P3": "VDD_3V3",
-    "NVCC_EMC": "VDD_3V3", "NVCC_GPIO": "VDD_3V3", "NVCC_SD0": "VDD_3V3", "NVCC_SD1": "VDD_3V3",
+    "DCDC_IN": "VDD_3V3",
+    "DCDC_IN_Q": "VDD_3V3",
+    "VDD_HIGH_IN": "VDD_3V3",
+    "VDD_SNVS_IN": "VDD_3V3",
+    "VDDA_ADC_3P3": "VDD_3V3",
+    "NVCC_EMC": "VDD_3V3",
+    "NVCC_GPIO": "VDD_3V3",
+    "NVCC_SD0": "VDD_3V3",
+    "NVCC_SD1": "VDD_3V3",
     "VDD_SOC_IN": "VDD_SOC",
-    "DCDC_LP": "DCDC_LP", "DCDC_SENSE": "VDD_SOC", "DCDC_PSWITCH": "DCDC_PSW",
+    "DCDC_LP": "DCDC_LP",
+    "DCDC_SENSE": "VDD_SOC",
+    "DCDC_PSWITCH": "DCDC_PSW",
     # on-chip LDO outputs: decoupling only, never driven (DS sec. 4.2.2)
-    "VDD_HIGH_CAP": "VDD_HIGH_CAP", "VDD_SNVS_CAP": "VDD_SNVS_CAP",
-    "VDD_USB_CAP": "VDD_USB_CAP", "NVCC_PLL": "NVCC_PLL",
+    "VDD_HIGH_CAP": "VDD_HIGH_CAP",
+    "VDD_SNVS_CAP": "VDD_SNVS_CAP",
+    "VDD_USB_CAP": "VDD_USB_CAP",
+    "NVCC_PLL": "NVCC_PLL",
     # grounds
-    "VSS": "GND", "DCDC_GND": "GND", "NGND_KEL0": "GND",
+    "VSS": "GND",
+    "DCDC_GND": "GND",
+    "NGND_KEL0": "GND",
 }
 
 # Non-pad signals.
 SIGNAL_NET = {
-    "XTALI": "XTAL24_I", "XTALO": "XTAL24_O",
-    "RTC_XTALI": "XTAL32_I", "RTC_XTALO": "XTAL32_O",
-    "POR_B": "POR_B", "ONOFF": "ONOFF", "WAKEUP": "WAKEUP", "TEST_MODE": "TEST_MODE",
-    "USB_OTG1_DP": "USB_DP_SOC", "USB_OTG1_DN": "USB_DN_SOC", "USB_OTG1_VBUS": "USB_VBUS",
+    "XTALI": "XTAL24_I",
+    "XTALO": "XTAL24_O",
+    "RTC_XTALI": "XTAL32_I",
+    "RTC_XTALO": "XTAL32_O",
+    "POR_B": "POR_B",
+    "ONOFF": "ONOFF",
+    "WAKEUP": "WAKEUP",
+    "TEST_MODE": "TEST_MODE",
+    "USB_OTG1_DP": "USB_DP_SOC",
+    "USB_OTG1_DN": "USB_DN_SOC",
+    "USB_OTG1_VBUS": "USB_VBUS",
 }
 # Must stay unconnected: DS Table 3 / HDG Table 10 #3-#5.
-NC_SIGNALS = ("GPANAIO", "CCM_CLK1_P", "CCM_CLK1_N", "USB_OTG1_CHD_B",
-              "USB_OTG2_DP", "USB_OTG2_DN", "USB_OTG2_VBUS",
-              "PMIC_ON_REQ", "PMIC_STBY_REQ", "JTAG_TRSTB")
+NC_SIGNALS = (
+    "GPANAIO",
+    "CCM_CLK1_P",
+    "CCM_CLK1_N",
+    "USB_OTG1_CHD_B",
+    "USB_OTG2_DP",
+    "USB_OTG2_DN",
+    "USB_OTG2_VBUS",
+    "PMIC_ON_REQ",
+    "PMIC_STBY_REQ",
+    "JTAG_TRSTB",
+)
 
 # HDG Table 2 "Power supply decoupling recommendations" (min qty). 0.22 uF and 4.7 uF in 0402 as
 # the table's footnotes require; 22 uF in 0805 (the table allows 0603/0805/1206).
@@ -285,15 +332,14 @@ def build(ctx):
         elif name in BT_CFG_PADS:
             nets[r["ball"]] = f"BT_CFG{BT_CFG_PADS.index(name)}"
         elif name in RESERVED or name.startswith("GPIO_"):
-            nets[r["ball"]] = "NC"          # spare pad, or reserved for the field-I/O merge
+            nets[r["ball"]] = "NC"  # spare pad, or reserved for the field-I/O merge
         else:
             unmapped.append(name)
             nets[r["ball"]] = "NC"
     assert not unmapped, unmapped
 
     mcu = add(K["mcu"], "U1", ctx.mcu_sym.name, nets, (0, 0), MPN="MIMXRT1062CVL5B")
-    mcu.unit_pos = {i + 1: (60 + 70 * (i % 4), 80 + 150 * (i // 4))
-                    for i in range(len(ctx.mcu_sym.units))}
+    mcu.unit_pos = {i + 1: (60 + 70 * (i % 4), 80 + 150 * (i // 4)) for i in range(len(ctx.mcu_sym.units))}
 
     # =============================================================== decoupling (HDG Table 2)
     y = 40
@@ -317,8 +363,9 @@ def build(ctx):
     # =============================================================== clocks (HDG Table 4)
     CX, CY = 400, DY + 24
     x4 = ic("Crystal_4P", "Y", ["1|1:passive", "2|2:passive", "3|3:passive", "4|4:passive"])
-    place(K["x24"], "Y1", "Crystal_4P", x4,
-          {"1": "XTAL24_I", "2": "GND", "3": "XTAL24_O", "4": "GND"}, (CX, CY))
+    place(
+        K["x24"], "Y1", "Crystal_4P", x4, {"1": "XTAL24_I", "2": "GND", "3": "XTAL24_O", "4": "GND"}, (CX, CY)
+    )
     cap("XTAL24_I", "15p", (CX + 20, CY))
     cap("XTAL24_O", "15p", (CX + 32, CY))
     # HDG Table 4 #2: bias XTALI with 2.2 M to GND, mounted close to the ball. 2 M is the nearest
@@ -334,7 +381,7 @@ def build(ctx):
     # POR_B has an on-chip 100 k pull-up into the SNVS domain; HDG Table 10 #1 says an external
     # pull-up must go to VDD_SNVS_IN, which is VDD_3V3 here, or it leaks in SNVS mode.
     res("10k", "POR_B", "VDD_3V3", (RX, RY))
-    res("10k", "ONOFF", "VDD_3V3", (RX + 12, RY))      # on-chip pull-up too; series R per HDG #2
+    res("10k", "ONOFF", "VDD_3V3", (RX + 12, RY))  # on-chip pull-up too; series R per HDG #2
     res("10k", "WAKEUP", "VDD_3V3", (RX + 24, RY))
     # TEST_MODE: HDG Table 10 #3 allows float or a tie to GND. It has an on-chip pull-down; the
     # external 4k7 reinforces it for a board that lives in a 24 V cabinet, and keeps the pad off
@@ -347,11 +394,17 @@ def build(ctx):
     # logic 1 through 4k7, which HDG Table 9 #2 prefers over 10k in high-noise environments:
     # BOOT_MODE[1:0] = 0b10 = internal boot.
     res("4k7", "BOOT_MODE1", "VDD_3V3", (BX + 12, BY))
-    res("0R", "BOOT_MODE1", "GND", (BX + 24, BY), dnp=True,
-        Note="DNP: fit and lift the 4k7 for BOOT_MODE=0b00 (boot from fuses)")
+    res(
+        "0R",
+        "BOOT_MODE1",
+        "GND",
+        (BX + 24, BY),
+        dnp=True,
+        Note="DNP: fit and lift the 4k7 for BOOT_MODE=0b00 (boot from fuses)",
+    )
     for i in range(12):
         res("10k", f"BT_CFG{i}", "GND", (BX + 40 + 12 * (i % 6), BY + 14 * (i // 6)))
-    res("4k7", "JTAG_MOD", "GND", (BX, BY + 32))       # HDG Table 6 #3
+    res("4k7", "JTAG_MOD", "GND", (BX, BY + 32))  # HDG Table 6 #3
     # HDG Table 8 #1: 10k pull-ups on LPUART1 so the ROM's serial downloader does not see a false
     # start while the port is open-circuit.
     res("10k", "CONSOLE_TXD", "VDD_3V3", (BX + 12, BY + 32))
@@ -360,15 +413,40 @@ def build(ctx):
     # =============================================================== FlexSPI boot flash
     # W25Q128JVSIQ, SOIC-8 208 mil, 3.0-3.6 V, 133 MHz, quad SPI. Standard serial-NOR pinout.
     FX, FY = 700, 40
-    fl = ic("W25Q128JV", "U", ["1|CS_B:input", "2|IO1:bidirectional", "3|IO2:bidirectional",
-                               "4|GND:power_in", "5|IO0:bidirectional", "6|CLK:input",
-                               "7|IO3:bidirectional", "8|VCC:power_in"])
-    place(K["flash"], "U3", "W25Q128JV", fl,
-          {"CS_B": "FLASH_CS_B", "CLK": "FLASH_SCLK", "IO0": "FLASH_D0", "IO1": "FLASH_D1",
-           "IO2": "FLASH_D2", "IO3": "FLASH_D3", "VCC": "VDD_3V3", "GND": "GND"}, (FX, FY))
+    fl = ic(
+        "W25Q128JV",
+        "U",
+        [
+            "1|CS_B:input",
+            "2|IO1:bidirectional",
+            "3|IO2:bidirectional",
+            "4|GND:power_in",
+            "5|IO0:bidirectional",
+            "6|CLK:input",
+            "7|IO3:bidirectional",
+            "8|VCC:power_in",
+        ],
+    )
+    place(
+        K["flash"],
+        "U3",
+        "W25Q128JV",
+        fl,
+        {
+            "CS_B": "FLASH_CS_B",
+            "CLK": "FLASH_SCLK",
+            "IO0": "FLASH_D0",
+            "IO1": "FLASH_D1",
+            "IO2": "FLASH_D2",
+            "IO3": "FLASH_D3",
+            "VCC": "VDD_3V3",
+            "GND": "GND",
+        },
+        (FX, FY),
+    )
     cap("VDD_3V3", "100n", (FX + 60, FY))
     cap("VDD_3V3", "1u", (FX + 72, FY))
-    res("10k", "FLASH_CS_B", "VDD_3V3", (FX + 84, FY))   # keep /CS high while the MCU is in reset
+    res("10k", "FLASH_CS_B", "VDD_3V3", (FX + 84, FY))  # keep /CS high while the MCU is in reset
 
     # =============================================================== Ethernet PHY (no jack)
     # The HR911130A magjack (J1) is NOT on this card: the four MDI contacts, the two centre taps and
@@ -384,33 +462,88 @@ def build(ctx):
     # exactly what ~/src/middleware/firmware-imxrt/src/enet.rs does on the EVKB, verified on
     # hardware there. That removes the PHY's own 25 MHz crystal from the BOM.
     QX, QY = 700, 200
-    phy = ic("KSZ8081RNBCA", "U", [
-        "1|GND:power_in", "2|VDD_1V2:power_out", "3|VDDA_3V3:power_in",
-        "4|RXM:bidirectional", "5|RXP:bidirectional", "6|TXM:bidirectional", "7|TXP:bidirectional",
-        "8|XO:output", "9|XI:input", "10|REXT:passive", "11|MDIO:bidirectional", "12|MDC:input",
-        "13|PHYAD0:bidirectional", "14|PHYAD1:bidirectional", "15|RXD1:output", "16|RXD0:output",
-        "17|VDDIO:power_in", "18|CRS_DV:output", "19|REF_CLK:output", "20|RXER:output",
-        "21|INTRP:open_collector", "22|NC1:no_connect", "23|TXEN:input", "24|TXD0:input",
-        "25|TXD1:input", "26|NC2:no_connect", "27|NC3:no_connect", "28|CONFIG0:bidirectional",
-        "29|CONFIG1:bidirectional", "30|LED0:output", "31|LED1:output", "32|RST_B:input",
-        "EP|EP:power_in"])
-    place(K["phy"], "U2", "KSZ8081RNBCA", phy, {
-        "GND": "GND", "EP": "GND", "VDD_1V2": "PHY_VDD1V2", "VDDA_3V3": "VDD_3V3", "VDDIO": "VDD_3V3",
-        "TXP": "ETH_TXP", "TXM": "ETH_TXN", "RXP": "ETH_RXP", "RXM": "ETH_RXN",
-        "XI": "RMII_REFCLK", "REXT": "PHY_REXT",
-        "MDC": "ENET_MDC", "MDIO": "ENET_MDIO", "RST_B": "PHY_RST_B", "INTRP": "PHY_INT_B",
-        "TXD0": "RMII_TXD0", "TXD1": "RMII_TXD1", "TXEN": "RMII_TXEN",
-        "RXD0": "RMII_RXD0", "RXD1": "RMII_RXD1", "CRS_DV": "RMII_CRS_DV", "RXER": "RMII_RXER",
-        "PHYAD0": "PHY_AD0", "PHYAD1": "PHY_AD1", "CONFIG0": "PHY_CONFIG0",
-        "LED0": "ETH_LED_G", "LED1": "ETH_LED_Y",
-    }, (QX, QY),
+    phy = ic(
+        "KSZ8081RNBCA",
+        "U",
+        [
+            "1|GND:power_in",
+            "2|VDD_1V2:power_out",
+            "3|VDDA_3V3:power_in",
+            "4|RXM:bidirectional",
+            "5|RXP:bidirectional",
+            "6|TXM:bidirectional",
+            "7|TXP:bidirectional",
+            "8|XO:output",
+            "9|XI:input",
+            "10|REXT:passive",
+            "11|MDIO:bidirectional",
+            "12|MDC:input",
+            "13|PHYAD0:bidirectional",
+            "14|PHYAD1:bidirectional",
+            "15|RXD1:output",
+            "16|RXD0:output",
+            "17|VDDIO:power_in",
+            "18|CRS_DV:output",
+            "19|REF_CLK:output",
+            "20|RXER:output",
+            "21|INTRP:open_collector",
+            "22|NC1:no_connect",
+            "23|TXEN:input",
+            "24|TXD0:input",
+            "25|TXD1:input",
+            "26|NC2:no_connect",
+            "27|NC3:no_connect",
+            "28|CONFIG0:bidirectional",
+            "29|CONFIG1:bidirectional",
+            "30|LED0:output",
+            "31|LED1:output",
+            "32|RST_B:input",
+            "EP|EP:power_in",
+        ],
+    )
+    place(
+        K["phy"],
+        "U2",
+        "KSZ8081RNBCA",
+        phy,
+        {
+            "GND": "GND",
+            "EP": "GND",
+            "VDD_1V2": "PHY_VDD1V2",
+            "VDDA_3V3": "VDD_3V3",
+            "VDDIO": "VDD_3V3",
+            "TXP": "ETH_TXP",
+            "TXM": "ETH_TXN",
+            "RXP": "ETH_RXP",
+            "RXM": "ETH_RXN",
+            "XI": "RMII_REFCLK",
+            "REXT": "PHY_REXT",
+            "MDC": "ENET_MDC",
+            "MDIO": "ENET_MDIO",
+            "RST_B": "PHY_RST_B",
+            "INTRP": "PHY_INT_B",
+            "TXD0": "RMII_TXD0",
+            "TXD1": "RMII_TXD1",
+            "TXEN": "RMII_TXEN",
+            "RXD0": "RMII_RXD0",
+            "RXD1": "RMII_RXD1",
+            "CRS_DV": "RMII_CRS_DV",
+            "RXER": "RMII_RXER",
+            "PHYAD0": "PHY_AD0",
+            "PHYAD1": "PHY_AD1",
+            "CONFIG0": "PHY_CONFIG0",
+            "LED0": "ETH_LED_G",
+            "LED1": "ETH_LED_Y",
+        },
+        (QX, QY),
         TODO="XO (8) and REF_CLK (19) are no-connects in 50 MHz RMII mode (KSZ8081 datasheet "
-             "pins 8/9/19); QFN-32 exposed-pad size 3.1x3.1 mm assumed from the stock footprint")
-    cap("PHY_VDD1V2", "4u7", (QX + 60, QY))        # datasheet: 2.2 uF + 0.1 uF on the 1.2 V output
+        "pins 8/9/19); QFN-32 exposed-pad size 3.1x3.1 mm assumed from the stock footprint",
+    )
+    cap("PHY_VDD1V2", "4u7", (QX + 60, QY))  # datasheet: 2.2 uF + 0.1 uF on the 1.2 V output
     cap("PHY_VDD1V2", "100n", (QX + 72, QY))
-    cap("VDD_3V3", "1u", (QX + 84, QY))            # VDDA_3.3
+    cap("VDD_3V3", "1u", (QX + 84, QY))  # VDDA_3.3
     cap("VDD_3V3", "100n", (QX + 96, QY))
-    cap("VDD_3V3", "100n", (QX + 108, QY))         # VDDIO
+    cap("VDD_3V3", "100n", (QX + 108, QY))  # VDDIO
     # REXT = 6.49k (datasheet pin 10). 4k7 + 1k5 + 2 x 120R = 6.44k, -0.8 %.
     res("4k7", "PHY_REXT", "PHY_REXT_A", (QX + 60, QY + 14))
     res("1k5", "PHY_REXT_A", "PHY_REXT_B", (QX + 72, QY + 14))
@@ -441,14 +574,16 @@ def build(ctx):
     #
     # Nothing is terminated here. There is no Bob-Smith network and no magnetics on this card: the
     # MDI pairs are PHY-side only, which is the whole point of leaving the decision open.
-    ETH_PADS = [("TP1", "ETH_TXP", "MDI0+ : TX pair, pin 1/2 of a future 8P8C"),
-                ("TP2", "ETH_TXN", "MDI0- : TX pair, pin 1/2 of a future 8P8C"),
-                ("TP3", "ETH_RXP", "MDI1+ : RX pair, pin 3/6 of a future 8P8C"),
-                ("TP4", "ETH_RXN", "MDI1- : RX pair, pin 3/6 of a future 8P8C"),
-                ("TP5", "VDD_3V3", "magjack chip-side centre tap (HR911130A pin 1)"),
-                ("TP6", "GND", "magjack line-side centre tap / shield (HR911130A pins 10, SH)"),
-                ("TP7", "ETH_LED_G", "KSZ8081 LED0 sink: link/act green, needs its own series R"),
-                ("TP8", "ETH_LED_Y", "KSZ8081 LED1 sink: speed yellow, needs its own series R")]
+    ETH_PADS = [
+        ("TP1", "ETH_TXP", "MDI0+ : TX pair, pin 1/2 of a future 8P8C"),
+        ("TP2", "ETH_TXN", "MDI0- : TX pair, pin 1/2 of a future 8P8C"),
+        ("TP3", "ETH_RXP", "MDI1+ : RX pair, pin 3/6 of a future 8P8C"),
+        ("TP4", "ETH_RXN", "MDI1- : RX pair, pin 3/6 of a future 8P8C"),
+        ("TP5", "VDD_3V3", "magjack chip-side centre tap (HR911130A pin 1)"),
+        ("TP6", "GND", "magjack line-side centre tap / shield (HR911130A pins 10, SH)"),
+        ("TP7", "ETH_LED_G", "KSZ8081 LED0 sink: link/act green, needs its own series R"),
+        ("TP8", "ETH_LED_Y", "KSZ8081 LED1 sink: speed yellow, needs its own series R"),
+    ]
     for i, (ref, net, why) in enumerate(ETH_PADS):
         testpad(ref, net, (QX + 160 + 14 * (i % 4), QY + 20 * (i // 4)), f"DNP Ethernet breakout, {why}")
 
@@ -458,20 +593,58 @@ def build(ctx):
     # USB_OTG1_VBUS feeds the on-chip LDO_USB directly (DS sec. 4.2.2.3) -- not a sense divider as
     # on the i.MX 8M Nano -- with 1 uF of 10 V-rated bypass (HDG Table 2).
     UX, UY = 400, 760
-    usb_spec = ["1|GND_A1:power_in", "2|GND_B12:power_in", "15|GND_B1:power_in", "16|GND_A12:power_in",
-                "3|VBUS_A4:power_in", "4|VBUS_B9:power_in", "13|VBUS_B4:power_in", "14|VBUS_A9:power_in",
-                "6|CC1:passive", "12|CC2:passive", "8|DP_A6:passive", "9|DN_A7:passive",
-                "10|DP_B6:passive", "7|DN_B7:passive", "11|SBU1:passive", "5|SBU2:passive",
-                "17|SHIELD_1:passive", "18|SHIELD_2:passive", "19|SHIELD_3:passive", "20|SHIELD_4:passive"]
+    usb_spec = [
+        "1|GND_A1:power_in",
+        "2|GND_B12:power_in",
+        "15|GND_B1:power_in",
+        "16|GND_A12:power_in",
+        "3|VBUS_A4:power_in",
+        "4|VBUS_B9:power_in",
+        "13|VBUS_B4:power_in",
+        "14|VBUS_A9:power_in",
+        "6|CC1:passive",
+        "12|CC2:passive",
+        "8|DP_A6:passive",
+        "9|DN_A7:passive",
+        "10|DP_B6:passive",
+        "7|DN_B7:passive",
+        "11|SBU1:passive",
+        "5|SBU2:passive",
+        "17|SHIELD_1:passive",
+        "18|SHIELD_2:passive",
+        "19|SHIELD_3:passive",
+        "20|SHIELD_4:passive",
+    ]
     us = ic("USB_C_TYPE-C-31-M-12", "J", usb_spec)
-    place(K["usbc"], "J2", "USB_C_TYPE-C-31-M-12", us, {
-        "GND_A1": "GND", "GND_A12": "GND", "GND_B1": "GND", "GND_B12": "GND",
-        "SHIELD_1": "GND", "SHIELD_2": "GND", "SHIELD_3": "GND", "SHIELD_4": "GND",
-        "VBUS_A4": "USB_VBUS", "VBUS_A9": "USB_VBUS", "VBUS_B4": "USB_VBUS", "VBUS_B9": "USB_VBUS",
-        "CC1": "USB_CC1", "CC2": "USB_CC2", "DP_A6": "USB_DP_SOC", "DP_B6": "USB_DP_SOC",
-        "DN_A7": "USB_DN_SOC", "DN_B7": "USB_DN_SOC",
-    }, (UX, UY), TODO="pad numbering from third-party transcription of LCSC datasheet; verify")
-    res("4k7", "USB_CC1", "GND", (UX + 60, UY))     # Rd: UFP. 5k1 is the spec value (field-io.md)
+    place(
+        K["usbc"],
+        "J2",
+        "USB_C_TYPE-C-31-M-12",
+        us,
+        {
+            "GND_A1": "GND",
+            "GND_A12": "GND",
+            "GND_B1": "GND",
+            "GND_B12": "GND",
+            "SHIELD_1": "GND",
+            "SHIELD_2": "GND",
+            "SHIELD_3": "GND",
+            "SHIELD_4": "GND",
+            "VBUS_A4": "USB_VBUS",
+            "VBUS_A9": "USB_VBUS",
+            "VBUS_B4": "USB_VBUS",
+            "VBUS_B9": "USB_VBUS",
+            "CC1": "USB_CC1",
+            "CC2": "USB_CC2",
+            "DP_A6": "USB_DP_SOC",
+            "DP_B6": "USB_DP_SOC",
+            "DN_A7": "USB_DN_SOC",
+            "DN_B7": "USB_DN_SOC",
+        },
+        (UX, UY),
+        TODO="pad numbering from third-party transcription of LCSC datasheet; verify",
+    )
+    res("4k7", "USB_CC1", "GND", (UX + 60, UY))  # Rd: UFP. 5k1 is the spec value (field-io.md)
     res("4k7", "USB_CC2", "GND", (UX + 72, UY))
     cap("USB_VBUS", "1u", (UX + 84, UY))
     # ESD array: SRV05-4 (JLC preferred, so no loading fee on Economic PCBA) in place of the
@@ -485,24 +658,72 @@ def build(ctx):
     # against that name -- and each data line lands on BOTH of its pads: the track
     # still runs pad 1 -> pad 6 and pad 3 -> pad 4, in copper instead of in silicon, and the line
     # gets two 1 pF channels in parallel rather than one.
-    esd = ic("SRV05-4", "U", ["1|IO1:passive", "2|GND:power_in", "3|IO2:passive",
-                              "4|IO3:passive", "5|VCC:power_in", "6|IO4:passive"])
-    place(K["esd"], "U5", "SRV05-4", esd,
-          {"IO1": "USB_DP_SOC", "IO4": "USB_DP_SOC", "IO2": "USB_DN_SOC", "IO3": "USB_DN_SOC",
-           "GND": "GND", "VCC": "USB_VBUS"}, (UX + 120, UY))
+    esd = ic(
+        "SRV05-4",
+        "U",
+        [
+            "1|IO1:passive",
+            "2|GND:power_in",
+            "3|IO2:passive",
+            "4|IO3:passive",
+            "5|VCC:power_in",
+            "6|IO4:passive",
+        ],
+    )
+    place(
+        K["esd"],
+        "U5",
+        "SRV05-4",
+        esd,
+        {
+            "IO1": "USB_DP_SOC",
+            "IO4": "USB_DP_SOC",
+            "IO2": "USB_DN_SOC",
+            "IO3": "USB_DN_SOC",
+            "GND": "GND",
+            "VCC": "USB_VBUS",
+        },
+        (UX + 120, UY),
+    )
 
     # =============================================================== microSD (USDHC1)
-    sd_spec = ["1|DAT2:bidirectional", "2|DAT3:bidirectional", "3|CMD:bidirectional",
-               "4|VDD:power_in", "5|CLK:input", "6|VSS:power_in", "7|DAT0:bidirectional",
-               "8|DAT1:bidirectional", "9|CD:passive", "10|CD_COM:passive", "11|SHIELD:passive"]
+    sd_spec = [
+        "1|DAT2:bidirectional",
+        "2|DAT3:bidirectional",
+        "3|CMD:bidirectional",
+        "4|VDD:power_in",
+        "5|CLK:input",
+        "6|VSS:power_in",
+        "7|DAT0:bidirectional",
+        "8|DAT1:bidirectional",
+        "9|CD:passive",
+        "10|CD_COM:passive",
+        "11|SHIELD:passive",
+    ]
     sdn = ic("microSD_104031-0811", "J", sd_spec)
     SX, SY = 600, 760
-    place(K["sd"], "J3", "microSD_104031-0811", sdn,
-          {"DAT2": "SD_D2", "DAT3": "SD_D3", "CMD": "SD_CMD", "VDD": "VDD_3V3", "CLK": "SD_CLK",
-           "VSS": "GND", "DAT0": "SD_D0", "DAT1": "SD_D1", "CD": "SD_CD_B", "CD_COM": "GND",
-           "SHIELD": "GND"}, (SX, SY),
-          TODO="pins 1-8 per SD standard; CD/CD_COM/SHIELD pads 9-11 placeholder (Molex PDF has "
-               "no pin map). 3.3 V only: no NVCC_SD0 voltage switch, so no UHS-I")
+    place(
+        K["sd"],
+        "J3",
+        "microSD_104031-0811",
+        sdn,
+        {
+            "DAT2": "SD_D2",
+            "DAT3": "SD_D3",
+            "CMD": "SD_CMD",
+            "VDD": "VDD_3V3",
+            "CLK": "SD_CLK",
+            "VSS": "GND",
+            "DAT0": "SD_D0",
+            "DAT1": "SD_D1",
+            "CD": "SD_CD_B",
+            "CD_COM": "GND",
+            "SHIELD": "GND",
+        },
+        (SX, SY),
+        TODO="pins 1-8 per SD standard; CD/CD_COM/SHIELD pads 9-11 placeholder (Molex PDF has "
+        "no pin map). 3.3 V only: no NVCC_SD0 voltage switch, so no UHS-I",
+    )
     for i, n in enumerate(["SD_CMD", "SD_D0", "SD_D1", "SD_D2", "SD_D3"]):
         res("10k", n, "VDD_3V3", (SX + 50 + 12 * i, SY))
     res("10k", "SD_CD_B", "VDD_3V3", (SX + 110, SY))
@@ -527,16 +748,31 @@ def build(ctx):
     # 1.8 V bank): the RT1062 has a single I/O domain and NVCC_GPIO = VDD_3V3, so SWD is 3.3 V logic
     # and J5 pin 1 (VTref) is the VDD_3V3 net. None of this is needed to program the card: the USB
     # serial-download path is unchanged (BOOT strap + USB-C J2 into the ROM loader).
-    TC2050_PINS = {"1": "VDD_3V3", "2": "SWDIO", "3": "GND", "4": "SWCLK", "5": "GND",
-                   "6": "NC", "8": "NC", "9": "GND", "10": "POR_B"}
-    ctx.pogo("J5", TC2050_PINS, (860, 800),
-             "Tag-Connect TC2050-IDC-NL: ARM Cortex Debug 10-pin SWD (pad 7 is the key position, unwired)")
-    DEBUG_PADS = [("TP9", "VDD_3V3", "3V3 service (and the console's 3V3 pin)"),
-                  ("TP13", "ONOFF", "ONOFF: SNVS on/off button input"),
-                  ("TP14", "WAKEUP", "WAKEUP: SNVS wake input"),
-                  ("TP15", "GND", "GND"),
-                  ("TP16", "CONSOLE_TXD", "console TX: LPUART1_TX (GPIO_AD_B0_12), 3.3 V logic"),
-                  ("TP17", "CONSOLE_RXD", "console RX: LPUART1_RX (GPIO_AD_B0_13), 3.3 V logic")]
+    TC2050_PINS = {
+        "1": "VDD_3V3",
+        "2": "SWDIO",
+        "3": "GND",
+        "4": "SWCLK",
+        "5": "GND",
+        "6": "NC",
+        "8": "NC",
+        "9": "GND",
+        "10": "POR_B",
+    }
+    ctx.pogo(
+        "J5",
+        TC2050_PINS,
+        (860, 800),
+        "Tag-Connect TC2050-IDC-NL: ARM Cortex Debug 10-pin SWD (pad 7 is the key position, unwired)",
+    )
+    DEBUG_PADS = [
+        ("TP9", "VDD_3V3", "3V3 service (and the console's 3V3 pin)"),
+        ("TP13", "ONOFF", "ONOFF: SNVS on/off button input"),
+        ("TP14", "WAKEUP", "WAKEUP: SNVS wake input"),
+        ("TP15", "GND", "GND"),
+        ("TP16", "CONSOLE_TXD", "console TX: LPUART1_TX (GPIO_AD_B0_12), 3.3 V logic"),
+        ("TP17", "CONSOLE_RXD", "console RX: LPUART1_RX (GPIO_AD_B0_13), 3.3 V logic"),
+    ]
     for i, (ref, net, why) in enumerate(DEBUG_PADS):
         testpad(ref, net, (860 + 14 * (i % 4), 840 + 20 * (i // 4)), f"DNP debug pad, {why}")
 

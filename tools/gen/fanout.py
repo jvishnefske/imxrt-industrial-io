@@ -28,6 +28,7 @@ data/u1_fanout.csv (`python -m gen fanout`, `just fanout`) and `gen.board` reads
 a cache whose nets no longer match the schematic, and tests/test_fanout.py re-runs the escape check
 on the cached plan and on the generated board.
 """
+
 import csv
 from pathlib import Path
 
@@ -38,19 +39,19 @@ from scipy.sparse.csgraph import maximum_flow
 from . import balls as B
 
 PITCH = B.PITCH
-N = B.NCOLS                     # 14 x 14 balls
-LAND = 0.31                     # NSMD land; footprint.PAD_DIA
+N = B.NCOLS  # 14 x 14 balls
+LAND = 0.31  # NSMD land; footprint.PAD_DIA
 # 0.40 pad / 0.20 drill, ring 0.10: the owner's choice (2026-12-13). JLC's capability page puts a
 # 0.20 mm hole with a pad under 0.45 mm in the "will cost more" small-via option; the surcharge is
 # accepted knowingly and recorded in docs/stackup.md "Vias" and docs/economy-bom.md.
 VIA_DIA, VIA_DRILL = 0.40, 0.20
 TRACK, CLEARANCE = 0.10, 0.10
-STUB_W = 0.10                   # dog-bone stub width (the 0.10 BGA clearance leaves no wider neck)
-HOLE_TO_COPPER = 0.20           # JLC "via hole to track"
+STUB_W = 0.10  # dog-bone stub width (the 0.10 BGA clearance leaves no wider neck)
+HOLE_TO_COPPER = 0.20  # JLC "via hole to track"
 
 CACHE = Path(__file__).resolve().parents[2] / "data" / "u1_fanout.csv"
-TOP_RINGS = 2                   # rings 0..TOP_RINGS-1 (outer two rows) signal balls escape on F.Cu
-PLANE_NETS = ("GND", "VDD_3V3", "VDD_SOC")   # go down to In1/In4, In3 and the In3 island
+TOP_RINGS = 2  # rings 0..TOP_RINGS-1 (outer two rows) signal balls escape on F.Cu
+PLANE_NETS = ("GND", "VDD_3V3", "VDD_SOC")  # go down to In1/In4, In3 and the In3 island
 SIGNAL_LAYERS = ("F.Cu", "In2.Cu", "B.Cu")
 
 # The VDD_SOC island on In3 (gen.board.soc_island_rects). VDD_SOC is the RT1062's 1.1 V core rail,
@@ -77,6 +78,8 @@ def site_allowed(s, net):
     if s[0] == SOC_SPINE and SOC_SPINE_COLS[0] <= s[1] <= SOC_SPINE_COLS[1] and net != SOC_NET:
         return False
     return True
+
+
 INNER = ("In2.Cu", "B.Cu")
 
 
@@ -111,14 +114,16 @@ def outside_vias(r, c):
 
 def geometry_margins():
     """The clearances the site geometry gives, for the docs and the tests."""
-    d = PITCH / 2 ** 0.5
-    return {"site_to_ball": d,
-            "via_to_land": d - VIA_DIA / 2 - LAND / 2,
-            "hole_to_land": d - VIA_DRILL / 2 - LAND / 2,
-            "via_to_via_orth": PITCH - VIA_DIA,
-            "via_to_via_diag": 2 ** 0.5 * PITCH - VIA_DIA,
-            "ring": (VIA_DIA - VIA_DRILL) / 2,
-            "land_gap": PITCH - LAND}
+    d = PITCH / 2**0.5
+    return {
+        "site_to_ball": d,
+        "via_to_land": d - VIA_DIA / 2 - LAND / 2,
+        "hole_to_land": d - VIA_DRILL / 2 - LAND / 2,
+        "via_to_via_orth": PITCH - VIA_DIA,
+        "via_to_via_diag": 2**0.5 * PITCH - VIA_DIA,
+        "ring": (VIA_DIA - VIA_DRILL) / 2,
+        "land_gap": PITCH - LAND,
+    }
 
 
 def classify(net):
@@ -169,16 +174,16 @@ class Plan:
             return max(abs(s[0] - mid), abs(s[1] - mid))
 
         def site_signal_neighbours(s):
-            return sum(1 for dr in (0, 1) for dc in (0, 1)
-                       if by_rc.get((s[0] + dr, s[1] + dc)) == "signal")
+            return sum(1 for dr in (0, 1) for dc in (0, 1) if by_rc.get((s[0] + dr, s[1] + dc)) == "signal")
 
         # Plane balls first, innermost rings first: they share vias and sit deep, where no
         # signal channel is needed any more. Ring-0 plane balls go just outside the ball field so
         # their dog-bones never block an outer-ring F.Cu lane (corners take their outer diagonal;
         # edge balls pick the outside site bordering the fewest signal balls).
         out_net = {}
-        planes = sorted((b for b, v in cells.items() if v[3] == "plane"),
-                        key=lambda b: (-cells[b][2], B.split_ball(b)))
+        planes = sorted(
+            (b for b, v in cells.items() if v[3] == "plane"), key=lambda b: (-cells[b][2], B.split_ball(b))
+        )
         for b in planes:
             r, c, k, _ = cells[b]
             if k == 0:
@@ -187,8 +192,11 @@ class Plan:
                     s = via_site(b, v)
                     self.kind[b], self.via_of[b], out_net[s] = "plane", v, self.net[b]
                     continue
-                o_cands = [(v, s) for v, s in outside_vias(r, c)
-                           if site_allowed(s, self.net[b]) and out_net.get(s) in (None, self.net[b])]
+                o_cands = [
+                    (v, s)
+                    for v, s in outside_vias(r, c)
+                    if site_allowed(s, self.net[b]) and out_net.get(s) in (None, self.net[b])
+                ]
                 if o_cands:
                     v, s = min(o_cands, key=lambda vs: (site_signal_neighbours(vs[1]), vs[1]))
                     self.kind[b], self.via_of[b], out_net[s] = "plane", v, self.net[b]
@@ -203,14 +211,19 @@ class Plan:
             else:
                 raise RuntimeError(f"no site for plane ball {b}")
             self.kind[b], self.via_of[b], self.site_net[s] = "plane", s, self.net[b]
-        sigs = sorted((b for b, v in cells.items() if v[3] == "signal" and b not in self.kind),
-                      key=lambda b: (cells[b][2], B.split_ball(b)))
+        sigs = sorted(
+            (b for b, v in cells.items() if v[3] == "signal" and b not in self.kind),
+            key=lambda b: (cells[b][2], B.split_ball(b)),
+        )
         for b in sigs:
             r, c, k, _ = cells[b]
-            free = [s for s in self._adjacent_sites(r, c)
-                    if s not in self.site_net and site_allowed(s, self.net[b])]
+            free = [
+                s
+                for s in self._adjacent_sites(r, c)
+                if s not in self.site_net and site_allowed(s, self.net[b])
+            ]
             if not free:
-                self.kind[b] = "top"     # no site left: try F.Cu; `optimise` moves it if stuck
+                self.kind[b] = "top"  # no site left: try F.Cu; `optimise` moves it if stuck
                 continue
             s = max(free, key=lambda s: (outwardness(s), s))
             self.kind[b], self.via_of[b], self.site_net[s] = "via", s, self.net[b]
@@ -257,8 +270,9 @@ def options(plan, b, top_rings=TOP_RINGS):
     out = [("top",)] if cls == "signal" else []
     mine = plan.via_of.get(b)
     if cls == "plane" and ball_ring(r, c) == 0:
-        out_holders = {via_site(ob, ov): plan.net[ob]
-                       for ob, ov in plan.via_of.items() if ob != b and ov[0] == "out"}
+        out_holders = {
+            via_site(ob, ov): plan.net[ob] for ob, ov in plan.via_of.items() if ob != b and ov[0] == "out"
+        }
         for v, s in outside_vias(r, c):
             if site_allowed(s, plan.net[b]) and out_holders.get(s) in (None, plan.net[b]):
                 out.append(v)
@@ -294,6 +308,7 @@ def planes_connected(plan):
     field on its plane through 8-connected non-foreign sites (two diagonal foreign vias leave
     0.919 - 0.40 - 2*0.10 = 0.319 mm > 0.25 mm min zone width, while a 4-connected ring of foreign
     vias walls a plane via off onto an isolated copper scrap)."""
+
     def in_soc(i, j):
         return SOC_ROWS[0] <= i <= SOC_ROWS[1] and SOC_COLS[0] <= j <= SOC_COLS[1]
 
@@ -301,6 +316,7 @@ def planes_connected(plan):
         vias = [s for s, n in plan.site_net.items() if n == net]
         if not vias:
             continue
+
         def passable(i, j):
             if net == SOC_NET and not in_soc(i, j):
                 return False
@@ -340,6 +356,7 @@ def optimise(plan, passes=40, seed=1, log=None):
     a given seed. Ring-0 plane balls with an outside via and ring 0..TOP_RINGS-1 signal balls are
     left alone unless they have another legal option."""
     import random
+
     rnd = random.Random(seed)
 
     def snap():
@@ -354,10 +371,13 @@ def optimise(plan, passes=40, seed=1, log=None):
     cur_s = (e0["escaped"], 1 if planes_connected(plan) else 0)
     best_s, best_state = cur_s, snap()
     target_s = (demand, 1)
-    movable = sorted(b for b, k in plan.kind.items()
-                     if k != "nc"
-                     and not (k == "plane" and plan.via_of[b][0] == "out")
-                     and not (k == "top" and ball_ring(*B.split_ball(b)) < TOP_RINGS))
+    movable = sorted(
+        b
+        for b, k in plan.kind.items()
+        if k != "nc"
+        and not (k == "plane" and plan.via_of[b][0] == "out")
+        and not (k == "top" and ball_ring(*B.split_ball(b)) < TOP_RINGS)
+    )
     for p in range(passes):
         order = movable[:]
         rnd.shuffle(order)
@@ -397,7 +417,7 @@ def optimise(plan, passes=40, seed=1, log=None):
 # leave three, which is exactly the copper arithmetic of the module docstring; the lattice only
 # under-counts (tracks move orthogonally, so the one track a diagonal via pair admits is not used).
 STEP = PITCH / 3
-LO, HI = -4, 3 * (N - 2) + 4         # one site of room outside the field on every side
+LO, HI = -4, 3 * (N - 2) + 4  # one site of room outside the field on every side
 G = HI - LO + 1
 
 
@@ -408,26 +428,26 @@ def _grid(x, y):
 def escape(plan):
     """Max-flow escape of `plan` (see Plan.escape)."""
     nl = len(SIGNAL_LAYERS)
-    owner = np.full((nl, G, G), -1, dtype=np.int64)     # -1 free, >= 0 one owner, -2 two or more
+    owner = np.full((nl, G, G), -1, dtype=np.int64)  # -1 free, >= 0 one owner, -2 two or more
     keys = {}
 
-    def own(l, x, y, key):
+    def own(layer_idx, x, y, key):
         k = keys.setdefault(key, len(keys))
         xi, yi = x - LO, y - LO
-        cur = owner[l, xi, yi]
+        cur = owner[layer_idx, xi, yi]
         if cur == -1:
-            owner[l, xi, yi] = k
+            owner[layer_idx, xi, yi] = k
         elif cur != k:
-            owner[l, xi, yi] = -2
+            owner[layer_idx, xi, yi] = -2
 
     for s in plan.site_net:
         if len(s) != 2:
             continue
         sx, sy = 3 * s[1], 3 * s[0]
-        for l in range(nl):
+        for layer_idx in range(nl):
             for dx in (-1, 0, 1):
                 for dy in (-1, 0, 1):
-                    own(l, sx + dx, sy + dy, ("via", s))
+                    own(layer_idx, sx + dx, sy + dy, ("via", s))
     for b in plan.net:
         r, c = B.split_ball(b)
         for x in (3 * c - 2, 3 * c - 1):
@@ -440,10 +460,10 @@ def escape(plan):
         if v[0] == "out":
             r, c = B.split_ball(b)
             vx, vy = int(3 * c - 1.5 + 1.5 * v[1]), int(3 * r - 1.5 + 1.5 * v[2])
-            for l in range(nl):
+            for layer_idx in range(nl):
                 for dx in (-1, 0, 1):
                     for dy in (-1, 0, 1):
-                        own(l, vx + dx, vy + dy, ("via", ("out", vx, vy)))
+                        own(layer_idx, vx + dx, vy + dy, ("via", ("out", vx, vy)))
 
     npl = G * G
     S = 2 * nl * npl
@@ -456,13 +476,15 @@ def escape(plan):
     xs, ys = np.meshgrid(np.arange(G), np.arange(G), indexing="ij")
     xs, ys = xs.ravel(), ys.ravel()
     edge = (xs == 0) | (xs == G - 1) | (ys == 0) | (ys == G - 1)
-    for l in range(nl):
-        o = flat[l]
-        base = l * npl
+    for layer_idx in range(nl):
+        o = flat[layer_idx]
+        base = layer_idx * npl
         idx = np.nonzero(o != -2)[0]
-        rows.append(2 * (base + idx)); cols.append(2 * (base + idx) + 1)          # in -> out
+        rows.append(2 * (base + idx))
+        cols.append(2 * (base + idx) + 1)  # in -> out
         idx = np.nonzero((o == -1) & edge)[0]
-        rows.append(2 * (base + idx) + 1); cols.append(np.full(len(idx), T))      # out -> sink
+        rows.append(2 * (base + idx) + 1)
+        cols.append(np.full(len(idx), T))  # out -> sink
         for dx, dy in ((1, 0), (-1, 0), (0, 1), (0, -1)):
             ok = (xs + dx >= 0) & (xs + dx < G) & (ys + dy >= 0) & (ys + dy < G)
             a = np.nonzero(ok)[0]
@@ -470,10 +492,12 @@ def escape(plan):
             oa, ob = o[a], o[bb]
             # free -> free, private -> free, private -> the same private region
             m = (oa != -2) & ((ob == -1) | ((ob >= 0) & (ob == oa)))
-            rows.append(2 * (base + a[m]) + 1); cols.append(2 * (base + bb[m]))
+            rows.append(2 * (base + a[m]) + 1)
+            cols.append(2 * (base + bb[m]))
     er, ec = [], []
     for b in srcs:
-        er.append(S); ec.append(src_id[b])
+        er.append(S)
+        ec.append(src_id[b])
         if plan.kind[b] == "top":
             key, layers = ("land", b), (0,)
             r, c = B.split_ball(b)
@@ -483,16 +507,17 @@ def escape(plan):
             key, layers = ("via", s), tuple(SIGNAL_LAYERS.index(L) for L in INNER)
             pts = [(3 * s[1] + dx, 3 * s[0] + dy) for dx in (-1, 0, 1) for dy in (-1, 0, 1)]
         k = keys[key]
-        for l in layers:
+        for layer_idx in layers:
             for x, y in pts:
                 i = _grid(x, y)
-                if flat[l, i] == k:
-                    er.append(src_id[b]); ec.append(2 * (l * npl + i))
+                if flat[layer_idx, i] == k:
+                    er.append(src_id[b])
+                    ec.append(2 * (layer_idx * npl + i))
     r = np.concatenate(rows + [np.array(er, dtype=np.int64)]).astype(np.int32)
     c = np.concatenate(cols + [np.array(ec, dtype=np.int64)]).astype(np.int32)
     m = csr_matrix((np.ones(len(r), dtype=np.int32), (r, c)), shape=(n, n))
     m.sum_duplicates()
-    m.data[:] = 1        # every arc is one track; a duplicate is the same arc twice
+    m.data[:] = 1  # every arc is one track; a duplicate is the same arc twice
     res = maximum_flow(m, S, T)
     f = res.flow.tocsr()
     per_layer = {L: 0 for L in SIGNAL_LAYERS}
@@ -502,8 +527,7 @@ def escape(plan):
             per_layer[SIGNAL_LAYERS[node // (2 * npl)]] += int(v)
     srow = f[S].toarray().ravel()
     stuck = sorted(b for b in srcs if srow[src_id[b]] <= 0)
-    return {"demand": len(srcs), "escaped": int(res.flow_value), "per_layer": per_layer,
-            "stuck": stuck}
+    return {"demand": len(srcs), "escaped": int(res.flow_value), "per_layer": per_layer, "stuck": stuck}
 
 
 # ---------------------------------------------------------------- cache
@@ -527,8 +551,10 @@ def load(balls, path=CACHE):
         for row in csv.DictReader(f):
             b = row["ball"]
             if balls.get(b, "") != row["net"]:
-                raise RuntimeError(f"{path}: ball {b} is {balls.get(b)!r} in the netlist, "
-                                   f"{row['net']!r} in the cache -- rerun `python -m gen fanout`")
+                raise RuntimeError(
+                    f"{path}: ball {b} is {balls.get(b)!r} in the netlist, "
+                    f"{row['net']!r} in the cache -- rerun `python -m gen fanout`"
+                )
             plan.kind[b] = row["kind"]
             v = row["via"]
             if v.startswith("out"):
@@ -558,5 +584,6 @@ def build(balls, seed=1, tries=8, log=None):
             return plan, sd
         if best is None or e["escaped"] > best[0]:
             best = (e["escaped"], e)
-    raise RuntimeError(f"fan-out: best {best[0]} of {best[1]['demand']} balls escape; "
-                       f"stuck {best[1]['stuck']}")
+    raise RuntimeError(
+        f"fan-out: best {best[0]} of {best[1]['demand']} balls escape; stuck {best[1]['stuck']}"
+    )

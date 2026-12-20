@@ -26,6 +26,7 @@ verified on 9.0.4 and the BOM/CPL one on KiCad 10.0.3):
 Gates: kicad-cli DRC runs first. Severity-error violations fail the build; unconnected items
 print a loud warning and are recorded in the manifest (--strict true turns them into a failure).
 """
+
 import argparse
 import csv
 import hashlib
@@ -51,8 +52,9 @@ MANUAL_REFS = {"J6", "J7"}
 
 # Copper, paste, silkscreen, mask and outline: the 13 layers JLC asks for on a 6-layer board [1].
 # Courtyard/fab layers are deliberately not plotted.
-GERBER_LAYERS = ("F.Cu,In1.Cu,In2.Cu,In3.Cu,In4.Cu,B.Cu,"
-                 "F.Paste,B.Paste,F.Silkscreen,B.Silkscreen,F.Mask,B.Mask,Edge.Cuts")
+GERBER_LAYERS = (
+    "F.Cu,In1.Cu,In2.Cu,In3.Cu,In4.Cu,B.Cu,F.Paste,B.Paste,F.Silkscreen,B.Silkscreen,F.Mask,B.Mask,Edge.Cuts"
+)
 
 ROTATIONS_CSV = Path(__file__).resolve().parent / "jlc_rotations.csv"
 # Packages whose rotation rule is not trusted yet (sources disagree, or the rule is an assumption):
@@ -60,8 +62,8 @@ ROTATIONS_CSV = Path(__file__).resolve().parent / "jlc_rotations.csv"
 # lists the assembled ones. docs/cpl-rotation.md has the measurement behind each.
 PREVIEW_CSV = Path(__file__).resolve().parent / "jlc_preview.csv"
 
-BOM_HEADER = ["Comment", "Designator", "Footprint", "LCSC Part #"]   # [2]
-CPL_HEADER = ["Designator", "Mid X", "Mid Y", "Layer", "Rotation"]   # [3]
+BOM_HEADER = ["Comment", "Designator", "Footprint", "LCSC Part #"]  # [2]
+CPL_HEADER = ["Designator", "Mid X", "Mid Y", "Layer", "Rotation"]  # [3]
 
 
 def _natkey(ref):
@@ -97,9 +99,16 @@ def jlc_bom(lines, manual_refs=frozenset(MANUAL_REFS)):
         raise ValueError(f"assembled parts with no LCSC number: {sorted(missing, key=_natkey)}")
 
     def rows_of(d):
-        return [{"Comment": v, "Designator": ",".join(sorted(rs, key=_natkey)),
-                 "Footprint": short_footprint(f), "LCSC Part #": lcsc}
-                for (v, f, lcsc), rs in sorted(d.items())]
+        return [
+            {
+                "Comment": v,
+                "Designator": ",".join(sorted(rs, key=_natkey)),
+                "Footprint": short_footprint(f),
+                "LCSC Part #": lcsc,
+            }
+            for (v, f, lcsc), rs in sorted(d.items())
+        ]
+
     return rows_of(groups), rows_of(manual), refs, manual_seen
 
 
@@ -110,16 +119,18 @@ def load_rotations(path=ROTATIONS_CSV):
         for row in csv.DictReader(f):
             if not row["pattern"].strip() or row["pattern"].startswith("#"):
                 continue
-            rules.append((re.compile(row["pattern"]), float(row["offset_deg"]),
-                          row.get("source", "")))
+            rules.append((re.compile(row["pattern"]), float(row["offset_deg"]), row.get("source", "")))
     return rules
 
 
 def load_preview(path=PREVIEW_CSV):
     """tools/jlc_preview.csv: footprint-name regex -> why it needs the JLC 3D preview."""
     with open(path, newline="") as f:
-        return [(re.compile(r["pattern"]), r["reason"]) for r in csv.DictReader(f)
-                if r["pattern"].strip() and not r["pattern"].startswith("#")]
+        return [
+            (re.compile(r["pattern"]), r["reason"])
+            for r in csv.DictReader(f)
+            if r["pattern"].strip() and not r["pattern"].startswith("#")
+        ]
 
 
 def needs_preview(package, entries):
@@ -154,14 +165,20 @@ def jlc_cpl(pos_rows, rules, refs):
         if not matched:
             unmatched.add(r["Package"])
         if r["Side"] != "top":
-            raise ValueError(f"{r['Ref']} is on the {r['Side']} side: this board is single-sided "
-                             "(Economic PCBA, one placement side) -- fix the placement")
+            raise ValueError(
+                f"{r['Ref']} is on the {r['Side']} side: this board is single-sided "
+                "(Economic PCBA, one placement side) -- fix the placement"
+            )
         rot = float(r["Rot"])
-        rows.append({"Designator": r["Ref"],
-                     "Mid X": f"{float(r['PosX']):.4f}",
-                     "Mid Y": f"{float(r['PosY']):.4f}",
-                     "Layer": "Top",
-                     "Rotation": f"{(rot + off) % 360:g}"})
+        rows.append(
+            {
+                "Designator": r["Ref"],
+                "Mid X": f"{float(r['PosX']):.4f}",
+                "Mid Y": f"{float(r['PosY']):.4f}",
+                "Layer": "Top",
+                "Rotation": f"{(rot + off) % 360:g}",
+            }
+        )
     rows.sort(key=lambda r: _natkey(r["Designator"]))
     return rows, sorted(unmatched)
 
@@ -213,8 +230,12 @@ def main(argv=None):
     ap.add_argument("--board", default=str(ROOT / "kicad/imx8nano.routed.kicad_pcb"))
     ap.add_argument("--sch", default=str(ROOT / "kicad/imx8nano.kicad_sch"))
     ap.add_argument("--out", default=str(ROOT / "fab"))
-    ap.add_argument("--strict", default="false", choices=["true", "false"],
-                    help="true: fail when the board has unconnected (unrouted) items")
+    ap.add_argument(
+        "--strict",
+        default="false",
+        choices=["true", "false"],
+        help="true: fail when the board has unconnected (unrouted) items",
+    )
     a = ap.parse_args(argv)
     board, out = Path(a.board), Path(a.out)
     out.mkdir(parents=True, exist_ok=True)
@@ -225,27 +246,70 @@ def main(argv=None):
 
     # -- gate: DRC first, nothing is packaged off a board that fails it
     drc_json = out / f"{NAME}.drc.json"
-    _run(["kicad-cli", "pcb", "drc", "--severity-all", "--refill-zones", "--format", "json",
-          "-o", str(drc_json), str(board)])
+    _run(
+        [
+            "kicad-cli",
+            "pcb",
+            "drc",
+            "--severity-all",
+            "--refill-zones",
+            "--format",
+            "json",
+            "-o",
+            str(drc_json),
+            str(board),
+        ]
+    )
     report = json.loads(drc_json.read_text())
     errors, warnings, unconnected = drc_counts(report)
     print(f"DRC: {errors} errors, {warnings} warnings, {unconnected} unconnected items")
     if unconnected:
-        print(f"\nWARNING: {unconnected} unconnected (unrouted) items on {board}.\n"
-              f"This board is NOT fully routed; the package is for review, not for ordering.\n",
-              file=sys.stderr)
+        print(
+            f"\nWARNING: {unconnected} unconnected (unrouted) items on {board}.\n"
+            f"This board is NOT fully routed; the package is for review, not for ordering.\n",
+            file=sys.stderr,
+        )
     msg = gate(errors, unconnected, a.strict == "true")
     if msg:
         sys.exit(f"FAIL: {msg} ({board})")
 
     # -- gerbers + drills [1]
-    _run(["kicad-cli", "pcb", "export", "gerbers", "-o", str(gdir),
-          "--layers", GERBER_LAYERS, "--exclude-value", "--subtract-soldermask",
-          "--check-zones", str(board)])
-    _run(["kicad-cli", "pcb", "export", "drill", "-o", str(gdir) + "/",
-          "--format", "excellon", "--drill-origin", "absolute",
-          "--excellon-separate-th", "--excellon-units", "mm",
-          "--excellon-zeros-format", "decimal", str(board)])
+    _run(
+        [
+            "kicad-cli",
+            "pcb",
+            "export",
+            "gerbers",
+            "-o",
+            str(gdir),
+            "--layers",
+            GERBER_LAYERS,
+            "--exclude-value",
+            "--subtract-soldermask",
+            "--check-zones",
+            str(board),
+        ]
+    )
+    _run(
+        [
+            "kicad-cli",
+            "pcb",
+            "export",
+            "drill",
+            "-o",
+            str(gdir) + "/",
+            "--format",
+            "excellon",
+            "--drill-origin",
+            "absolute",
+            "--excellon-separate-th",
+            "--excellon-units",
+            "mm",
+            "--excellon-zeros-format",
+            "decimal",
+            str(board),
+        ]
+    )
     gfiles = sorted(gdir.iterdir())
     zpath = out / f"{NAME}-gerbers.zip"
     with zipfile.ZipFile(zpath, "w", zipfile.ZIP_DEFLATED) as z:
@@ -265,45 +329,110 @@ def main(argv=None):
 
     # -- CPL [3][4]
     pos_csv = out / f"{NAME}.pos.csv"
-    _run(["kicad-cli", "pcb", "export", "pos", "--format", "csv", "--units", "mm",
-          "--side", "both", "--exclude-dnp", "-o", str(pos_csv), str(board)])
+    _run(
+        [
+            "kicad-cli",
+            "pcb",
+            "export",
+            "pos",
+            "--format",
+            "csv",
+            "--units",
+            "mm",
+            "--side",
+            "both",
+            "--exclude-dnp",
+            "-o",
+            str(pos_csv),
+            str(board),
+        ]
+    )
     with open(pos_csv, newline="") as f:
         pos_rows = list(csv.DictReader(f))
     rules = load_rotations()
     cpl_rows, unmatched = jlc_cpl(pos_rows, rules, refs)
     entries = load_preview()
-    preview = sorted({f"{r['Package']}: {why}" for r in pos_rows if r["Ref"] in refs
-                      for why in [needs_preview(r["Package"], entries)] if why})
+    preview = sorted(
+        {
+            f"{r['Package']}: {why}"
+            for r in pos_rows
+            if r["Ref"] in refs
+            for why in [needs_preview(r["Package"], entries)]
+            if why
+        }
+    )
     cpl_csv = out / f"{NAME}-cpl.csv"
     write_csv(cpl_csv, CPL_HEADER, cpl_rows)
     if unmatched:
-        print(f"CPL: no rotation rule for {len(unmatched)} package(s) -- "
-              f"eyeball these in JLC's pre-order 3D preview:")
+        print(
+            f"CPL: no rotation rule for {len(unmatched)} package(s) -- "
+            f"eyeball these in JLC's pre-order 3D preview:"
+        )
         for p in unmatched:
             print(f"  {p}")
 
     # -- manifest
-    head = subprocess.run(["git", "-C", str(ROOT), "rev-parse", "HEAD"],
-                          capture_output=True, text=True).stdout.strip() or "(no git)"
-    dirty = bool(subprocess.run(["git", "-C", str(ROOT), "status", "--porcelain"],
-                                capture_output=True, text=True).stdout.strip())
+    head = (
+        subprocess.run(
+            ["git", "-C", str(ROOT), "rev-parse", "HEAD"], capture_output=True, text=True
+        ).stdout.strip()
+        or "(no git)"
+    )
+    dirty = bool(
+        subprocess.run(
+            ["git", "-C", str(ROOT), "status", "--porcelain"], capture_output=True, text=True
+        ).stdout.strip()
+    )
     stamp = _run(["date", "-u", "+%Y-%m-%dT%H:%M:%SZ"]).stdout.strip()
     deliver = [zpath, bom_csv, man_csv, cpl_csv]
-    man = manifest_text(board=board, commit=head, dirty=dirty, stamp=stamp,
-                        files=[(f.name, f.stat().st_size, sha256(f)) for f in deliver],
-                        bom_lines=len(rows), parts=len(refs), manual=manual_rows,
-                        cpl_rows=len(cpl_rows), pth=pth_hits, npth=npth_hits,
-                        gerbers=len(gfiles), errors=errors, warnings=warnings,
-                        unconnected=unconnected, unmatched=unmatched, preview=preview)
+    man = manifest_text(
+        board=board,
+        commit=head,
+        dirty=dirty,
+        stamp=stamp,
+        files=[(f.name, f.stat().st_size, sha256(f)) for f in deliver],
+        bom_lines=len(rows),
+        parts=len(refs),
+        manual=manual_rows,
+        cpl_rows=len(cpl_rows),
+        pth=pth_hits,
+        npth=npth_hits,
+        gerbers=len(gfiles),
+        errors=errors,
+        warnings=warnings,
+        unconnected=unconnected,
+        unmatched=unmatched,
+        preview=preview,
+    )
     (out / "MANIFEST.txt").write_text(man)
-    print(f"\nwrote {zpath} ({len(gfiles)} files), {bom_csv.name} ({len(rows)} lines), "
-          f"{man_csv.name} ({len(manual_rows)} lines), {cpl_csv.name} ({len(cpl_rows)} rows), "
-          f"MANIFEST.txt")
+    print(
+        f"\nwrote {zpath} ({len(gfiles)} files), {bom_csv.name} ({len(rows)} lines), "
+        f"{man_csv.name} ({len(manual_rows)} lines), {cpl_csv.name} ({len(cpl_rows)} rows), "
+        f"MANIFEST.txt"
+    )
     return 0
 
 
-def manifest_text(*, board, commit, dirty, stamp, files, bom_lines, parts, manual, cpl_rows,
-                  pth, npth, gerbers, errors, warnings, unconnected, unmatched, preview=()):
+def manifest_text(
+    *,
+    board,
+    commit,
+    dirty,
+    stamp,
+    files,
+    bom_lines,
+    parts,
+    manual,
+    cpl_rows,
+    pth,
+    npth,
+    gerbers,
+    errors,
+    warnings,
+    unconnected,
+    unmatched,
+    preview=(),
+):
     manual_names = ", ".join(r["Designator"] + " " + r["Comment"] for r in manual) or "none"
     lines = [
         f"# {NAME} JLCPCB fabrication package",
@@ -323,8 +452,11 @@ def manifest_text(*, board, commit, dirty, stamp, files, bom_lines, parts, manua
         "",
         "## DRC (kicad-cli pcb drc --severity-all --refill-zones)",
         f"errors: {errors}   warnings: {warnings}   unconnected items: {unconnected}",
-        *([f"*** NOT FULLY ROUTED: {unconnected} unconnected items -- do not order this. ***"]
-          if unconnected else []),
+        *(
+            [f"*** NOT FULLY ROUTED: {unconnected} unconnected items -- do not order this. ***"]
+            if unconnected
+            else []
+        ),
         "",
         "## JLC order settings (docs/stackup.md)",
         "layers: 6, size 100 x 100 mm, thickness 1.6 mm",
@@ -342,11 +474,9 @@ def manifest_text(*, board, commit, dirty, stamp, files, bom_lines, parts, manua
         f"hand-assembled after delivery: {manual_names}",
     ]
     if unmatched:
-        lines += ["", "## CPL packages with no rotation rule (verify in JLC 3D preview)",
-                  *unmatched]
+        lines += ["", "## CPL packages with no rotation rule (verify in JLC 3D preview)", *unmatched]
     if preview:
-        lines += ["", "## CPL rotation rules that need the JLC 3D preview (docs/cpl-rotation.md)",
-                  *preview]
+        lines += ["", "## CPL rotation rules that need the JLC 3D preview (docs/cpl-rotation.md)", *preview]
     return "\n".join(lines) + "\n"
 
 

@@ -30,6 +30,7 @@ Three numbers, in the order they matter:
 usage: place_metric.py [--json] [--nets N] [BOARD ...]
        place_metric.py a.kicad_pcb b.kicad_pcb      # two candidates, side by side
 """
+
 import argparse
 import json
 import re
@@ -40,7 +41,7 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "tools"))
 from gen import board, sexp  # noqa: E402
 
-CELL = 2.0          # congestion grid, mm
+CELL = 2.0  # congestion grid, mm
 # Width of the band around U1 over which `ring` averages the congestion demand. It was
 # gen.board.BGA_CHANNEL when U1 was on B.Cu and a 2 mm channel was kept clear round its F.Cu
 # shadow; the number is kept, so the figure stays comparable across that change.
@@ -168,46 +169,55 @@ def measure(pcb, worst=0):
     # mean demand over the cells the U1 escape ring covers (ESCAPE_RING around its courtyard)
     _l, x0, y0, x1, y1 = boxes["U1"]
     c = ESCAPE_RING
-    ring = [grid[i][j]
-            for i in range(max(0, int((x0 - c) / CELL)), min(len(grid), int((x1 + c) / CELL) + 1))
-            for j in range(max(0, int((y0 - c) / CELL)), min(len(grid[0]), int((y1 + c) / CELL) + 1))]
-    m = dict(board=str(pcb), nets=len(per_net),
-             hpwl=round(sum(by_cls.values()), 1),
-             hpwl_by_class={k: round(v, 1) for k, v in sorted(by_cls.items())},
-             hpwl_plane={k: round(v, 1) for k, v in sorted(plane.items())},
-             peak=round(peak, 3), p99=round(p99, 3),
-             ring_mean=round(sum(ring) / len(ring), 3),
-             escape=dem, escape_frac={k: round(v, 3) for k, v in sorted(frac.items())},
-             escape_worst=round(max(frac.values()), 3))
+    ring = [
+        grid[i][j]
+        for i in range(max(0, int((x0 - c) / CELL)), min(len(grid), int((x1 + c) / CELL) + 1))
+        for j in range(max(0, int((y0 - c) / CELL)), min(len(grid[0]), int((y1 + c) / CELL) + 1))
+    ]
+    m = dict(
+        board=str(pcb),
+        nets=len(per_net),
+        hpwl=round(sum(by_cls.values()), 1),
+        hpwl_by_class={k: round(v, 1) for k, v in sorted(by_cls.items())},
+        hpwl_plane={k: round(v, 1) for k, v in sorted(plane.items())},
+        peak=round(peak, 3),
+        p99=round(p99, 3),
+        ring_mean=round(sum(ring) / len(ring), 3),
+        escape=dem,
+        escape_frac={k: round(v, 3) for k, v in sorted(frac.items())},
+        escape_worst=round(max(frac.values()), 3),
+    )
     if worst:
-        m["worst_nets"] = [[n, round(L, 1)] for n, L in
-                           sorted(per_net.items(), key=lambda kv: -kv[1])
-                           if n not in PLANE_NETS][:worst]
+        m["worst_nets"] = [
+            [n, round(L, 1)] for n, L in sorted(per_net.items(), key=lambda kv: -kv[1]) if n not in PLANE_NETS
+        ][:worst]
     return m
 
 
 def text(ms):
     out = []
     cols = [Path(m["board"]).stem for m in ms]
+
     def row(label, vals):
         out.append(f"{label:<22}" + "".join(f"{v:>14}" for v in vals))
+
     row("", cols)
     row("nets", [m["nets"] for m in ms])
-    row("HPWL mm", [f'{m["hpwl"]:,.0f}'.replace(",", " ") for m in ms])
+    row("HPWL mm", [f"{m['hpwl']:,.0f}".replace(",", " ") for m in ms])
     for cls in sorted({c for m in ms for c in m["hpwl_by_class"]}):
-        row(f"  {cls}", [f'{m["hpwl_by_class"].get(cls, 0):,.0f}'.replace(",", " ") for m in ms])
+        row(f"  {cls}", [f"{m['hpwl_by_class'].get(cls, 0):,.0f}".replace(",", " ") for m in ms])
     for n in sorted({c for m in ms for c in m["hpwl_plane"]}):
-        row(f"  [plane] {n}", [f'{m["hpwl_plane"].get(n, 0):,.0f}'.replace(",", " ") for m in ms])
+        row(f"  [plane] {n}", [f"{m['hpwl_plane'].get(n, 0):,.0f}".replace(",", " ") for m in ms])
     row("congestion peak", [m["peak"] for m in ms])
     row("congestion p99", [m["p99"] for m in ms])
     row("U1 ring mean", [m["ring_mean"] for m in ms])
     for s in ("left", "right", "top", "bottom"):
-        row(f"escape {s}", [f'{m["escape"][s]} ({m["escape_frac"][s]:.2f})' for m in ms])
+        row(f"escape {s}", [f"{m['escape'][s]} ({m['escape_frac'][s]:.2f})" for m in ms])
     row("escape worst", [m["escape_worst"] for m in ms])
     if ms[0].get("worst_nets"):
         out.append("")
         for m in ms:
-            out.append(f'{Path(m["board"]).stem}: longest nets')
+            out.append(f"{Path(m['board']).stem}: longest nets")
             for n, L in m["worst_nets"]:
                 out.append(f"    {n:<18} {L:8.1f} mm")
     return "\n".join(out)

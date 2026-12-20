@@ -1,4 +1,5 @@
 """The single-sided BGA fan-out (gen.fanout) and the JLCPCB standard-via policy (tools/via_policy.py)."""
+
 from pathlib import Path
 
 import pytest
@@ -29,15 +30,14 @@ def test_the_site_geometry_meets_the_jlc_numbers():
     assert fanout.LAND == footprint.PAD_DIA
     assert (fanout.VIA_DIA, fanout.VIA_DRILL) == (board.VIA_DIA, board.VIA_DRILL) == (0.4, 0.2)
     assert g["site_to_ball"] == pytest.approx(0.4596, abs=1e-4)
-    assert g["via_to_land"] >= board.BGA_FIELD_CLEARANCE          # 0.1046 >= 0.10 (JLC BGA row)
-    assert g["hole_to_land"] >= fanout.HOLE_TO_COPPER             # 0.2046 >= 0.20 (JLC hole-to-track)
+    assert g["via_to_land"] >= board.BGA_FIELD_CLEARANCE  # 0.1046 >= 0.10 (JLC BGA row)
+    assert g["hole_to_land"] >= fanout.HOLE_TO_COPPER  # 0.2046 >= 0.20 (JLC hole-to-track)
     assert g["ring"] == pytest.approx(0.10)
     assert footprint.PAD_DIA == 0.31
     # the land is the LARGEST on a 0.01 mm step that keeps 0.10: 0.32 would leave 0.0996
     assert g["site_to_ball"] - fanout.VIA_DIA / 2 - (footprint.PAD_DIA + 0.01) / 2 < board.BGA_FIELD_CLEARANCE
-    assert g["via_to_via_orth"] < fanout.TRACK + 2 * fanout.CLEARANCE    # no track between those
-    assert g["via_to_via_diag"] >= fanout.TRACK + 2 * fanout.CLEARANCE   # one track between those
-
+    assert g["via_to_via_orth"] < fanout.TRACK + 2 * fanout.CLEARANCE  # no track between those
+    assert g["via_to_via_diag"] >= fanout.TRACK + 2 * fanout.CLEARANCE  # one track between those
 
 
 def test_the_board_rules_are_the_no_surcharge_via():
@@ -65,8 +65,7 @@ def test_an_outer_ring_ball_escapes_on_f_cu():
     p.kind = {b: "nc" for b in p.net}
     p.kind["A5"] = "top"
     e = p.escape()
-    assert e == {"demand": 1, "escaped": 1, "per_layer": {"F.Cu": 1, "In2.Cu": 0, "B.Cu": 0},
-                 "stuck": []}
+    assert e == {"demand": 1, "escaped": 1, "per_layer": {"F.Cu": 1, "In2.Cu": 0, "B.Cu": 0}, "stuck": []}
 
 
 def test_a_via_walled_in_by_orthogonal_neighbours_is_stuck():
@@ -91,8 +90,8 @@ def test_site_rules_keep_3v3_out_of_the_soc_island():
     inside = (fanout.SOC_ROWS[0], fanout.SOC_COLS[0] + 5)
     assert not fanout.site_allowed(inside, "VDD_3V3")
     assert fanout.site_allowed(inside, "VDD_SOC")
-    assert not fanout.site_allowed((0, 0), "VDD_SOC")              # SOC vias stay on the island
-    assert not fanout.site_allowed((fanout.SOC_SPINE, 0), "FLASH_D0")   # the spine is SOC only
+    assert not fanout.site_allowed((0, 0), "VDD_SOC")  # SOC vias stay on the island
+    assert not fanout.site_allowed((fanout.SOC_SPINE, 0), "FLASH_D0")  # the spine is SOC only
     assert fanout.site_allowed((fanout.SOC_ROWS[0], 0), "FLASH_D0")
 
 
@@ -127,8 +126,11 @@ def test_outer_two_rings_signal_balls_escape_on_f_cu_without_vias(tree):
     field; `options` enforces the rule so local search cannot move them onto a via."""
     balls, _f = _u1_balls(tree)
     plan = fanout.load(balls)
-    outer_sigs = [b for b, net in balls.items()
-                  if fanout.classify(net) == "signal" and fanout.ball_ring(*B.split_ball(b)) < fanout.TOP_RINGS]
+    outer_sigs = [
+        b
+        for b, net in balls.items()
+        if fanout.classify(net) == "signal" and fanout.ball_ring(*B.split_ball(b)) < fanout.TOP_RINGS
+    ]
     assert len(outer_sigs) == 69
     for b in outer_sigs:
         assert plan.kind[b] == "top", (b, plan.kind[b])
@@ -140,10 +142,14 @@ def test_ring_one_plane_balls_use_outside_vias_without_blocking_lanes(tree):
     """Ring-1 (0-based ring 0) plane balls escape via short F.Cu stubs to sites just outside the
     ball field, keeping the outer ring's interior sites free for F.Cu escape lanes."""
     import math
+
     balls, _f = _u1_balls(tree)
     plan = fanout.load(balls)
-    ring0_planes = [b for b, net in balls.items()
-                    if fanout.classify(net) == "plane" and fanout.ball_ring(*B.split_ball(b)) == 0]
+    ring0_planes = [
+        b
+        for b, net in balls.items()
+        if fanout.classify(net) == "plane" and fanout.ball_ring(*B.split_ball(b)) == 0
+    ]
     assert len(ring0_planes) == 8
     for b in ring0_planes:
         v = plan.via_of[b]
@@ -182,13 +188,18 @@ def test_the_board_carries_exactly_the_planned_fanout(tree):
         p = sexp.find1(node, key)
         return float(p[1]) - X, float(p[2]) - Y
 
-    vias = sorted((names[sexp.find1(v, "net")[1]], round(local(v)[0], 4), round(local(v)[1], 4))
-                  for v in sexp.find(tree, "via")
-                  if max(abs(c) for c in local(v)) <= half)
+    vias = sorted(
+        (names[sexp.find1(v, "net")[1]], round(local(v)[0], 4), round(local(v)[1], 4))
+        for v in sexp.find(tree, "via")
+        if max(abs(c) for c in local(v)) <= half
+    )
     want = sorted((n, round(x, 4), round(y, 4)) for k, n, (x, y) in plan.copper() if k == "via")
     assert vias == want
-    segs = [sg for sg in sexp.find(tree, "segment")
-            if max(abs(c) for c in local(sg, "start") + local(sg, "end")) <= half]
+    segs = [
+        sg
+        for sg in sexp.find(tree, "segment")
+        if max(abs(c) for c in local(sg, "start") + local(sg, "end")) <= half
+    ]
     assert len(segs) == sum(1 for k, *_ in plan.copper() if k == "stub")
     for sg in segs:
         assert sexp.find1(sg, "layer")[1] == "F.Cu"
@@ -207,6 +218,7 @@ def test_every_plane_pad_has_its_own_via_beside_it(tree):
     its centre to a through via of its net, outside every pad (the via policy holds that part)."""
     import math
     from gen import padvia
+
     bd = padvia.Board(tree)
     vias = {}
     for it in bd.items:
@@ -228,8 +240,10 @@ def test_every_plane_pad_has_its_own_via_beside_it(tree):
             if pd.net not in board.PLANE_PAD_NETS or pd.hole is not None or pd.net in tht:
                 continue
             c = padvia.pad_center(pd)
-            ok = any(math.dist(a, c) < 1e-3 and any(math.dist(b, v) < 1e-3 for v in vias.get(pd.net, ()))
-                     for a, b in stubs.get(pd.net, ()))
+            ok = any(
+                math.dist(a, c) < 1e-3 and any(math.dist(b, v) < 1e-3 for v in vias.get(pd.net, ()))
+                for a, b in stubs.get(pd.net, ())
+            )
             checked += 1
             if not ok and (ref, pd.pad) not in PLANE_PAD_EXCEPTIONS:
                 missing.append((ref, pd.pad, pd.net))
@@ -261,10 +275,13 @@ def test_the_via_policy_catches_each_violation(tmp_path):
     """The checker itself: one board per rule, each must be flagged."""
     base = PCB.read_text()
     tree = sexp.parse(base)
-    (u1,) = [f for f in sexp.find(tree, "footprint")
-             if next(p[2] for p in sexp.find(f, "property") if p[1] == "Reference") == "U1"]
+    (u1,) = [
+        f
+        for f in sexp.find(tree, "footprint")
+        if next(p[2] for p in sexp.find(f, "property") if p[1] == "Reference") == "U1"
+    ]
     at = sexp.find1(u1, "at")
-    a1 = (float(at[1]) - 4.225, float(at[2]) - 4.225)      # land A1, board coordinates
+    a1 = (float(at[1]) - 4.225, float(at[2]) - 4.225)  # land A1, board coordinates
     cases = {
         "in pad": f'(via (at {a1[0]} {a1[1]}) (size 0.4) (drill 0.2) (layers "F.Cu" "B.Cu") (net 0))',
         "small": '(via (at 70 50) (size 0.38) (drill 0.2) (layers "F.Cu" "B.Cu") (net 0))',
@@ -285,18 +302,25 @@ def test_the_via_policy_reads_rotated_pads_in_their_own_frame(tmp_path):
     """A 2.0 x 0.4 rect pad on a footprint rotated 90: KiCad writes the pad's absolute angle (90),
     so the pad is long in board y. A via 0.8 mm off-centre in y is in the pad; the same offset in x
     is not. And a pad with no angle written is at 0, whatever the footprint's rotation."""
+
     def board_with(pad_at, via):
-        return ('(kicad_pcb (version 20241229) (net 0 "")'
-                ' (footprint "X" (layer "F.Cu") (at 50 50 90)'
-                ' (property "Reference" "X1" (at 0 0 0) (layer "F.SilkS"))'
-                f' (pad "1" smd rect (at {pad_at}) (size 2.0 0.4) (layers "F.Cu" "F.Mask")))'
-                f' {via})')
+        return (
+            '(kicad_pcb (version 20241229) (net 0 "")'
+            ' (footprint "X" (layer "F.Cu") (at 50 50 90)'
+            ' (property "Reference" "X1" (at 0 0 0) (layer "F.SilkS"))'
+            f' (pad "1" smd rect (at {pad_at}) (size 2.0 0.4) (layers "F.Cu" "F.Mask")))'
+            f" {via})"
+        )
 
     def via(x, y):
         return f'(via (at {x} {y}) (size 0.4) (drill 0.2) (layers "F.Cu" "B.Cu") (net 0))'
 
-    cases = {("0 0 90", 50, 50.8): True, ("0 0 90", 50.8, 50): False,
-             ("0 0", 50.8, 50): True, ("0 0", 50, 50.8): False}
+    cases = {
+        ("0 0 90", 50, 50.8): True,
+        ("0 0 90", 50.8, 50): False,
+        ("0 0", 50.8, 50): True,
+        ("0 0", 50, 50.8): False,
+    }
     for (pad_at, x, y), inside in cases.items():
         p = tmp_path / "r.kicad_pcb"
         p.write_text(board_with(pad_at, via(x, y)))
@@ -313,11 +337,13 @@ def _mini(extra):
         '  (pad "1" smd roundrect (at -0.48 0) (size 0.56 0.62) (layers "F.Cu" "F.Mask") (net 2 "SIG"))'
         '  (pad "2" smd roundrect (at 0.48 0) (size 0.56 0.62) (layers "F.Cu" "F.Mask") (net 1 "GND")))'
         ' (via (at 50.48 50) (size 0.4) (drill 0.2) (layers "F.Cu" "B.Cu") (net 1))'
-        f' {extra})')
+        f" {extra})"
+    )
 
 
 def test_the_legaliser_moves_a_via_out_of_its_pad_with_a_stub(tmp_path):
     from gen import padvia
+
     t = _mini("")
     rep = padvia.legalise(t)
     assert (rep["in_pad"], rep["moved"], rep["removed"]) == (1, 1, [])
@@ -325,22 +351,30 @@ def test_the_legaliser_moves_a_via_out_of_its_pad_with_a_stub(tmp_path):
     p = (float(sexp.find1(v, "at")[1]), float(sexp.find1(v, "at")[2]))
     assert not padvia.Board(t).pads_at(p)
     seg = sexp.find(t, "segment")[-1]
-    assert (float(sexp.find1(seg, "start")[1]), float(sexp.find1(seg, "start")[2])) == \
-        pytest.approx((50.48, 50))
+    assert (float(sexp.find1(seg, "start")[1]), float(sexp.find1(seg, "start")[2])) == pytest.approx(
+        (50.48, 50)
+    )
     assert (float(sexp.find1(seg, "end")[1]), float(sexp.find1(seg, "end")[2])) == pytest.approx(p)
     out = tmp_path / "m.kicad_pcb"
     out.write_text(board.dump(t) + "\n")
-    assert via_policy.check(out) == []          # and the policy has nothing left to say
+    assert via_policy.check(out) == []  # and the policy has nothing left to say
 
 
 def test_the_legaliser_removes_a_via_it_cannot_seat_and_says_so():
     """A via whose every seat within MAX_STUB is blocked is removed (an unrouted pad), never kept
     in the pad: here a ring of SIG copper on B.Cu fences the whole search area."""
     from gen import padvia
-    ring = " ".join(f'(segment (start {50.48 + 3 * dx} {50 + 3 * dy}) (end {50.48 + 3 * ex} {50 + 3 * ey})'
-                    f' (width 6) (layer "B.Cu") (net 2))'
-                    for (dx, dy), (ex, ey) in [((-1, -1), (1, -1)), ((1, -1), (1, 1)),
-                                               ((1, 1), (-1, 1)), ((-1, 1), (-1, -1))])
+
+    ring = " ".join(
+        f"(segment (start {50.48 + 3 * dx} {50 + 3 * dy}) (end {50.48 + 3 * ex} {50 + 3 * ey})"
+        f' (width 6) (layer "B.Cu") (net 2))'
+        for (dx, dy), (ex, ey) in [
+            ((-1, -1), (1, -1)),
+            ((1, -1), (1, 1)),
+            ((1, 1), (-1, 1)),
+            ((-1, 1), (-1, -1)),
+        ]
+    )
     fill = '(segment (start 49 50) (end 52 50) (width 2.4) (layer "B.Cu") (net 2))'
     t = _mini(ring + " " + fill)
     rep = padvia.legalise(t)

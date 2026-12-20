@@ -3,6 +3,7 @@
 
 usage: bom_unique.py [--budget bom/budget.txt] FILE.kicad_sch|FILE.csv [...]
 """
+
 import argparse
 import sys
 from pathlib import Path
@@ -23,8 +24,8 @@ def main(argv=None):
     counts = bom.unique_counts(lines)
     budget = bom.read_budget(a.budget)
     if a.verbose:
-        for (v, fp, l), n in sorted(counts.items()):
-            print(f"{n:4d}  {v} | {fp} | {l}")
+        for (v, fp, lcsc), n in sorted(counts.items()):
+            print(f"{n:4d}  {v} | {fp} | {lcsc}")
     print(f"unique BOM lines: {len(counts)} (budget {budget})")
     if len(counts) > budget:
         print("FAIL: over budget", file=sys.stderr)

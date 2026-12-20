@@ -8,18 +8,19 @@ foreign tracks and min_hole_to_hole from every hole, the via copper keeps VIA_PA
 (a solder-mask web, own net included, so it is never a via in or touching a pad) and everything stays
 min_copper_edge_clearance inside the outline.
 """
+
 import fnmatch
 import math
 
 from . import board, sexp
 from .sexp import Sym, num
 
-VIA_PAD_GAP = 0.1         # via copper to any pad copper (mask web)
-MAX_STUB = 2.5            # mm, farthest seat searched from the pad centre
+VIA_PAD_GAP = 0.1  # via copper to any pad copper (mask web)
+MAX_STUB = 2.5  # mm, farthest seat searched from the pad centre
 RING_STEP = 0.05
 ANGLES = 48
 EPS = 1e-6
-CELL = 1.0                # spatial index cell, mm
+CELL = 1.0  # spatial index cell, mm
 
 
 # ---------------------------------------------------------------- geometry
@@ -34,6 +35,7 @@ def _pt_seg(p, a, b):
 def _seg_seg(a, b, c, d):
     def orient(p, q, r):
         return (q[0] - p[0]) * (r[1] - p[1]) - (q[1] - p[1]) * (r[0] - p[0])
+
     o1, o2, o3, o4 = orient(a, b, c), orient(a, b, d), orient(c, d, a), orient(c, d, b)
     if (o1 > 0) != (o2 > 0) and (o3 > 0) != (o4 > 0) and o1 and o2 and o3 and o4:
         return 0.0
@@ -66,12 +68,15 @@ def gap(s, t):
     if s.poly and t.poly:
         if any(_in_poly(p, t.poly) for p in s.poly) or any(_in_poly(p, s.poly) for p in t.poly):
             return -1.0
-        d = min(_seg_seg(a, b, c, e) for a, b in zip(s.poly, s.poly[1:] + s.poly[:1])
-                for c, e in zip(t.poly, t.poly[1:] + t.poly[:1]))
+        d = min(
+            _seg_seg(a, b, c, e)
+            for a, b in zip(s.poly, s.poly[1:] + s.poly[:1])
+            for c, e in zip(t.poly, t.poly[1:] + t.poly[:1])
+        )
         return d - s.r - t.r
     if t.poly:
         s, t = t, s
-    if s.poly:           # polygon vs capsule
+    if s.poly:  # polygon vs capsule
         if _in_poly(t.a, s.poly) or _in_poly(t.b, s.poly):
             return -1.0
         d = min(_seg_seg(a, b, t.a, t.b) for a, b in zip(s.poly, s.poly[1:] + s.poly[:1]))
@@ -126,6 +131,7 @@ def _netclass_of():
             if fnmatch.fnmatchcase(net or "", pat):
                 return cls[c]
         return cls["Default"]
+
     return of
 
 
@@ -162,8 +168,11 @@ def load(tree):
         fx, fy = float(at[1]), float(at[2])
         frot = float(at[3]) if len(at) > 3 else 0.0
         if board.is_bga(f[1]):
-            hx = max(abs(float(sexp.find1(g, "start")[1])) for g in sexp.find(f, "fp_rect")
-                     if sexp.find1(g, "layer")[1] == "F.CrtYd")
+            hx = max(
+                abs(float(sexp.find1(g, "start")[1]))
+                for g in sexp.find(f, "fp_rect")
+                if sexp.find1(g, "layer")[1] == "F.CrtYd"
+            )
             u1 = (fx - hx, fy - hx, fx + hx, fy + hx)
         for p in sexp.find(f, "pad"):
             pa, size = sexp.find1(p, "at"), sexp.find1(p, "size")
@@ -176,38 +185,83 @@ def load(tree):
                 shp = Shape((cx, cy), r=w / 2)
             elif shape_kind == "oval":
                 r = min(w, h) / 2
-                half = max(w, h) / 2 - r          # the straight part, along the long axis
+                half = max(w, h) / 2 - r  # the straight part, along the long axis
                 ax = board.rotate_pt(-half, 0, ang) if w >= h else board.rotate_pt(0, -half, ang)
                 bx = board.rotate_pt(half, 0, ang) if w >= h else board.rotate_pt(0, half, ang)
                 shp = Shape((cx + ax[0], cy + ax[1]), (cx + bx[0], cy + bx[1]), r=r)
             else:
-                poly = [(cx + q[0], cy + q[1]) for q in
-                        (board.rotate_pt(sx * w / 2, sy * h / 2, ang)
-                         for sx, sy in ((-1, -1), (1, -1), (1, 1), (-1, 1)))]
+                poly = [
+                    (cx + q[0], cy + q[1])
+                    for q in (
+                        board.rotate_pt(sx * w / 2, sy * h / 2, ang)
+                        for sx, sy in ((-1, -1), (1, -1), (1, 1), (-1, 1))
+                    )
+                ]
                 shp = Shape(poly=poly)
             drill = sexp.find1(p, "drill")
-            hole = float(drill[1]) if drill is not None and len(drill) > 1 and \
-                not isinstance(drill[1], list) and str(drill[1]) != "oval" else None
-            items.append(Item("pad", net_of(p), _layers(sexp.find1(p, "layers")[1:]), shp,
-                              hole=hole, ref=ref, pad=str(p[1])))
+            hole = (
+                float(drill[1])
+                if drill is not None
+                and len(drill) > 1
+                and not isinstance(drill[1], list)
+                and str(drill[1]) != "oval"
+                else None
+            )
+            items.append(
+                Item(
+                    "pad",
+                    net_of(p),
+                    _layers(sexp.find1(p, "layers")[1:]),
+                    shp,
+                    hole=hole,
+                    ref=ref,
+                    pad=str(p[1]),
+                )
+            )
     for t in sexp.find(tree, "segment"):
         a = (float(sexp.find1(t, "start")[1]), float(sexp.find1(t, "start")[2]))
         b = (float(sexp.find1(t, "end")[1]), float(sexp.find1(t, "end")[2]))
-        items.append(Item("track", net_of(t), [str(sexp.find1(t, "layer")[1])],
-                          Shape(a, b, float(sexp.find1(t, "width")[1]) / 2), node=t))
+        items.append(
+            Item(
+                "track",
+                net_of(t),
+                [str(sexp.find1(t, "layer")[1])],
+                Shape(a, b, float(sexp.find1(t, "width")[1]) / 2),
+                node=t,
+            )
+        )
     for t in sexp.find(tree, "arc"):
         pts = [(float(sexp.find1(t, k)[1]), float(sexp.find1(t, k)[2])) for k in ("start", "mid", "end")]
         for a, b in zip(pts, pts[1:]):
-            items.append(Item("track", net_of(t), [str(sexp.find1(t, "layer")[1])],
-                              Shape(a, b, float(sexp.find1(t, "width")[1]) / 2), node=t))
+            items.append(
+                Item(
+                    "track",
+                    net_of(t),
+                    [str(sexp.find1(t, "layer")[1])],
+                    Shape(a, b, float(sexp.find1(t, "width")[1]) / 2),
+                    node=t,
+                )
+            )
     for v in sexp.find(tree, "via"):
         at = sexp.find1(v, "at")
         c = (float(at[1]), float(at[2]))
-        items.append(Item("via", net_of(v), COPPER, Shape(c, r=float(sexp.find1(v, "size")[1]) / 2),
-                          hole=float(sexp.find1(v, "drill")[1]), node=v))
+        items.append(
+            Item(
+                "via",
+                net_of(v),
+                COPPER,
+                Shape(c, r=float(sexp.find1(v, "size")[1]) / 2),
+                hole=float(sexp.find1(v, "drill")[1]),
+                node=v,
+            )
+        )
     rect = next(r for r in sexp.find(tree, "gr_rect") if sexp.find1(r, "layer")[1] == "Edge.Cuts")
-    outline = (float(sexp.find1(rect, "start")[1]), float(sexp.find1(rect, "start")[2]),
-               float(sexp.find1(rect, "end")[1]), float(sexp.find1(rect, "end")[2]))
+    outline = (
+        float(sexp.find1(rect, "start")[1]),
+        float(sexp.find1(rect, "start")[2]),
+        float(sexp.find1(rect, "end")[1]),
+        float(sexp.find1(rect, "end")[2]),
+    )
     return items, u1, outline
 
 
@@ -242,8 +296,11 @@ class Board:
         return max(self.nclass(n1)["clearance"], self.nclass(n2)["clearance"])
 
     def pads_at(self, p):
-        return [pd for pd in self.idx.near((p[0], p[1], p[0], p[1]), 0.0)
-                if pd.kind == "pad" and gap(pd.shape, Shape(p)) <= EPS]
+        return [
+            pd
+            for pd in self.idx.near((p[0], p[1], p[0], p[1]), 0.0)
+            if pd.kind == "pad" and gap(pd.shape, Shape(p)) <= EPS
+        ]
 
     def legal(self, new, net, skip):
         """new: [(Shape, layers, hole or None)] of one net; skip: items not to test against."""
@@ -259,7 +316,7 @@ class Board:
                     continue
                 shared = lays & it.layers
                 if hole is not None and it.kind == "pad" and shared:
-                    if gap(shp, it.shape) < VIA_PAD_GAP - EPS:     # mask web, own net included
+                    if gap(shp, it.shape) < VIA_PAD_GAP - EPS:  # mask web, own net included
                         return False
                 if it.net != net or not it.net:
                     need = self.clearance(net, it.net, shp, it.shape)
@@ -281,8 +338,21 @@ class Board:
                         return False
         return True
 
-    def seat(self, origin, pad, net, r, hole, stub_layer, stub_w, ends=(), skip=(), ok=None,
-             start=None, prefer=None):
+    def seat(
+        self,
+        origin,
+        pad,
+        net,
+        r,
+        hole,
+        stub_layer,
+        stub_w,
+        ends=(),
+        skip=(),
+        ok=None,
+        start=None,
+        prefer=None,
+    ):
         """Nearest (p, new copper) for a via of radius r / drill `hole` on `net`, searched on rings
         round `origin`, with a stub from the pad centre on `stub_layer` and an extension of every
         track in `ends` (ending at `origin`) on its own layer. `ok(p)` vetoes a seat (e.g. a plane
@@ -298,8 +368,11 @@ class Board:
                 if ok is not None and not ok(p):
                     continue
                 vshape = Shape(p, r=r)
-                if any(gap(pd.shape, vshape) < VIA_PAD_GAP - EPS
-                       for pd in self.idx.near(vshape.bbox(), 0.5) if pd.kind == "pad"):
+                if any(
+                    gap(pd.shape, vshape) < VIA_PAD_GAP - EPS
+                    for pd in self.idx.near(vshape.bbox(), 0.5)
+                    if pd.kind == "pad"
+                ):
                     continue
                 new = [(vshape, set(COPPER), hole)]
                 if pad is not None:
@@ -307,8 +380,7 @@ class Board:
                 for t in ends:
                     lay = next(iter(t.layers))
                     if lay != stub_layer:
-                        new.append((Shape(origin, p, float(sexp.find1(t.node, "width")[1]) / 2),
-                                    {lay}, None))
+                        new.append((Shape(origin, p, float(sexp.find1(t.node, "width")[1]) / 2), {lay}, None))
                 if self.legal(new, net, set(skip) | ({pad} if pad else set())):
                     return p, new
             d += RING_STEP
@@ -320,10 +392,15 @@ class Board:
         vshape, _l, hole = new[0]
         p = vshape.a
         if via_node is None:
-            via_node = [Sym("via"), [Sym("at"), Sym(num(p[0])), Sym(num(p[1]))],
-                        [Sym("size"), Sym(num(vshape.r * 2))], [Sym("drill"), Sym(num(hole))],
-                        [Sym("layers"), "F.Cu", "B.Cu"], self.net_node(net),
-                        [Sym("uuid"), board.uid(f"{tag}:via:{p}")]]
+            via_node = [
+                Sym("via"),
+                [Sym("at"), Sym(num(p[0])), Sym(num(p[1]))],
+                [Sym("size"), Sym(num(vshape.r * 2))],
+                [Sym("drill"), Sym(num(hole))],
+                [Sym("layers"), "F.Cu", "B.Cu"],
+                self.net_node(net),
+                [Sym("uuid"), board.uid(f"{tag}:via:{p}")],
+            ]
             self.tree.append(via_node)
         else:
             at = sexp.find1(via_node, "at")
@@ -331,10 +408,15 @@ class Board:
         self.idx.add(Item("via", net, COPPER, Shape(p, r=vshape.r), hole=hole, node=via_node))
         for shp, lays, _h in new[1:]:
             lay = next(iter(lays))
-            seg = [Sym("segment"), [Sym("start"), Sym(num(shp.a[0])), Sym(num(shp.a[1]))],
-                   [Sym("end"), Sym(num(shp.b[0])), Sym(num(shp.b[1]))],
-                   [Sym("width"), Sym(num(shp.r * 2))], [Sym("layer"), lay], self.net_node(net),
-                   [Sym("uuid"), board.uid(f"{tag}:seg:{lay}:{shp.a}:{shp.b}")]]
+            seg = [
+                Sym("segment"),
+                [Sym("start"), Sym(num(shp.a[0])), Sym(num(shp.a[1]))],
+                [Sym("end"), Sym(num(shp.b[0])), Sym(num(shp.b[1]))],
+                [Sym("width"), Sym(num(shp.r * 2))],
+                [Sym("layer"), lay],
+                self.net_node(net),
+                [Sym("uuid"), board.uid(f"{tag}:seg:{lay}:{shp.a}:{shp.b}")],
+            ]
             self.tree.append(seg)
             self.idx.add(Item("track", net, [lay], Shape(shp.a, shp.b, shp.r), node=seg))
         self.added += 1
@@ -361,14 +443,17 @@ def legalise(tree):
             continue
         report["in_pad"] += 1
         pad = next((h for h in hits if h.net == via.net), hits[0])
-        ends = [it for it in bd.idx.near(via.shape.bbox(), 0.01)
-                if it.kind == "track" and it.net == via.net and
-                (math.dist(it.shape.a, c) < 1e-4 or math.dist(it.shape.b, c) < 1e-4)]
+        ends = [
+            it
+            for it in bd.idx.near(via.shape.bbox(), 0.01)
+            if it.kind == "track"
+            and it.net == via.net
+            and (math.dist(it.shape.a, c) < 1e-4 or math.dist(it.shape.b, c) < 1e-4)
+        ]
         stub_layer = "F.Cu" if "F.Cu" in pad.layers else sorted(pad.layers)[0]
         stub_w = min(0.25, max(bd.nclass(via.net)["track_width"], 0.1))
         bd.idx.remove(via)
-        found = bd.seat(c, pad, via.net, via.shape.r, via.hole, stub_layer, stub_w, ends=ends,
-                        skip=set(ends))
+        found = bd.seat(c, pad, via.net, via.shape.r, via.hole, stub_layer, stub_w, ends=ends, skip=set(ends))
         if found is None:
             report["removed"].append({"net": via.net, "pad": f"{pad.ref}.{pad.pad}", "at": c})
             _drop(tree, via.node)
@@ -395,7 +480,7 @@ def fanout_plane_pads(tree, nets, ok=None, exclude_refs=(), dia=None, drill=None
     for pd in bd.pads:
         by_ref.setdefault(pd.ref, []).append(pd)
     out = {"placed": 0, "failed": []}
-    for ref in sorted(by_ref, key=lambda r: (re_key(r))):
+    for ref in sorted(by_ref, key=lambda r: re_key(r)):
         if ref in exclude_refs:
             continue
         pads = by_ref[ref]
@@ -416,8 +501,18 @@ def fanout_plane_pads(tree, nets, ok=None, exclude_refs=(), dia=None, drill=None
             # the pad-to-via neck of a decoupling loop: 0.25 mm whatever the net's class width
             # (GND is Default class, 0.1), capped by the pad itself
             w = min(0.25, bb[2] - bb[0], bb[3] - bb[1])
-            found = bd.seat(pc, pd, pd.net, dia / 2, drill, "F.Cu", w, start=start * 0.7,
-                            prefer=prefer, ok=(lambda p, net=pd.net: ok(net, p)) if ok else None)
+            found = bd.seat(
+                pc,
+                pd,
+                pd.net,
+                dia / 2,
+                drill,
+                "F.Cu",
+                w,
+                start=start * 0.7,
+                prefer=prefer,
+                ok=(lambda p, net=pd.net: ok(net, p)) if ok else None,
+            )
             if found is None:
                 out["failed"].append((ref, pd.pad, pd.net))
                 continue
@@ -428,6 +523,7 @@ def fanout_plane_pads(tree, nets, ok=None, exclude_refs=(), dia=None, drill=None
 
 def re_key(ref):
     import re
+
     m = re.match(r"([A-Za-z]+)(\d*)", ref)
     return (m.group(1), int(m.group(2) or 0)) if m else (ref, 0)
 
@@ -448,5 +544,3 @@ def _drop(root, node):
 
 def _insert(root, node):
     root.append(node)
-
-

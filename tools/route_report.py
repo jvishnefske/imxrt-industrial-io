@@ -18,6 +18,7 @@ inputs with
 
     kicad-cli pcb drc --severity-all --refill-zones --format json -o r.json ROUTED
 """
+
 import argparse
 import collections
 import json
@@ -44,19 +45,21 @@ def copper(pcb):
             width[round(float(sexp.find1(s, "width")[1]), 3)] += 1
             a, b = sexp.find1(s, "start"), sexp.find1(s, "end")
             if a and b:
-                length[layer] += ((float(b[1]) - float(a[1])) ** 2
-                                  + (float(b[2]) - float(a[2])) ** 2) ** 0.5
+                length[layer] += ((float(b[1]) - float(a[1])) ** 2 + (float(b[2]) - float(a[2])) ** 2) ** 0.5
     vias = collections.Counter()
     for v in sexp.find(t, "via"):
-        vias[(round(float(sexp.find1(v, "size")[1]), 3),
-              round(float(sexp.find1(v, "drill")[1]), 3))] += 1
-    return dict(board=str(pcb), segments=dict(segs), total_segments=sum(segs.values()),
-                widths={str(k): v for k, v in sorted(width.items())},
-                length_mm={k: round(v, 1) for k, v in sorted(length.items())},
-                total_length_mm=round(sum(length.values()), 1),
-                vias={f"{d}/{k}": n for (d, k), n in sorted(vias.items())},
-                total_vias=sum(vias.values()),
-                on_plane_layers=sum(n for l, n in segs.items() if l in PLANES))
+        vias[(round(float(sexp.find1(v, "size")[1]), 3), round(float(sexp.find1(v, "drill")[1]), 3))] += 1
+    return dict(
+        board=str(pcb),
+        segments=dict(segs),
+        total_segments=sum(segs.values()),
+        widths={str(k): v for k, v in sorted(width.items())},
+        length_mm={k: round(v, 1) for k, v in sorted(length.items())},
+        total_length_mm=round(sum(length.values()), 1),
+        vias={f"{d}/{k}": n for (d, k), n in sorted(vias.items())},
+        total_vias=sum(vias.values()),
+        on_plane_layers=sum(n for layer, n in segs.items() if layer in PLANES),
+    )
 
 
 def drc_types(path):
@@ -91,9 +94,10 @@ def main():
             out["unconnected_base"] = bun
             bs = {signature(i) for i in bd.get("violations") or []}
             new = [i for i in rd.get("violations") or [] if signature(i) not in bs]
-            out["drc_new"] = {f'{s}/{t}': n for (s, t), n in
-                              sorted(collections.Counter((i["severity"], i["type"])
-                                                         for i in new).items())}
+            out["drc_new"] = {
+                f"{s}/{t}": n
+                for (s, t), n in sorted(collections.Counter((i["severity"], i["type"]) for i in new).items())
+            }
             out["drc_new_errors"] = sum(1 for i in new if i["severity"] == "error")
     if a.json:
         print(json.dumps(out, indent=2))
@@ -101,8 +105,8 @@ def main():
     r, b = out["routed"], out["base"]
     print(f"{'':<22}{'routed':>12}{'base':>12}")
     print(f"{'segments':<22}{r['total_segments']:>12}{b['total_segments']:>12}")
-    for l in ("F.Cu", "In1.Cu", "In2.Cu", "In3.Cu", "In4.Cu", "B.Cu"):
-        print(f"{'  ' + l:<22}{r['segments'].get(l, 0):>12}{b['segments'].get(l, 0):>12}")
+    for layer in ("F.Cu", "In1.Cu", "In2.Cu", "In3.Cu", "In4.Cu", "B.Cu"):
+        print(f"{'  ' + layer:<22}{r['segments'].get(layer, 0):>12}{b['segments'].get(layer, 0):>12}")
     print(f"{'track length mm':<22}{r['total_length_mm']:>12}{b['total_length_mm']:>12}")
     print(f"{'vias':<22}{r['total_vias']:>12}{b['total_vias']:>12}")
     for k in sorted(set(r["vias"]) | set(b["vias"])):
@@ -114,10 +118,11 @@ def main():
         keys = sorted(set(out["drc_routed"]) | set(out.get("drc_base", {})))
         print(f"{'':<34}{'routed':>8}{'base':>8}{'new':>8}")
         for k in keys:
-            print(f"{'  ' + k:<34}{out['drc_routed'].get(k, 0):>8}"
-                  f"{out.get('drc_base', {}).get(k, 0):>8}{out.get('drc_new', {}).get(k, 0):>8}")
-        print(f"{'  unconnected_items':<34}{out['unconnected_routed']:>8}"
-              f"{out.get('unconnected_base', 0):>8}")
+            print(
+                f"{'  ' + k:<34}{out['drc_routed'].get(k, 0):>8}"
+                f"{out.get('drc_base', {}).get(k, 0):>8}{out.get('drc_new', {}).get(k, 0):>8}"
+            )
+        print(f"{'  unconnected_items':<34}{out['unconnected_routed']:>8}{out.get('unconnected_base', 0):>8}")
         if "drc_new_errors" in out:
             print(f"\nnew DRC errors vs the base: {out['drc_new_errors']}")
     return 0

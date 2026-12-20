@@ -21,6 +21,7 @@ everything stays `min_copper_edge_clearance` inside the outline. A via with no l
 MAX_STUB is removed, and its pad becomes an unrouted connection, which the report counts -- a via
 in a pad is never kept. The result has to be gated by KiCad (tools/route.sh does: refill + DRC).
 """
+
 import argparse
 import json
 import sys
@@ -40,8 +41,10 @@ def main(argv=None):
     tree = sexp.parse(Path(a.board).read_text())
     rep = legalise(tree)
     Path(a.out).write_text(board.dump(tree) + "\n")
-    print(f"via-in-pad: {rep['in_pad']} found, {rep['moved']} moved out (longest stub "
-          f"{rep['max_stub']:.2f} mm), {len(rep['removed'])} removed (now unrouted)")
+    print(
+        f"via-in-pad: {rep['in_pad']} found, {rep['moved']} moved out (longest stub "
+        f"{rep['max_stub']:.2f} mm), {len(rep['removed'])} removed (now unrouted)"
+    )
     for r in rep["removed"]:
         print(f"  removed {r['net']} via in {r['pad']} at ({r['at'][0]:.3f}, {r['at'][1]:.3f})")
     if a.report:

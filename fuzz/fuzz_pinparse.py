@@ -4,6 +4,7 @@ Input is pdftotext-style text. Oracles: build() raises only ValueError (a
 duplicate or off-grid ball); every row's ball is a real grid position and
 appears once; rows come back sorted by name with every CSV column present.
 """
+
 import sys
 
 import atheris

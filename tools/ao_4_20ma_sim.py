@@ -60,9 +60,7 @@ def load_design():
     """Execute design/imx8nano.py (generator; writes nothing without an argument) and return it."""
     global _DESIGN
     if _DESIGN is None:
-        spec = importlib.util.spec_from_file_location(
-            "imx8nano_design", ROOT / "design/imx8nano.py"
-        )
+        spec = importlib.util.spec_from_file_location("imx8nano_design", ROOT / "design/imx8nano.py")
         mod = importlib.util.module_from_spec(spec)
         spec.loader.exec_module(mod)
         _DESIGN = mod
@@ -73,9 +71,7 @@ def _two_pin(parts, kind, a, b):
     out = [
         parse_value(p.value)
         for p in parts
-        if p.ref.startswith(kind)
-        and len(p.nets) == 2
-        and set(p.nets.values()) == {a, b}
+        if p.ref.startswith(kind) and len(p.nets) == 2 and set(p.nets.values()) == {a, b}
     ]
     return out
 
@@ -95,17 +91,13 @@ def channel_components(ch: int = 0, design=None) -> dict:
         c_comp=_two_pin(parts, "C", f"{n}_CC", f"{n}_SNS"),
         r_sense=_two_pin(parts, "R", f"{n}_SNS", "GND"),
         # the FET and op-amp wiring, so a re-wired design fails loudly instead of being modelled
-        fet=[
-            p.lcsc for p in parts if p.nets == {"1": f"{n}_GR", "2": f"{n}_SNS", "3": n}
-        ],
+        fet=[p.lcsc for p in parts if p.nets == {"1": f"{n}_GR", "2": f"{n}_SNS", "3": n}],
         opamp=[
             p.lcsc
             for p in parts
             if p.value == "LM2904DR2G"
             and any(
-                p.nets.get(a) == f"{n}_SET"
-                and p.nets.get(b) == f"{n}_SNS"
-                and p.nets.get(o) == f"{n}_GATE"
+                p.nets.get(a) == f"{n}_SET" and p.nets.get(b) == f"{n}_SNS" and p.nets.get(o) == f"{n}_GATE"
                 for a, b, o in (("3", "2", "1"), ("5", "6", "7"))
             )
         ],
@@ -122,9 +114,7 @@ class Opamp:
     """LM2904 (onsemi LM258/LM358/LM2904 datasheet figures where the repo already quotes them:
     design/ao_pwm.py OPA). ASSUMED (not tabulated in a datasheet the repo holds): gbw, ro, slew."""
 
-    a0: float = (
-        1e5  # open-loop DC gain, 100 dB typ (datasheet: 25 V/mV min, 100 V/mV typ)
-    )
+    a0: float = 1e5  # open-loop DC gain, 100 dB typ (datasheet: 25 V/mV min, 100 V/mV typ)
     a0_min: float = 25e3
     gbw: float = 1.0e6  # Hz, 1 MHz typ at 25 C (an onsemi plot, not a tabulated figure)
     ro: float = 100.0  # ohm, ASSUMED open-loop output resistance of the class-AB stage
@@ -157,9 +147,7 @@ class Fet:
     (docs/field-io.md). Ciss / Crss come from the JLCPCB listing (247 pF / 19.5 pF, Qg 6 nC); the
     transfer curve (K, n, Vth typ) is ASSUMED. Ciss is swept 100 pF..2 nF."""
 
-    ciss: float = (
-        247e-12  # F, JLCPCB parameter table for C7420347 (not read from the PDF); swept
-    )
+    ciss: float = 247e-12  # F, JLCPCB parameter table for C7420347 (not read from the PDF); swept
     crss: float = 19.5e-12  # F, same source
     vth: float = 1.5  # V, typical (2.0 V max is the datasheet limit used for headroom)
     k: float = 1.0 / (0.125 * (4.5 - 1.5))  # A/V^2 from Rds(on) max at 4.5 V: 2.67
@@ -201,9 +189,7 @@ class Stage:
     r_stop: float
     c_comp: float
     r_sense: float
-    r_comp: float = (
-        0.0  # ohm in series with c_comp (120R in the design; 0 = the old as-built loop)
-    )
+    r_comp: float = 0.0  # ohm in series with c_comp (120R in the design; 0 = the old as-built loop)
     r_pull: float = 100e3
     r_drv: float = 50.0  # ohm, FlexPWM pad driver output resistance (docs/field-io.md "about 50 ohm")
     opa: Opamp = Opamp()
@@ -213,9 +199,7 @@ class Stage:
 def stage_from_design(ch: int = 0, design=None) -> Stage:
     c = channel_components(ch, design)
     if c["fet"] != ["C7420347"] or c["opamp"] != ["C18229"]:
-        raise ValueError(
-            f"AO{ch} is not the HL2310A + LM2904 loop this model describes: {c}"
-        )
+        raise ValueError(f"AO{ch} is not the HL2310A + LM2904 loop this model describes: {c}")
     for key in ("r_pull", "r1", "c1", "r2", "c2", "r_stop", "r_comp", "c_comp"):
         if len(c[key]) != 1:
             raise ValueError(f"AO{ch}: expected exactly one {key}, got {c[key]}")
@@ -293,9 +277,7 @@ def margins(st: Stage, i_op: float, fmin=1.0, fmax=1e8, npts=4000) -> Margins:
         k = cross[0]
         w = (-180 - ph[k]) / (ph[k + 1] - ph[k])
         f180 = float(f[k] * (f[k + 1] / f[k]) ** w)
-        m180 = 10 ** (
-            math.log10(mag[k]) + w * (math.log10(mag[k + 1]) - math.log10(mag[k]))
-        )
+        m180 = 10 ** (math.log10(mag[k]) + w * (math.log10(mag[k + 1]) - math.log10(mag[k])))
         gmd = float(-20 * math.log10(m180))
     return Margins(
         pm,
@@ -343,9 +325,7 @@ def simulate(
             dvi = 0.0
         vdrv = min(max(vi, o.vlo), o.vhi)
         rc = st.r_comp
-        vo = (vs + vc + rc * (vdrv / o.ro + vg / st.r_stop)) / (
-            1 + rc / o.ro + rc / st.r_stop
-        )
+        vo = (vs + vc + rc * (vdrv / o.ro + vg / st.r_stop)) / (1 + rc / o.ro + rc / st.r_stop)
         io = (vdrv - vo) / o.ro
         if io > o.isrc or io < -o.isnk:
             io = max(-o.isnk, min(o.isrc, io))
@@ -393,9 +373,7 @@ def settle_time_of(t, i, i_final, tol):
 # ------------------------------------------------------------------ DC transfer, clamp, ripple
 V_PWM = ao_pwm.V_3V3
 N_PWM = ao_pwm.N_PWM
-FIX_R_COMP = (
-    120.0  # ohm, the fix now in the design: 120R (BOM line C25079) in series with Ccomp
-)
+FIX_R_COMP = 120.0  # ohm, the fix now in the design: 120R (BOM line C25079) in series with Ccomp
 FS_AMPS = 0.020  # "full scale" for the 0.1 % settling band
 CLAMP_DUTY = 0.40  # firmware clamp, docs/field-io.md
 CLAMP_CODE = int(CLAMP_DUTY * N_PWM)  # floor: 1638 of 4096
@@ -425,9 +403,7 @@ def dc_current(
     vs = v_set
     for _ in range(4):
         i = np.maximum(vs / rs, 1e-9)
-        vgs = np.array([st.fet.vgs_of_id(float(x)) for x in np.atleast_1d(i)]).reshape(
-            np.shape(i)
-        )
+        vgs = np.array([st.fet.vgs_of_id(float(x)) for x in np.atleast_1d(i)]).reshape(np.shape(i))
         vo_needed = vs + vgs
         cm = vs * cmrr_sign / 10 ** (o.cmrr_db / 20)
         vs = v_set - vos - cm - vo_needed / a0
@@ -446,9 +422,7 @@ def ripple_pp_volts(
     tot = 0.0
     for k in range(1, harmonics + 1):
         amp = 2 * vdd / (k * math.pi) * abs(math.sin(k * math.pi * duty))
-        g = ao_pwm.gain(
-            k * ao_pwm.f_pwm(), st.r1, st.c1 * c_scale, st.r2, st.c2 * c_scale
-        )
+        g = ao_pwm.gain(k * ao_pwm.f_pwm(), st.r1, st.c1 * c_scale, st.r2, st.c2 * c_scale)
         tot += 2 * amp * g
     return tot
 
@@ -469,9 +443,7 @@ def ripple_current_pp(st: Stage, i_op: float, duty: float | None = None):
 
 
 # ------------------------------------------------------------------ error spread
-def monte_carlo(
-    st: Stage, n=20000, seed=1, temp=False, cal_meter_ua=0.5, cal_meter_rel=2e-4
-):
+def monte_carlo(st: Stage, n=20000, seed=1, temp=False, cal_meter_ua=0.5, cal_meter_rel=2e-4):
     """Uncalibrated and two-point-calibrated error over component spreads. Uniform distributions
     over the specified limits (conservative against a normal). Returns arrays of errors in A at the
     targets 4, 8, 12, 16, 20 mA: dict(targets, raw, cal). The calibration reads the load current
@@ -577,9 +549,7 @@ def run_ngspice(st: Stage, i_op: float):
     with tempfile.TemporaryDirectory() as td:
         cir = Path(td) / "loop.cir"
         cir.write_text(netlist(st, i_op))
-        subprocess.run(
-            [exe, "-b", "loop.cir"], cwd=td, capture_output=True, text=True, check=True
-        )
+        subprocess.run([exe, "-b", "loop.cir"], cwd=td, capture_output=True, text=True, check=True)
         arr = np.loadtxt(Path(td) / "loop.out")
     f, db, ph = arr[:, 0], arr[:, 1], arr[:, 3]
     # T = -V(sns)/Vtest: add pi to the phase (ngspice vp() is in radians), then unwrap from 0 at DC
@@ -632,39 +602,25 @@ def main(argv=None) -> int:
             f"\n== (b) loop stability, {label}; GBW 1 MHz, Ro {st.opa.ro:g} R, Ciss {st.fet.ciss * 1e12:.0f} pF"
         )
         for i in (0.004, 0.020):
-            print(
-                f"I = {i * 1e3:4.0f} mA: gm {st.fet.gm(i):.3f} S  "
-                + _fmt_margin(margins(s_, i))
-            )
+            print(f"I = {i * 1e3:4.0f} mA: gm {st.fet.gm(i):.3f} S  " + _fmt_margin(margins(s_, i)))
         for name, grid in (
             ("Ro (ohm) x GBW (MHz)", "ro"),
             ("Ciss (pF) x GBW (MHz)", "ciss"),
         ):
             gbw_list = (0.6e6, 1.0e6, 1.4e6)
-            rows = (
-                (30.0, 100.0, 200.0, 300.0)
-                if grid == "ro"
-                else (100e-12, 247e-12, 500e-12, 1e-9, 2e-9)
-            )
+            rows = (30.0, 100.0, 200.0, 300.0) if grid == "ro" else (100e-12, 247e-12, 500e-12, 1e-9, 2e-9)
             print(f"worst PM over 4 and 20 mA, {name}:")
             print("          " + "".join(f"{g / 1e6:>8.1f}" for g in gbw_list))
             for v in rows:
                 out = []
                 for gbw in gbw_list:
-                    o2 = dataclasses.replace(
-                        s_.opa, gbw=gbw, ro=v if grid == "ro" else s_.opa.ro
-                    )
+                    o2 = dataclasses.replace(s_.opa, gbw=gbw, ro=v if grid == "ro" else s_.opa.ro)
                     f2 = s_.fet if grid == "ro" else dataclasses.replace(s_.fet, ciss=v)
                     s2 = dataclasses.replace(s_, opa=o2, fet=f2)
                     out.append(min(margins(s2, i).pm_deg for i in (0.004, 0.020)))
-                print(
-                    f"{v if grid == 'ro' else v * 1e12:9.0f} "
-                    + "".join(f"{x:8.1f}" for x in out)
-                )
+                print(f"{v if grid == 'ro' else v * 1e12:9.0f} " + "".join(f"{x:8.1f}" for x in out))
 
-    print(
-        "\n== (a) large-signal step, loop only (SET stepped), settle to 20 uA (0.1 % of 20 mA)"
-    )
+    print("\n== (a) large-signal step, loop only (SET stepped), settle to 20 uA (0.1 % of 20 mA)")
     for lab, s_ in (("no Rc", old), ("as built", st)):
         for a, b in ((0.004, 0.020), (0.020, 0.004)):
             t, i = simulate(s_, a, b, 200e-6, filtered=False)
@@ -733,9 +689,7 @@ def main(argv=None) -> int:
     print(
         f"PWM {N_PWM} counts: LSB {lsb * 1e6:.2f} uA, {ao_pwm.codes_across(rs=rs):.0f} codes across 4-20 mA = {ao_pwm.bits(ao_pwm.codes_across(rs=rs)):.2f} bits"
     )
-    print(
-        "worst-case corners, uncalibrated, nominal code (25 C Vos / over temperature Vos):"
-    )
+    print("worst-case corners, uncalibrated, nominal code (25 C Vos / over temperature Vos):")
     for it in (0.004, 0.012, 0.020):
         l1, h1 = worst_case_corners(st, it, temp=False)
         l2, h2 = worst_case_corners(st, it, temp=True)

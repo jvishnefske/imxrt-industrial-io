@@ -11,6 +11,7 @@ route. What is not here, because it needs KiCad rather than a parse: DRC and the
 `kopt check kicad/imx8nano.routed.kicad_pcb sides vias reload unrouted drc length power --base
 kicad/imx8nano.kicad_pcb` is what runs those, and tools/route.sh ends with exactly that.
 """
+
 import pytest
 from pathlib import Path
 from gen import sexp, board
@@ -19,8 +20,9 @@ ROOT = Path(__file__).resolve().parents[1]
 PCB = ROOT / "kicad/imx8nano.kicad_pcb"
 ROUTED = ROOT / "kicad/imx8nano.routed.kicad_pcb"
 
-pytestmark = pytest.mark.skipif(not ROUTED.exists(),
-                                reason="kicad/imx8nano.routed.kicad_pcb not committed yet")
+pytestmark = pytest.mark.skipif(
+    not ROUTED.exists(), reason="kicad/imx8nano.routed.kicad_pcb not committed yet"
+)
 
 
 @pytest.fixture(scope="module")
@@ -40,8 +42,12 @@ def _footprints(tree):
         at = sexp.find1(f, "at")
         # rotation modulo 360: KiCad writes J2's 270 back as -90, which is the same part in the
         # same orientation, and a test that calls that a move is a test nobody will believe.
-        out[ref] = (sexp.find1(f, "layer")[1], float(at[1]), float(at[2]),
-                    (float(at[3]) if len(at) > 3 else 0.0) % 360)
+        out[ref] = (
+            sexp.find1(f, "layer")[1],
+            float(at[1]),
+            float(at[2]),
+            (float(at[3]) if len(at) > 3 else 0.0) % 360,
+        )
     return out
 
 
@@ -57,6 +63,7 @@ def test_no_tracks_on_the_plane_layers(routed):
 
 def _kopt_cfg():
     import tomllib
+
     return tomllib.loads((ROOT / "kicad/kopt.toml").read_text())
 
 
@@ -70,6 +77,7 @@ def test_the_router_moves_only_what_it_may(routed, generated):
       * no footprint left the outline (the courtyard check is tests/test_pcb.py's, on the
         generated board; here every origin must be inside the board)."""
     import re
+
     cfg = _kopt_cfg()
     movable = re.compile(cfg["place"]["movable"])
     frozen = re.compile(cfg["place"]["freeze"])
@@ -97,6 +105,7 @@ def test_nothing_is_on_the_bottom(routed):
 def test_every_via_obeys_the_jlc_standard_via_policy():
     """Through vias only, none under 0.40 / 0.20, none in a pad (tools/via_policy.py)."""
     import via_policy
+
     assert via_policy.check(ROUTED) == []
 
 
@@ -143,7 +152,7 @@ def test_every_net_the_copper_names_is_a_net_of_the_generated_board(routed, gene
     uses against the generated board's net list rather than comparing net codes, which no longer
     exist in the written file."""
     want = {n[2] for n in sexp.find(generated, "net")}
-    assert len(want) > 300, len(want)                 # the generated board does still have a table
+    assert len(want) > 300, len(want)  # the generated board does still have a table
     got = set()
     for tag in ("segment", "arc", "via"):
         for t in sexp.find(routed, tag):

@@ -141,9 +141,7 @@ def test_fix_120r_in_series_with_ccomp_restores_margin(fixed):
                 )
                 for i in (0.004, 0.020):
                     m = sim.margins(s, i)
-                    if (
-                        ro <= 200.0 or ciss <= 247e-12
-                    ):  # the corner Ro 300 + Ciss 1 nF is 42 deg
+                    if ro <= 200.0 or ciss <= 247e-12:  # the corner Ro 300 + Ciss 1 nF is 42 deg
                         worst = min(worst, m.pm_deg)
                         assert m.peaking_db < 3, (ro, gbw, ciss, i, m)
     assert worst > 45
@@ -188,9 +186,7 @@ def test_clamp_leaves_headroom_above_20_ma(st):
         )
     )
     assert lo_c > 20.9e-3, "20 mA must stay reachable at the worst low corner"
-    assert 23.0e-3 < hi_c < 23.4e-3, (
-        "uncalibrated clamp can exceed the 22 mA over-range design value"
-    )
+    assert 23.0e-3 < hi_c < 23.4e-3, "uncalibrated clamp can exceed the 22 mA over-range design value"
     # the op-amp can drive the gate there: Vgs(th) max 2.0 V + sense drop vs V+ - 1.7 V
     assert 2.0 + hi_c * st.r_sense < st.opa.vhi - 2.0
     # a stuck-high pad is not limited by hardware
@@ -223,9 +219,7 @@ def test_monte_carlo_error_spread_and_calibration(st):
     raw_max = np.abs(mc["raw"]).max(axis=1)
     cal_max = np.abs(mc["cal"]).max(axis=1)
     assert raw_max[-1] < 1.0e-3  # uncalibrated: under 1 mA at 20 mA
-    assert (
-        raw_max[0] > 100e-6
-    )  # and not accidentally tiny: gain/offset really are ~20 LSB
+    assert raw_max[0] > 100e-6  # and not accidentally tiny: gain/offset really are ~20 LSB
     # two-point calibration leaves quantisation (0.5 LSB) plus meter error plus nonlinearity
     assert (cal_max < 1.0 * lsb).all(), cal_max / lsb
     assert (cal_max > 0.4 * lsb).all()
@@ -243,11 +237,7 @@ def test_python_loop_gain_matches_ngspice(st, fixed):
 
 def test_netlist_is_self_consistent(old, fixed):
     text = sim.netlist(old)
-    assert (
-        "Ccomp out sns 1e-07" in text
-        and "Rg out gate 1500" in text
-        and "Rs sns 0 60" in text
-    )
+    assert "Ccomp out sns 1e-07" in text and "Rg out gate 1500" in text and "Rs sns 0 60" in text
     text = sim.netlist(fixed)
     assert "Ccomp out cc" in text and "Rc cc sns 120" in text
     assert math.isclose(sim.parallel([120.0, 120.0]), 60.0)

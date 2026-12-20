@@ -5,6 +5,7 @@ kicad-cli and tools/fab.py are replaced by a fake runner here, so every branch o
 with no KiCad. fab.gate and fab.drc_counts are the REAL ones -- the fake only writes the files
 tools/fab.py would write. The workflow itself was exercised against the real tools; see the PR.
 """
+
 import json
 import subprocess
 import sys
@@ -21,8 +22,10 @@ PNG = b"\x89PNG\r\n\x1a\n" + b"\0" * 16
 
 
 def _drc(errors, unconnected, warnings=3):
-    return {"violations": [{"severity": "error"}] * errors + [{"severity": "warning"}] * warnings,
-            "unconnected_items": [{}] * unconnected}
+    return {
+        "violations": [{"severity": "error"}] * errors + [{"severity": "warning"}] * warnings,
+        "unconnected_items": [{}] * unconnected,
+    }
 
 
 def _arg(cmd, flag):
@@ -32,8 +35,7 @@ def _arg(cmd, flag):
 class FakeRun:
     """Stand-in for subprocess: records commands, writes the files the real tools would."""
 
-    def __init__(self, tmp_path, errors=0, unconnected=0, fail_cmd=None, corrupt=None,
-                 fab_crash=False):
+    def __init__(self, tmp_path, errors=0, unconnected=0, fail_cmd=None, corrupt=None, fab_crash=False):
         self.errors, self.unconnected = errors, unconnected
         self.fail_cmd, self.corrupt, self.fab_crash = fail_cmd, corrupt, fab_crash
         self.cmds = []
@@ -67,8 +69,7 @@ class FakeRun:
         out = Path(_arg(cmd, "--out"))
         strict = _arg(cmd, "--strict") == "true"
         out.mkdir(parents=True, exist_ok=True)
-        (out / f"{fab.NAME}.drc.json").write_text(
-            json.dumps(_drc(self.errors, self.unconnected)))
+        (out / f"{fab.NAME}.drc.json").write_text(json.dumps(_drc(self.errors, self.unconnected)))
         if self.fab_crash:
             return SimpleNamespace(returncode=1, stdout="", stderr="no LCSC number")
         msg = fab.gate(self.errors, self.unconnected, strict)
@@ -85,9 +86,18 @@ class FakeRun:
 def build(tmp_path, **kw):
     run = FakeRun(tmp_path, **{k: v for k, v in kw.items() if k != "routed"})
     out, work = tmp_path / "dist", tmp_path / "work"
-    v = release.package(tmp_path / "b.kicad_pcb", kw.get("routed", False), out, work, "v1.2.3",
-                        run=run, commit="abc123", stamp="2026-01-01T00:00:00Z",
-                        sch=tmp_path / "s.kicad_sch", pinmap_src=run.pinmap)
+    v = release.package(
+        tmp_path / "b.kicad_pcb",
+        kw.get("routed", False),
+        out,
+        work,
+        "v1.2.3",
+        run=run,
+        commit="abc123",
+        stamp="2026-01-01T00:00:00Z",
+        sch=tmp_path / "s.kicad_sch",
+        pinmap_src=run.pinmap,
+    )
     return v, run, out
 
 
@@ -97,14 +107,18 @@ def names(out):
 
 # ---------------------------------------------------------------- the three gate outcomes
 
+
 def test_fully_routed_clean_board_attaches_the_fab_zip_and_manifest(tmp_path):
     v, run, out = build(tmp_path, routed=True)
     assert (v.state, v.fab_included) == ("included", True)
     got = names(out)
     assert "13-imx8nano-gerbers.zip" in got and "12-MANIFEST.txt" in got
     assert len(got) == 13
-    assert out.joinpath("release-title.txt").read_text().startswith(
-        "v1.2.3 — ✅ fab package included — 0 errors, 0 unconnected")
+    assert (
+        out.joinpath("release-title.txt")
+        .read_text()
+        .startswith("v1.2.3 — ✅ fab package included — 0 errors, 0 unconnected")
+    )
     # one fab run only: the strict run is the gate and already has BOM/CPL
     assert sum(c[1].endswith("fab.py") for c in run.cmds) == 1
 
@@ -114,10 +128,15 @@ def test_unrouted_board_withholds_zip_but_keeps_bom_cpl_and_viewables(tmp_path):
     assert (v.state, v.fab_included, v.unconnected) == ("review", False, 7)
     got = names(out)
     assert not any("gerbers" in n or "MANIFEST" in n for n in got)
-    assert {"08-imx8nano-bom.csv", "09-imx8nano-cpl.csv", "01-render-iso.png",
-            "06-schematic.pdf", "11-imx8nano.drc.json"} <= set(got)
+    assert {
+        "08-imx8nano-bom.csv",
+        "09-imx8nano-cpl.csv",
+        "01-render-iso.png",
+        "06-schematic.pdf",
+        "11-imx8nano.drc.json",
+    } <= set(got)
     modes = [_arg(c, "--strict") for c in run.cmds if c[1].endswith("fab.py")]
-    assert modes == ["true", "false"]          # the gate first, then the review run
+    assert modes == ["true", "false"]  # the gate first, then the review run
     notes = out.joinpath("release-notes.md").read_text()
     assert "review only — 7 unconnected" in out.joinpath("release-title.txt").read_text()
     assert "Fab package withheld: board is not fully routed (7 unconnected items)" in notes
@@ -151,10 +170,11 @@ def test_strict_gate_is_fabs_gate_not_a_second_implementation(tmp_path):
 
 # ---------------------------------------------------------------- ordering and validation
 
+
 def test_assets_are_numbered_in_viewable_first_priority_order(tmp_path):
     _, _, out = build(tmp_path, routed=True)
     got = names(out)
-    assert got == sorted(got)                                   # prefix sorts == priority
+    assert got == sorted(got)  # prefix sorts == priority
     kinds = [n.rsplit(".", 1)[1] for n in got]
     assert kinds[:3] == ["png"] * 3 and kinds[3:5] == ["svg"] * 2 and kinds[5] == "pdf"
     assert got[6].endswith(".md") and got[-1].endswith(".zip")
@@ -190,12 +210,15 @@ def test_fab_failing_outside_its_gate_is_a_build_error_not_a_review_release(tmp_
         build(tmp_path, fab_crash=True)
 
 
-@pytest.mark.parametrize("kind,good,bad", [
-    ("png", PNG, b"not a png"),
-    ("pdf", b"%PDF-1.7", b"<html>"),
-    ("svg", b"<?xml?><svg/>", b"<html/>"),
-    ("text", "héllo\n".encode(), b"\xff\xfe\x00\x00" * 200),
-])
+@pytest.mark.parametrize(
+    "kind,good,bad",
+    [
+        ("png", PNG, b"not a png"),
+        ("pdf", b"%PDF-1.7", b"<html>"),
+        ("svg", b"<?xml?><svg/>", b"<html/>"),
+        ("text", "héllo\n".encode(), b"\xff\xfe\x00\x00" * 200),
+    ],
+)
 def test_check_asset_accepts_the_format_and_rejects_impostors(tmp_path, kind, good, bad):
     g, b = tmp_path / "g", tmp_path / "b"
     g.write_bytes(good)
@@ -232,9 +255,16 @@ def test_every_asset_has_a_unique_priority_and_prefix():
 
 def test_notes_for_a_routed_board_and_run_link():
     v = release.Verdict(0, 5, 0, True)
-    notes = release.release_notes(tag="v1", commit="c", board="kicad/x.routed.kicad_pcb",
-                                  routed=True, verdict=v, attached=["render-iso.png"],
-                                  stamp="t", run_url="https://example/run/1")
+    notes = release.release_notes(
+        tag="v1",
+        commit="c",
+        board="kicad/x.routed.kicad_pcb",
+        routed=True,
+        verdict=v,
+        attached=["render-iso.png"],
+        stamp="t",
+        run_url="https://example/run/1",
+    )
     assert "— routed" in notes and "[workflow run](https://example/run/1)" in notes
     assert "passed the full gate" in notes and "0 DRC errors" in notes
 
@@ -253,8 +283,7 @@ def test_main_runs_end_to_end_with_the_default_board_choice(tmp_path, monkeypatc
     assert release.main(["--out", str(tmp_path / "o"), "--tag", "t9"]) == 0
     assert seen["tag"] == "t9" and seen["board"].name == "imx8nano.kicad_pcb"
     assert seen["routed"] is False
-    assert release.main(["--out", str(tmp_path / "o2"), "--board",
-                         str(tmp_path / "a.routed.kicad_pcb")]) == 0
+    assert release.main(["--out", str(tmp_path / "o2"), "--board", str(tmp_path / "a.routed.kicad_pcb")]) == 0
     assert seen["routed"] is True
 
 

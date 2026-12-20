@@ -3,6 +3,7 @@
 Symbols marked `in_bom no`, `exclude_from_bom yes` or `dnp yes` are not assembly lines and are skipped:
 a do-not-populate jumper must not end up fitted on the board it was meant to leave open.
 """
+
 import csv
 from collections import Counter
 from pathlib import Path
@@ -18,11 +19,11 @@ def schematic_lines(path):
             continue
         props = {p[1]: p[2] for p in sexp.find(sym, "property")}
         inbom = sexp.find1(sym, "in_bom")
-        exbom = sexp.find1(sym, "exclude_from_bom")   # newer/alternative spelling of in_bom
+        exbom = sexp.find1(sym, "exclude_from_bom")  # newer/alternative spelling of in_bom
         dnp = sexp.find1(sym, "dnp")
         if (inbom and inbom[1] == "no") or (exbom and exbom[1] == "yes"):
             continue
-        if dnp and dnp[1] == "yes":                   # placed but not fitted: not an assembly line
+        if dnp and dnp[1] == "yes":  # placed but not fitted: not an assembly line
             continue
         ref = props.get("Reference", "")
         if ref.startswith("#") or ref in seen:
@@ -34,11 +35,16 @@ def schematic_lines(path):
 def csv_lines(path):
     with open(path, newline="") as f:
         for r in csv.DictReader(f):
-            yield r.get("Value", ""), r.get("Footprint", ""), r.get("LCSC", ""), r.get("Refs", r.get("Reference", ""))
+            yield (
+                r.get("Value", ""),
+                r.get("Footprint", ""),
+                r.get("LCSC", ""),
+                r.get("Refs", r.get("Reference", "")),
+            )
 
 
 def unique_counts(lines):
-    return Counter((v, f, l) for v, f, l, _ in lines)
+    return Counter((v, f, lcsc) for v, f, lcsc, _ in lines)
 
 
 def read_budget(path):

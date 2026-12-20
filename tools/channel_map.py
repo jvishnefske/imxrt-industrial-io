@@ -23,8 +23,8 @@ a group scattered across the block is a wiring error waiting to happen. (Measure
 B.Cu, the unconstrained optimum was 2 233 mm against 2 257 mm for the best contiguous layout --
 25 mm, 1 % of the subtotal, for a connector map no one can read. Not re-measured since.)
 """
+
 import argparse
-import itertools
 import sys
 from pathlib import Path
 
@@ -54,7 +54,7 @@ def cost(group, ports, pads=None, assign=True):
 
     `assign=True` solves the pad-to-contact matching exactly (what the board does); `assign=False`
     keeps the natural index order (what it did before)."""
-    pads = pads or NATURAL[group][:SIZE[group]]
+    pads = pads or NATURAL[group][: SIZE[group]]
     saved = fieldmap.GROUP_PORTS.get(group)
     fieldmap.GROUP_PORTS[group] = tuple(ports)
     try:
@@ -70,8 +70,9 @@ def cost(group, ports, pads=None, assign=True):
 
 def runs(n, avail):
     """Every run of `n` consecutive ports inside `avail`."""
-    return [tuple(range(s, s + n)) for s in range(3, NPORTS - n + 2)
-            if all(p in avail for p in range(s, s + n))]
+    return [
+        tuple(range(s, s + n)) for s in range(3, NPORTS - n + 2) if all(p in avail for p in range(s, s + n))
+    ]
 
 
 def search(assign=True):
@@ -79,8 +80,7 @@ def search(assign=True):
     need = {g: -(-SIZE[g] // fieldmap.CONTACTS) for g in ("DO", "DI", "AI", "AO")}
     free = set(range(3, NPORTS + 1))
     # cost(group, ports) does not depend on the other groups, so cache it per (group, ports)
-    c = {(g, p): cost(g, p, assign=assign) for g in ("DO", "DI", "AI", "AO")
-         for p in runs(need[g], free)}
+    c = {(g, p): cost(g, p, assign=assign) for g in ("DO", "DI", "AI", "AO") for p in runs(need[g], free)}
     out = []
     for do in runs(need["DO"], free):
         f1 = free - set(do)
@@ -124,15 +124,20 @@ if __name__ == "__main__":
     if a.search:
         res = search()
         print(f"{len(res)} contiguous layouts; best {a.top} (bus on ports {BUS_PORTS}):")
-        for tot, lay in res[:a.top]:
+        for tot, lay in res[: a.top]:
             print(f"  {tot:8.1f} mm  " + "  ".join(f"{g}{lay[g]}" for g in ("DO", "DI", "AI", "AO")))
         print()
     chosen = {g: tuple(p) for g, p in fieldmap.GROUP_PORTS.items() if g != "bus"}
     print(f"{'layout':<44}{'DO':>9}{'DI':>9}{'AI':>9}{'AO':>9}{'total':>10}")
-    for name, lay, asg in (("as generated, channel i on pad i", AS_GENERATED, False),
-                           ("as generated ports, pads assigned", AS_GENERATED, True),
-                           ("chosen (design/fieldmap.GROUP_PORTS)", chosen, True)):
+    for name, lay, asg in (
+        ("as generated, channel i on pad i", AS_GENERATED, False),
+        ("as generated ports, pads assigned", AS_GENERATED, True),
+        ("chosen (design/fieldmap.GROUP_PORTS)", chosen, True),
+    ):
         cs = [cost(g, lay[g], assign=asg) for g in ("DO", "DI", "AI", "AO")]
         print(f"{name:<44}" + "".join(f"{c:9.1f}" for c in cs) + f"{sum(cs):10.1f}")
-    print("\nports: " + "  ".join(f"{g} {tuple(p)}" for g, p in fieldmap.GROUP_PORTS.items())
-          + f"  spare {fieldmap.SPARE_PORTS}")
+    print(
+        "\nports: "
+        + "  ".join(f"{g} {tuple(p)}" for g, p in fieldmap.GROUP_PORTS.items())
+        + f"  spare {fieldmap.SPARE_PORTS}"
+    )
