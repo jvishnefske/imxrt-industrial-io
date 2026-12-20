@@ -1,8 +1,8 @@
 # kopt configuration for the rex board (https://github.com/<you>/kopt). Board specifics live here, not in kopt.
-#   kopt verify . --gate drc,parity,netlist,edges,side,overlaps
-#   kopt route . --escape auto --align auto --skip-nets '.*DRAM_.*'
-#   kopt place . --explode 4 --write-outline
-
+#   kopt check rex.kicad_pcb drc parity unrouted
+#   kopt gate FINAL.kicad_pcb --base rex.kicad_pcb
+#   kopt route rex.kicad_pcb --nets '.*DRAM_.*' --out routed.kicad_pcb      # --nets: write back only matching nets (anchored regex)
+#   kopt place rex.kicad_pcb --out placed.kicad_pcb
 [rules]
 dru_clearance = "netclass"      # KiCad 10: net-class clearance wins over custom clearance rules
 
