@@ -1,0 +1,48 @@
+footprint,lcsc,refs,rot_deg,dx_mm,dy_mm,rms_mm,pads,mirror_rms_mm,status,note
+BGA-196_10x10mm_P0.65mm,C2990557,U1,270,0.001,-0.001,0.007,196,5.242,ok,
+C_0402_1005Metric,C15195,C53 C61,0,0.000,0.000,0.060,2,0.060,ok,
+C_0402_1005Metric,C1523,C65,0,0.000,0.000,0.060,2,0.060,ok,
+C_0402_1005Metric,C1525,C18 C20 C22 ... (48),0,0.000,0.000,0.060,2,0.060,ok,
+C_0402_1005Metric,C1548,C38 C39 C40 C41,0,0.000,0.000,0.060,2,0.060,ok,
+C_0402_1005Metric,C16772,C1 C2 C3 ... (18),0,0.000,0.000,0.060,2,0.060,ok,
+C_0402_1005Metric,C23733,C6 C11 C14 ... (28),0,0.000,0.000,0.060,2,0.060,ok,
+C_0402_1005Metric,C307331,C52 C95 C96 C97,0,0.000,0.000,0.060,2,0.060,ok,
+C_0402_1005Metric,C52923,C17 C43 C46 ... (6),0,0.000,0.000,0.060,2,0.060,ok,
+C_0805_2012Metric,C45783,C7 C12,0,0.000,0.000,0.050,2,0.050,ok,
+C_1206_3216Metric,C13585,C50 C51 C54 ... (8),0,0.000,0.000,0.115,2,0.115,ok,
+Crystal_SMD_3215-2Pin_3.2x1.5mm,C32346,Y2,0,0.000,0.000,0.000,2,0.000,ok,
+Crystal_SMD_3225-4Pin_3.2x2.5mm,C70590,Y1,0,0.000,0.000,0.000,4,1.700,ok,
+DIN41612_C2_8609_Horizontal,C464622,J6,180,19.050,2.540,0.000,32,5.080,ok,"unmatched pads: ours-only ['B1', 'B10', 'B11', 'B12', 'B13', 'B14', 'B15', 'B16', 'B2', 'B3', 'B4', 'B5', 'B6', 'B7', 'B8', 'B9'], EasyEDA-only []"
+D_SMA,C14996,D6 D8 D9 ... (14),0,0.000,0.000,0.200,2,0.200,ok,"polarity by pin name: EasyEDA 1=K, 2=A vs ours 1=K, 2=A"
+D_SMB,C19077587,D7,0,0.000,0.000,0.440,2,0.440,ok,
+D_SOD-323,C191023,D21 D22 D23 ... (50),0,0.000,0.000,0.120,2,0.120,ok,"polarity by pin name: EasyEDA 1=K, 2=A vs ours 1=K, 2=A"
+JST_SH_SM04B-SRSS-TB_1x04-1MP_P1.00mm_Horizontal,C160404,J4,0,0.000,-0.060,0.000,4,0.000,ok,"unmatched pads: ours-only ['MP'], EasyEDA-only ['5', '6']"
+LED_0603_1608Metric,C2286,D1,0,0.000,0.000,0.037,2,0.037,ok,"polarity by pin name: EasyEDA 1=A, 2=K vs ours 1=K, 2=A"
+LED_0805_2012Metric,C2296,D3,0,0.000,0.000,0.113,2,0.113,ok,"polarity by pin name: EasyEDA 1=+, 2=- vs ours 1=K, 2=A"
+LED_0805_2012Metric,C2297,D4,0,0.000,0.000,0.113,2,0.113,ok,"polarity by pin name: EasyEDA 1=A, 2=K vs ours 1=K, 2=A"
+LED_0805_2012Metric,C34499,D5,0,0.000,0.000,0.113,2,0.113,ok,"polarity by pin name: EasyEDA 1=A, 2=K vs ours 1=K, 2=A"
+LED_0805_2012Metric,C84256,D2,0,0.000,0.000,0.163,2,0.163,ok,"polarity by pin name: EasyEDA 1=-, 2=+ vs ours 1=K, 2=A"
+L_Sunlord_SWPA4030S,C38117,L1,0,0.000,0.000,0.100,2,0.100,ok,
+L_Sunlord_SWPA6045S,C83374,L2,0,0.000,0.000,0.350,2,0.350,ok,
+MSOP-10_3x3mm_P0.5mm,C478093,U14 U15,270,0.000,0.000,0.070,10,1.416,ok,
+QFN-32-1EP_5x5mm_P0.5mm_EP3.1x3.1mm,C89763,U2,270,0.000,0.000,0.037,33,3.727,ok,
+RJ45_Glgnet_45048-99M111_2x6_Shielded_THT,C2942265,J7,,,,,,,unfitted,"J7 is hand-assembled (MANUAL_REFS, not in the CPL); EasyEDA numbers its 124 pads sequentially (1-48 front rows) where ours are grouped per port, so numbers cannot pair them"
+R_0402_1005Metric,C17168,R45 R59 R212 R215,0,0.000,0.000,0.080,2,0.080,ok,
+R_0402_1005Metric,C25079,R28 R29 R55 ... (70),0,0.000,0.000,0.080,2,0.080,ok,
+R_0402_1005Metric,C25741,R65 R67 R69 ... (12),0,0.000,0.000,0.080,2,0.080,ok,
+R_0402_1005Metric,C25744,R1 R3 R4 ... (45),0,0.000,0.000,0.080,2,0.080,ok,
+R_0402_1005Metric,C25867,R27 R31 R33 ... (52),0,0.000,0.000,0.080,2,0.080,ok,
+R_0402_1005Metric,C25900,R6 R8 R22 ... (12),0,0.000,0.000,0.080,2,0.080,ok,
+R_0603_1608Metric,C22976,R2,0,0.000,0.000,0.075,2,0.075,ok,
+R_1206_3216Metric,C17936,R88 R91 R94 ... (18),0,0.000,0.000,0.018,2,0.018,ok,
+SOIC-14_3.9x8.7mm_P1.27mm,C5605,U7 U8 U9,270,0.000,0.000,0.145,14,5.082,ok,
+SOIC-8_3.9x4.9mm_P1.27mm,C12084,U19 U20,270,0.000,0.000,0.125,8,2.838,ok,
+SOIC-8_3.9x4.9mm_P1.27mm,C882648,U16 U17 U18,270,0.000,0.003,0.205,8,2.846,ok,
+SOIC-8_3.9x4.9mm_P1.27mm,C8963,U10 U11 U12 U13,270,0.000,0.000,0.235,8,2.845,ok,
+SOIC-8_5.3x5.3mm_P1.27mm,C97521,U3,270,0.000,0.000,0.058,8,2.836,ok,
+SOT-23,C32677,D39 D40 D41 ... (6),180,0.054,0.000,0.153,3,1.559,ok,
+SOT-23,C7420347,Q1 Q2 Q3 ... (18),180,0.021,0.000,0.059,3,1.552,ok,
+SOT-23-6,C7420376,U5,270,0.000,0.000,0.062,6,1.553,ok,
+TI_SO-PowerPAD-8_ThermalVias,C9864,U6,0,0.000,0.002,0.007,9,2.682,ok,
+USB_C_Receptacle_HRO_TYPE-C-31-M-12,C165948,J2,0,0.000,-1.544,0.070,20,2.997,ok,pads paired by PAD_MAP (numbering differs)
+microSD_HC_Molex_104031-0811,C585350,J3,180,0.029,-0.080,0.062,10,3.488,ok,pads paired by PAD_MAP (numbering differs)
