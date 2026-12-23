@@ -1,0 +1,1466 @@
+(kicad_symbol_lib
+  (version 20211014)
+  (generator https://github.com/uPesy/easyeda2kicad.py)
+
+  (symbol "45048-99M111"
+    (in_bom yes)
+    (on_board yes)
+    (property
+      "Reference"
+      "RJ"
+      (id 0)
+      (at 0 5.08 0)
+      (effects (font (size 1.27 1.27) ) )
+    )
+    (property
+      "Value"
+      "45048-99M111"
+      (id 1)
+      (at 0 -5.08 0)
+      (effects (font (size 1.27 1.27) ) )
+    )
+    (property
+      "Footprint"
+      "C2942265:RJ45-TH_45048-99M111"
+      (id 2)
+      (at 0 -7.62 0)
+      (effects (font (size 1.27 1.27) ) hide)
+    )
+    (property
+      "Datasheet"
+      "https://www.lcsc.com/datasheet/C2942265.pdf"
+      (id 3)
+      (at 0 -10.16 0)
+      (effects (font (size 1.27 1.27) ) hide)
+    )
+    (property
+      "Manufacturer"
+      "方向电子"
+      (id 4)
+      (at 0 -12.70 0)
+      (effects (font (size 1.27 1.27) ) hide)
+    )
+    (property
+      "MPN"
+      "45048-99M111"
+      (id 5)
+      (at 0 -15.24 0)
+      (effects (font (size 1.27 1.27) ) hide)
+    )
+    (property
+      "LCSC Part"
+      "C2942265"
+      (id 6)
+      (at 0 -17.78 0)
+      (effects (font (size 1.27 1.27) ) hide)
+    )
+    (symbol "45048-99M111_1_1"
+      (rectangle
+        (start -62.23 11.43)
+        (end -41.91 -7.62)
+        (stroke (width 0) (type default))
+        (fill (type background))
+      )
+      (rectangle
+        (start -41.91 11.43)
+        (end -21.59 -7.62)
+        (stroke (width 0) (type default))
+        (fill (type background))
+      )
+      (rectangle
+        (start -21.59 11.43)
+        (end -1.27 -7.62)
+        (stroke (width 0) (type default))
+        (fill (type background))
+      )
+      (rectangle
+        (start -1.27 11.43)
+        (end 19.05 -7.62)
+        (stroke (width 0) (type default))
+        (fill (type background))
+      )
+      (rectangle
+        (start 19.05 11.43)
+        (end 39.37 -7.62)
+        (stroke (width 0) (type default))
+        (fill (type background))
+      )
+      (rectangle
+        (start 39.37 11.43)
+        (end 59.69 -7.62)
+        (stroke (width 0) (type default))
+        (fill (type background))
+      )
+      (polyline
+        (pts
+          (xy -55.88 -6.35) (xy -55.88 -5.08) (xy -55.88 -5.08)
+        )
+        (stroke (width 0) (type default))
+        (fill (type none))
+      )
+      (polyline
+        (pts
+          (xy -54.61 -6.35) (xy -54.61 -5.08) (xy -54.61 -5.08)
+        )
+        (stroke (width 0) (type default))
+        (fill (type none))
+      )
+      (polyline
+        (pts
+          (xy -45.72 -6.35) (xy -58.42 -6.35) (xy -58.42 3.81) (xy -55.88 3.81) (xy -55.88 5.08) (xy -54.61 5.08) (xy -54.61 5.08) (xy -54.61 6.35) (xy -49.53 6.35) (xy -49.53 5.08) (xy -48.26 5.08) (xy -48.26 3.81) (xy -45.72 3.81) (xy -45.72 -6.35) (xy -45.72 -5.08)
+        )
+        (stroke (width 0) (type default))
+        (fill (type none))
+      )
+      (polyline
+        (pts
+          (xy -53.34 -6.35) (xy -53.34 -5.08) (xy -53.34 -5.08)
+        )
+        (stroke (width 0) (type default))
+        (fill (type none))
+      )
+      (polyline
+        (pts
+          (xy -50.80 -6.35) (xy -50.80 -5.08) (xy -50.80 -5.08)
+        )
+        (stroke (width 0) (type default))
+        (fill (type none))
+      )
+      (polyline
+        (pts
+          (xy -49.53 -6.35) (xy -49.53 -5.08) (xy -49.53 -5.08)
+        )
+        (stroke (width 0) (type default))
+        (fill (type none))
+      )
+      (polyline
+        (pts
+          (xy -48.26 -6.35) (xy -48.26 -5.08) (xy -48.26 -5.08)
+        )
+        (stroke (width 0) (type default))
+        (fill (type none))
+      )
+      (polyline
+        (pts
+          (xy -27.94 -6.35) (xy -27.94 -5.08) (xy -27.94 -5.08)
+        )
+        (stroke (width 0) (type default))
+        (fill (type none))
+      )
+      (polyline
+        (pts
+          (xy -29.21 -6.35) (xy -29.21 -5.08) (xy -29.21 -5.08)
+        )
+        (stroke (width 0) (type default))
+        (fill (type none))
+      )
+      (polyline
+        (pts
+          (xy -30.48 -6.35) (xy -30.48 -5.08) (xy -30.48 -5.08)
+        )
+        (stroke (width 0) (type default))
+        (fill (type none))
+      )
+      (polyline
+        (pts
+          (xy -33.02 -6.35) (xy -33.02 -5.08) (xy -33.02 -5.08)
+        )
+        (stroke (width 0) (type default))
+        (fill (type none))
+      )
+      (polyline
+        (pts
+          (xy -25.40 -6.35) (xy -38.10 -6.35) (xy -38.10 3.81) (xy -35.56 3.81) (xy -35.56 5.08) (xy -34.29 5.08) (xy -34.29 5.08) (xy -34.29 6.35) (xy -29.21 6.35) (xy -29.21 5.08) (xy -27.94 5.08) (xy -27.94 3.81) (xy -25.40 3.81) (xy -25.40 -6.35) (xy -25.40 -5.08)
+        )
+        (stroke (width 0) (type default))
+        (fill (type none))
+      )
+      (polyline
+        (pts
+          (xy -34.29 -6.35) (xy -34.29 -5.08) (xy -34.29 -5.08)
+        )
+        (stroke (width 0) (type default))
+        (fill (type none))
+      )
+      (polyline
+        (pts
+          (xy -35.56 -6.35) (xy -35.56 -5.08) (xy -35.56 -5.08)
+        )
+        (stroke (width 0) (type default))
+        (fill (type none))
+      )
+      (polyline
+        (pts
+          (xy -7.62 -6.35) (xy -7.62 -5.08) (xy -7.62 -5.08)
+        )
+        (stroke (width 0) (type default))
+        (fill (type none))
+      )
+      (polyline
+        (pts
+          (xy -8.89 -6.35) (xy -8.89 -5.08) (xy -8.89 -5.08)
+        )
+        (stroke (width 0) (type default))
+        (fill (type none))
+      )
+      (polyline
+        (pts
+          (xy -10.16 -6.35) (xy -10.16 -5.08) (xy -10.16 -5.08)
+        )
+        (stroke (width 0) (type default))
+        (fill (type none))
+      )
+      (polyline
+        (pts
+          (xy -12.70 -6.35) (xy -12.70 -5.08) (xy -12.70 -5.08)
+        )
+        (stroke (width 0) (type default))
+        (fill (type none))
+      )
+      (polyline
+        (pts
+          (xy -5.08 -6.35) (xy -17.78 -6.35) (xy -17.78 3.81) (xy -15.24 3.81) (xy -15.24 5.08) (xy -13.97 5.08) (xy -13.97 5.08) (xy -13.97 6.35) (xy -8.89 6.35) (xy -8.89 5.08) (xy -7.62 5.08) (xy -7.62 3.81) (xy -5.08 3.81) (xy -5.08 -6.35) (xy -5.08 -5.08)
+        )
+        (stroke (width 0) (type default))
+        (fill (type none))
+      )
+      (polyline
+        (pts
+          (xy -13.97 -6.35) (xy -13.97 -5.08) (xy -13.97 -5.08)
+        )
+        (stroke (width 0) (type default))
+        (fill (type none))
+      )
+      (polyline
+        (pts
+          (xy -15.24 -6.35) (xy -15.24 -5.08) (xy -15.24 -5.08)
+        )
+        (stroke (width 0) (type default))
+        (fill (type none))
+      )
+      (polyline
+        (pts
+          (xy 12.70 -6.35) (xy 12.70 -5.08) (xy 12.70 -5.08)
+        )
+        (stroke (width 0) (type default))
+        (fill (type none))
+      )
+      (polyline
+        (pts
+          (xy 11.43 -6.35) (xy 11.43 -5.08) (xy 11.43 -5.08)
+        )
+        (stroke (width 0) (type default))
+        (fill (type none))
+      )
+      (polyline
+        (pts
+          (xy 10.16 -6.35) (xy 10.16 -5.08) (xy 10.16 -5.08)
+        )
+        (stroke (width 0) (type default))
+        (fill (type none))
+      )
+      (polyline
+        (pts
+          (xy 7.62 -6.35) (xy 7.62 -5.08) (xy 7.62 -5.08)
+        )
+        (stroke (width 0) (type default))
+        (fill (type none))
+      )
+      (polyline
+        (pts
+          (xy 15.24 -6.35) (xy 2.54 -6.35) (xy 2.54 3.81) (xy 5.08 3.81) (xy 5.08 5.08) (xy 6.35 5.08) (xy 6.35 5.08) (xy 6.35 6.35) (xy 11.43 6.35) (xy 11.43 5.08) (xy 12.70 5.08) (xy 12.70 3.81) (xy 15.24 3.81) (xy 15.24 -6.35) (xy 15.24 -5.08)
+        )
+        (stroke (width 0) (type default))
+        (fill (type none))
+      )
+      (polyline
+        (pts
+          (xy 6.35 -6.35) (xy 6.35 -5.08) (xy 6.35 -5.08)
+        )
+        (stroke (width 0) (type default))
+        (fill (type none))
+      )
+      (polyline
+        (pts
+          (xy 5.08 -6.35) (xy 5.08 -5.08) (xy 5.08 -5.08)
+        )
+        (stroke (width 0) (type default))
+        (fill (type none))
+      )
+      (polyline
+        (pts
+          (xy 33.02 -6.35) (xy 33.02 -5.08) (xy 33.02 -5.08)
+        )
+        (stroke (width 0) (type default))
+        (fill (type none))
+      )
+      (polyline
+        (pts
+          (xy 31.75 -6.35) (xy 31.75 -5.08) (xy 31.75 -5.08)
+        )
+        (stroke (width 0) (type default))
+        (fill (type none))
+      )
+      (polyline
+        (pts
+          (xy 30.48 -6.35) (xy 30.48 -5.08) (xy 30.48 -5.08)
+        )
+        (stroke (width 0) (type default))
+        (fill (type none))
+      )
+      (polyline
+        (pts
+          (xy 27.94 -6.35) (xy 27.94 -5.08) (xy 27.94 -5.08)
+        )
+        (stroke (width 0) (type default))
+        (fill (type none))
+      )
+      (polyline
+        (pts
+          (xy 35.56 -6.35) (xy 22.86 -6.35) (xy 22.86 3.81) (xy 25.40 3.81) (xy 25.40 5.08) (xy 26.67 5.08) (xy 26.67 5.08) (xy 26.67 6.35) (xy 31.75 6.35) (xy 31.75 5.08) (xy 33.02 5.08) (xy 33.02 3.81) (xy 35.56 3.81) (xy 35.56 -6.35) (xy 35.56 -5.08)
+        )
+        (stroke (width 0) (type default))
+        (fill (type none))
+      )
+      (polyline
+        (pts
+          (xy 26.67 -6.35) (xy 26.67 -5.08) (xy 26.67 -5.08)
+        )
+        (stroke (width 0) (type default))
+        (fill (type none))
+      )
+      (polyline
+        (pts
+          (xy 25.40 -6.35) (xy 25.40 -5.08) (xy 25.40 -5.08)
+        )
+        (stroke (width 0) (type default))
+        (fill (type none))
+      )
+      (polyline
+        (pts
+          (xy 53.34 -6.35) (xy 53.34 -5.08) (xy 53.34 -5.08)
+        )
+        (stroke (width 0) (type default))
+        (fill (type none))
+      )
+      (polyline
+        (pts
+          (xy 52.07 -6.35) (xy 52.07 -5.08) (xy 52.07 -5.08)
+        )
+        (stroke (width 0) (type default))
+        (fill (type none))
+      )
+      (polyline
+        (pts
+          (xy 50.80 -6.35) (xy 50.80 -5.08) (xy 50.80 -5.08)
+        )
+        (stroke (width 0) (type default))
+        (fill (type none))
+      )
+      (polyline
+        (pts
+          (xy 48.26 -6.35) (xy 48.26 -5.08) (xy 48.26 -5.08)
+        )
+        (stroke (width 0) (type default))
+        (fill (type none))
+      )
+      (polyline
+        (pts
+          (xy 55.88 -6.35) (xy 43.18 -6.35) (xy 43.18 3.81) (xy 45.72 3.81) (xy 45.72 5.08) (xy 46.99 5.08) (xy 46.99 5.08) (xy 46.99 6.35) (xy 52.07 6.35) (xy 52.07 5.08) (xy 53.34 5.08) (xy 53.34 3.81) (xy 55.88 3.81) (xy 55.88 -6.35) (xy 55.88 -5.08)
+        )
+        (stroke (width 0) (type default))
+        (fill (type none))
+      )
+      (polyline
+        (pts
+          (xy 46.99 -6.35) (xy 46.99 -5.08) (xy 46.99 -5.08)
+        )
+        (stroke (width 0) (type default))
+        (fill (type none))
+      )
+      (polyline
+        (pts
+          (xy 45.72 -6.35) (xy 45.72 -5.08) (xy 45.72 -5.08)
+        )
+        (stroke (width 0) (type default))
+        (fill (type none))
+      )
+      (pin unspecified line
+        (at -60.96 -12.70 90)
+        (length 5.08)
+        (name "1" (effects (font (size 1.27 1.27))))
+        (number "1" (effects (font (size 1.27 1.27))))
+      )
+      (pin unspecified line
+        (at -58.42 -12.70 90)
+        (length 5.08)
+        (name "2" (effects (font (size 1.27 1.27))))
+        (number "2" (effects (font (size 1.27 1.27))))
+      )
+      (pin unspecified line
+        (at -55.88 -12.70 90)
+        (length 5.08)
+        (name "3" (effects (font (size 1.27 1.27))))
+        (number "3" (effects (font (size 1.27 1.27))))
+      )
+      (pin unspecified line
+        (at -53.34 -12.70 90)
+        (length 5.08)
+        (name "4" (effects (font (size 1.27 1.27))))
+        (number "4" (effects (font (size 1.27 1.27))))
+      )
+      (pin unspecified line
+        (at -50.80 -12.70 90)
+        (length 5.08)
+        (name "5" (effects (font (size 1.27 1.27))))
+        (number "5" (effects (font (size 1.27 1.27))))
+      )
+      (pin unspecified line
+        (at -48.26 -12.70 90)
+        (length 5.08)
+        (name "6" (effects (font (size 1.27 1.27))))
+        (number "6" (effects (font (size 1.27 1.27))))
+      )
+      (pin unspecified line
+        (at -45.72 -12.70 90)
+        (length 5.08)
+        (name "7" (effects (font (size 1.27 1.27))))
+        (number "7" (effects (font (size 1.27 1.27))))
+      )
+      (pin unspecified line
+        (at -43.18 -12.70 90)
+        (length 5.08)
+        (name "8" (effects (font (size 1.27 1.27))))
+        (number "8" (effects (font (size 1.27 1.27))))
+      )
+      (pin unspecified line
+        (at -40.64 -12.70 90)
+        (length 5.08)
+        (name "1" (effects (font (size 1.27 1.27))))
+        (number "9" (effects (font (size 1.27 1.27))))
+      )
+      (pin unspecified line
+        (at -38.10 -12.70 90)
+        (length 5.08)
+        (name "2" (effects (font (size 1.27 1.27))))
+        (number "10" (effects (font (size 1.27 1.27))))
+      )
+      (pin unspecified line
+        (at -35.56 -12.70 90)
+        (length 5.08)
+        (name "3" (effects (font (size 1.27 1.27))))
+        (number "11" (effects (font (size 1.27 1.27))))
+      )
+      (pin unspecified line
+        (at -33.02 -12.70 90)
+        (length 5.08)
+        (name "4" (effects (font (size 1.27 1.27))))
+        (number "12" (effects (font (size 1.27 1.27))))
+      )
+      (pin unspecified line
+        (at -30.48 -12.70 90)
+        (length 5.08)
+        (name "5" (effects (font (size 1.27 1.27))))
+        (number "13" (effects (font (size 1.27 1.27))))
+      )
+      (pin unspecified line
+        (at -27.94 -12.70 90)
+        (length 5.08)
+        (name "6" (effects (font (size 1.27 1.27))))
+        (number "14" (effects (font (size 1.27 1.27))))
+      )
+      (pin unspecified line
+        (at -25.40 -12.70 90)
+        (length 5.08)
+        (name "7" (effects (font (size 1.27 1.27))))
+        (number "15" (effects (font (size 1.27 1.27))))
+      )
+      (pin unspecified line
+        (at -22.86 -12.70 90)
+        (length 5.08)
+        (name "8" (effects (font (size 1.27 1.27))))
+        (number "16" (effects (font (size 1.27 1.27))))
+      )
+      (pin unspecified line
+        (at -20.32 -12.70 90)
+        (length 5.08)
+        (name "1" (effects (font (size 1.27 1.27))))
+        (number "17" (effects (font (size 1.27 1.27))))
+      )
+      (pin unspecified line
+        (at -17.78 -12.70 90)
+        (length 5.08)
+        (name "2" (effects (font (size 1.27 1.27))))
+        (number "18" (effects (font (size 1.27 1.27))))
+      )
+      (pin unspecified line
+        (at -15.24 -12.70 90)
+        (length 5.08)
+        (name "3" (effects (font (size 1.27 1.27))))
+        (number "19" (effects (font (size 1.27 1.27))))
+      )
+      (pin unspecified line
+        (at -12.70 -12.70 90)
+        (length 5.08)
+        (name "4" (effects (font (size 1.27 1.27))))
+        (number "20" (effects (font (size 1.27 1.27))))
+      )
+      (pin unspecified line
+        (at -10.16 -12.70 90)
+        (length 5.08)
+        (name "5" (effects (font (size 1.27 1.27))))
+        (number "21" (effects (font (size 1.27 1.27))))
+      )
+      (pin unspecified line
+        (at -7.62 -12.70 90)
+        (length 5.08)
+        (name "6" (effects (font (size 1.27 1.27))))
+        (number "22" (effects (font (size 1.27 1.27))))
+      )
+      (pin unspecified line
+        (at -5.08 -12.70 90)
+        (length 5.08)
+        (name "7" (effects (font (size 1.27 1.27))))
+        (number "23" (effects (font (size 1.27 1.27))))
+      )
+      (pin unspecified line
+        (at -2.54 -12.70 90)
+        (length 5.08)
+        (name "8" (effects (font (size 1.27 1.27))))
+        (number "24" (effects (font (size 1.27 1.27))))
+      )
+      (pin unspecified line
+        (at 0.00 -12.70 90)
+        (length 5.08)
+        (name "1" (effects (font (size 1.27 1.27))))
+        (number "25" (effects (font (size 1.27 1.27))))
+      )
+      (pin unspecified line
+        (at 2.54 -12.70 90)
+        (length 5.08)
+        (name "2" (effects (font (size 1.27 1.27))))
+        (number "26" (effects (font (size 1.27 1.27))))
+      )
+      (pin unspecified line
+        (at 5.08 -12.70 90)
+        (length 5.08)
+        (name "3" (effects (font (size 1.27 1.27))))
+        (number "27" (effects (font (size 1.27 1.27))))
+      )
+      (pin unspecified line
+        (at 7.62 -12.70 90)
+        (length 5.08)
+        (name "4" (effects (font (size 1.27 1.27))))
+        (number "28" (effects (font (size 1.27 1.27))))
+      )
+      (pin unspecified line
+        (at 10.16 -12.70 90)
+        (length 5.08)
+        (name "5" (effects (font (size 1.27 1.27))))
+        (number "29" (effects (font (size 1.27 1.27))))
+      )
+      (pin unspecified line
+        (at 12.70 -12.70 90)
+        (length 5.08)
+        (name "6" (effects (font (size 1.27 1.27))))
+        (number "30" (effects (font (size 1.27 1.27))))
+      )
+      (pin unspecified line
+        (at 15.24 -12.70 90)
+        (length 5.08)
+        (name "7" (effects (font (size 1.27 1.27))))
+        (number "31" (effects (font (size 1.27 1.27))))
+      )
+      (pin unspecified line
+        (at 17.78 -12.70 90)
+        (length 5.08)
+        (name "8" (effects (font (size 1.27 1.27))))
+        (number "32" (effects (font (size 1.27 1.27))))
+      )
+      (pin unspecified line
+        (at 20.32 -12.70 90)
+        (length 5.08)
+        (name "1" (effects (font (size 1.27 1.27))))
+        (number "33" (effects (font (size 1.27 1.27))))
+      )
+      (pin unspecified line
+        (at 22.86 -12.70 90)
+        (length 5.08)
+        (name "2" (effects (font (size 1.27 1.27))))
+        (number "34" (effects (font (size 1.27 1.27))))
+      )
+      (pin unspecified line
+        (at 25.40 -12.70 90)
+        (length 5.08)
+        (name "3" (effects (font (size 1.27 1.27))))
+        (number "35" (effects (font (size 1.27 1.27))))
+      )
+      (pin unspecified line
+        (at 27.94 -12.70 90)
+        (length 5.08)
+        (name "4" (effects (font (size 1.27 1.27))))
+        (number "36" (effects (font (size 1.27 1.27))))
+      )
+      (pin unspecified line
+        (at 30.48 -12.70 90)
+        (length 5.08)
+        (name "5" (effects (font (size 1.27 1.27))))
+        (number "37" (effects (font (size 1.27 1.27))))
+      )
+      (pin unspecified line
+        (at 33.02 -12.70 90)
+        (length 5.08)
+        (name "6" (effects (font (size 1.27 1.27))))
+        (number "38" (effects (font (size 1.27 1.27))))
+      )
+      (pin unspecified line
+        (at 35.56 -12.70 90)
+        (length 5.08)
+        (name "7" (effects (font (size 1.27 1.27))))
+        (number "39" (effects (font (size 1.27 1.27))))
+      )
+      (pin unspecified line
+        (at 38.10 -12.70 90)
+        (length 5.08)
+        (name "8" (effects (font (size 1.27 1.27))))
+        (number "40" (effects (font (size 1.27 1.27))))
+      )
+      (pin unspecified line
+        (at 40.64 -12.70 90)
+        (length 5.08)
+        (name "1" (effects (font (size 1.27 1.27))))
+        (number "41" (effects (font (size 1.27 1.27))))
+      )
+      (pin unspecified line
+        (at 43.18 -12.70 90)
+        (length 5.08)
+        (name "2" (effects (font (size 1.27 1.27))))
+        (number "42" (effects (font (size 1.27 1.27))))
+      )
+      (pin unspecified line
+        (at 45.72 -12.70 90)
+        (length 5.08)
+        (name "3" (effects (font (size 1.27 1.27))))
+        (number "43" (effects (font (size 1.27 1.27))))
+      )
+      (pin unspecified line
+        (at 48.26 -12.70 90)
+        (length 5.08)
+        (name "4" (effects (font (size 1.27 1.27))))
+        (number "44" (effects (font (size 1.27 1.27))))
+      )
+      (pin unspecified line
+        (at 50.80 -12.70 90)
+        (length 5.08)
+        (name "5" (effects (font (size 1.27 1.27))))
+        (number "45" (effects (font (size 1.27 1.27))))
+      )
+      (pin unspecified line
+        (at 53.34 -12.70 90)
+        (length 5.08)
+        (name "6" (effects (font (size 1.27 1.27))))
+        (number "46" (effects (font (size 1.27 1.27))))
+      )
+      (pin unspecified line
+        (at 55.88 -12.70 90)
+        (length 5.08)
+        (name "7" (effects (font (size 1.27 1.27))))
+        (number "47" (effects (font (size 1.27 1.27))))
+      )
+      (pin unspecified line
+        (at 58.42 -12.70 90)
+        (length 5.08)
+        (name "8" (effects (font (size 1.27 1.27))))
+        (number "48" (effects (font (size 1.27 1.27))))
+      )
+      (pin unspecified line
+        (at 63.50 -0.00 180)
+        (length 3.81)
+        (name "SHELL" (effects (font (size 1.27 1.27))))
+        (number "121" (effects (font (size 1.27 1.27))))
+      )
+      (pin unspecified line
+        (at 63.50 2.54 180)
+        (length 3.81)
+        (name "SHELL" (effects (font (size 1.27 1.27))))
+        (number "122" (effects (font (size 1.27 1.27))))
+      )
+      (pin unspecified line
+        (at -66.04 2.54 0)
+        (length 3.81)
+        (name "SHELL" (effects (font (size 1.27 1.27))))
+        (number "123" (effects (font (size 1.27 1.27))))
+      )
+      (pin unspecified line
+        (at -66.04 -0.00 0)
+        (length 3.81)
+        (name "SHELL" (effects (font (size 1.27 1.27))))
+        (number "124" (effects (font (size 1.27 1.27))))
+      )
+    )
+    (symbol "45048-99M111_2_1"
+      (rectangle
+        (start -92.71 26.67)
+        (end -72.39 7.62)
+        (stroke (width 0) (type default))
+        (fill (type background))
+      )
+      (rectangle
+        (start -72.39 26.67)
+        (end -52.07 7.62)
+        (stroke (width 0) (type default))
+        (fill (type background))
+      )
+      (rectangle
+        (start -52.07 26.67)
+        (end -31.75 7.62)
+        (stroke (width 0) (type default))
+        (fill (type background))
+      )
+      (rectangle
+        (start -31.75 26.67)
+        (end -11.43 7.62)
+        (stroke (width 0) (type default))
+        (fill (type background))
+      )
+      (rectangle
+        (start -11.43 26.67)
+        (end 8.89 7.62)
+        (stroke (width 0) (type default))
+        (fill (type background))
+      )
+      (rectangle
+        (start 8.89 26.67)
+        (end 29.21 7.62)
+        (stroke (width 0) (type default))
+        (fill (type background))
+      )
+      (polyline
+        (pts
+          (xy -86.36 8.89) (xy -86.36 10.16) (xy -86.36 10.16)
+        )
+        (stroke (width 0) (type default))
+        (fill (type none))
+      )
+      (polyline
+        (pts
+          (xy -85.09 8.89) (xy -85.09 10.16) (xy -85.09 10.16)
+        )
+        (stroke (width 0) (type default))
+        (fill (type none))
+      )
+      (polyline
+        (pts
+          (xy -76.20 8.89) (xy -88.90 8.89) (xy -88.90 19.05) (xy -86.36 19.05) (xy -86.36 20.32) (xy -85.09 20.32) (xy -85.09 20.32) (xy -85.09 21.59) (xy -80.01 21.59) (xy -80.01 20.32) (xy -78.74 20.32) (xy -78.74 19.05) (xy -76.20 19.05) (xy -76.20 8.89) (xy -76.20 10.16)
+        )
+        (stroke (width 0) (type default))
+        (fill (type none))
+      )
+      (polyline
+        (pts
+          (xy -83.82 8.89) (xy -83.82 10.16) (xy -83.82 10.16)
+        )
+        (stroke (width 0) (type default))
+        (fill (type none))
+      )
+      (polyline
+        (pts
+          (xy -81.28 8.89) (xy -81.28 10.16) (xy -81.28 10.16)
+        )
+        (stroke (width 0) (type default))
+        (fill (type none))
+      )
+      (polyline
+        (pts
+          (xy -80.01 8.89) (xy -80.01 10.16) (xy -80.01 10.16)
+        )
+        (stroke (width 0) (type default))
+        (fill (type none))
+      )
+      (polyline
+        (pts
+          (xy -78.74 8.89) (xy -78.74 10.16) (xy -78.74 10.16)
+        )
+        (stroke (width 0) (type default))
+        (fill (type none))
+      )
+      (polyline
+        (pts
+          (xy -58.42 8.89) (xy -58.42 10.16) (xy -58.42 10.16)
+        )
+        (stroke (width 0) (type default))
+        (fill (type none))
+      )
+      (polyline
+        (pts
+          (xy -59.69 8.89) (xy -59.69 10.16) (xy -59.69 10.16)
+        )
+        (stroke (width 0) (type default))
+        (fill (type none))
+      )
+      (polyline
+        (pts
+          (xy -60.96 8.89) (xy -60.96 10.16) (xy -60.96 10.16)
+        )
+        (stroke (width 0) (type default))
+        (fill (type none))
+      )
+      (polyline
+        (pts
+          (xy -63.50 8.89) (xy -63.50 10.16) (xy -63.50 10.16)
+        )
+        (stroke (width 0) (type default))
+        (fill (type none))
+      )
+      (polyline
+        (pts
+          (xy -55.88 8.89) (xy -68.58 8.89) (xy -68.58 19.05) (xy -66.04 19.05) (xy -66.04 20.32) (xy -64.77 20.32) (xy -64.77 20.32) (xy -64.77 21.59) (xy -59.69 21.59) (xy -59.69 20.32) (xy -58.42 20.32) (xy -58.42 19.05) (xy -55.88 19.05) (xy -55.88 8.89) (xy -55.88 10.16)
+        )
+        (stroke (width 0) (type default))
+        (fill (type none))
+      )
+      (polyline
+        (pts
+          (xy -64.77 8.89) (xy -64.77 10.16) (xy -64.77 10.16)
+        )
+        (stroke (width 0) (type default))
+        (fill (type none))
+      )
+      (polyline
+        (pts
+          (xy -66.04 8.89) (xy -66.04 10.16) (xy -66.04 10.16)
+        )
+        (stroke (width 0) (type default))
+        (fill (type none))
+      )
+      (polyline
+        (pts
+          (xy -38.10 8.89) (xy -38.10 10.16) (xy -38.10 10.16)
+        )
+        (stroke (width 0) (type default))
+        (fill (type none))
+      )
+      (polyline
+        (pts
+          (xy -39.37 8.89) (xy -39.37 10.16) (xy -39.37 10.16)
+        )
+        (stroke (width 0) (type default))
+        (fill (type none))
+      )
+      (polyline
+        (pts
+          (xy -40.64 8.89) (xy -40.64 10.16) (xy -40.64 10.16)
+        )
+        (stroke (width 0) (type default))
+        (fill (type none))
+      )
+      (polyline
+        (pts
+          (xy -43.18 8.89) (xy -43.18 10.16) (xy -43.18 10.16)
+        )
+        (stroke (width 0) (type default))
+        (fill (type none))
+      )
+      (polyline
+        (pts
+          (xy -35.56 8.89) (xy -48.26 8.89) (xy -48.26 19.05) (xy -45.72 19.05) (xy -45.72 20.32) (xy -44.45 20.32) (xy -44.45 20.32) (xy -44.45 21.59) (xy -39.37 21.59) (xy -39.37 20.32) (xy -38.10 20.32) (xy -38.10 19.05) (xy -35.56 19.05) (xy -35.56 8.89) (xy -35.56 10.16)
+        )
+        (stroke (width 0) (type default))
+        (fill (type none))
+      )
+      (polyline
+        (pts
+          (xy -44.45 8.89) (xy -44.45 10.16) (xy -44.45 10.16)
+        )
+        (stroke (width 0) (type default))
+        (fill (type none))
+      )
+      (polyline
+        (pts
+          (xy -45.72 8.89) (xy -45.72 10.16) (xy -45.72 10.16)
+        )
+        (stroke (width 0) (type default))
+        (fill (type none))
+      )
+      (polyline
+        (pts
+          (xy -17.78 8.89) (xy -17.78 10.16) (xy -17.78 10.16)
+        )
+        (stroke (width 0) (type default))
+        (fill (type none))
+      )
+      (polyline
+        (pts
+          (xy -19.05 8.89) (xy -19.05 10.16) (xy -19.05 10.16)
+        )
+        (stroke (width 0) (type default))
+        (fill (type none))
+      )
+      (polyline
+        (pts
+          (xy -20.32 8.89) (xy -20.32 10.16) (xy -20.32 10.16)
+        )
+        (stroke (width 0) (type default))
+        (fill (type none))
+      )
+      (polyline
+        (pts
+          (xy -22.86 8.89) (xy -22.86 10.16) (xy -22.86 10.16)
+        )
+        (stroke (width 0) (type default))
+        (fill (type none))
+      )
+      (polyline
+        (pts
+          (xy -15.24 8.89) (xy -27.94 8.89) (xy -27.94 19.05) (xy -25.40 19.05) (xy -25.40 20.32) (xy -24.13 20.32) (xy -24.13 20.32) (xy -24.13 21.59) (xy -19.05 21.59) (xy -19.05 20.32) (xy -17.78 20.32) (xy -17.78 19.05) (xy -15.24 19.05) (xy -15.24 8.89) (xy -15.24 10.16)
+        )
+        (stroke (width 0) (type default))
+        (fill (type none))
+      )
+      (polyline
+        (pts
+          (xy -24.13 8.89) (xy -24.13 10.16) (xy -24.13 10.16)
+        )
+        (stroke (width 0) (type default))
+        (fill (type none))
+      )
+      (polyline
+        (pts
+          (xy -25.40 8.89) (xy -25.40 10.16) (xy -25.40 10.16)
+        )
+        (stroke (width 0) (type default))
+        (fill (type none))
+      )
+      (polyline
+        (pts
+          (xy 2.54 8.89) (xy 2.54 10.16) (xy 2.54 10.16)
+        )
+        (stroke (width 0) (type default))
+        (fill (type none))
+      )
+      (polyline
+        (pts
+          (xy 1.27 8.89) (xy 1.27 10.16) (xy 1.27 10.16)
+        )
+        (stroke (width 0) (type default))
+        (fill (type none))
+      )
+      (polyline
+        (pts
+          (xy 0.00 8.89) (xy 0.00 10.16) (xy 0.00 10.16)
+        )
+        (stroke (width 0) (type default))
+        (fill (type none))
+      )
+      (polyline
+        (pts
+          (xy -2.54 8.89) (xy -2.54 10.16) (xy -2.54 10.16)
+        )
+        (stroke (width 0) (type default))
+        (fill (type none))
+      )
+      (polyline
+        (pts
+          (xy 5.08 8.89) (xy -7.62 8.89) (xy -7.62 19.05) (xy -5.08 19.05) (xy -5.08 20.32) (xy -3.81 20.32) (xy -3.81 20.32) (xy -3.81 21.59) (xy 1.27 21.59) (xy 1.27 20.32) (xy 2.54 20.32) (xy 2.54 19.05) (xy 5.08 19.05) (xy 5.08 8.89) (xy 5.08 10.16)
+        )
+        (stroke (width 0) (type default))
+        (fill (type none))
+      )
+      (polyline
+        (pts
+          (xy -3.81 8.89) (xy -3.81 10.16) (xy -3.81 10.16)
+        )
+        (stroke (width 0) (type default))
+        (fill (type none))
+      )
+      (polyline
+        (pts
+          (xy -5.08 8.89) (xy -5.08 10.16) (xy -5.08 10.16)
+        )
+        (stroke (width 0) (type default))
+        (fill (type none))
+      )
+      (polyline
+        (pts
+          (xy 22.86 8.89) (xy 22.86 10.16) (xy 22.86 10.16)
+        )
+        (stroke (width 0) (type default))
+        (fill (type none))
+      )
+      (polyline
+        (pts
+          (xy 21.59 8.89) (xy 21.59 10.16) (xy 21.59 10.16)
+        )
+        (stroke (width 0) (type default))
+        (fill (type none))
+      )
+      (polyline
+        (pts
+          (xy 20.32 8.89) (xy 20.32 10.16) (xy 20.32 10.16)
+        )
+        (stroke (width 0) (type default))
+        (fill (type none))
+      )
+      (polyline
+        (pts
+          (xy 17.78 8.89) (xy 17.78 10.16) (xy 17.78 10.16)
+        )
+        (stroke (width 0) (type default))
+        (fill (type none))
+      )
+      (polyline
+        (pts
+          (xy 25.40 8.89) (xy 12.70 8.89) (xy 12.70 19.05) (xy 15.24 19.05) (xy 15.24 20.32) (xy 16.51 20.32) (xy 16.51 20.32) (xy 16.51 21.59) (xy 21.59 21.59) (xy 21.59 20.32) (xy 22.86 20.32) (xy 22.86 19.05) (xy 25.40 19.05) (xy 25.40 8.89) (xy 25.40 10.16)
+        )
+        (stroke (width 0) (type default))
+        (fill (type none))
+      )
+      (polyline
+        (pts
+          (xy 16.51 8.89) (xy 16.51 10.16) (xy 16.51 10.16)
+        )
+        (stroke (width 0) (type default))
+        (fill (type none))
+      )
+      (polyline
+        (pts
+          (xy 15.24 8.89) (xy 15.24 10.16) (xy 15.24 10.16)
+        )
+        (stroke (width 0) (type default))
+        (fill (type none))
+      )
+      (pin unspecified line
+        (at 27.94 30.48 270)
+        (length 3.81)
+        (name "LED-" (effects (font (size 1.27 1.27))))
+        (number "120" (effects (font (size 1.27 1.27))))
+      )
+      (pin unspecified line
+        (at 25.40 30.48 270)
+        (length 3.81)
+        (name "LED+" (effects (font (size 1.27 1.27))))
+        (number "119" (effects (font (size 1.27 1.27))))
+      )
+      (pin unspecified line
+        (at 12.70 30.48 270)
+        (length 3.81)
+        (name "LED-" (effects (font (size 1.27 1.27))))
+        (number "118" (effects (font (size 1.27 1.27))))
+      )
+      (pin unspecified line
+        (at 10.16 30.48 270)
+        (length 3.81)
+        (name "LED+" (effects (font (size 1.27 1.27))))
+        (number "117" (effects (font (size 1.27 1.27))))
+      )
+      (pin unspecified line
+        (at 7.62 30.48 270)
+        (length 3.81)
+        (name "LED-" (effects (font (size 1.27 1.27))))
+        (number "116" (effects (font (size 1.27 1.27))))
+      )
+      (pin unspecified line
+        (at 5.08 30.48 270)
+        (length 3.81)
+        (name "LED+" (effects (font (size 1.27 1.27))))
+        (number "115" (effects (font (size 1.27 1.27))))
+      )
+      (pin unspecified line
+        (at -7.62 30.48 270)
+        (length 3.81)
+        (name "LED-" (effects (font (size 1.27 1.27))))
+        (number "114" (effects (font (size 1.27 1.27))))
+      )
+      (pin unspecified line
+        (at -10.16 30.48 270)
+        (length 3.81)
+        (name "LED+" (effects (font (size 1.27 1.27))))
+        (number "113" (effects (font (size 1.27 1.27))))
+      )
+      (pin unspecified line
+        (at -12.70 30.48 270)
+        (length 3.81)
+        (name "LED-" (effects (font (size 1.27 1.27))))
+        (number "112" (effects (font (size 1.27 1.27))))
+      )
+      (pin unspecified line
+        (at -15.24 30.48 270)
+        (length 3.81)
+        (name "LED+" (effects (font (size 1.27 1.27))))
+        (number "111" (effects (font (size 1.27 1.27))))
+      )
+      (pin unspecified line
+        (at -27.94 30.48 270)
+        (length 3.81)
+        (name "LED-" (effects (font (size 1.27 1.27))))
+        (number "110" (effects (font (size 1.27 1.27))))
+      )
+      (pin unspecified line
+        (at -30.48 30.48 270)
+        (length 3.81)
+        (name "LED+" (effects (font (size 1.27 1.27))))
+        (number "109" (effects (font (size 1.27 1.27))))
+      )
+      (pin unspecified line
+        (at -33.02 30.48 270)
+        (length 3.81)
+        (name "LED-" (effects (font (size 1.27 1.27))))
+        (number "108" (effects (font (size 1.27 1.27))))
+      )
+      (pin unspecified line
+        (at -35.56 30.48 270)
+        (length 3.81)
+        (name "LED+" (effects (font (size 1.27 1.27))))
+        (number "107" (effects (font (size 1.27 1.27))))
+      )
+      (pin unspecified line
+        (at -48.26 30.48 270)
+        (length 3.81)
+        (name "LED-" (effects (font (size 1.27 1.27))))
+        (number "106" (effects (font (size 1.27 1.27))))
+      )
+      (pin unspecified line
+        (at -50.80 30.48 270)
+        (length 3.81)
+        (name "LED+" (effects (font (size 1.27 1.27))))
+        (number "105" (effects (font (size 1.27 1.27))))
+      )
+      (pin unspecified line
+        (at -53.34 30.48 270)
+        (length 3.81)
+        (name "LED-" (effects (font (size 1.27 1.27))))
+        (number "104" (effects (font (size 1.27 1.27))))
+      )
+      (pin unspecified line
+        (at -55.88 30.48 270)
+        (length 3.81)
+        (name "LED+" (effects (font (size 1.27 1.27))))
+        (number "103" (effects (font (size 1.27 1.27))))
+      )
+      (pin unspecified line
+        (at -68.58 30.48 270)
+        (length 3.81)
+        (name "LED-" (effects (font (size 1.27 1.27))))
+        (number "102" (effects (font (size 1.27 1.27))))
+      )
+      (pin unspecified line
+        (at -71.12 30.48 270)
+        (length 3.81)
+        (name "LED+" (effects (font (size 1.27 1.27))))
+        (number "101" (effects (font (size 1.27 1.27))))
+      )
+      (pin unspecified line
+        (at -73.66 30.48 270)
+        (length 3.81)
+        (name "LED-" (effects (font (size 1.27 1.27))))
+        (number "100" (effects (font (size 1.27 1.27))))
+      )
+      (pin unspecified line
+        (at -76.20 30.48 270)
+        (length 3.81)
+        (name "LED+" (effects (font (size 1.27 1.27))))
+        (number "99" (effects (font (size 1.27 1.27))))
+      )
+      (pin unspecified line
+        (at -88.90 30.48 270)
+        (length 3.81)
+        (name "LED-" (effects (font (size 1.27 1.27))))
+        (number "98" (effects (font (size 1.27 1.27))))
+      )
+      (pin unspecified line
+        (at -91.44 30.48 270)
+        (length 3.81)
+        (name "LED+" (effects (font (size 1.27 1.27))))
+        (number "97" (effects (font (size 1.27 1.27))))
+      )
+      (pin unspecified line
+        (at 27.94 2.54 90)
+        (length 5.08)
+        (name "8" (effects (font (size 1.27 1.27))))
+        (number "96" (effects (font (size 1.27 1.27))))
+      )
+      (pin unspecified line
+        (at 25.40 2.54 90)
+        (length 5.08)
+        (name "7" (effects (font (size 1.27 1.27))))
+        (number "95" (effects (font (size 1.27 1.27))))
+      )
+      (pin unspecified line
+        (at 22.86 2.54 90)
+        (length 5.08)
+        (name "6" (effects (font (size 1.27 1.27))))
+        (number "94" (effects (font (size 1.27 1.27))))
+      )
+      (pin unspecified line
+        (at 20.32 2.54 90)
+        (length 5.08)
+        (name "5" (effects (font (size 1.27 1.27))))
+        (number "93" (effects (font (size 1.27 1.27))))
+      )
+      (pin unspecified line
+        (at 17.78 2.54 90)
+        (length 5.08)
+        (name "4" (effects (font (size 1.27 1.27))))
+        (number "92" (effects (font (size 1.27 1.27))))
+      )
+      (pin unspecified line
+        (at 15.24 2.54 90)
+        (length 5.08)
+        (name "3" (effects (font (size 1.27 1.27))))
+        (number "91" (effects (font (size 1.27 1.27))))
+      )
+      (pin unspecified line
+        (at 12.70 2.54 90)
+        (length 5.08)
+        (name "2" (effects (font (size 1.27 1.27))))
+        (number "90" (effects (font (size 1.27 1.27))))
+      )
+      (pin unspecified line
+        (at 10.16 2.54 90)
+        (length 5.08)
+        (name "1" (effects (font (size 1.27 1.27))))
+        (number "89" (effects (font (size 1.27 1.27))))
+      )
+      (pin unspecified line
+        (at 7.62 2.54 90)
+        (length 5.08)
+        (name "8" (effects (font (size 1.27 1.27))))
+        (number "88" (effects (font (size 1.27 1.27))))
+      )
+      (pin unspecified line
+        (at 5.08 2.54 90)
+        (length 5.08)
+        (name "7" (effects (font (size 1.27 1.27))))
+        (number "87" (effects (font (size 1.27 1.27))))
+      )
+      (pin unspecified line
+        (at 2.54 2.54 90)
+        (length 5.08)
+        (name "6" (effects (font (size 1.27 1.27))))
+        (number "86" (effects (font (size 1.27 1.27))))
+      )
+      (pin unspecified line
+        (at 0.00 2.54 90)
+        (length 5.08)
+        (name "5" (effects (font (size 1.27 1.27))))
+        (number "85" (effects (font (size 1.27 1.27))))
+      )
+      (pin unspecified line
+        (at -2.54 2.54 90)
+        (length 5.08)
+        (name "4" (effects (font (size 1.27 1.27))))
+        (number "84" (effects (font (size 1.27 1.27))))
+      )
+      (pin unspecified line
+        (at -5.08 2.54 90)
+        (length 5.08)
+        (name "3" (effects (font (size 1.27 1.27))))
+        (number "83" (effects (font (size 1.27 1.27))))
+      )
+      (pin unspecified line
+        (at -7.62 2.54 90)
+        (length 5.08)
+        (name "2" (effects (font (size 1.27 1.27))))
+        (number "82" (effects (font (size 1.27 1.27))))
+      )
+      (pin unspecified line
+        (at -10.16 2.54 90)
+        (length 5.08)
+        (name "1" (effects (font (size 1.27 1.27))))
+        (number "81" (effects (font (size 1.27 1.27))))
+      )
+      (pin unspecified line
+        (at -12.70 2.54 90)
+        (length 5.08)
+        (name "8" (effects (font (size 1.27 1.27))))
+        (number "80" (effects (font (size 1.27 1.27))))
+      )
+      (pin unspecified line
+        (at -15.24 2.54 90)
+        (length 5.08)
+        (name "7" (effects (font (size 1.27 1.27))))
+        (number "79" (effects (font (size 1.27 1.27))))
+      )
+      (pin unspecified line
+        (at -17.78 2.54 90)
+        (length 5.08)
+        (name "6" (effects (font (size 1.27 1.27))))
+        (number "78" (effects (font (size 1.27 1.27))))
+      )
+      (pin unspecified line
+        (at -20.32 2.54 90)
+        (length 5.08)
+        (name "5" (effects (font (size 1.27 1.27))))
+        (number "77" (effects (font (size 1.27 1.27))))
+      )
+      (pin unspecified line
+        (at -22.86 2.54 90)
+        (length 5.08)
+        (name "4" (effects (font (size 1.27 1.27))))
+        (number "76" (effects (font (size 1.27 1.27))))
+      )
+      (pin unspecified line
+        (at -25.40 2.54 90)
+        (length 5.08)
+        (name "3" (effects (font (size 1.27 1.27))))
+        (number "75" (effects (font (size 1.27 1.27))))
+      )
+      (pin unspecified line
+        (at -27.94 2.54 90)
+        (length 5.08)
+        (name "2" (effects (font (size 1.27 1.27))))
+        (number "74" (effects (font (size 1.27 1.27))))
+      )
+      (pin unspecified line
+        (at -30.48 2.54 90)
+        (length 5.08)
+        (name "1" (effects (font (size 1.27 1.27))))
+        (number "73" (effects (font (size 1.27 1.27))))
+      )
+      (pin unspecified line
+        (at -33.02 2.54 90)
+        (length 5.08)
+        (name "8" (effects (font (size 1.27 1.27))))
+        (number "72" (effects (font (size 1.27 1.27))))
+      )
+      (pin unspecified line
+        (at -35.56 2.54 90)
+        (length 5.08)
+        (name "7" (effects (font (size 1.27 1.27))))
+        (number "71" (effects (font (size 1.27 1.27))))
+      )
+      (pin unspecified line
+        (at -38.10 2.54 90)
+        (length 5.08)
+        (name "6" (effects (font (size 1.27 1.27))))
+        (number "70" (effects (font (size 1.27 1.27))))
+      )
+      (pin unspecified line
+        (at -40.64 2.54 90)
+        (length 5.08)
+        (name "5" (effects (font (size 1.27 1.27))))
+        (number "69" (effects (font (size 1.27 1.27))))
+      )
+      (pin unspecified line
+        (at -43.18 2.54 90)
+        (length 5.08)
+        (name "4" (effects (font (size 1.27 1.27))))
+        (number "68" (effects (font (size 1.27 1.27))))
+      )
+      (pin unspecified line
+        (at -45.72 2.54 90)
+        (length 5.08)
+        (name "3" (effects (font (size 1.27 1.27))))
+        (number "67" (effects (font (size 1.27 1.27))))
+      )
+      (pin unspecified line
+        (at -48.26 2.54 90)
+        (length 5.08)
+        (name "2" (effects (font (size 1.27 1.27))))
+        (number "66" (effects (font (size 1.27 1.27))))
+      )
+      (pin unspecified line
+        (at -50.80 2.54 90)
+        (length 5.08)
+        (name "1" (effects (font (size 1.27 1.27))))
+        (number "65" (effects (font (size 1.27 1.27))))
+      )
+      (pin unspecified line
+        (at -53.34 2.54 90)
+        (length 5.08)
+        (name "8" (effects (font (size 1.27 1.27))))
+        (number "64" (effects (font (size 1.27 1.27))))
+      )
+      (pin unspecified line
+        (at -55.88 2.54 90)
+        (length 5.08)
+        (name "7" (effects (font (size 1.27 1.27))))
+        (number "63" (effects (font (size 1.27 1.27))))
+      )
+      (pin unspecified line
+        (at -58.42 2.54 90)
+        (length 5.08)
+        (name "6" (effects (font (size 1.27 1.27))))
+        (number "62" (effects (font (size 1.27 1.27))))
+      )
+      (pin unspecified line
+        (at -60.96 2.54 90)
+        (length 5.08)
+        (name "5" (effects (font (size 1.27 1.27))))
+        (number "61" (effects (font (size 1.27 1.27))))
+      )
+      (pin unspecified line
+        (at -63.50 2.54 90)
+        (length 5.08)
+        (name "4" (effects (font (size 1.27 1.27))))
+        (number "60" (effects (font (size 1.27 1.27))))
+      )
+      (pin unspecified line
+        (at -66.04 2.54 90)
+        (length 5.08)
+        (name "3" (effects (font (size 1.27 1.27))))
+        (number "59" (effects (font (size 1.27 1.27))))
+      )
+      (pin unspecified line
+        (at -68.58 2.54 90)
+        (length 5.08)
+        (name "2" (effects (font (size 1.27 1.27))))
+        (number "58" (effects (font (size 1.27 1.27))))
+      )
+      (pin unspecified line
+        (at -71.12 2.54 90)
+        (length 5.08)
+        (name "1" (effects (font (size 1.27 1.27))))
+        (number "57" (effects (font (size 1.27 1.27))))
+      )
+      (pin unspecified line
+        (at -73.66 2.54 90)
+        (length 5.08)
+        (name "8" (effects (font (size 1.27 1.27))))
+        (number "56" (effects (font (size 1.27 1.27))))
+      )
+      (pin unspecified line
+        (at -76.20 2.54 90)
+        (length 5.08)
+        (name "7" (effects (font (size 1.27 1.27))))
+        (number "55" (effects (font (size 1.27 1.27))))
+      )
+      (pin unspecified line
+        (at -78.74 2.54 90)
+        (length 5.08)
+        (name "6" (effects (font (size 1.27 1.27))))
+        (number "54" (effects (font (size 1.27 1.27))))
+      )
+      (pin unspecified line
+        (at -81.28 2.54 90)
+        (length 5.08)
+        (name "5" (effects (font (size 1.27 1.27))))
+        (number "53" (effects (font (size 1.27 1.27))))
+      )
+      (pin unspecified line
+        (at -83.82 2.54 90)
+        (length 5.08)
+        (name "4" (effects (font (size 1.27 1.27))))
+        (number "52" (effects (font (size 1.27 1.27))))
+      )
+      (pin unspecified line
+        (at -86.36 2.54 90)
+        (length 5.08)
+        (name "3" (effects (font (size 1.27 1.27))))
+        (number "51" (effects (font (size 1.27 1.27))))
+      )
+      (pin unspecified line
+        (at -88.90 2.54 90)
+        (length 5.08)
+        (name "2" (effects (font (size 1.27 1.27))))
+        (number "50" (effects (font (size 1.27 1.27))))
+      )
+      (pin unspecified line
+        (at -91.44 2.54 90)
+        (length 5.08)
+        (name "1" (effects (font (size 1.27 1.27))))
+        (number "49" (effects (font (size 1.27 1.27))))
+      )
+    )
+  )
+)

@@ -90,10 +90,10 @@ def test_cpl_rotation_offset_applied_after_bottom_inversion_and_wraps():
 
 def test_cpl_filters_to_the_assembled_set_and_reports_unmatched_packages():
     rows, unmatched = fab.jlc_cpl([_pos("J6", "DIN41612", 0, 0, 0, "top"),
-                                   _pos("D1", "Crystal_SMD_3225-4Pin_3.2x2.5mm", 0, 0, 0, "top")],
+                                   _pos("D1", "Crystal_SMD_9999-4Pin", 0, 0, 0, "top")],
                                   fab.load_rotations(), {"D1"})
     assert [r["Designator"] for r in rows] == ["D1"]
-    assert unmatched == ["Crystal_SMD_3225-4Pin_3.2x2.5mm"]  # no rule: eyeball in the preview
+    assert unmatched == ["Crystal_SMD_9999-4Pin"]  # no rule: eyeball in the preview
 
 
 def test_cpl_rows_sorted_naturally():
@@ -105,10 +105,10 @@ def test_cpl_rows_sorted_naturally():
 def test_rotation_table_loads_and_every_entry_names_a_source():
     rules = fab.load_rotations()
     assert rules, "tools/jlc_rotations.csv is empty"
-    for rx, off, src in rules:
-        assert src.strip(), f"no source recorded for {rx.pattern}"
+    for rule in rules:
+        assert rule.source.strip(), f"no source recorded for {rule.rx.pattern}"
     off, matched = fab.rotation_offset("SOT-23", rules)
-    assert matched and off == 180                  # FT value; CONFLICT noted in the csv
+    assert matched and off == 180                  # measured; JKT's -90 was the wrong side of the conflict
     off, matched = fab.rotation_offset("C_0402_1005Metric", rules)
     assert matched and off == 0                    # symmetric chip: declared, not corrected
     _, matched = fab.rotation_offset("C_Elec_6.3x5.8", rules)
