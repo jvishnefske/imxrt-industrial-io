@@ -21,7 +21,10 @@ verified on 9.0.4 and the BOM/CPL one on KiCad 10.0.3):
       convention JLC never wrote down (coordinates un-mirrored, rotation 180 - theta).
   [4] https://jlcpcb.com/capabilities/pcb-capabilities and https://jlcpcb.com/impedance
       (6-layer limits, JLC06161H-3313) -- quoted in the manifest.
-  [5] tools/jlc_rotations.csv carries a per-entry source column (FT / JLCKicadTools).
+  [5] tools/jlc_rotations.csv: per-footprint rotation offset AND origin offset (dx_mm, dy_mm),
+      measured against JLC's own EasyEDA footprints by tools/jlc_measure.py
+      (docs/jlc-easyeda-alignment.md); JLC places a part by ITS footprint origin, so the CPL
+      position is shifted by that offset.
 
 Gates: kicad-cli DRC runs first. Severity-error violations fail the build; unconnected items
 print a loud warning and are recorded in the manifest (--strict true turns them into a failure).
@@ -30,11 +33,13 @@ import argparse
 import csv
 import hashlib
 import json
+import math
 import re
 import subprocess
 import sys
 import zipfile
 from pathlib import Path
+from typing import NamedTuple
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(Path(__file__).resolve().parent))
@@ -99,24 +104,58 @@ def jlc_bom(lines, manual_refs=frozenset(MANUAL_REFS)):
     return rows_of(groups), rows_of(manual), refs, manual_seen
 
 
+class Rule(NamedTuple):
+    rx: "re.Pattern"
+    offset: float        # degrees, added to the (bottom-corrected) KiCad rotation
+    source: str
+    dx: float = 0.0      # JLC footprint origin in OUR footprint frame, mm (library frame, y down)
+    dy: float = 0.0
+
+
 def load_rotations(path=ROTATIONS_CSV):
-    """tools/jlc_rotations.csv: footprint-name regex -> (rotation offset deg, source note)."""
+    """tools/jlc_rotations.csv: footprint-name regex -> Rule(rx, offset deg, source, dx mm, dy mm).
+
+    dx_mm/dy_mm are optional columns (a file with the old three columns loads with 0, 0).
+    """
     rules = []
     with open(path, newline="") as f:
         for row in csv.DictReader(f):
             if not row["pattern"].strip() or row["pattern"].startswith("#"):
                 continue
-            rules.append((re.compile(row["pattern"]), float(row["offset_deg"]),
-                          row.get("source", "")))
+            rules.append(Rule(re.compile(row["pattern"]), float(row["offset_deg"]),
+                              row.get("source") or "",
+                              float(row.get("dx_mm") or 0), float(row.get("dy_mm") or 0)))
     return rules
+
+
+def package_rule(package, rules):
+    """First matching rule or None."""
+    for rule in rules:
+        if rule[0].search(package):
+            return Rule(*rule)          # also accepts the old (rx, offset, source) tuples
+    return None
 
 
 def rotation_offset(package, rules):
     """First matching rule wins. Returns (offset, matched) so unmatched packages can be listed."""
-    for rx, off, _src in rules:
-        if rx.search(package):
-            return off, True
-    return 0.0, False
+    rule = package_rule(package, rules)
+    return (rule.offset, True) if rule else (0.0, False)
+
+
+def origin_shift(rot_deg, dx, dy, bottom):
+    """CPL (x, y) shift for a part whose JLC footprint origin sits at (dx, dy) in our footprint frame.
+
+    `rot_deg` is KiCad's own rotation of the footprint (the pos file's Rot). KiCad's rotation is
+    counter-clockwise on screen with y down: R(a)(x, y) = (x cos a + y sin a, -x sin a + y cos a).
+    A top footprint puts the point (dx, dy) at R(rot)(dx, dy) from its origin; a bottom footprint is
+    stored mirrored in y, so the point lands at R(rot)(dx, -dy). The CPL is in the Gerber frame
+    (y up), so the board-frame y shift is negated.
+    """
+    a = math.radians(rot_deg)
+    c, s = math.cos(a), math.sin(a)
+    if bottom:
+        dy = -dy
+    return dx * c + dy * s, -(-dx * s + dy * c)
 
 
 def jlc_cpl(pos_rows, rules, refs):
@@ -128,7 +167,8 @@ def jlc_cpl(pos_rows, rules, refs):
     on this board). Mid X / Mid Y pass through unchanged for BOTH sides: JLC reads bottom
     coordinates as seen from the top, un-mirrored. Rotation: JLC wants bottom parts "as viewed
     from above the component", i.e. (180 - rot); the per-package offset from jlc_rotations.csv
-    is added after that inversion. Both conventions follow bennymeg/Fabrication-Toolkit
+    is added after that inversion. The position moves to JLC's footprint origin by the rule's
+    (dx, dy) rotated with the part (origin_shift). Both conventions follow bennymeg/Fabrication-Toolkit
     plugins/process.py (the plugin JLC's article [3] recommends; JLC publishes no bottom-side
     math of its own). Returns (rows, unmatched_packages).
     """
@@ -136,19 +176,32 @@ def jlc_cpl(pos_rows, rules, refs):
     for r in pos_rows:
         if r["Ref"] not in refs:
             continue
-        off, matched = rotation_offset(r["Package"], rules)
-        if not matched:
+        rule = package_rule(r["Package"], rules)
+        if rule is None:
             unmatched.add(r["Package"])
-        rot = float(r["Rot"])
-        if r["Side"] != "top":
-            rot = 180.0 - rot
+            rule = Rule(None, 0.0, "")
+        off = rule.offset
+        kicad_rot = float(r["Rot"])
+        bottom = r["Side"] != "top"
+        rot = 180.0 - kicad_rot if bottom else kicad_rot
+        sx, sy = origin_shift(kicad_rot, rule.dx, rule.dy, bottom)
         rows.append({"Designator": r["Ref"],
-                     "Mid X": f"{float(r['PosX']):.4f}",
-                     "Mid Y": f"{float(r['PosY']):.4f}",
+                     "Mid X": f"{float(r['PosX']) + sx:.4f}",
+                     "Mid Y": f"{float(r['PosY']) + sy:.4f}",
                      "Layer": "Top" if r["Side"] == "top" else "Bottom",
                      "Rotation": f"{(rot + off) % 360:g}"})
     rows.sort(key=lambda r: _natkey(r["Designator"]))
     return rows, sorted(unmatched)
+
+
+def verify_in_preview(rules, packages):
+    """Packages (of the CPL) whose rule asks for a look in JLC's 3D preview, or that have no rule."""
+    out = []
+    for pkg in sorted(set(packages)):
+        rule = package_rule(pkg, rules)
+        if rule is None or "verify in 3d preview" in rule.source.lower():
+            out.append(pkg)
+    return out
 
 
 def drc_counts(report):
@@ -198,6 +251,9 @@ def main(argv=None):
     ap.add_argument("--board", default=str(ROOT / "kicad/imx8nano.routed.kicad_pcb"))
     ap.add_argument("--sch", default=str(ROOT / "kicad/imx8nano.kicad_sch"))
     ap.add_argument("--out", default=str(ROOT / "fab"))
+    ap.add_argument("--preview", action="store_true",
+                    help="PREVIEW-ONLY package of an unrouted board (JLC web placement / 3D preview); "
+                         "the manifest says so and it must not be ordered")
     ap.add_argument("--strict", default="false", choices=["true", "false"],
                     help="true: fail when the board has unconnected (unrouted) items")
     a = ap.parse_args(argv)
@@ -276,7 +332,9 @@ def main(argv=None):
                         bom_lines=len(rows), parts=len(refs), manual=manual_rows,
                         cpl_rows=len(cpl_rows), pth=pth_hits, npth=npth_hits,
                         gerbers=len(gfiles), errors=errors, warnings=warnings,
-                        unconnected=unconnected, unmatched=unmatched)
+                        unconnected=unconnected, unmatched=unmatched, preview=a.preview,
+                        verify=verify_in_preview(rules, [r["Package"] for r in pos_rows
+                                                         if r["Ref"] in refs]))
     (out / "MANIFEST.txt").write_text(man)
     print(f"\nwrote {zpath} ({len(gfiles)} files), {bom_csv.name} ({len(rows)} lines), "
           f"{man_csv.name} ({len(manual_rows)} lines), {cpl_csv.name} ({len(cpl_rows)} rows), "
@@ -285,10 +343,13 @@ def main(argv=None):
 
 
 def manifest_text(*, board, commit, dirty, stamp, files, bom_lines, parts, manual, cpl_rows,
-                  pth, npth, gerbers, errors, warnings, unconnected, unmatched):
+                  pth, npth, gerbers, errors, warnings, unconnected, unmatched, preview=False, verify=()):
     manual_names = ", ".join(r["Designator"] + " " + r["Comment"] for r in manual) or "none"
     lines = [
         f"# {NAME} JLCPCB fabrication package",
+        *([ "*** PREVIEW ONLY -- UNROUTED BOARD. Fine for JLC's web placement / 3D preview",
+            "*** (checking CPL position + rotation); NOT for ordering: no copper is routed. ***"]
+          if preview else []),
         f"board:   {board}",
         f"commit:  {commit}{' (DIRTY TREE)' if dirty else ''}",
         f"date:    {stamp}",
@@ -325,6 +386,9 @@ def manifest_text(*, board, commit, dirty, stamp, files, bom_lines, parts, manua
     if unmatched:
         lines += ["", "## CPL packages with no rotation rule (verify in JLC 3D preview)",
                   *unmatched]
+    if verify:
+        lines += ["", "## CPL packages to confirm in JLC's 3D preview (tools/jlc_rotations.csv,",
+                  "## docs/jlc-easyeda-alignment.md)", *verify]
     return "\n".join(lines) + "\n"
 
 
