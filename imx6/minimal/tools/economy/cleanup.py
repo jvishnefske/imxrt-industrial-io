@@ -25,10 +25,13 @@ FIX = {'solder_mask_bridge', 'clearance', 'track_width', 'items_not_allowed', 'd
 
 
 def drc_json(board):
-    out = tempfile.mktemp(suffix='.json')
-    subprocess.run([sys.executable if False else 'python3', os.path.join(HERE, 'drc.py'), board, '--json', out],
-                   check=True, capture_output=True)
-    return json.load(open(out))
+    # drc.py writes the report to a path we name; a private directory keeps that name from being taken first.
+    with tempfile.TemporaryDirectory() as tmp:
+        out = os.path.join(tmp, 'drc.json')
+        subprocess.run([sys.executable if False else 'python3', os.path.join(HERE, 'drc.py'), board, '--json', out],
+                       check=True, capture_output=True)
+        with open(out) as f:
+            return json.load(f)
 
 
 def pick(b, items, by_uuid):
