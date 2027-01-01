@@ -3,40 +3,19 @@ F/In1 cross-layer separation >= RREF (reference rule), --keep sol.json pins thos
 CP-SAT: maximum routable DDR nets under <=2 vias, monotone, planar-per-layer gap, local geometric conflicts.
 usage: py_sat.sh solve.py [--lanes strict|relaxed] [--time 120] [--out sol.json]
 """
-import json, sys, itertools, collections, argparse, time, math
+import json, sys, itertools, collections, time, math
 from ortools.sat.python import cp_model
-import os
-sys.path.append(os.path.join(os.path.dirname(os.path.abspath(__file__)), '../../../../tools'))
-from safe_paths import checked_path
+from solve_cli import base_parser, load_options, parse
 
-ap = argparse.ArgumentParser()
-ap.add_argument('--lanes', default='strict')       # strict: whole lane on one layer; relaxed: any layer
-ap.add_argument('--time', type=float, default=120)
-ap.add_argument('--out', default='sol.json')
-ap.add_argument('--pitch', type=float, default=0.18)
-ap.add_argument('--greedy', action='store_true')
-ap.add_argument('--opts', default='opts.json')
+ap = base_parser()
 ap.add_argument('--cv', type=float, default=0.35)   # gap-via centre to track centre
 ap.add_argument('--keep', default=None)               # solution whose routed nets must stay routed (+ used as hint)
 ap.add_argument('--rref', type=float, default=0.30)   # F.Cu vs In1 centreline separation
 ap.add_argument('--soft_ref', action='store_true')    # reference rule as penalty instead of hard
 ap.add_argument('--targets', default=None)            # comma list: only these extra nets may be newly routed
-A = ap.parse_args()
-A.opts, A.out = checked_path(A.opts), checked_path(A.out)
-A.keep = checked_path(A.keep) if A.keep else None
-
-D = json.load(open(A.opts)); OPTS = D['opts']; CONF = D['conf']; YA, YB = D['YA'], D['YB']
-_NI = json.load(open('nets.json'))
-def _xr(o):
-    xs = [v for s in o['segs'] for v in (s[1], s[3])] + [v[0] for v in o['vias']]
-    return min(xs), max(xs)
-_drop = set()
-for k, o in enumerate(OPTS):
-    x1, x2 = _NI[o['net']]['U1'][1], _NI[o['net']]['U2'][1]
-    lo, hi = _xr(o)
-    if lo < min(x1, x2) - 2.0 - 1e-6 or hi > max(x1, x2) + 2.0 + 1e-6: _drop.add(k)
-print('options dropped for lateral excursion >2 mm:', len(_drop), 'of', len(OPTS))
-NETS = list(json.load(open('nets.json')))
+A = parse(ap)
+D, NETS, _drop = load_options(A.opts)
+OPTS, CONF, YA, YB = D['opts'], D['conf'], D['YA'], D['YB']
 GAPV = [(104.6, 112.3), (98.9, 113.3), (107.0, 116.4), (100.4, 118.5), (107.4, 119.0)]
 CV = A.cv          # track centre to gap-via centre (B: 0.1 hole r + 0.2 hole clr + 0.045 hw; A: 0.05+0.15+0.038)
 S = 100            # 0.01 mm units
