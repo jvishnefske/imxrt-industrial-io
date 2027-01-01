@@ -8,7 +8,8 @@ checked result is used after that:
 - checked_path resolves a name (symlinks followed) and refuses it unless it lies in an allowed root: this checkout or
   one beside it, the working directory, the temporary directory, the read-only Nix store, or a directory listed in
   $IMXRT_PATH_ROOTS (separated by os.pathsep; the pipeline scripts add their $WORK directory to it);
-- checked_names refuses a comma-separated list of net names that a child process would read as an option.
+- checked_names refuses a comma-separated list of net names that a child process would read as an option;
+- checked_seconds turns a time limit into plain digits for a child process, to the millisecond.
 
 A refusal is a SystemExit that names the value, raised before anything is read, written or run.
 """
@@ -52,3 +53,14 @@ def checked_names(text):
     if not text.startswith(NAME_STARTS):
         raise SystemExit(f"{text!r}: expected a comma-separated list of names")
     return text
+
+
+def checked_seconds(value):
+    """The time limit `value`, a positive number of seconds, as the text to pass on to a child process."""
+    try:
+        milliseconds = int(float(value) * 1000)
+    except (OverflowError, ValueError):  # inf, nan or no number at all
+        milliseconds = 0
+    if milliseconds <= 0:
+        raise SystemExit(f"{value!r}: expected a positive number of seconds")
+    return str(milliseconds / 1000)

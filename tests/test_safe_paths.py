@@ -55,3 +55,14 @@ def test_names_are_not_options():
     for bad in ("--out=x", "-x", ",A0"):
         with pytest.raises(SystemExit, match="list of names"):
             S.checked_names(bad)
+
+
+def test_seconds_become_plain_digits():
+    assert S.checked_seconds(60.0) == "60.0"
+    assert S.checked_seconds("1.5") == "1.5"
+
+
+@pytest.mark.parametrize("bad", ["--out", "", 0, -1, 0.0001, float("nan"), float("inf")])
+def test_seconds_refusals(bad):
+    with pytest.raises(SystemExit, match="positive number of seconds"):
+        S.checked_seconds(bad)
