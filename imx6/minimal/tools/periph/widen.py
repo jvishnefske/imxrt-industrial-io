@@ -13,8 +13,11 @@ from kopt import model as M
 from kopt.rules import Rules
 from kopt.obstacles import Obstacles, TOL
 from kopt.config import net_match
+import os
+sys.path.append(os.path.join(os.path.dirname(os.path.abspath(__file__)), '../../../../tools'))
+from safe_paths import checked_path
 
-pcb, rx, widths = sys.argv[1], re.compile(sys.argv[2]), [float(x) for x in sys.argv[3].split(',')]
+pcb, rx, widths = checked_path(sys.argv[1]), re.compile(sys.argv[2]), [float(x) for x in sys.argv[3].split(',')]
 b = pcbnew.LoadBoard(pcb)
 m = M.extract(pcb, b)
 rules = Rules(m)

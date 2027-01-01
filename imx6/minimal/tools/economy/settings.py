@@ -4,9 +4,9 @@ import json
 import os
 import sys
 
-from common import ROOT, MIN_DRILL, VIA_DRILL, VIA_DIA, VIA_DIA_BGA, POWER_VIA_DIA, MIN_TRACK_BGA, MASK_BRIDGE
+from common import ROOT, MIN_DRILL, VIA_DRILL, VIA_DIA, VIA_DIA_BGA, POWER_VIA_DIA, MIN_TRACK_BGA, MASK_BRIDGE, checked_path
 
-p = sys.argv[1] if len(sys.argv) > 1 else os.path.join(ROOT, 'rex.kicad_pro')
+p = checked_path(sys.argv[1]) if len(sys.argv) > 1 else os.path.join(ROOT, 'rex.kicad_pro')
 d = json.load(open(p))
 ds = d['board']['design_settings']
 r = ds['rules']

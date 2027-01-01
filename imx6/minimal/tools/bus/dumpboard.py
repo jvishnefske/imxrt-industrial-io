@@ -1,5 +1,8 @@
 import pcbnew,sys,json,re
-b=pcbnew.LoadBoard(sys.argv[1]); mm=pcbnew.ToMM
+import os
+sys.path.append(os.path.join(os.path.dirname(os.path.abspath(__file__)), '../../../../tools'))
+from safe_paths import checked_path
+b=pcbnew.LoadBoard(checked_path(sys.argv[1])); mm=pcbnew.ToMM
 out={'vias':[],'tracks':[],'pads':[]}
 for t in b.GetTracks():
     if t.GetClass()=='PCB_VIA':
@@ -21,5 +24,5 @@ for fp in b.GetFootprints():
     x0,y0,x1,y1=mm(bb.GetLeft()),mm(bb.GetTop()),mm(bb.GetRight()),mm(bb.GetBottom())
     if x1-x0<=0 or y1<95 or y0>135 or x1<88 or x0>116: continue
     out['crtyd_F'].append([[x0,y0],[x1,y0],[x1,y1],[x0,y1]])
-json.dump(out,open(sys.argv[2],'w'))
+json.dump(out,open(checked_path(sys.argv[2]),'w'))
 print(len(out['vias']),len(out['tracks']),len(out['pads']))

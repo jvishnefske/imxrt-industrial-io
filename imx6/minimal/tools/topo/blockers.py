@@ -10,6 +10,8 @@ import json, sys, argparse, os
 from collections import defaultdict
 sys.path.insert(0, os.path.dirname(__file__))
 from solve_topo import build_and_solve
+sys.path.append(os.path.join(os.path.dirname(os.path.abspath(__file__)), '../../../../tools'))
+from safe_paths import checked_path
 
 def as_states(sol):
     F = {}
@@ -33,6 +35,7 @@ if __name__ == '__main__':
     ap = argparse.ArgumentParser(); ap.add_argument('model'); ap.add_argument('sol'); ap.add_argument('out')
     ap.add_argument('--vias', type=int, default=2); ap.add_argument('--lane', default='relaxed'); ap.add_argument('--swaps', type=int, default=0)
     a = ap.parse_args()
+    a.model, a.sol, a.out = checked_path(a.model), checked_path(a.sol), checked_path(a.out)
     M = json.load(open(a.model)); S0 = json.load(open(a.sol))
     G = {g['id']: g for g in M['gaps']}; L = M['lines']
     F = as_states(S0)

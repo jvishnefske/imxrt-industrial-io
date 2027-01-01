@@ -1,9 +1,9 @@
 """Ethernet switch (KSZ9893RNX) on sheet [13], new sheet [21] PERIPHERALS (Qwiic, RS485, DRV8718S),
 J6/MagJack removal from [20], U1 ball labels, I2C1 pull-up DNP. Works on a copy in W."""
 import sys, os, re, json, glob, shutil, collections
-S = '/tmp/claude-1000/-home-j-Documents-Kicad-imx6-openrex-kicad-port/3fa32403-c0e9-470d-bfa6-981546a0f0b6/scratchpad'
+S = os.environ['PERIPH_WORK']     # the work directory, with periph/base.net.xml and patch_io.py
 P = S + '/periph'
-sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))  # helpers; S/P below are the one-off 2026-11-20 work dir (inputs not kept)
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))  # helpers; the inputs of the one-off 2026-11-20 run were not kept
 from sch import *
 from schlib import *
 import xml.etree.ElementTree as ET

@@ -7,8 +7,10 @@ All edits are applied at once by span, so names never clash mid-swap.
 import sys, os, json, collections
 sys.path.insert(0, os.path.dirname(__file__))
 from sch import parse_top, find, first, prop, unq, R, libpins, sym_pins
+sys.path.append(os.path.join(os.path.dirname(os.path.abspath(__file__)), '../../../../tools'))
+from safe_paths import checked_path
 
-F, SW = sys.argv[1], json.load(open(sys.argv[2]))
+F, SW = checked_path(sys.argv[1]), json.load(open(checked_path(sys.argv[2])))
 text = open(F).read(); root, spans = parse_top(text); lp = libpins(root)
 wires, labels, pins = [], [], collections.defaultdict(list)
 for node, s, e in spans:

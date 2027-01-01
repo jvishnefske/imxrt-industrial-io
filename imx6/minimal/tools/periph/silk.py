@@ -8,9 +8,12 @@ import sys
 
 import pcbnew
 import shapely
+import os
+sys.path.append(os.path.join(os.path.dirname(os.path.abspath(__file__)), '../../../../tools'))
+from safe_paths import checked_path
 
 MM, mm = pcbnew.FromMM, pcbnew.ToMM
-pcb, refs = sys.argv[1], sys.argv[2].split(',')
+pcb, refs = checked_path(sys.argv[1]), sys.argv[2].split(',')
 b = pcbnew.LoadBoard(pcb)
 clr = mm(b.GetDesignSettings().m_SilkClearance) + 0.05
 E = b.GetBoardEdgesBoundingBox()

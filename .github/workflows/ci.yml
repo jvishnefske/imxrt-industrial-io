@@ -24,7 +24,7 @@ jobs:
         with:
           python-version: "3.12"
       - name: Install ruff
-        run: python -m pip install --no-cache-dir ruff==0.15.14
+        run: 'python -m pip install --no-cache-dir --only-binary :all: ruff==0.15.14'
       - name: Ruff check
         run: ruff check tools tests design fuzz
       - name: Ruff format check
@@ -41,7 +41,7 @@ jobs:
           python-version: "3.12"
       - name: Install test dependencies
         run: |
-          python -m pip install --no-cache-dir \
+          python -m pip install --no-cache-dir --only-binary :all: \
             pytest==9.2.0 \
             pytest-cov==7.1.0 \
             sexpdata==1.0.2 \

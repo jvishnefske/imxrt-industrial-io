@@ -14,10 +14,13 @@ usage: python3 build_model.py geo.json nets.json model.json [extra_sites.json]
 """
 import json, math, sys
 from collections import defaultdict
+import os
+sys.path.append(os.path.join(os.path.dirname(os.path.abspath(__file__)), '../../../../tools'))
+from safe_paths import checked_path
 
-GEO, NETS, OUT = sys.argv[1], sys.argv[2], sys.argv[3]
+GEO, NETS, OUT = (checked_path(p) for p in sys.argv[1:4])
 G = json.load(open(GEO)); N = json.load(open(NETS))
-EXTRA = json.load(open(sys.argv[4])) if len(sys.argv) > 4 and sys.argv[4] != '-' else []
+EXTRA = json.load(open(checked_path(sys.argv[4]))) if len(sys.argv) > 4 and sys.argv[4] != '-' else []
 MOVE = '--move' in sys.argv     # allow via sites blocked only by movable top-side passives (cost: move the part)
 
 LAYERS = ['B', 'I1', 'I4']

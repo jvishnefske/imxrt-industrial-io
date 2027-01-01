@@ -9,6 +9,7 @@ import math
 import os
 import shutil
 import sys
+import tempfile
 
 import pcbnew
 from shapely.geometry import Point
@@ -63,8 +64,7 @@ def make_job(b, fp, pad, net, w, dia, drill=0.30, att_old=None, old=None, share=
 
 
 def solve(b, jobs, path, rounds=8, ncls=None):
-    tmpd = '/tmp/w/viajobs'
-    os.makedirs(tmpd, exist_ok=True)
+    tmpd = tempfile.mkdtemp(prefix='viajobs-')
     src = os.path.dirname(path)
     for ext in ('kicad_pro', 'kicad_dru'):
         shutil.copy(os.path.join(src, 'rex.' + ext), os.path.join(tmpd, 'rex.' + ext))

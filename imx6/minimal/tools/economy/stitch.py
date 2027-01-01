@@ -9,6 +9,7 @@ import math
 import os
 import shutil
 import sys
+import tempfile
 
 import pcbnew
 from shapely.geometry import Point
@@ -98,8 +99,7 @@ def main():
         existing.append((x, y))
 
     # single DRC pass to reject any candidate that touches pads, copper, holes or board edge
-    tmpd = '/tmp/w/stitch'
-    os.makedirs(tmpd, exist_ok=True)
+    tmpd = tempfile.mkdtemp(prefix='stitch-')
     src = os.path.dirname(path)
     for ext in ('kicad_pro', 'kicad_dru'):
         shutil.copy(os.path.join(src, 'rex.' + ext), os.path.join(tmpd, 'rex.' + ext))

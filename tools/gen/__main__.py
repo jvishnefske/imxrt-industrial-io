@@ -2,6 +2,9 @@
 
 import argparse
 from pathlib import Path
+
+from safe_paths import checked_path
+
 from . import balls as B, symbol, footprint, schematic, kicli, bom, board, fanout  # noqa: F401
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -36,6 +39,12 @@ def main(argv=None):
     a.add_argument("--sch", default=str(ROOT / "kicad/imx8nano.kicad_sch"))
     a.add_argument("--seed", type=int, default=1)
     args = ap.parse_args(argv)
+    if "sch" in args:
+        args.sch = checked_path(args.sch)
+    if "csv" in args:
+        args.csv = checked_path(args.csv)
+    if "o" in args and args.o:
+        args.o = checked_path(args.o)
     if args.cmd == "sym":
         rows = B.load_balls(args.csv)
         Path(args.o).parent.mkdir(parents=True, exist_ok=True)

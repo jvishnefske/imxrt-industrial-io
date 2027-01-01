@@ -33,6 +33,7 @@ from gen.schematic import Design, Part, emit_schematic  # noqa: E402
 import buck_comp  # noqa: E402
 import fieldmap  # noqa: E402
 import rt1062_core  # noqa: E402
+from safe_paths import checked_path  # noqa: E402
 
 # ---------------------------------------------------------------- BOM
 BOM = {}
@@ -966,4 +967,4 @@ def write(outdir=ROOT / "kicad", name="imx8nano"):
 
 
 if __name__ == "__main__":
-    print(write(Path(sys.argv[1]) if len(sys.argv) > 1 else ROOT / "kicad"))
+    print(write(Path(checked_path(sys.argv[1])) if len(sys.argv) > 1 else ROOT / "kicad"))

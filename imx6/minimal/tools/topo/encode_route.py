@@ -6,7 +6,10 @@ the routed geometry has no matching gap/point in the model (= the model is too c
 """
 import json, sys, math
 from collections import defaultdict
-G = json.load(open(sys.argv[1])); M = json.load(open(sys.argv[2])); OUT = sys.argv[3]
+import os
+sys.path.append(os.path.join(os.path.dirname(os.path.abspath(__file__)), '../../../../tools'))
+from safe_paths import checked_path
+G = json.load(open(checked_path(sys.argv[1]))); M = json.load(open(checked_path(sys.argv[2]))); OUT = checked_path(sys.argv[3])
 only = set(sys.argv[4:])
 lines = M['lines']; P = M['points']
 gaps_at = defaultdict(list)
@@ -47,8 +50,7 @@ for n in M['nets']:
     ep = P[M['end'][n][u2[0]['num']]]
     if not trk[n]: continue
     states, bad = [], []
-    for k in range(sp['line'], ep['line'] + 1):
-        y = lines[k]
+    for k, y in list(enumerate(lines))[sp['line']:ep['line'] + 1]:
         if k == sp['line']: states.append(['P', sp['id']]); continue
         if k == ep['line']: states.append(['P', ep['id']]); continue
         vv = [v for v in vias[n] if abs(v['y'] - y) < 0.02]

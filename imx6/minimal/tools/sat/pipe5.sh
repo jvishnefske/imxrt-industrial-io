@@ -7,6 +7,7 @@
 #   B = real JLC rules (0.076 escape tracks in BGA fields) -> solve, realise, DRC, check
 set -e
 T=$(cd "$(dirname "$0")/.." && pwd); M=$(cd "$T/.." && pwd); S=${WORK:?set WORK=<scratch dir>}
+export IMXRT_PATH_ROOTS="$S${IMXRT_PATH_ROOTS:+:$IMXRT_PATH_ROOTS}"     # the tools may use $WORK
 KC=${KICAD_CLI:-kicad-cli}; MODE=$1; LANES=$2; TAG=$3
 mkdir -p "$S/sat" "$S/r3"; cp -n "$T/sat/data/geo.json" "$T/sat/data/nets.json" "$S/sat/"; cp -n "$T/sat/data/vipok.json" "$S/r3/"
 cd "$S/sat"

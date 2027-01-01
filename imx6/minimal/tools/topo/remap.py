@@ -6,6 +6,9 @@ on some line are reported and dropped.
 """
 import json, sys
 from collections import defaultdict
+import os
+sys.path.append(os.path.join(os.path.dirname(os.path.abspath(__file__)), '../../../../tools'))
+from safe_paths import checked_path
 
 
 def remap(MA, SA, MB):
@@ -43,7 +46,7 @@ def remap(MA, SA, MB):
 
 
 if __name__ == '__main__':
-    MA, SA, MB = (json.load(open(f)) for f in sys.argv[1:4])
+    MA, SA, MB = (json.load(open(checked_path(f))) for f in sys.argv[1:4])
     out, bad = remap(MA, SA, MB)
-    json.dump(out, open(sys.argv[4], 'w'))
+    json.dump(out, open(checked_path(sys.argv[4]), 'w'))
     print('mapped', len(out), 'dropped', bad)

@@ -30,6 +30,9 @@ import shapely
 from shapely import STRtree
 sys.path.insert(0, __import__('os').path.dirname(__file__))
 import features as F
+import os
+sys.path.append(os.path.join(os.path.dirname(os.path.abspath(__file__)), '../../../../tools'))
+from safe_paths import checked_path
 
 CLR = 0.09
 
@@ -148,6 +151,8 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument('spec'); ap.add_argument('--check', action='store_true'); ap.add_argument('--write')
     a = ap.parse_args()
+    a.spec = checked_path(a.spec)
+    a.write = checked_path(a.write) if a.write else None
     spec = json.load(open(a.spec))
     nets_all = {n for b in spec['buses'] for n in b['nets']}
     obs = load_obstacles(spec['board'], {n.split('/')[-1] for n in nets_all}) if spec.get('board') else []

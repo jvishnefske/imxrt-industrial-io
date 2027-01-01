@@ -4,9 +4,13 @@ as hollow markers at the limit (their true time is longer) and excluded from the
 usage: python3 plot_bench.py bench.json out.png [--x cp_constraints]"""
 import json, sys, math, argparse
 from PIL import Image, ImageDraw, ImageFont
+import os
+sys.path.append(os.path.join(os.path.dirname(os.path.abspath(__file__)), '../../../../tools'))
+from safe_paths import checked_path
 
 ap = argparse.ArgumentParser(); ap.add_argument('bench'); ap.add_argument('out'); ap.add_argument('--x', default='cp_constraints'); ap.add_argument('--model', default='exp')
 a = ap.parse_args()
+a.bench, a.out = checked_path(a.bench), checked_path(a.out)
 rows = [r for r in json.load(open(a.bench)) if r.get(a.x) and r.get('solve_s')]
 solved = [r for r in rows if r['status'] == 'OPTIMAL']
 capped = [r for r in rows if r['status'] != 'OPTIMAL']
@@ -49,7 +53,7 @@ for v in xt:
     d.text((X(v), H - B + 10), '{:,}'.format(v), fill=INK2, font=f_a, anchor='ma')
 for e in range(int(math.log10(y0)), int(math.log10(y1)) + 1):
     d.line([(L, Y(10 ** e)), (W - R, Y(10 ** e))], fill=GRID, width=1)
-    lab = ('%g s' % 10 ** e) if 10 ** e < 1000 else ('%g s' % 10 ** e)
+    lab = '%g s' % 10 ** e
     d.text((L - 10, Y(10 ** e)), lab, fill=INK2, font=f_a, anchor='rm')
 d.line([(L, H - B), (W - R, H - B)], fill=INK2, width=1)
 d.text((L + (W - L - R) / 2, H - 45), ('Model size: CP-SAT constraints' + ('' if EXP else ' (log scale)')) if a.x == 'cp_constraints' else a.x,

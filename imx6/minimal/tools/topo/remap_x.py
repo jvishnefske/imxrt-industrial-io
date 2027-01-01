@@ -4,7 +4,10 @@ new model's reach/capacity rules are left out (the LNS re-routes them).
 usage: python3 remap_x.py old_model.json dumpx.json new_model.json out_states.json"""
 import json, sys
 from collections import defaultdict
-MA, DX, MB = (json.load(open(f)) for f in sys.argv[1:4])
+import os
+sys.path.append(os.path.join(os.path.dirname(os.path.abspath(__file__)), '../../../../tools'))
+from safe_paths import checked_path
+MA, DX, MB = (json.load(open(checked_path(f))) for f in sys.argv[1:4])
 LA, LB = MA['lines'], MB['lines']; PA = MA['points']; PB = MB['points']; GB = {g['id']: g for g in MB['gaps']}
 kmap = {k: min(range(len(LB)), key=lambda j: abs(LB[j] - y)) for k, y in enumerate(LA)}
 gB = defaultdict(list)
@@ -45,5 +48,5 @@ for n, sts in out.items():
 for gid, ns in load.items():
     if len(ns) > GB[gid]['cap00']:
         for n in ns: bad[n] = 'cap'; out.pop(n, None)
-json.dump(out, open(sys.argv[4], 'w'))
+json.dump(out, open(checked_path(sys.argv[4]), 'w'))
 print('seeded', len(out), 'left out', len(bad), dict(sorted(bad.items())))

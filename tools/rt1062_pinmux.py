@@ -21,6 +21,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "tools"))
+from safe_paths import checked_path  # noqa: E402
 
 DEF = re.compile(
     r"#define\s+IOMUXC_(\S+)\s+(0x[0-9A-Fa-f]+)U,\s*(0x[0-9A-Fa-f]+)U,\s*"
@@ -67,17 +68,18 @@ def main(argv=None):
     ap.add_argument("header")
     ap.add_argument("-o", default=str(ROOT / "data/rt1062_pinmux.csv"))
     a = ap.parse_args(argv)
+    header, out = Path(checked_path(a.header)), checked_path(a.o)
     from gen import balls as B
 
     pads = {r["name"] for r in B.load_balls() if r["name"].startswith("GPIO_")} | {"SNVS_WAKEUP"}
-    rows, unknown = build(Path(a.header).read_text(), pads)
+    rows, unknown = build(header.read_text(), pads)
     # Not pad functions of this package: SW_MUX/SW_PAD helper macros, and the GPIO_SPI_B* pads,
     # which the shared SDK header defines for the MIMXRT1064 (FlexSPI2 / internal flash) and which
     # the 196-ball MIMXRT1062 ball map does not have. Anything else is a surprise.
     odd = {s for s in unknown if not s.startswith(("SNVS_", "SW_", "GPR", "SELECT_INPUT", "GPIO_SPI_B"))}
     if odd:
         print(f"WARNING {len(odd)} unmatched IOMUXC symbols, e.g. {sorted(odd)[:5]}", file=sys.stderr)
-    with open(a.o, "w", newline="") as f:
+    with open(out, "w", newline="") as f:
         w = csv.DictWriter(f, COLUMNS, lineterminator="\n")
         w.writeheader()
         w.writerows(rows)

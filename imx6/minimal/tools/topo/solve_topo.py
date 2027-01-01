@@ -13,6 +13,9 @@ usage: solve_topo.py model.json out.json [--vias 2] [--lane strict|relaxed] [--s
 import json, sys, argparse, time, math
 from collections import defaultdict
 from ortools.sat.python import cp_model
+import os
+sys.path.append(os.path.join(os.path.dirname(os.path.abspath(__file__)), '../../../../tools'))
+from safe_paths import checked_path
 
 def build_and_solve(M, vias=2, lane='relaxed', swaps=False, fixed=None, tlimit=600, workers=16,
                     phases=('route', 'n3', 'moves', 'vias', 'lateral'), margin=2.0, quiet=False, force_unrouted=False,
@@ -56,7 +59,9 @@ def build_and_solve(M, vias=2, lane='relaxed', swaps=False, fixed=None, tlimit=6
         exs = [P[i]['x'] for i in epids.values()] + [sp['x']]
         wlo, whi = min(exs) - margin, max(exs) + margin
         ks = sp['line']; ke = max(P[i]['line'] for i in epids.values())
-        for k in range(ks, ke + 1):
+        if not 0 <= ks <= ke < len(lines): raise ValueError(f'{n}: lines {ks}..{ke} are not in the model')
+        span = list(range(len(lines)))[ks:ke + 1]
+        for k in span:
             if k == ks:
                 v = R[n]; sid = ('P', sp['id'])
                 S[(n, sid)] = dict(var=v, k=k, kind='start', pid=sp['id'], pos=sp['x'], lo=sp['x'], hi=sp['x'], layers=sp['layers'])
@@ -85,7 +90,7 @@ def build_and_solve(M, vias=2, lane='relaxed', swaps=False, fixed=None, tlimit=6
                     S[(n, sid)] = dict(var=m.NewBoolVar(''), k=k, kind='end', pid=p['id'], pos=p['x'], lo=p['x'], hi=p['x'], layers=p['layers'])
                     by_nk[(n, k)].append(sid); endvars[n][p['own']] = S[(n, sid)]['var']
         # transitions
-        for k in range(ks, ke):
+        for k in span[:-1]:
             dy = lines[k + 1] - lines[k]
             for a in by_nk[(n, k)]:
                 A = S[(n, a)]
@@ -109,7 +114,7 @@ def build_and_solve(M, vias=2, lane='relaxed', swaps=False, fixed=None, tlimit=6
                         v = m.NewBoolVar('')
                         T[n].append((a, b, l, v, int(round(abs(B['pos'] - A['pos']) * 100))))
                         stats['trans'] += 1
-        stats['states'] += sum(len(by_nk[(n, k)]) for k in range(ks, ke + 1))
+        stats['states'] += sum(len(by_nk[(n, k)]) for k in span)
     # ---- flow conservation ----
     outs = defaultdict(list); ins = defaultdict(list)
     arr = defaultdict(list); dep = defaultdict(list)       # (n, sid, layer) -> vars
@@ -394,6 +399,9 @@ if __name__ == '__main__':
     ap.add_argument('--workers', type=int, default=16); ap.add_argument('--force-unrouted', action='store_true')
     ap.add_argument('--phases', default='route,n3,moves,vias,lateral'); ap.add_argument('--hint')
     a = ap.parse_args()
+    a.model, a.out = checked_path(a.model), checked_path(a.out)
+    a.fix = checked_path(a.fix) if a.fix else None
+    a.hint = checked_path(a.hint) if a.hint else None
     M = json.load(open(a.model))
     fixed = json.load(open(a.fix)) if a.fix else None
     res = build_and_solve(M, vias=a.vias, lane=a.lane, swaps=bool(a.swaps), fixed=fixed, tlimit=a.time,

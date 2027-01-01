@@ -24,8 +24,10 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from sch import parse_top, first, unq, prop, R, libpins, sym_pins
 from schlib import (SY, lib_block, block_span, embed, sym_pins_from_block, symbol_inst, label_txt, noconnect_txt, text_txt,
                     label_angle_for_pin)
+sys.path.append(os.path.join(os.path.dirname(os.path.abspath(__file__)), '../../../../tools'))
+from safe_paths import checked_path
 
-D = sys.argv[1]
+D = checked_path(sys.argv[1])
 F21 = D + '/[21] - PERIPHERALS.kicad_sch'
 LIBF = D + '/imx6rex.kicad_sym'
 GND, V33, VIN = 'P:power:GND', 'P:power:+3V3', 'P:rex:+VIN'

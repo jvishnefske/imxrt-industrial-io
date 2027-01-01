@@ -1,7 +1,10 @@
 """Remove duplicate vias (same net, same position); keeps the first. usage: kpy dedupe_vias.py BOARD.kicad_pcb"""
 import sys
 import pcbnew
-pcb = sys.argv[1]; b = pcbnew.LoadBoard(pcb); seen, rm = set(), []
+import os
+sys.path.append(os.path.join(os.path.dirname(os.path.abspath(__file__)), '../../../../tools'))
+from safe_paths import checked_path
+pcb = checked_path(sys.argv[1]); b = pcbnew.LoadBoard(pcb); seen, rm = set(), []
 for t in b.GetTracks():
     if t.GetClass() == 'PCB_VIA':
         k = (t.GetNetname(), t.GetPosition().x, t.GetPosition().y)

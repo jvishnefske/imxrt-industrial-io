@@ -2,8 +2,12 @@
 usage: verify.py model.json solution.json [--vias 2] [--lane strict]"""
 import json, sys, argparse
 from collections import defaultdict
+import os
+sys.path.append(os.path.join(os.path.dirname(os.path.abspath(__file__)), '../../../../tools'))
+from safe_paths import checked_path
 ap = argparse.ArgumentParser(); ap.add_argument('model'); ap.add_argument('sol'); ap.add_argument('--vias', type=int, default=2)
 ap.add_argument('--lane', default='relaxed'); a = ap.parse_args()
+a.model, a.sol = checked_path(a.model), checked_path(a.sol)
 M = json.load(open(a.model)); S = json.load(open(a.sol)); L = M['lines']; P = M['points']; G = {g['id']: g for g in M['gaps']}
 tr = M['params']['track']
 def hw(y): return (tr['field'] if (y <= M['params']['B_LO'] or y >= M['params']['B_HI']) else tr['gap'])[0] / 2

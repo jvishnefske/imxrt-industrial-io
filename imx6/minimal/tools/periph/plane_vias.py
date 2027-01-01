@@ -15,8 +15,11 @@ from kopt import model as M
 from kopt.rules import Rules
 from kopt.obstacles import Obstacles, new_items
 from kopt.writer import add_routes
+import os
+sys.path.append(os.path.join(os.path.dirname(os.path.abspath(__file__)), '../../../../tools'))
+from safe_paths import checked_path
 
-pcb, refs = sys.argv[1], sys.argv[2].split(',')
+pcb, refs = checked_path(sys.argv[1]), sys.argv[2].split(',')
 b = pcbnew.LoadBoard(pcb)
 m = M.extract(pcb, b)
 rules = Rules(m)

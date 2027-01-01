@@ -6,6 +6,9 @@ import sys
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.normpath(os.path.join(HERE, '..', '..'))          # imx6/minimal
 sys.path.insert(0, HERE)
+sys.path.append(os.path.join(ROOT, '..', '..', 'tools'))          # safe_paths
+
+from safe_paths import checked_path  # noqa: E402
 
 # ---- JLCPCB multilayer capability (https://jlcpcb.com/capabilities/pcb-capabilities, read 2026-12-16)
 MIN_DRILL = 0.30            # owner's requirement: smallest hole on the board (JLC offers 0.15; 0.2/0.25 with pad < 0.45 cost more)
@@ -32,4 +35,4 @@ SOUTH_STRIP = (60.0, 126.0, 128.0)            # x0, x1, y0: keep-clear strip for
 
 
 def board_path(arg=None):
-    return os.path.abspath(arg) if arg else os.path.join(ROOT, 'rex.kicad_pcb')
+    return checked_path(arg) if arg else os.path.join(ROOT, 'rex.kicad_pcb')

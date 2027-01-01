@@ -36,6 +36,7 @@ from datetime import UTC, datetime
 from pathlib import Path
 
 import fab
+from safe_paths import checked_path
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -481,13 +482,14 @@ def main(argv=None):
     ap.add_argument("--run-url", default=None)
     a = ap.parse_args(argv)
     if a.board:
-        board = Path(a.board).resolve()
+        board = Path(checked_path(a.board))
         routed = board.name.endswith(".routed.kicad_pcb")
     else:
         board, routed = pick_board()
-    v = package(board, routed, a.out, a.work, a.tag, run_url=a.run_url)
-    print(f"\n{v.headline}\nassets in {a.out}/assets:")
-    for f in sorted((Path(a.out) / "assets").iterdir()):
+    out, work = checked_path(a.out), checked_path(a.work)
+    v = package(board, routed, out, work, a.tag, run_url=a.run_url)
+    print(f"\n{v.headline}\nassets in {out}/assets:")
+    for f in sorted((Path(out) / "assets").iterdir()):
         print(f"  {f.stat().st_size:>9}  {f.name}")
     return 0
 
