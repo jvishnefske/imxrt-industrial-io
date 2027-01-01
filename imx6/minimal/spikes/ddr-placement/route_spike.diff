@@ -1,0 +1,36 @@
+62a63,64
+>  import os
+>  ONLY_U2 = os.environ.get("ONLY_U2") == "1"
+342c344
+<      econ = Path(__file__).resolve().parent / "economy"
+---
+>      econ = Path("/home/j/src/imx6-route/imx6/minimal/tools/economy")
+1159a1162,1172
+>              if short in FLYBY_NETS and ONLY_U2:
+>                  u2_pts = self._pad_endpoints(short, "U2", allowed)
+>                  p1 = self._astar(
+>                      u1_pts, u2_pts, allowed, allow_soft=allow_soft, soft_penalty=soft_penalty,
+>                      via_cost=vc, layer_bias=lb, guide_cells=guide_cells, max_expansions=max_expansions,
+>                  )
+>                  if p1 is None:
+>                      return None
+>                  p1 = self._prepend_append_dogbones(short, "U1", "U2", p1)
+>                  s1, v1 = self._path_to_segs_vias(p1)
+>                  return [p1], s1, v1, esc_segs
+1262a1276,1277
+>          if ONLY_U2:
+>              order = [n for n in order if n not in LANE2 + LANE3]
+1338c1353
+<          for rr in range(20):
+---
+>          for rr in range(int(os.environ.get('RR', '20'))):
+1359c1374
+<                  if not vics or len(vics) > 6:
+---
+>                  if not vics or len(vics) > int(os.environ.get('MAXVIC', '6')):
+1413c1428,1430
+<              if short in FLYBY_NETS:
+---
+>              if short in FLYBY_NETS and len(legs) < 2:
+>                  out[(short, "U2")] = esc_extra + self.measure_leg_length(legs[0])
+>              elif short in FLYBY_NETS:
