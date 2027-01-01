@@ -9,12 +9,24 @@ dru_clearance = "netclass"      # KiCad 10: net-class clearance wins over custom
 [[rules.region]]                # BGA fan-out inside the U1/U2/U3 ball fields (+1 mm)
 name = "bga-fanout"
 footprints = "U1|U2|U3"
-margin = 1.0
+margin = 0.0                    # kopt's footprint bbox is the courtyard; rex.kicad_dru allows 0.076 only on tracks that
+                                # touch the U1/U2/U3 courtyard, so a margin put 0.076 tracks outside it (DRC track_width)
 width = 0.076                   # 3 mil: JLC accepts it in BGA fan-outs only ("3 mil is acceptable in BGA fan-outs")
 via = [0.40, 0.30]              # diameter, drill: JLC economy 0.30 hole + 0.10 = 0.40 pad (0.8 mm pitch dog-bone: 0.19 mm clear of a 0.35 ball)
 escape_rows = 3                 # signal rows (NC / GND / power balls not counted) routed out on the ball layer
 escape_layers = ["B.Cu", "In2.Cu"]   # U1/U2/U3 are on the bottom: ball layer + In2 (In1/In4 are GND planes, In3 is power areas)
 vip = false                     # NO via-in-pad: vias are tented plain through vias in the pockets (docs/economy.md)
+
+[route]
+# signal layers only: In1/In4 are GND planes, In3 holds the power areas (and power tracks, which made kopt's layer
+# derivation treat it as a routing layer; rex.kicad_dru forbids signal tracks there: "plane: In3 carries power copper only")
+layers = ["F.Cu", "In2.Cu", "B.Cu"]
+
+[check.length]
+rules = "ddr3-imx6.toml"        # copy of kopt's rules/ddr3-imx6.toml (IMX6DQ6SDLHDG Table 3-3), same scheme as tests/test_ddr_length.py
+
+[tune]
+layers = ["F.Cu", "In2.Cu", "B.Cu"]
 
 [rank]
 order = "unrouted,drc,vias,skew,bends,length,area"
