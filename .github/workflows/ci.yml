@@ -24,7 +24,7 @@ jobs:
         with:
           python-version: "3.12"
       - name: Install ruff
-        run: python -m pip install --no-cache-dir --only-binary :all: ruff==0.15.14
+        run: 'python -m pip install --no-cache-dir --only-binary :all: ruff==0.15.14'
       - name: Ruff check
         run: ruff check tools tests design fuzz
       - name: Ruff format check
