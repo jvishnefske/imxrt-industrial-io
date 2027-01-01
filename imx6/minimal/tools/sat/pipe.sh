@@ -3,6 +3,7 @@
 set -e
 # WORK: scratch dir holding board_presat.kicad_pcb + pro_presat.kicad_pro (pre-route baseline)
 T=$(cd "$(dirname "$0")/.." && pwd); M=$(cd "$T/.." && pwd); S=${WORK:?set WORK=<scratch dir>}; mkdir -p $S/sat; KC=/nix/store/xz4g4r0pc88r7dd7awjcbaay1xdp7m7p-kicad-base-10.0.8/bin/kicad-cli
+export IMXRT_PATH_ROOTS="$S${IMXRT_PATH_ROOTS:+:$IMXRT_PATH_ROOTS}"     # the tools may use $WORK
 cd "$T/sat"
 python3 gapgeo.py $1 $2 $S/sat/gap_$3.json
 $T/kpy.sh build.py $S/board_presat.kicad_pcb $1 $2 $S/sat/gap_$3.json $S/sat/r_$3.kicad_pcb 2>&1 | grep -vE 'Warn|swig'

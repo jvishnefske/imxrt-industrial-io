@@ -293,8 +293,14 @@ def footprint_dir():
     exe = subprocess.run(["which", "kicad-cli"], capture_output=True, text=True).stdout.strip()
     if exe:  # nix wrapper script embeds the default
         m = re.search(r"KICAD\d+_FOOTPRINT_DIR-'([^']+)'", Path(exe).read_text(errors="ignore"))
-        if m and Path(m.group(1)).is_dir():
-            return Path(m.group(1))
+        if m:
+            lib = os.path.realpath(m.group(1))
+            if not lib.startswith("/nix/store/"):
+                raise RuntimeError(
+                    f"{exe}: footprint directory {lib} is not in the Nix store; set KICAD10_FOOTPRINT_DIR"
+                )
+            if Path(lib).is_dir():
+                return Path(lib)
     for d in Path("/usr/share/kicad").glob("footprints"):
         return d
     raise RuntimeError("KiCad footprint library not found; set KICAD10_FOOTPRINT_DIR")

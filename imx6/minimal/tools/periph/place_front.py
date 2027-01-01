@@ -9,9 +9,12 @@ usage: kpy_geo.sh place_front.py in.kicad_pcb netlist.xml out.kicad_pcb [log.jso
 import sys, re, json, math
 import pcbnew
 import xml.etree.ElementTree as ET
+import os
+sys.path.append(os.path.join(os.path.dirname(os.path.abspath(__file__)), '../../../../tools'))
+from safe_paths import checked_path
 
-IN, NETF, OUT = sys.argv[1:4]
-LOG = sys.argv[4] if len(sys.argv) > 4 else None
+IN, NETF, OUT = (checked_path(p) for p in sys.argv[1:4])
+LOG = checked_path(sys.argv[4]) if len(sys.argv) > 4 else None
 MM = pcbnew.FromMM; mm = pcbnew.ToMM
 FD = '/nix/store/rf24l1v1pqvnvf31kdy21jgif6micyi4-kicad-footprints-9969403365/share/kicad/footprints'
 REX = '/home/j/Documents/Kicad/imx6-openrex-kicad-port/minimal/rex.pretty'

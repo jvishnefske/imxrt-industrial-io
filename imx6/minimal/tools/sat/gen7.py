@@ -34,6 +34,8 @@ FY1, FY2 = 110.2, 121.0          # BGA field limits (U1 field y<FY1, U2 field y>
 BMAX = 3.0                       # max B.Cu escape length
 INNER = ('I1', 'I4')
 import os
+sys.path.append(os.path.join(os.path.dirname(os.path.abspath(__file__)), '../../../../tools'))
+from safe_paths import checked_path
 FLAYER = os.environ.get('FLAYER', '0') == '1'
 RREF = 0.30                      # F.Cu DDR segment: no In1 track centreline within this distance (reference = In1 GND fill)
 _DATA = ('DRAM_D', 'DRAM_DQM', 'DRAM_DQS')
@@ -384,4 +386,4 @@ pairs = sorted({(min(a, b), max(a, b)) for a, b in pairs})
 print('options', len(ALL), 'conflict pairs', len(pairs))
 for o in ALL:
     o['segs'] = [list(s) for s in o['segs']]; o['vias'] = [list(v) for v in o['vias']]
-json.dump({'opts': ALL, 'conf': pairs, 'YA': YA, 'YB': YB, 'mode': MODE}, open(sys.argv[3] if len(sys.argv) > 3 else 'opts7.json', 'w'))
+json.dump({'opts': ALL, 'conf': pairs, 'YA': YA, 'YB': YB, 'mode': MODE}, open(checked_path(sys.argv[3]) if len(sys.argv) > 3 else 'opts7.json', 'w'))

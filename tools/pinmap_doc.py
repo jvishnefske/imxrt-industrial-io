@@ -18,6 +18,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "tools"))
 sys.path.insert(0, str(ROOT / "design"))
+from safe_paths import checked_path  # noqa: E402
 
 HEADER = """# i.MX RT1062 pin map (MIMXRT1062CVL5B, MAPBGA-196 10 x 10 mm, 0.65 mm pitch)
 
@@ -208,7 +209,7 @@ def main(argv=None):
     ap.add_argument("--check", action="store_true", help="exit 1 if the file is stale")
     a = ap.parse_args(argv)
     text = build()
-    p = Path(a.o)
+    p = Path(checked_path(a.o))
     if a.check:
         if not p.exists() or p.read_text() != text:
             print(f"{p} is stale: run `just pinmap`", file=sys.stderr)

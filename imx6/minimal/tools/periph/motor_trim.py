@@ -4,13 +4,14 @@
 Edits the schematic sheets in place in the directory given as argv[1] (normally minimal/).
 J11 keeps its symbol UUID so the board footprint path stays valid."""
 import sys, os, re
-S = '/tmp/claude-1000/-home-j-Documents-Kicad-imx6-openrex-kicad-port/3fa32403-c0e9-470d-bfa6-981546a0f0b6/scratchpad'
-sys.path.insert(0, S)
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from sch import parse_top, find, first, unq, prop, R, libpins, sym_pins
 from schlib import (SY, lib_block, embed, sym_pins_from_block, symbol_inst, label_txt, noconnect_txt,
                     text_txt, label_angle_for_pin, block_span, fnum)
+sys.path.append(os.path.join(os.path.dirname(os.path.abspath(__file__)), '../../../../tools'))
+from safe_paths import checked_path
 
-D = sys.argv[1]
+D = checked_path(sys.argv[1])
 F21 = D + '/[21] - PERIPHERALS.kicad_sch'
 F13 = D + '/[13] - ETHERNET PHY-SchDoc.kicad_sch'
 GND, V25 = 'P:power:GND', 'P:power:+2V5'

@@ -17,6 +17,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from gen import sexp  # noqa: E402
+from safe_paths import checked_path  # noqa: E402
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -45,6 +46,7 @@ def main(argv=None):
     ap.add_argument("src", help="imx6 minimal design directory (holds *.kicad_sch)")
     ap.add_argument("-o", default=str(ROOT / "data/imx6_parts.csv"))
     a = ap.parse_args(argv)
+    a.src, a.o = checked_path(a.src), checked_path(a.o)
     rows = scan(a.src)
     if not rows:
         raise SystemExit(f"no LCSC-bearing symbols found under {a.src}")

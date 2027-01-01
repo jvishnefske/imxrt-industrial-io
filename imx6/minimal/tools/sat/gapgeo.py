@@ -1,8 +1,11 @@
 """Gap realization (pure python): per layer, monotone dogleg (vertical, 45deg, vertical) from (xA,YA) to (xB,YB),
 jog height chosen greedily with exact clearance checks.  usage: python3 gapgeo.py sol.json opts.json out.json"""
 import json, math, sys
+import os
+sys.path.append(os.path.join(os.path.dirname(os.path.abspath(__file__)), '../../../../tools'))
+from safe_paths import checked_path
 
-SOL = json.load(open(sys.argv[1])); D = json.load(open(sys.argv[2])); OUT = sys.argv[3]
+SOL = json.load(open(checked_path(sys.argv[1]))); D = json.load(open(checked_path(sys.argv[2]))); OUT = checked_path(sys.argv[3])
 YA, YB = D['YA'], D['YB']
 NI = json.load(open('nets.json'))
 W = 0.09; CLR = 0.09; VCLR = 0.1 + 0.2 + W / 2      # 0.4/0.2 gap via: hole r + hole clr + hw

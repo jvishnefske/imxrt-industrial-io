@@ -14,7 +14,7 @@ import sys
 import tempfile
 import xml.etree.ElementTree as ET
 
-from common import ROOT
+from common import ROOT, checked_path
 from power_table import MIN_WIDTH, POWER_CLEARANCE, VIA_DIA, VIA_DRILL, is_power
 
 CLASS = 'Power'
@@ -64,5 +64,5 @@ if __name__ == '__main__':
     import glob
     cli = os.environ.get('KICAD_CLI') or sorted(glob.glob('/nix/store/*-kicad-small-10.*/bin/kicad-cli'))[-1]
     pro = next((a for a in sys.argv[1:] if a.endswith('.kicad_pro')), os.path.join(ROOT, 'rex.kicad_pro'))
-    power = apply(pro, net_names_from_schematic(cli))
+    power = apply(checked_path(pro), net_names_from_schematic(cli))
     print(len(power), 'power nets ->', CLASS)

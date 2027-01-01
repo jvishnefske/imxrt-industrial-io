@@ -178,6 +178,8 @@ def write(rows, path):
 
 
 if __name__ == "__main__":
-    txt = open(sys.argv[1]).read()
+    from safe_paths import checked_path
+
+    txt = open(checked_path(sys.argv[1])).read()
     rows = build(txt)
-    print(write(rows, sys.argv[2]), "balls")
+    print(write(rows, checked_path(sys.argv[2])), "balls")

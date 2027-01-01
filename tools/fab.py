@@ -40,6 +40,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from gen import bom  # noqa: E402
+from safe_paths import checked_path  # noqa: E402
 
 NAME = "imx8nano"
 
@@ -237,7 +238,7 @@ def main(argv=None):
         help="true: fail when the board has unconnected (unrouted) items",
     )
     a = ap.parse_args(argv)
-    board, out = Path(a.board), Path(a.out)
+    board, out, sch = Path(checked_path(a.board)), Path(checked_path(a.out)), checked_path(a.sch)
     out.mkdir(parents=True, exist_ok=True)
     gdir = out / "gerbers"
     gdir.mkdir(exist_ok=True)
@@ -321,7 +322,7 @@ def main(argv=None):
     npth_hits = count_drill_hits(npth.read_text())
 
     # -- BOM [2]
-    rows, manual_rows, refs, _ = jlc_bom(bom.schematic_lines(a.sch))
+    rows, manual_rows, refs, _ = jlc_bom(bom.schematic_lines(sch))
     bom_csv = out / f"{NAME}-bom.csv"
     man_csv = out / f"{NAME}-bom-manual.csv"
     write_csv(bom_csv, BOM_HEADER, rows)

@@ -4,6 +4,8 @@ lateral) while all other nets are pinned and the current solution is the hint (l
 usage: python3 polish.py lat.json sol.json out.json [--passes 2] [--width 25] [--time 60]
 """
 import json, os, subprocess, sys, argparse, tempfile
+sys.path.append(os.path.join(os.path.dirname(os.path.abspath(__file__)), '../../../../tools'))
+from safe_paths import checked_names, checked_path
 
 ap = argparse.ArgumentParser()
 ap.add_argument('lat'); ap.add_argument('sol'); ap.add_argument('out')
@@ -12,6 +14,8 @@ ap.add_argument('--width', type=int, default=25, help='window width in lattice u
 ap.add_argument('--time', type=float, default=60)
 ap.add_argument('--allow3', default='')
 a = ap.parse_args()
+a.lat, a.sol, a.out = checked_path(a.lat), checked_path(a.sol), checked_path(a.out)
+a.allow3 = checked_names(a.allow3)
 here = os.path.dirname(os.path.abspath(__file__))
 PY = os.path.join(here, '..', 'sat', 'py_sat.sh')
 T = json.load(open(a.lat))['term']

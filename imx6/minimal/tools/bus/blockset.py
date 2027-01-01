@@ -1,10 +1,11 @@
 """Find a minimal set of routed nets that blocks a target net (deletion filter).  Nets in the candidate list are
 treated as fixed copper only when 'kept'; the target is routed alone with the given concessions.
 usage: python3 blockset.py brd.json TARGET CAND1,CAND2,... [--extra-free X,Y] [--conc]"""
-import json, os, subprocess, sys, argparse
+import json, os, subprocess, sys, argparse, tempfile
 ap = argparse.ArgumentParser(); ap.add_argument('brd'); ap.add_argument('target'); ap.add_argument('cand')
-ap.add_argument('--conc', action='store_true'); ap.add_argument('--tmp', default='/tmp')
+ap.add_argument('--conc', action='store_true'); ap.add_argument('--tmp', help='work directory (default: a fresh one)')
 a = ap.parse_args()
+a.tmp = a.tmp or tempfile.mkdtemp(prefix='blockset-')
 here = os.path.dirname(os.path.abspath(__file__)); T = os.path.join(here, '..')
 nets = os.path.join(T, 'sat', 'data', 'nets.json')
 cand = a.cand.split(',')

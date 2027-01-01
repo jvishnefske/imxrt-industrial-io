@@ -5,6 +5,9 @@ usage: py_sat.sh solve.py [--lanes strict|relaxed] [--time 120] [--out sol.json]
 """
 import json, sys, itertools, collections, argparse, time, math
 from ortools.sat.python import cp_model
+import os
+sys.path.append(os.path.join(os.path.dirname(os.path.abspath(__file__)), '../../../../tools'))
+from safe_paths import checked_path
 
 ap = argparse.ArgumentParser()
 ap.add_argument('--lanes', default='strict')       # strict: whole lane on one layer; relaxed: any layer
@@ -19,6 +22,8 @@ ap.add_argument('--rref', type=float, default=0.30)   # F.Cu vs In1 centreline s
 ap.add_argument('--soft_ref', action='store_true')    # reference rule as penalty instead of hard
 ap.add_argument('--targets', default=None)            # comma list: only these extra nets may be newly routed
 A = ap.parse_args()
+A.opts, A.out = checked_path(A.opts), checked_path(A.out)
+A.keep = checked_path(A.keep) if A.keep else None
 
 D = json.load(open(A.opts)); OPTS = D['opts']; CONF = D['conf']; YA, YB = D['YA'], D['YB']
 _NI = json.load(open('nets.json'))

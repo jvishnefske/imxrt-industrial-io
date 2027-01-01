@@ -13,7 +13,7 @@ import pcbnew
 import shapely
 from shapely.geometry import Point
 
-from common import board_path
+from common import board_path, checked_path
 from geom import mm, pad_poly
 from power_table import is_power
 from vias import bga_boxes
@@ -23,7 +23,7 @@ from power_zones import zone_poly
 
 def main():
     path = board_path(next((a for a in sys.argv[1:] if a.endswith('.kicad_pcb')), None))
-    logp = sys.argv[sys.argv.index('--log') + 1] if '--log' in sys.argv else None
+    logp = checked_path(sys.argv[sys.argv.index('--log') + 1]) if '--log' in sys.argv else None
     b = pcbnew.LoadBoard(path)
     zn = collections.defaultdict(list)
     for z in b.Zones():

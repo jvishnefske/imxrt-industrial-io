@@ -27,6 +27,8 @@ import time
 import urllib.request
 from pathlib import Path
 
+from safe_paths import checked_path
+
 ROOT = Path(__file__).resolve().parents[1]
 CSV = ROOT / "bom/unique_parts.csv"
 URL = "https://jlcpcb.com/api/overseas-pcb-order/v1/shoppingCart/smtGood/selectSmtComponentList"
@@ -85,7 +87,8 @@ def main(argv=None):
     ap.add_argument("--csv", default=str(CSV))
     ap.add_argument("--write", action="store_true", help="rewrite jlc_class from the live data")
     a = ap.parse_args(argv)
-    text = Path(a.csv).read_text()
+    table = Path(checked_path(a.csv))
+    text = table.read_text()
     reader = csv.DictReader(io.StringIO(text))
     rows = list(reader)
     result = check(rows)
@@ -106,7 +109,7 @@ def main(argv=None):
         w = csv.DictWriter(out, fieldnames=reader.fieldnames, lineterminator="\n")
         w.writeheader()
         w.writerows(rows)
-        Path(a.csv).write_text(out.getvalue())
+        table.write_text(out.getvalue())
         return 0
     print(f"{len(result)} lines, {len(bad)} mismatch(es)")
     return 1 if bad else 0

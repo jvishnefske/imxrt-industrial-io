@@ -3,6 +3,9 @@ usage: py_sat.sh solve.py [--lanes strict|relaxed] [--time 120] [--out sol.json]
 """
 import json, sys, itertools, collections, argparse, time
 from ortools.sat.python import cp_model
+import os
+sys.path.append(os.path.join(os.path.dirname(os.path.abspath(__file__)), '../../../../tools'))
+from safe_paths import checked_path
 
 ap = argparse.ArgumentParser()
 ap.add_argument('--lanes', default='strict')       # strict: whole lane on one layer; relaxed: any layer
@@ -12,6 +15,7 @@ ap.add_argument('--pitch', type=float, default=0.18)
 ap.add_argument('--greedy', action='store_true')
 ap.add_argument('--opts', default='opts.json')
 A = ap.parse_args()
+A.opts, A.out = checked_path(A.opts), checked_path(A.out)
 
 D = json.load(open(A.opts)); OPTS = D['opts']; CONF = D['conf']; YA, YB = D['YA'], D['YB']
 _NI = json.load(open('nets.json'))

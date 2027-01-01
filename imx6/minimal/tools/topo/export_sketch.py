@@ -7,8 +7,10 @@ import json, sys, os
 import pcbnew
 sys.path.insert(0, os.path.dirname(__file__))
 from plan_geom import sketch
+sys.path.append(os.path.join(os.path.dirname(os.path.abspath(__file__)), '../../../../tools'))
+from safe_paths import checked_path
 
-BRD, MOD, SOL, OUT = sys.argv[1:5]
+BRD, MOD, SOL, OUT = (checked_path(p) for p in sys.argv[1:5])
 M = json.load(open(MOD)); S = json.load(open(SOL))
 nets, cong, vias = sketch(M, S)
 b = pcbnew.LoadBoard(BRD); MM = pcbnew.FromMM

@@ -1,8 +1,11 @@
 """Per DDR net: is U2's ball in the same copper cluster as U1's ball (KiCad connectivity engine)?
 usage: kpy.sh u1u2conn.py board nets.json"""
 import pcbnew, sys, json
-b = pcbnew.LoadBoard(sys.argv[1]); b.BuildConnectivity(); c = b.GetConnectivity()
-NI = json.load(open(sys.argv[2]))
+import os
+sys.path.append(os.path.join(os.path.dirname(os.path.abspath(__file__)), '../../../../tools'))
+from safe_paths import checked_path
+b = pcbnew.LoadBoard(checked_path(sys.argv[1])); b.BuildConnectivity(); c = b.GetConnectivity()
+NI = json.load(open(checked_path(sys.argv[2])))
 P1 = {p.GetNumber(): p for p in b.FindFootprintByReference('U1').Pads()}
 P2 = {p.GetNumber(): p for p in b.FindFootprintByReference('U2').Pads()}
 types = [pcbnew.PCB_PAD_T, pcbnew.PCB_TRACE_T, pcbnew.PCB_VIA_T, pcbnew.PCB_ARC_T]

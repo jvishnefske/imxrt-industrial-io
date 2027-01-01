@@ -7,7 +7,8 @@ set -e
 T=$(cd "$(dirname "$0")/.." && pwd); M=$(cd "$T/.." && pwd)
 BRD=$1; SCH=$2; F=$3; REQ3=${4:-}
 KC=${KICAD_CLI:-kicad-cli}
-rm -rf "$F"; mkdir -p "$F"
+rm -rf "$F"; mkdir -p "$F"; F=$(cd "$F" && pwd)
+export IMXRT_PATH_ROOTS="$F${IMXRT_PATH_ROOTS:+:$IMXRT_PATH_ROOTS}"     # the tools may use the output directory
 ( cd "$M"; cp -r rex.kicad_dru fp-lib-table sym-lib-table imx6rex.kicad_sym rex.pretty "$F/" )
 cp "$SCH"/*.kicad_sch "$F/"
 cp "$BRD" "$F/rex.kicad_pcb"

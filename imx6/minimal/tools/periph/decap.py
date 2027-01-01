@@ -9,9 +9,12 @@ import sys
 import pcbnew
 import shapely
 from shapely.affinity import translate
+import os
+sys.path.append(os.path.join(os.path.dirname(os.path.abspath(__file__)), '../../../../tools'))
+from safe_paths import checked_path
 
 MM, mm = pcbnew.FromMM, pcbnew.ToMM
-pcb, pairs = sys.argv[1], [a.split('=') for a in sys.argv[2:]]
+pcb, pairs = checked_path(sys.argv[1]), [a.split('=') for a in sys.argv[2:]]
 b = pcbnew.LoadBoard(pcb)
 edge_clr = mm(b.GetDesignSettings().m_CopperEdgeClearance)
 ps = pcbnew.SHAPE_POLY_SET(); b.GetBoardPolygonOutlines(ps, True)

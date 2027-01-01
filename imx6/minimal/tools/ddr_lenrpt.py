@@ -9,6 +9,9 @@ PASS/FAIL.  Groups: lane 0 vs DQS0_P, lane 1 vs DQS1_P (+-25 mil), A/C/CTL vs CL
 counts as a via.  Unrouted nets are listed, never fatal.  Nets with >2 vias are flagged.
 """
 import pcbnew, sys, math, heapq, collections, json
+import os
+sys.path.append(os.path.join(os.path.dirname(os.path.abspath(__file__)), '../../../tools'))
+from safe_paths import checked_path
 
 MIL = 0.0254
 # copper z (mm from top) for the 6-layer stackup F|0.2|In1|0.3|In2|0.475|In3|0.3|In4|0.2|B (0.0175 cu)
@@ -27,7 +30,7 @@ PN_TOL = 5.0
 
 
 def main():
-    brd = sys.argv[1]
+    brd = checked_path(sys.argv[1])
     b = pcbnew.LoadBoard(brd)
     mm = pcbnew.ToMM
 
@@ -169,7 +172,7 @@ def main():
     r = res.get('RESET_B')
     print('\nRESET_B (async, not matched):', 'UNROUTED' if r is None else f'{r["len"]:.3f} mm')
     if '--json' in sys.argv:
-        json.dump(out, open(sys.argv[sys.argv.index('--json') + 1], 'w'), indent=1)
+        json.dump(out, open(checked_path(sys.argv[sys.argv.index('--json') + 1]), 'w'), indent=1)
 
 
 if __name__ == '__main__':

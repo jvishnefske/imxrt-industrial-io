@@ -1,7 +1,10 @@
 """v7 board build: option geometry + gap legs (layer per segment) + swap vias.
 usage: kpy.sh build7.py in.kicad_pcb sol.json opts.json gap.json out.kicad_pcb"""
 import pcbnew, json, sys
-b = pcbnew.LoadBoard(sys.argv[1]); SOL = json.load(open(sys.argv[2])); D = json.load(open(sys.argv[3])); GAP = json.load(open(sys.argv[4]))
+import os
+sys.path.append(os.path.join(os.path.dirname(os.path.abspath(__file__)), '../../../../tools'))
+from safe_paths import checked_path
+b = pcbnew.LoadBoard(checked_path(sys.argv[1])); SOL = json.load(open(checked_path(sys.argv[2]))); D = json.load(open(checked_path(sys.argv[3]))); GAP = json.load(open(checked_path(sys.argv[4])))
 MM = pcbnew.FromMM
 LY = {'B': pcbnew.B_Cu, 'I1': pcbnew.In1_Cu, 'I4': pcbnew.In4_Cu, 'F': pcbnew.F_Cu}
 nets = {str(k): v for k, v in b.GetNetsByName().items()}
@@ -27,5 +30,5 @@ for n in ok_nets:
     for s in GAP['gap'][n]: track(n, s[0], *s[1:])
 for x, y, n in GAP.get('swapvias', []):
     if n in ok_nets: via(n, x, y)
-b.Save(sys.argv[5])
+b.Save(checked_path(sys.argv[5]))
 print('nets', len(ok_nets), 'tracks', nt, 'vias', nv)

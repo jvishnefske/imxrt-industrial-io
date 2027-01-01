@@ -1,7 +1,10 @@
 """pcbnew: add selected option geometry + gap doglegs to the board.
 usage: kpy.sh build.py in.kicad_pcb sol.json opts.json gap.json out.kicad_pcb"""
 import pcbnew, json, sys
-b = pcbnew.LoadBoard(sys.argv[1]); SOL = json.load(open(sys.argv[2])); D = json.load(open(sys.argv[3])); GAP = json.load(open(sys.argv[4]))
+import os
+sys.path.append(os.path.join(os.path.dirname(os.path.abspath(__file__)), '../../../../tools'))
+from safe_paths import checked_path
+b = pcbnew.LoadBoard(checked_path(sys.argv[1])); SOL = json.load(open(checked_path(sys.argv[2]))); D = json.load(open(checked_path(sys.argv[3]))); GAP = json.load(open(checked_path(sys.argv[4])))
 MM = pcbnew.FromMM
 LY = {'B': pcbnew.B_Cu, 'I1': pcbnew.In1_Cu, 'I4': pcbnew.In4_Cu}
 nets = {str(k): v for k, v in b.GetNetsByName().items()}
@@ -25,5 +28,5 @@ for k in SOL['sel']:
     for v in o['vias']: via(o['net'], v[0], v[1])
 for n in ok_nets:
     for s in GAP['gap'][n]: track(n, SOL['layer'][n], *s)
-b.Save(sys.argv[5])
+b.Save(checked_path(sys.argv[5]))
 print('nets', len(ok_nets), 'tracks', nt, 'vias', nv)

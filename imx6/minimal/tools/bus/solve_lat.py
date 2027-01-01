@@ -15,6 +15,9 @@ usage: py_sat.sh solve_lat.py lat.json sol.json [--time S] [--win N] [--nets a,b
 """
 import json, sys, argparse, collections, time
 from ortools.sat.python import cp_model
+import os
+sys.path.append(os.path.join(os.path.dirname(os.path.abspath(__file__)), '../../../../tools'))
+from safe_paths import checked_path
 
 ap = argparse.ArgumentParser()
 ap.add_argument('lat'); ap.add_argument('out')
@@ -32,6 +35,9 @@ ap.add_argument('--relax-escape', default='', help='concession: nets exempt from
 ap.add_argument('--gapF', default='', help='concession: A/C nets allowed on F.Cu (needs FCU=1 lattice)')
 ap.add_argument('--maxvia', default='', help='concession: NET:K,... per-net via limit (overrides allow3)')
 a = ap.parse_args()
+a.lat, a.out = checked_path(a.lat), checked_path(a.out)
+a.hint = checked_path(a.hint) if a.hint else None
+a.fix = checked_path(a.fix) if a.fix else None
 L = json.load(open(a.lat))
 X0, Y0, ST, NX = L['X0'], L['Y0'], L['STEP'], L['NX']
 G0, G1, BAND = L['GAP_Y0'], L['GAP_Y1'], L['BAND']

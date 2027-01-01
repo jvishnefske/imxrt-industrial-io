@@ -4,8 +4,10 @@ import json, sys, os
 from PIL import Image, ImageDraw, ImageFont
 sys.path.insert(0, os.path.dirname(__file__))
 from plan_geom import sketch
+sys.path.append(os.path.join(os.path.dirname(os.path.abspath(__file__)), '../../../../tools'))
+from safe_paths import checked_path
 
-GEO, MOD, SOL, OUT = sys.argv[1:5]; TITLE = sys.argv[5] if len(sys.argv) > 5 else ''
+GEO, MOD, SOL, OUT = (checked_path(p) for p in sys.argv[1:5]); TITLE = sys.argv[5] if len(sys.argv) > 5 else ''
 geo = json.load(open(GEO)); M = json.load(open(MOD)); S = json.load(open(SOL))
 nets, cong, vias = sketch(M, S)
 X0, X1, Y0, Y1, SC = 92.5, 113.5, 103.6, 130.2, 40

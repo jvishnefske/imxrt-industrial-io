@@ -6,8 +6,11 @@ import re
 import sys
 
 import pcbnew
+import os
+sys.path.append(os.path.join(os.path.dirname(os.path.abspath(__file__)), '../../../../tools'))
+from safe_paths import checked_path
 
-pcb, rx = sys.argv[1], re.compile(sys.argv[2])
+pcb, rx = checked_path(sys.argv[1]), re.compile(sys.argv[2])
 b = pcbnew.LoadBoard(pcb)
 total = 0
 while True:

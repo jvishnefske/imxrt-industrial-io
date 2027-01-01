@@ -24,6 +24,8 @@ from kopt import model as M
 from kopt.rules import Rules
 from kopt.obstacles import Obstacles, check_new_copper
 from kopt.writer import add_routes
+sys.path.append(os.path.join(os.path.dirname(os.path.abspath(__file__)), '../../../../tools'))
+from safe_paths import checked_path
 
 W, WVM, C = 0.254, 0.6, 0.3          # track width, VM width, chamfer
 LANE_E, LANE_N = 0.5, 0.35
@@ -155,6 +157,7 @@ def main():
     ap.add_argument('--caps', action='store_true', help='place + wire the charge-pump caps in the pocket')
     ap.add_argument('--check-only', action='store_true')
     a = ap.parse_args()
+    a.project = checked_path(a.project)
     pcb = os.path.join(a.project, 'rex.kicad_pcb')
     b = pcbnew.LoadBoard(pcb)
     routes, geo = build(b, a.pocket)

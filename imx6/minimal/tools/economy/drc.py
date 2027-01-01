@@ -9,7 +9,7 @@ import subprocess
 import sys
 import tempfile
 
-from common import ROOT, board_path
+from common import ROOT, board_path, checked_path
 
 
 def cli():
@@ -55,4 +55,4 @@ if __name__ == '__main__':
     keep = sys.argv[sys.argv.index('--json') + 1] if '--json' in sys.argv else None
     if keep and keep in args:
         args.remove(keep)
-    print(json.dumps(summarise(run(args[0] if args else None, keep)), indent=1))
+    print(json.dumps(summarise(run(args[0] if args else None, checked_path(keep) if keep else None)), indent=1))

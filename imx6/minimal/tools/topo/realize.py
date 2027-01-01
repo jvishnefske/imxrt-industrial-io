@@ -19,6 +19,9 @@ from scipy.sparse import lil_matrix
 from shapely.geometry import LineString, Point, box
 from shapely.ops import unary_union
 from shapely.strtree import STRtree
+import os
+sys.path.append(os.path.join(os.path.dirname(os.path.abspath(__file__)), '../../../../tools'))
+from safe_paths import checked_path
 
 ap = argparse.ArgumentParser(); ap.add_argument('board'); ap.add_argument('model'); ap.add_argument('sol'); ap.add_argument('out')
 ap.add_argument('--iters', type=int, default=8); ap.add_argument('--report', default=None)
@@ -26,6 +29,11 @@ ap.add_argument('--keep', default=None, help='JSON whose keys are nets to keep a
 ap.add_argument('--dumpx', default=None, help='write LP positions per net/state (for re-seeding a finer model)')
 ap.add_argument('--drop', type=int, default=0, help='rounds of dropping nets that still violate (clean subset)')
 a = ap.parse_args()
+SLACK_COST = 1000.0       # LP cost of a via that misses its reach; every other variable costs far less
+a.board, a.model, a.sol, a.out = checked_path(a.board), checked_path(a.model), checked_path(a.sol), checked_path(a.out)
+a.keep = checked_path(a.keep) if a.keep else None
+a.dumpx = checked_path(a.dumpx) if a.dumpx else None
+a.report = checked_path(a.report) if a.report else None
 M = json.load(open(a.model)); SOL = json.load(open(a.sol)); SOL = SOL.get('sol', SOL)
 L = M['lines']; P = M['points']; G = {g['id']: g for g in M['gaps']}
 B_LO, B_HI = M['params']['B_LO'], M['params']['B_HI']
@@ -187,7 +195,7 @@ def solve_lp():
         s = ST[n]
         for i in range(len(s) - 1):
             a_, b_ = idx[(n, i)], idx[(n, i + 1)]; dy = s[i + 1]['y'] - s[i]['y']
-            d = newvar(1.0); sl = newvar(1000.0); reachvars.append((sl, n, i))
+            d = newvar(1.0); sl = newvar(SLACK_COST); reachvars.append((sl, n, i))
             rows += [({b_: 1, a_: -1, d: -1}, 0), ({a_: 1, b_: -1, d: -1}, 0)]            # |dx| <= d
             rows += [({b_: 1, a_: -1, sl: -1}, dy), ({a_: 1, b_: -1, sl: -1}, dy)]         # |dx| <= dy + slack
     # order / pitch per line and layer
@@ -231,7 +239,7 @@ def solve_lp():
     res = linprog(cvec, A_ub=A.tocsr(), b_ub=b, bounds=bnds, method='highs')
     if res.status != 0: raise RuntimeError('LP failed: %s' % res.message)
     X = {key: float(res.x[j]) for key, j in idx.items()}
-    slack = sum(res.x[j] for j, c in cost.items() if c == 1000.0)
+    slack = sum(res.x[j] for j, c in cost.items() if c >= SLACK_COST)
     global REACH
     REACH = [(round(float(res.x[j]), 3), n_, i_) for (j, n_, i_) in reachvars if res.x[j] > 1e-4]
     short_ = [(round(res.x[j], 3), L[k], l, na, nb) for (j, k, l, na, nb) in sepvars if res.x[j] > 1e-4]

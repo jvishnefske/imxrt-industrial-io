@@ -14,8 +14,11 @@ import shapely
 from shapely import STRtree
 sys.path.insert(0, __import__('os').path.dirname(__file__))
 import lattice as LT
+import os
+sys.path.append(os.path.join(os.path.dirname(os.path.abspath(__file__)), '../../../../tools'))
+from safe_paths import checked_path
 
-brd = json.load(open(sys.argv[1])); nets = json.load(open(sys.argv[2])); sol = json.load(open(sys.argv[3]))
+brd = json.load(open(checked_path(sys.argv[1]))); nets = json.load(open(checked_path(sys.argv[2]))); sol = json.load(open(checked_path(sys.argv[3])))
 ys = sol['ys']
 # rebuild the obstacle sets exactly as lattice.py does (same rules), keeping geometry for interval queries
 cop = {l: [] for l in ('F', 'B', 'I1', 'I4')}; holes = []
@@ -127,5 +130,5 @@ for n, p in sol['nets'].items():
             hi += 0.005
         vb[j] = [round(lo, 4), round(hi, 4)]
     out[n] = dict(steps=steps, vias=vb)
-json.dump(out, open(sys.argv[4], 'w'))
+json.dump(out, open(checked_path(sys.argv[4]), 'w'))
 print('bounds for', len(out), 'nets')

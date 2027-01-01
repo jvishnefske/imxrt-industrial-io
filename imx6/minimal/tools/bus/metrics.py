@@ -7,10 +7,15 @@
 usage: python3 metrics.py sol.json [--g0 111.2 --g1 121.2]
 """
 import json, sys, math, argparse, collections
+import os
+sys.path.append(os.path.join(os.path.dirname(os.path.abspath(__file__)), '../../../../tools'))
+from safe_paths import checked_path
 
 ap = argparse.ArgumentParser(); ap.add_argument('sol'); ap.add_argument('--g0', type=float, default=111.2)
 ap.add_argument('--g1', type=float, default=121.2); ap.add_argument('--json')
 a = ap.parse_args()
+a.sol = checked_path(a.sol)
+a.json = checked_path(a.json) if a.json else None
 S = json.load(open(a.sol))
 nets = S['nets']
 

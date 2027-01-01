@@ -4,9 +4,12 @@ usage: hybrid_solve.py model.json fixed_states.json out.json [--time 300] [--via
 import json, sys, os, argparse
 sys.path.insert(0, os.path.dirname(__file__))
 from solve_topo import build_and_solve
+sys.path.append(os.path.join(os.path.dirname(os.path.abspath(__file__)), '../../../../tools'))
+from safe_paths import checked_path
 ap = argparse.ArgumentParser(); ap.add_argument('model'); ap.add_argument('fixed'); ap.add_argument('out')
 ap.add_argument('--time', type=float, default=300); ap.add_argument('--vias', type=int, default=3); ap.add_argument('--workers', type=int, default=16)
 a = ap.parse_args()
+a.model, a.fixed, a.out = checked_path(a.model), checked_path(a.fixed), checked_path(a.out)
 M = json.load(open(a.model)); F = json.load(open(a.fixed))
 r = build_and_solve(M, vias=a.vias, lane='relaxed', swaps=False, fixed=F, tlimit=a.time, workers=a.workers,
                     phases=('route', 'n3', 'moves', 'vias', 'lateral'), hint=F, fixmode='soft', margin=2.6)

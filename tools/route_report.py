@@ -28,6 +28,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "tools"))
 from gen import sexp  # noqa: E402
+from safe_paths import checked_path  # noqa: E402
 
 PLANES = ("In1.Cu", "In3.Cu", "In4.Cu")
 
@@ -83,13 +84,13 @@ def main():
     ap.add_argument("--base-drc", help="kicad-cli DRC json of the base board")
     ap.add_argument("--json", action="store_true")
     a = ap.parse_args()
-    out = {"routed": copper(a.routed), "base": copper(a.base)}
+    out = {"routed": copper(checked_path(a.routed)), "base": copper(checked_path(a.base))}
     if a.drc:
-        rc, run, rd = drc_types(a.drc)
+        rc, run, rd = drc_types(checked_path(a.drc))
         out["drc_routed"] = {f"{s}/{t}": n for (s, t), n in sorted(rc.items())}
         out["unconnected_routed"] = run
         if a.base_drc:
-            bc, bun, bd = drc_types(a.base_drc)
+            bc, bun, bd = drc_types(checked_path(a.base_drc))
             out["drc_base"] = {f"{s}/{t}": n for (s, t), n in sorted(bc.items())}
             out["unconnected_base"] = bun
             bs = {signature(i) for i in bd.get("violations") or []}

@@ -11,12 +11,15 @@ import json, sys, os, argparse, time
 sys.path.insert(0, os.path.dirname(__file__))
 from solve_topo import build_and_solve
 from blockers import as_states
+sys.path.append(os.path.join(os.path.dirname(os.path.abspath(__file__)), '../../../../tools'))
+from safe_paths import checked_path
 
 ap = argparse.ArgumentParser(); ap.add_argument('model'); ap.add_argument('base'); ap.add_argument('out')
 ap.add_argument('--budget', type=float, default=3600); ap.add_argument('--hood', type=int, default=10)
 ap.add_argument('--workers', type=int, default=8); ap.add_argument('--lane', default='relaxed')
 ap.add_argument('--swaps', type=int, default=1); ap.add_argument('--straighten', type=float, default=900)
 a = ap.parse_args()
+a.model, a.base, a.out = checked_path(a.model), checked_path(a.base), checked_path(a.out)
 M = json.load(open(a.model)); base = json.load(open(a.base)); P = M['points']
 t0 = time.time(); log = []
 

@@ -8,7 +8,7 @@ import sys
 
 import pcbnew
 
-from common import board_path
+from common import board_path, checked_path
 from geom import vias_in_pads
 from power_table import is_power
 from restack import Prune
@@ -17,7 +17,7 @@ from viajobs import make_job, solve, padlayer
 
 def main():
     path = board_path(next((a for a in sys.argv[1:] if a.endswith('.kicad_pcb')), None))
-    logp = sys.argv[sys.argv.index('--log') + 1] if '--log' in sys.argv else None
+    logp = checked_path(sys.argv[sys.argv.index('--log') + 1]) if '--log' in sys.argv else None
     b = pcbnew.LoadBoard(path)
     jobs, olds = [], []
     for v, ref, pad in vias_in_pads(b):

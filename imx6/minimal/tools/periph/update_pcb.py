@@ -6,8 +6,10 @@ import pcbnew
 import xml.etree.ElementTree as ET
 from shapely.geometry import box as sbox
 from shapely.strtree import STRtree
+sys.path.append(os.path.join(os.path.dirname(os.path.abspath(__file__)), '../../../../tools'))
+from safe_paths import checked_path
 
-IN, NETF, WIP, OUT = sys.argv[1:5]
+IN, NETF, WIP, OUT = (checked_path(p) for p in sys.argv[1:5])
 MM = pcbnew.FromMM; mm = pcbnew.ToMM
 FD = '/nix/store/rf24l1v1pqvnvf31kdy21jgif6micyi4-kicad-footprints-9969403365/share/kicad/footprints'
 b = pcbnew.LoadBoard(IN)

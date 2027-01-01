@@ -7,6 +7,7 @@
 #   V solve:    py_sat.sh solve7v.py --opts opts6B.json --lanes relaxed --keep keep40.json --targets A0,A1,... --out sol_7V.json
 set -e
 T=$(cd "$(dirname "$0")/.." && pwd); M=$(cd "$T/.." && pwd); S=${WORK:?set WORK=<scratch dir>}
+export IMXRT_PATH_ROOTS="$S${IMXRT_PATH_ROOTS:+:$IMXRT_PATH_ROOTS}"     # the tools may use $WORK
 KC=${KICAD_CLI:-kicad-cli}; SOLF=$1; OPTF=$2; TAG=$3; SWAPN=${4:-}
 cd "$S/sat"
 python3 "$T/sat/exactxy.py" $SOLF $OPTF

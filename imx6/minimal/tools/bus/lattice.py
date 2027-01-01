@@ -13,6 +13,8 @@ import json, sys, math, collections, os
 import numpy as np
 import shapely
 from shapely import STRtree
+sys.path.append(os.path.join(os.path.dirname(os.path.abspath(__file__)), '../../../../tools'))
+from safe_paths import checked_path
 
 X0, Y0, STEP = 94.0, 104.8, 0.1
 NX, NR = 171, 239                     # x 94.0..111.0, y 104.8..128.6
@@ -241,4 +243,4 @@ def main(brd_p, nets_p, out_p):
 
 
 if __name__ == '__main__':
-    main(*sys.argv[1:4])
+    main(*(checked_path(p) for p in sys.argv[1:4]))

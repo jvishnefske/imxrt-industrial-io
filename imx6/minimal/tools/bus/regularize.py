@@ -14,6 +14,9 @@ from shapely import STRtree
 sys.path.insert(0, __import__('os').path.dirname(__file__))
 import features as F
 import busroute as BR
+import os
+sys.path.append(os.path.join(os.path.dirname(os.path.abspath(__file__)), '../../../../tools'))
+from safe_paths import checked_path
 
 ap = argparse.ArgumentParser()
 ap.add_argument('board'); ap.add_argument('sol'); ap.add_argument('out')
@@ -23,6 +26,8 @@ ap.add_argument('--maxgap', type=float, default=0.45, help='max x gap between ne
 ap.add_argument('--maxdshift', type=float, default=0.8, help='max difference of lateral shift inside a bus (mm)')
 ap.add_argument('--report')
 a = ap.parse_args()
+a.board, a.sol, a.out = checked_path(a.board), checked_path(a.sol), checked_path(a.out)
+a.report = checked_path(a.report) if a.report else None
 S = json.load(open(a.sol))
 G0, G1 = a.g0, a.g1
 isddr = lambda n: 'DRAM_' in n and 'VREF' not in n and 'ZQ' not in n

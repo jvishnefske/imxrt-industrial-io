@@ -5,6 +5,7 @@
 set -e
 B=$(cd "$(dirname "$0")" && pwd); T=$(cd "$B/.." && pwd); M=$(cd "$T/.." && pwd)
 W=${WORK:?set WORK}; SOL=$1; TAG=$2
+export IMXRT_PATH_ROOTS="$W${IMXRT_PATH_ROOTS:+:$IMXRT_PATH_ROOTS}"     # the tools may use $WORK
 export KICAD_CLI=${KICAD_CLI:-kicad-cli}
 "$T/kpy_geo.sh" "$B/build_lat.py" "$W/board_prebus.kicad_pcb" "$W/lat.json" "$SOL" "$W/r_$TAG.kicad_pcb" 2>&1 | grep -vE 'Warn|swig|leak|destructor' || true
 echo "=== lattice geometry ($TAG)"

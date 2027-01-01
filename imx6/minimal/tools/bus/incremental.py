@@ -5,6 +5,8 @@ usage: python3 incremental.py lat.json order.txt outdir [--step-time 60] [--seed
   order.txt: one net per line (or comma-separated groups to add together, e.g. a diff pair)
 """
 import json, os, subprocess, sys, time, argparse
+sys.path.append(os.path.join(os.path.dirname(os.path.abspath(__file__)), '../../../../tools'))
+from safe_paths import checked_names, checked_path
 
 ap = argparse.ArgumentParser()
 ap.add_argument('lat'); ap.add_argument('order'); ap.add_argument('outdir')
@@ -14,8 +16,11 @@ ap.add_argument('--local', type=int, default=0, help='pin accepted nets farther 
 ap.add_argument('--allow3', default='')
 ap.add_argument('--midvia', action='store_true')
 ap.add_argument('--extra', default='')
-ap.add_argument('--workers', default='20', help='CP-SAT workers per step solve')
+ap.add_argument('--workers', type=int, default=20, help='CP-SAT workers per step solve')
 a = ap.parse_args()
+a.lat, a.order, a.outdir = checked_path(a.lat), checked_path(a.order), checked_path(a.outdir)
+a.seed = checked_path(a.seed) if a.seed else None
+a.allow3 = checked_names(a.allow3)
 here = os.path.dirname(os.path.abspath(__file__))
 PY = os.path.join(here, '..', 'sat', 'py_sat.sh')
 os.makedirs(a.outdir, exist_ok=True)
@@ -60,7 +65,7 @@ for k, g in enumerate(groups):
     out = os.path.join(a.outdir, f'step{k:02d}.json')
     T = json.load(open(a.lat))['term']
     def attempt(margin, base_pad, tlim):
-        cmd = [PY, os.path.join(here, 'solve_lat.py'), a.lat, out, '--time', str(tlim), '--feas', '--workers', a.workers, '--nets', ','.join(trial), '--allow3', a.allow3] + (['--midvia'] if a.midvia else [])
+        cmd = [PY, os.path.join(here, 'solve_lat.py'), a.lat, out, '--time', str(tlim), '--feas', '--workers', str(a.workers), '--nets', ','.join(trial), '--allow3', a.allow3] + (['--midvia'] if a.midvia else [])
         cmd += ['--hint', merged_hint(cur, os.path.join(a.outdir, 'hint.json'))]
         if cur and margin is not None:
             win = lambda n: (min(T[n]['i1'], T[n]['i2']) - base_pad, max(T[n]['i1'], T[n]['i2']) + base_pad)

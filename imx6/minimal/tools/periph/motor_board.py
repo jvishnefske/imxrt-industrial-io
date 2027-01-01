@@ -19,6 +19,8 @@ import sys
 import xml.etree.ElementTree as ET
 
 import pcbnew
+sys.path.append(os.path.join(os.path.dirname(os.path.abspath(__file__)), '../../../../tools'))
+from safe_paths import checked_path
 
 FD = os.environ['KICAD10_FOOTPRINT_DIR']
 LIB, NAME = 'Connector_FFC-FPC', 'Hirose_FH12-36S-0.5SH_1x36-1MP_P0.50mm_Horizontal'
@@ -153,6 +155,6 @@ def post(d):
 
 if __name__ == '__main__':
     if sys.argv[1] == 'prep':
-        prep(sys.argv[2], sys.argv[3], float(sys.argv[4]), *(float(x) for x in sys.argv[5:6]))
+        prep(checked_path(sys.argv[2]), checked_path(sys.argv[3]), float(sys.argv[4]), *(float(x) for x in sys.argv[5:6]))
     else:
-        post(sys.argv[2])
+        post(checked_path(sys.argv[2]))

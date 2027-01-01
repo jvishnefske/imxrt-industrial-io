@@ -5,20 +5,23 @@ joint model of all accepted nets stays feasible.
 usage: python3 addnets.py lat.json hint.json out.json NET1,NET2,... [--time 120] [--orders K]
 """
 import json, os, subprocess, sys, argparse, itertools, random
+sys.path.append(os.path.join(os.path.dirname(os.path.abspath(__file__)), '../../../../tools'))
+from safe_paths import checked_names, checked_path
 ap = argparse.ArgumentParser()
 ap.add_argument('lat'); ap.add_argument('hint'); ap.add_argument('out'); ap.add_argument('nets')
-ap.add_argument('--time', default='120'); ap.add_argument('--orders', type=int, default=6); ap.add_argument('--workers', default='8')
-ap.add_argument('--win', default='50')
+ap.add_argument('--time', type=float, default=120); ap.add_argument('--orders', type=int, default=6); ap.add_argument('--workers', type=int, default=8)
+ap.add_argument('--win', type=int, default=50)
 ap.add_argument('--base', default='', help='nets always included, without concessions (e.g. a diff pair)')
 a = ap.parse_args()
+a.lat, a.hint, a.out = checked_path(a.lat), checked_path(a.hint), checked_path(a.out)
 here = os.path.dirname(os.path.abspath(__file__)); PY = os.path.join(here, '..', 'sat', 'py_sat.sh')
-nets = a.nets.split(',')
-BASE = [x for x in a.base.split(',') if x]
+nets = checked_names(a.nets).split(',')
+BASE = [x for x in checked_names(a.base).split(',') if x]
 def solve(S, out):
     L = ','.join(S)
     cmd = [PY, os.path.join(here, 'solve_lat.py'), a.lat, out, '--nets', ','.join(BASE + S), '--gapB', L, '--midvia',
-           '--maxvia', ','.join(f'{n}:4' for n in S), '--relax-escape', L, '--win', a.win, '--hint', a.hint,
-           '--feas', '--time', a.time, '--workers', a.workers]
+           '--maxvia', ','.join(f'{n}:4' for n in S), '--relax-escape', L, '--win', str(a.win), '--hint', a.hint,
+           '--feas', '--time', str(a.time), '--workers', str(a.workers)]
     tmp = out + '.try'; cmd[3] = tmp                  # never clobber the last accepted solution
     if os.path.exists(tmp): os.remove(tmp)
     r = subprocess.run(cmd, capture_output=True, text=True)

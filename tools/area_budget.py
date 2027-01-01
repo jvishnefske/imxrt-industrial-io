@@ -19,6 +19,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "tools"))
 from gen import board, sexp  # noqa: E402
+from safe_paths import checked_path  # noqa: E402
 
 # refdes -> the row it is reported on. Everything unlisted is "everything else".
 # No Ethernet magjack row: J1 is gone and its MDI pairs end on DNP pads, which are 1.5 mm of copper
@@ -104,7 +105,7 @@ if __name__ == "__main__":
     ap.add_argument("pcb", nargs="?", default=str(ROOT / "kicad/imx8nano.kicad_pcb"))
     ap.add_argument("--json", action="store_true")
     a = ap.parse_args()
-    m = measure(a.pcb)
+    m = measure(checked_path(a.pcb))
     print(json.dumps({k: v for k, v in m.items() if k != "rows"}, indent=2) if a.json else table(m))
     if not a.json:
         print(

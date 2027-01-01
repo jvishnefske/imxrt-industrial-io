@@ -30,6 +30,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from gen import board, sexp  # noqa: E402
 from gen.padvia import legalise  # noqa: E402
+from safe_paths import checked_path  # noqa: E402
 
 
 def main(argv=None):
@@ -38,9 +39,9 @@ def main(argv=None):
     ap.add_argument("out")
     ap.add_argument("--report")
     a = ap.parse_args(argv)
-    tree = sexp.parse(Path(a.board).read_text())
+    tree = sexp.parse(Path(checked_path(a.board)).read_text())
     rep = legalise(tree)
-    Path(a.out).write_text(board.dump(tree) + "\n")
+    Path(checked_path(a.out)).write_text(board.dump(tree) + "\n")
     print(
         f"via-in-pad: {rep['in_pad']} found, {rep['moved']} moved out (longest stub "
         f"{rep['max_stub']:.2f} mm), {len(rep['removed'])} removed (now unrouted)"
@@ -48,7 +49,7 @@ def main(argv=None):
     for r in rep["removed"]:
         print(f"  removed {r['net']} via in {r['pad']} at ({r['at'][0]:.3f}, {r['at'][1]:.3f})")
     if a.report:
-        Path(a.report).write_text(json.dumps(rep, indent=1))
+        Path(checked_path(a.report)).write_text(json.dumps(rep, indent=1))
     return 0
 
 

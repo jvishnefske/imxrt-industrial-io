@@ -14,6 +14,9 @@ import pcbnew
 import shapely
 from shapely.geometry import LineString, Point
 from shapely.strtree import STRtree
+import os
+sys.path.append(os.path.join(os.path.dirname(os.path.abspath(__file__)), '../../../../tools'))
+from safe_paths import checked_path
 
 ap = argparse.ArgumentParser()
 ap.add_argument('brd'); ap.add_argument('lenj'); ap.add_argument('out')
@@ -24,6 +27,8 @@ ap.add_argument('--plan')
 ap.add_argument('--pair-space', type=float, default=None, help='spacing for the P/N skew wiggle of pair members (default = --space)')
 ap.add_argument('--ms', type=float, default=0.84, help='microstrip/stripline delay ratio for B/F copper')
 A = ap.parse_args()
+A.brd, A.lenj, A.out = checked_path(A.brd), checked_path(A.lenj), checked_path(A.out)
+A.plan = checked_path(A.plan) if A.plan else None
 Y0, Y1 = map(float, A.gap.split(','))
 MM = pcbnew.FromMM; mm = pcbnew.ToMM
 K = math.sqrt(2) - 1
@@ -144,7 +149,7 @@ for n in order:
             left = rem - nfull * 2 * A.amp * K
             part = min(A.amp, left / (2 * K), (span - nfull * 2 * A.amp) / 2) if left > 0.01 else 0.0
             if part < 0.03: part = 0.0
-            if nfull == 0 and part == 0.0: dead.add(key); continue
+            if nfull == 0 and part <= 0.0: dead.add(key); continue
             def build(nf, pa, y0):
                 pts = [(x, y0)]; y = y0
                 for _k in range(nf):
@@ -159,7 +164,7 @@ for n in order:
             for nf in range(nfull, -1, -1):
                 pa = part if nf == nfull else min(A.amp, max(0.0, rem - nf * 2 * A.amp * K) / (2 * K))
                 if pa < 0.03: pa = 0.0
-                if nf == 0 and pa == 0.0: break
+                if nf == 0 and pa <= 0.0: break
                 ln = nf * 2 * A.amp + 2 * pa
                 for k in range(int(max(0.0, span - ln) / 0.1) + 1):
                     pts = build(nf, pa, s0 + 0.1 * k)

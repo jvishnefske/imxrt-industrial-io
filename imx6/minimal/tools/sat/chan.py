@@ -4,9 +4,12 @@ For every pair of neighbouring obstacles on a layer (inner: vias; B.Cu: BGA land
 count the other-net tracks that pass between them (cross the centre-centre line), then classify the rules
 needed for that many tracks at that centre spacing."""
 import json, math, sys, collections
+import os
+sys.path.append(os.path.join(os.path.dirname(os.path.abspath(__file__)), '../../../../tools'))
+from safe_paths import checked_path
 
-SOL = json.load(open(sys.argv[1])); D = json.load(open(sys.argv[2]))
-GAP = json.load(open(sys.argv[3]))['gap'] if len(sys.argv) > 3 else {}
+SOL = json.load(open(checked_path(sys.argv[1]))); D = json.load(open(checked_path(sys.argv[2])))
+GAP = json.load(open(checked_path(sys.argv[3])))['gap'] if len(sys.argv) > 3 else {}
 G = json.load(open('geo.json'))
 OPTS = D['opts']
 
@@ -90,7 +93,7 @@ for (layer, cls, n) in sorted(summ):
     seen.add((kind, cls, n))
     print(f'  {kind:4s} {cls:5s} {n} tracks @ {d} mm:')
     for r in classify(d, n, kind): print('      w/s %.3f/%.3f keep-out<=%.3f -> %s' % r)
-json.dump({'inner': res, 'B': resB}, open(sys.argv[1].replace('.json', '_chan.json'), 'w'))
+json.dump({'inner': res, 'B': resB}, open(checked_path(sys.argv[1].replace('.json', '_chan.json')), 'w'))
 
 # ---- per-channel realizability with the ACTUAL via sizes (fixed vias from geo, new vias 0.35/0.15) ----
 size = {}

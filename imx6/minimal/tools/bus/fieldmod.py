@@ -11,6 +11,9 @@ add_tracks strap; check with DRC (unconnected items) afterwards.
 """
 import json, sys
 import pcbnew
+import os
+sys.path.append(os.path.join(os.path.dirname(os.path.abspath(__file__)), '../../../../tools'))
+from safe_paths import checked_path
 
 MM, mm = pcbnew.FromMM, pcbnew.ToMM
 LAY = {'B': pcbnew.B_Cu, 'F': pcbnew.F_Cu, 'I1': pcbnew.In1_Cu, 'I4': pcbnew.In4_Cu}
@@ -62,4 +65,4 @@ def main(bin_, spec_p, bout):
 
 
 if __name__ == '__main__':
-    main(*sys.argv[1:4])
+    main(*(checked_path(p) for p in sys.argv[1:4]))
