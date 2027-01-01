@@ -60,7 +60,8 @@ for the Qwiic connector, which is extended too. Seven lines is what that leaves 
 Qwiic connector). Getting to five means giving up two of those last three — see "Options not
 taken".
 
-**Every resistor and every capacitor on the card is a basic part.** Of the other passives
+**Every resistor and every capacitor on the card is a basic part.** The owner's passive keep rule
+(basic, or required to boot) and its per-line evidence are in `docs/passive-keep-rule.md`. Of the other passives
 and discretes, three are not, each because the basic library has nothing that does the job:
 the one power inductor and the 24 MHz crystal (extended), and the 33 V TVS (preferred, so free).
 

@@ -224,6 +224,84 @@ def test_every_passive_is_basic_or_a_declared_exception():
     assert PASSIVE_EXCEPTIONS <= {r["lcsc"] for r in _bom()}
 
 
+# --------------------------------------------------------------- passive keep rule
+# Owner rule (docs/passive-keep-rule.md): a passive stays only if it is JLC basic or the processor
+# cannot boot without it. KEEP_RULE_CLASSES is the rule's scope (R, C, L, ferrite bead, crystal).
+KEEP_RULE_CLASSES = ("R", "C", "L", "FB", "Y")
+# LCSC -> (the doc line that makes it boot-required, the net sets each placed part may sit on).
+# A placed part of that LCSC on any other nets is an optional use, which the rule does not allow.
+BOOT_REQUIRED = {
+    "C168076": (
+        "HDG sec. 3 DC/DC external inductor 4.7~10 uH, Isat >1 A (L1); "
+        "SLVS632L sec. 7.2.1.2.4 TPS5430 output filter inductor for VDD_3V3 (L2)",
+        ({"DCDC_LP", "VDD_SOC"}, {"BUCK_PH", "VDD_3V3"}),
+    ),
+    "C70590": (
+        "HDG Table 4 #2: 24 MHz fundamental-mode crystal between XTALI and XTALO",
+        ({"XTAL24_I", "XTAL24_O", "GND"},),
+    ),
+}
+
+
+def _keep_rule_rows():
+    return [r for r in _bom() if r["ref_class"] in KEEP_RULE_CLASSES]
+
+
+def test_passive_keep_rule():
+    rows = _keep_rule_rows()
+    assert rows
+    for r in rows:
+        if r["lcsc"] in BOOT_REQUIRED:
+            assert r["jlc_class"] != "basic", f"{r['value']} is basic now: drop it from BOOT_REQUIRED"
+        else:
+            assert r["jlc_class"] == "basic", (
+                f"{r['value']} ({r['lcsc']}) is {r['jlc_class']}: passives must be basic or "
+                "boot-required with a cited doc line (docs/passive-keep-rule.md)"
+            )
+    assert set(BOOT_REQUIRED) <= {r["lcsc"] for r in rows}
+    # every boot-required passive is also a declared non-basic line with its economy reason
+    assert set(BOOT_REQUIRED) <= set(NOT_BASIC)
+
+
+def test_boot_required_passives_sit_on_the_boot_path(m):
+    by_ref = {p.ref: p for p in m.parts}
+    for lcsc, (_why, allowed) in BOOT_REQUIRED.items():
+        placed = [p for p in m.parts if p.lcsc == lcsc and not p.dnp]
+        assert placed, lcsc
+        for p in placed:
+            assert set(p.nets.values()) in [set(a) for a in allowed], (p.ref, lcsc, p.nets)
+    # ... and those nets really are the boot path: the DCDC inductor ends on U1's DCDC_LP, the buck
+    # inductor on the TPS5430's switch node and the rail U1's DCDC_IN/VDD_HIGH_IN take, the
+    # crystal on U1's XTALI/XTALO.
+    u1 = set(by_ref["U1"].nets.values())
+    assert {"DCDC_LP", "VDD_SOC", "VDD_3V3", "XTAL24_I", "XTAL24_O"} <= u1
+    buck = [p for p in m.parts if p.lcsc == "C9864"]
+    assert len(buck) == 1 and buck[0].nets["8"] == "BUCK_PH"
+
+
+def test_passive_keep_doc_lists_every_passive_line(m):
+    text = (ROOT / "docs/passive-keep-rule.md").read_text()
+    seen = {}
+    for line in text.splitlines():
+        cells = [c.strip() for c in line.strip().strip("|").split("|")]
+        if len(cells) == 7 and re.fullmatch(r"C\d+", cells[1]):
+            seen[cells[1]] = cells
+    rows = _keep_rule_rows()
+    assert set(seen) == {r["lcsc"] for r in rows}, set(seen) ^ {r["lcsc"] for r in rows}
+    fitted = {}
+    for p in m.parts:
+        if p.lcsc and not p.dnp:
+            fitted[p.lcsc] = fitted.get(p.lcsc, 0) + 1
+    for r in rows:
+        _line, _lcsc, cls, _stock, n, _refs, verdict = seen[r["lcsc"]]
+        assert cls == r["jlc_class"], (r["lcsc"], cls, r["jlc_class"])
+        assert int(n) == fitted[r["lcsc"]], (r["lcsc"], n, fitted[r["lcsc"]])
+        want = "keep: boot-required" if r["lcsc"] in BOOT_REQUIRED else "keep: basic"
+        assert verdict == want, (r["lcsc"], verdict)
+    total = sum(fitted[r["lcsc"]] for r in rows)
+    assert f"{len(rows)} lines,\n{total} fitted parts" in text, (len(rows), total)
+
+
 def test_every_placed_part_is_a_classified_bom_line(m):
     """The class column is about what gets built, so read it through the placed parts."""
     cls = {r["lcsc"]: r["jlc_class"] for r in _bom()}
