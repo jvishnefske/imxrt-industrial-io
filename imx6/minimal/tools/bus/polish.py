@@ -5,7 +5,7 @@ usage: python3 polish.py lat.json sol.json out.json [--passes 2] [--width 25] [-
 """
 import json, os, subprocess, sys, argparse, tempfile
 sys.path.append(os.path.join(os.path.dirname(os.path.abspath(__file__)), '../../../../tools'))
-from safe_paths import checked_names, checked_path
+from safe_paths import checked_names, checked_path, checked_seconds
 
 ap = argparse.ArgumentParser()
 ap.add_argument('lat'); ap.add_argument('sol'); ap.add_argument('out')
@@ -16,6 +16,7 @@ ap.add_argument('--allow3', default='')
 a = ap.parse_args()
 a.lat, a.sol, a.out = checked_path(a.lat), checked_path(a.sol), checked_path(a.out)
 a.allow3 = checked_names(a.allow3)
+WINDOW_TIME = checked_seconds(a.time)
 here = os.path.dirname(os.path.abspath(__file__))
 PY = os.path.join(here, '..', 'sat', 'py_sat.sh')
 T = json.load(open(a.lat))['term']
@@ -42,7 +43,7 @@ for ps in range(a.passes):
         pin = {n: p for n, p in cur['nets'].items() if n not in sub}
         fp = os.path.join(tmp, 'pin.json'); hp = os.path.join(tmp, 'hint.json'); op = os.path.join(tmp, 'out.json')
         json.dump({'nets': pin}, open(fp, 'w')); json.dump(cur, open(hp, 'w'))
-        r = subprocess.run([PY, os.path.join(here, 'solve_lat.py'), a.lat, op, '--time', str(a.time), '--nets',
+        r = subprocess.run([PY, os.path.join(here, 'solve_lat.py'), a.lat, op, '--time', WINDOW_TIME, '--nets',
                             ','.join(sorted(cur['nets'])), '--fix', fp, '--hint', hp, '--allow3', a.allow3], capture_output=True, text=True)
         st = [l for l in r.stderr.splitlines() if l.startswith('status')]
         if r.returncode == 0 and os.path.exists(op):

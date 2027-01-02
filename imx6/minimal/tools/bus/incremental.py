@@ -6,7 +6,7 @@ usage: python3 incremental.py lat.json order.txt outdir [--step-time 60] [--seed
 """
 import json, os, subprocess, sys, time, argparse
 sys.path.append(os.path.join(os.path.dirname(os.path.abspath(__file__)), '../../../../tools'))
-from safe_paths import checked_names, checked_path
+from safe_paths import checked_names, checked_path, checked_seconds
 
 ap = argparse.ArgumentParser()
 ap.add_argument('lat'); ap.add_argument('order'); ap.add_argument('outdir')
@@ -21,6 +21,7 @@ a = ap.parse_args()
 a.lat, a.order, a.outdir = checked_path(a.lat), checked_path(a.order), checked_path(a.outdir)
 a.seed = checked_path(a.seed) if a.seed else None
 a.allow3 = checked_names(a.allow3)
+STEP_TIME = checked_seconds(a.step_time)
 here = os.path.dirname(os.path.abspath(__file__))
 PY = os.path.join(here, '..', 'sat', 'py_sat.sh')
 os.makedirs(a.outdir, exist_ok=True)
@@ -65,7 +66,7 @@ for k, g in enumerate(groups):
     out = os.path.join(a.outdir, f'step{k:02d}.json')
     T = json.load(open(a.lat))['term']
     def attempt(margin, base_pad, tlim):
-        cmd = [PY, os.path.join(here, 'solve_lat.py'), a.lat, out, '--time', str(tlim), '--feas', '--workers', str(a.workers), '--nets', ','.join(trial), '--allow3', a.allow3] + (['--midvia'] if a.midvia else [])
+        cmd = [PY, os.path.join(here, 'solve_lat.py'), a.lat, out, '--time', tlim, '--feas', '--workers', str(a.workers), '--nets', ','.join(trial), '--allow3', a.allow3] + (['--midvia'] if a.midvia else [])
         cmd += ['--hint', merged_hint(cur, os.path.join(a.outdir, 'hint.json'))]
         if cur and margin is not None:
             win = lambda n: (min(T[n]['i1'], T[n]['i2']) - base_pad, max(T[n]['i1'], T[n]['i2']) + base_pad)
@@ -81,10 +82,10 @@ for k, g in enumerate(groups):
         st = [l for l in r.stderr.splitlines() if l.startswith('status')]
         return (r.returncode == 0 and os.path.exists(out)), (st[-1] if st else '')
     t0 = time.time()
-    ok, st1 = attempt(5, 0, 60)                       # tight neighbourhood first
+    ok, st1 = attempt(5, 0, '60')                     # tight neighbourhood first
     tier = 'tight'
     if not ok and a.local:
-        ok, st1 = attempt(a.local, 20, a.step_time); tier = 'wide'
+        ok, st1 = attempt(a.local, 20, STEP_TIME); tier = 'wide'
     st = [st1 + f' [{tier}]']
     msg = f"{k:02d} +{','.join(n.replace('DRAM_', '') for n in g)}: {'OK' if ok else 'BLOCKED'} {st[-1] if st else ''} ({time.time() - t0:.0f}s) total {len(trial) if ok else len(acc)}"
     print(msg, flush=True); log.write(msg + '\n'); log.flush()
