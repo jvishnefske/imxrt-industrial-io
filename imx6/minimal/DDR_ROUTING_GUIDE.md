@@ -21,7 +21,7 @@
 **Economy stackup, via policy, and DDR3 layer plan (JLC06161H-3313):**
 - **No via-in-pad (VIP) and no capped/filled vias.** All vias are plain through vias, **0.30 mm drill**, explicitly **tented front and back**: `0.30 / 0.40 mm` dog-bones inside `U1`/`U2`/`U3` ball fields (`0.191 mm` copper clearance to 0.35 mm balls in the 0.8 mm diagonal pockets; `0.09 mm` BGA-courtyard clearance rule in `rex.kicad_dru`), `0.30 / 0.45 mm` general vias, `0.30 / 0.60 mm` power vias.
 - **Layer roles:** `L1 F.Cu` signal (0.0994 mm over `L2 GND`), `L2 In1` unbroken `GND` plane, `L3 In2` signal (asymmetric stripline: 0.55 mm to `L2 GND`, 0.1088 mm to `L4 PWR`), `L4 In3` dedicated power areas (`+3V3`, `+1V5_DDR`, `+1V375`, `+2V5`, `+VIN`, core islands), `L5 In4` unbroken `GND` plane, `L6 B.Cu` signal (0.0994 mm under `L5 GND`).
-- **DDR3 impedance & layer choice (`kopt.toml` `[bus.ddr]`):**
+- **DDR3 impedance & layer choice (`kopt.toml` `[[bus]]`; the trial config there still lets the lanes use `In2`, see `docs/ddr3-routing.md` 2b):**
   - Route high-speed DDR3 byte lanes (`D0..D31`, `DQS0..3`, `DQM0..3`) and `CLK1` on **`B.Cu` and `F.Cu`**, where both outer microstrips sit 0.0994 mm (`3313`, `εr = 4.1`, 1 oz Cu) directly over a solid GND plane (`In4` / `In1`): 50 Ω single-ended ≈ 0.16 mm width, 100 Ω diff ≈ 0.15 mm / 0.25 mm gap (confirm with JLCPCB's impedance calculator before fab).
   - Do **not** route DQS/CLK on `In2`: `In2` sits 0.1088 mm from `In3` (split power areas) and 0.55 mm from `In1` (`GND`), giving ~44 Ω asymmetric impedance with split-plane return discontinuities. Use `In2` only for non-critical address/command overflow where it stays continuously over a single decoupled power island (`+1V5_DDR` or `+3V3`) with adjacent decoupling.
 

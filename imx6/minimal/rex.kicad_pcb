@@ -22408,7 +22408,7 @@
 	(footprint "Capacitor_SMD:C_0402_1005Metric"
 		(layer "F.Cu")
 		(uuid "5097f8f2-0d90-4e9b-bd33-4fb08324589c")
-		(at 103.25 106)
+		(at 110.5 102)
 		(descr "Capacitor SMD 0402 (1005 Metric), square (rectangular) end terminal, IPC-7351 nominal, (Body size source: IPC-SM-782 page 76, https://www.pcb-3d.com/wordpress/wp-content/uploads/ipc-sm-782a_amendment_1_and_2.pdf)")
 		(tags "capacitor")
 		(property "Reference" "C102"
@@ -29679,7 +29679,7 @@
 	(footprint "Capacitor_SMD:C_0402_1005Metric"
 		(layer "F.Cu")
 		(uuid "68a2c52d-6f33-41d4-b5f5-96717da7f326")
-		(at 106.5 104.75)
+		(at 106.5 104.5)
 		(descr "Capacitor SMD 0402 (1005 Metric), square (rectangular) end terminal, IPC-7351 nominal, (Body size source: IPC-SM-782 page 76, https://www.pcb-3d.com/wordpress/wp-content/uploads/ipc-sm-782a_amendment_1_and_2.pdf)")
 		(tags "capacitor")
 		(property "Reference" "C98"
@@ -92691,14 +92691,6 @@
 		(uuid "31527c5b-9c63-4c99-b7d7-b268edf6a50c")
 	)
 	(segment
-		(start 107 104.8)
-		(end 106.8 105)
-		(width 0.2)
-		(layer "F.Cu")
-		(net "GND")
-		(uuid "31c1abef-5b98-4363-b3c8-f2d334e31afc")
-	)
-	(segment
 		(start 135.04 147.94)
 		(end 135.224107 148.865567)
 		(width 0.254)
@@ -94291,6 +94283,14 @@
 		(uuid "b44390f5-187a-4049-a9f8-dc4ddffb0da8")
 	)
 	(segment
+		(start 106.98 104.5)
+		(end 107.6 104.4)
+		(width 0.2)
+		(layer "F.Cu")
+		(net "GND")
+		(uuid "b44a22a6-6540-4012-afdb-1523c865fc1b")
+	)
+	(segment
 		(start 110 105.52)
 		(end 110.480832 105.039167)
 		(width 0.2)
@@ -94785,6 +94785,14 @@
 		(layer "F.Cu")
 		(net "GND")
 		(uuid "d2464bf3-2c20-4254-b307-7da4009d65b5")
+	)
+	(segment
+		(start 110.5 102.65)
+		(end 110.98 102)
+		(width 0.2)
+		(layer "F.Cu")
+		(net "GND")
+		(uuid "d2fb07d5-ba90-4f7b-b18d-b929f76727fe")
 	)
 	(segment
 		(start 110 130.079999)
@@ -95409,14 +95417,6 @@
 		(layer "F.Cu")
 		(net "GND")
 		(uuid "fc1ccb6a-e041-481b-a2a4-e5423112e1a1")
-	)
-	(segment
-		(start 106.8 105)
-		(end 106.8 105.999999)
-		(width 0.2)
-		(layer "F.Cu")
-		(net "GND")
-		(uuid "fc6fc399-fda3-451e-9545-2faf696cdd36")
 	)
 	(segment
 		(start 114.114626 89.144659)
@@ -97085,6 +97085,18 @@
 		)
 		(net "GND")
 		(uuid "57932fbc-afa8-4fdd-912a-67f9fbe4c320")
+	)
+	(via
+		(at 107.6 104.4)
+		(size 0.4)
+		(drill 0.3)
+		(layers "F.Cu" "B.Cu")
+		(tenting
+			(front yes)
+			(back yes)
+		)
+		(net "GND")
+		(uuid "57bde4b8-4e15-4b52-affa-7874bd2ab011")
 	)
 	(via
 		(at 120.5 91.405)
@@ -108991,6 +109003,22 @@
 		(uuid "bc9a01bf-91da-4dd7-b71d-c448115cb6af")
 	)
 	(segment
+		(start 105.2 104.4)
+		(end 106.02 104.5)
+		(width 0.2)
+		(layer "F.Cu")
+		(net "/CPU-POWER/+1V2_VDD_ARM_CAP")
+		(uuid "d88c9823-994b-4b21-8299-80c9f1215032")
+	)
+	(segment
+		(start 110 101.2)
+		(end 110.02 102)
+		(width 0.2)
+		(layer "F.Cu")
+		(net "/CPU-POWER/+1V2_VDD_ARM_CAP")
+		(uuid "f93fdf91-76eb-4e92-a6ed-cbd5900cb061")
+	)
+	(segment
 		(start 106.495 94.05)
 		(end 105.925 94.05)
 		(width 0.076)
@@ -109059,6 +109087,18 @@
 		(uuid "66718666-3319-4a7a-8844-42ff8ad58e77")
 	)
 	(via
+		(at 105.2 104.4)
+		(size 0.4)
+		(drill 0.3)
+		(layers "F.Cu" "B.Cu")
+		(tenting
+			(front yes)
+			(back yes)
+		)
+		(net "/CPU-POWER/+1V2_VDD_ARM_CAP")
+		(uuid "832b18fb-d3b7-42e5-8fc1-372ad3b5b555")
+	)
+	(via
 		(at 101.2 98)
 		(size 0.4)
 		(drill 0.3)
@@ -109069,6 +109109,18 @@
 		)
 		(net "/CPU-POWER/+1V2_VDD_ARM_CAP")
 		(uuid "866397d4-107c-45be-af39-b2bacb283ac0")
+	)
+	(via
+		(at 110 101.2)
+		(size 0.4)
+		(drill 0.3)
+		(layers "F.Cu" "B.Cu")
+		(tenting
+			(front yes)
+			(back yes)
+		)
+		(net "/CPU-POWER/+1V2_VDD_ARM_CAP")
+		(uuid "e9aa4d63-a064-421a-835b-37bb91646ef7")
 	)
 	(via
 		(at 100.399999 96.399999)

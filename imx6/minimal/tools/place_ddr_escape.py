@@ -52,10 +52,12 @@ ORDER = ('C170', 'C159', 'C115', 'C98', 'C102', 'C104', 'C113', 'C116', 'R3', 'C
 # ENET_REF_CLK is on the owner's list but stays: its balls (R2, V22) and R255 sit on both sides of the DRAM corner
 # and the only route around the escape area kopt found is 157 mm, against the 25 mm GPIO_16 -> ENET_REF_CLK loop
 # limit (test_enet_9_2_onchip_125m_ref); its pockets are covered by test_every_dram_ball_has_a_pocket
-# approved but kept: with 0 via-in-pad, VIP_GAP and the hole clearance there is no top-side spot within
-# SLACK_MM of the VDD_ARM_CAP balls whose pads can reach +1V2_VDD_ARM_CAP copper (8 ball vias, In3 areas) without
-# a via in a pad (measured: 61 courtyard-legal spots, none connectable within STUB_MAX). They stay where they are;
-# test_every_dram_ball_has_a_pocket holds the escape with them in place (the rail keeps C100 at 4.44 mm, 2-6.3).
+# approved, but not placed by this tool: with 0 via-in-pad, VIP_GAP and the hole clearance there is no top-side spot
+# within SLACK_MM of the VDD_ARM_CAP balls whose pads can reach +1V2_VDD_ARM_CAP copper (8 ball vias, In3 areas)
+# without a via in a pad (measured: 61 courtyard-legal spots, none connectable within STUB_MAX). This tool leaves
+# them where they are. `kopt place --decap` (kopt.toml [decap], loop limit max_loop) then placed C98 and C102, each
+# with its own via or stub into the rail; C104 has no legal spot within max_loop and stays. tools/kopt/decap.edits.json
+# is that edit and tests/test_ddr_escape.py holds the result.
 KEEP = ('C98', 'C102', 'C104')
 STRAY_NETS = ('UART4_TXD', 'UART4_RXD', 'EN_3V3', 'I2C1_SCL', 'WD_OUT_R', 'RS485_DE')
 FCU_RAIL_NETS = ('+1V1_VDDSOC_CAP', '+1V2_VDD_ARM_CAP')

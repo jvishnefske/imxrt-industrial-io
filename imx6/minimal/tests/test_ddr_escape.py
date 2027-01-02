@@ -6,13 +6,18 @@ owner-approved parts off the pockets; these tests hold the result on the committ
 
   * every approved part is on the top side, clear of every pocket of every DRAM ball, and no farther from its balls
     than the tool allows (the decaps keep a short path to their power balls, IMX6DQ6SDLHDG Table 2-6 / 2-6.3),
+  * C98 / C102, which the tool cannot place, sit where `kopt place --decap` put them (kopt.toml [decap],
+    tools/kopt/decap.edits.json): same checks, with the [decap] max_loop as their distance limit; C104 has no
+    legal spot within that limit and is unmoved,
   * every non-DRAM pad of them is connected by copper of its own net,
   * every DRAM ball of U1/U2/U3 has a usable pocket (free, or holding a via of its own net),
   * the tool is idempotent on the committed board (running it again changes nothing),
 plus unit tests of the tool's geometry helpers.
 """
+import json
 import math
 import sys
+import tomllib
 from pathlib import Path
 
 import pytest
@@ -23,6 +28,8 @@ pcbnew = pytest.importorskip('pcbnew')
 import place_ddr_escape as pde  # noqa: E402
 
 BOARD = HERE.parent / 'rex.kicad_pcb'
+DECAP_CFG = tomllib.loads((HERE.parent / 'kopt.toml').read_text())['decap']
+DECAP_EDITS = json.loads((HERE.parent / 'tools' / 'kopt' / 'decap.edits.json').read_text())
 
 # distance (mm) of each part's non-GND pad to its host balls of the same net, measured on the board before the move
 # (imx6-route 4c26853, tools/place_ddr_escape.py rail_distance)
@@ -46,7 +53,7 @@ def test_no_via_in_moved_pads(board):
     """0 via-in-pad on the moved parts: every via hole stays VIP_GAP outside their pads"""
     vias = [t for t in board.GetTracks() if t.Type() == pcbnew.PCB_VIA_T]
     bad = []
-    for ref in MOVED:
+    for ref in PLACED:
         for p in board.FindFootprintByReference(ref).Pads():
             for v in vias:
                 d = _pad_point_dist(p, pde.mm(v.GetX()), pde.mm(v.GetY()))
@@ -63,13 +70,56 @@ def test_parts_are_the_owner_list():
 MOVED = [r for r in pde.PARTS if r not in pde.KEEP]
 
 
-def test_kept_parts_are_approved_and_unmoved(board):
-    """the parts the tool could not re-place legally (pde.KEEP) are approved ones and sit where they were"""
-    was = {'C98': (106.5, 104.75), 'C102': (103.25, 106.0), 'C104': (102.5, 107.5)}
+KOPT_MOVED = sorted(m['ref'] for m in DECAP_EDITS['moves'])     # the [decap] parts kopt found a legal spot for
+UNPLACED = {'C104': (102.5, 107.5)}                             # ... and the one it did not: it stays where it was
+PLACED = MOVED + KOPT_MOVED
+
+
+def test_kopt_decap_config_names_the_kept_parts():
+    """the parts the tool cannot place (pde.KEEP) are approved ones, and exactly the [decap] parts of kopt.toml;
+    kopt moved all of them but C104 (no legal spot within max_loop: docs/ddr3-routing.md)"""
     assert set(pde.KEEP) <= set(pde.PARTS)
-    for ref in pde.KEEP:
-        f = board.FindFootprintByReference(ref)
-        assert (round(pde.mm(f.GetX()), 2), round(pde.mm(f.GetY()), 2)) == was[ref], ref
+    assert sorted(DECAP_CFG['parts'].split('|')) == sorted(pde.KEEP)
+    assert DECAP_CFG['ic'] == 'U1'
+    assert sorted(KOPT_MOVED + list(UNPLACED)) == sorted(pde.KEEP)
+
+
+@pytest.mark.parametrize('ref', KOPT_MOVED)
+def test_kopt_decap_is_where_kopt_put_it(board, ref):
+    """the committed board carries the recorded `kopt place --decap` edit: position, and no side change"""
+    m = next(m for m in DECAP_EDITS['moves'] if m['ref'] == ref)
+    f = board.FindFootprintByReference(ref)
+    assert m['side'] == 'F'
+    assert (round(pde.mm(f.GetX()), 3), round(pde.mm(f.GetY()), 3)) == (m['x'], m['y']), ref
+
+
+@pytest.mark.parametrize('ref', sorted(UNPLACED))
+def test_unplaced_decap_is_unmoved(board, ref):
+    f = board.FindFootprintByReference(ref)
+    assert (round(pde.mm(f.GetX()), 2), round(pde.mm(f.GetY()), 2)) == UNPLACED[ref], ref
+
+
+@pytest.mark.parametrize('ref', KOPT_MOVED)
+def test_kopt_decap_within_the_loop_limit(board, ref):
+    """rail pad to the nearest VDD_ARM_CAP ball stays within kopt.toml [decap] max_loop"""
+    d = pde.rail_distance(board, ref)
+    assert d <= DECAP_CFG['max_loop'] + 1e-6, f'{ref}: {d:.2f} mm from its balls, limit {DECAP_CFG["max_loop"]} mm'
+
+
+def test_kopt_decap_new_vias_are_through_and_tented(board):
+    """every via of the recorded edit is on the board as a tented through via of the economy geometry"""
+    want = [(n, v) for n, r in DECAP_EDITS['routes'].items() for v in r['vias']]
+    assert want
+    vias = [t for t in board.GetTracks() if t.Type() == pcbnew.PCB_VIA_T]
+    for net, w in want:
+        hit = [v for v in vias if v.GetNetname() == net
+               and math.hypot(pde.mm(v.GetX()) - w['xy'][0], pde.mm(v.GetY()) - w['xy'][1]) < 1e-3]
+        assert len(hit) == 1, f'{net} via at {w["xy"]}: {len(hit)} on the board'
+        v = hit[0]
+        assert v.GetViaType() == pcbnew.VIATYPE_THROUGH
+        assert pde.mm(v.GetDrillValue()) >= 0.30 - 1e-6 and pde.mm(v.GetWidth(pcbnew.F_Cu)) >= 0.40 - 1e-6
+        assert v.GetFrontTentingMode() == pcbnew.TENTING_MODE_TENTED
+        assert v.GetBackTentingMode() == pcbnew.TENTING_MODE_TENTED
 
 
 @pytest.mark.parametrize('ref', pde.PARTS)
@@ -79,7 +129,7 @@ def test_part_on_top(board, ref):
     assert not f.IsFlipped(), f'{ref} is on B.Cu: only U1/U2/U3 are hand-fitted on the bottom'
 
 
-@pytest.mark.parametrize('ref', MOVED)
+@pytest.mark.parametrize('ref', PLACED)
 def test_part_clear_of_pockets(board, ref):
     f = board.FindFootprintByReference(ref)
     pockets = pde.pocket_points(pde.dram_balls(board))
@@ -99,10 +149,10 @@ def test_part_near_its_balls(board, ref):
     assert d <= lim + 1e-6, f'{ref}: {d:.2f} mm from its balls, limit {lim:.2f} mm (was {BEFORE_MM[ref]} mm)'
 
 
-@pytest.mark.parametrize('ref', MOVED)
+@pytest.mark.parametrize('ref', PLACED)
 def test_part_pads_connected(board, ref):
     """every non-DRAM pad of a moved part has a track end or via of its own net on it (DRAM legs: the DDR router's
-    job; the kept C98 / C102 / C104 were partly unconnected before, power routing's job)"""
+    job). This includes C98 / C102, which were partly unconnected before kopt placed them; C104 stays as it was."""
     f = board.FindFootprintByReference(ref)
     tracks = list(board.GetTracks())
     open_ = []

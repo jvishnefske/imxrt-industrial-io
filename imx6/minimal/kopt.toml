@@ -1,10 +1,15 @@
-# kopt configuration for the rex board (https://github.com/<you>/kopt). Board specifics live here, not in kopt.
-#   kopt verify . --gate drc,parity,netlist,edges,side,overlaps
-#   kopt route . --escape auto --align auto --skip-nets '.*DRAM_.*'
-#   kopt place . --explode 4 --write-outline
+# kopt configuration for the rex board (https://github.com/jvishnefske/kopt). Board specifics live here, not in kopt.
+# Needs kopt with `[route] layers` (kopt#9), `[[bus]]` / `kopt route --bus` (kopt#12), `kopt tune --shorten` (kopt#13)
+# and the decap section / `kopt place --decap` (kopt#14). Run on a copy, then apply the work dir's edits.json with
+# tools/apply_kopt_edits.py (kopt's own output board refills every zone):
+#   kopt place rex.kicad_pcb --decap --out OUT.kicad_pcb --work WORK
+#   kopt route rex.kicad_pcb --bus --preset noop --nets @tools/kopt/dram_nets.txt --out OUT.kicad_pcb --work WORK
+#   kopt tune  rex.kicad_pcb --shorten --out OUT.kicad_pcb
+#   kopt check rex.kicad_pcb length
 
 [rules]
 dru_clearance = "netclass"      # KiCad 10: net-class clearance wins over custom clearance rules
+region_clearance = true        # the exact check uses the bga-fanout clearance (0.09) inside the ball fields, as rex.kicad_dru does
 
 [[rules.region]]                # BGA fan-out inside the U1/U2/U3 ball fields (+1 mm)
 name = "bga-fanout"
@@ -15,6 +20,7 @@ width = 0.076                   # 3 mil: JLC accepts it in BGA fan-outs only ("3
 via = [0.40, 0.30]              # diameter, drill: JLC economy 0.30 hole + 0.10 = 0.40 pad (0.8 mm pitch dog-bone: 0.19 mm clear of a 0.35 ball)
 escape_rows = 3                 # signal rows (NC / GND / power balls not counted) routed out on the ball layer
 escape_layers = ["B.Cu", "In2.Cu"]   # U1/U2/U3 are on the bottom: ball layer + In2 (In1/In4 are GND planes, In3 is power areas)
+clearance = 0.09                # rex.kicad_dru "bga: ball-field clearance 0.09 mm" (the Power class 0.20 is lowered in the courtyards)
 vip = false                     # NO via-in-pad: vias are tented plain through vias in the pockets (docs/economy.md)
 
 [route]
@@ -45,32 +51,22 @@ order = "unrouted,drc,vias,skew,bends,length,area"
 rule = "top-only"
 bottom_allow = "U1|U2|U3"
 
-[bus.ddr]
-nets = ".*DRAM_.*"
-exclude = ".*(VREF|ZQ).*"
-ends = ["U1", "U2", "U3"]
-# DDR3 stays on the outer layers: F.Cu and B.Cu both sit 0.0994 mm over a GND plane (In1 / In4). In2 is only for the
-# non-critical address/command overflow: it sits 0.1088 mm under the L4 POWER layer, so it is not a clean reference.
-layers = ["B.Cu", "F.Cu"]
-gap_layers = ["F.Cu"]
-keep_layers = ["F.Cu"]          # terminator stubs stay
-step = 0.1
-band_steps = 5
-field_margin = [1.6, 1.0]        # U1 field to y 111.2, U2 field from y 121.2
-field_width = 0.076
-via_zones = [[109.85, 110.95], [121.45, 121.95], [124.35, 126.45]]
-max_vias = 2
-window = 2.0
-pair_max_dx = 3
-order = "solo"
-escape = { layer = "B.Cu", max_total = 3.0, max_outside = 1.5 }
+# kopt bus router (`kopt route --bus`): fly-by address/command/control U1 -> U2 -> U3 (+ terminations), byte lanes
+# point to point (lanes 0-1 U1 <-> U2, lanes 2-3 U1 <-> U3)
+[[bus]]
+name = "addr-cmd"
+nets = '.*DRAM_(A\d+|SDBA\d|RAS_B|CAS_B|WE_B|CS0_B|SDCKE0|SDODT0|RESET_B|CLK1_[PN])'
+topology = "fly-by"
+chain = ["U1", "U2", "U3"]
+stub = 1.0
+layers = ["F.Cu", "In2.Cu", "B.Cu"]
 
-[bus.ddr.concessions]
-nets = ".*DRAM_(A\\d+|SDBA\\d|SDCKE0|WE_B|RESET_B|CS0_B|RAS_B|SDODT0)"
-max_vias = 4
-gap_layers = ["B.Cu"]
-window = 5.0
-relax_escape = true
+# trial setting: DDR_ROUTING_GUIDE.md wants the lanes and the clock on F.Cu / B.Cu only (In2 is 44 ohm over split power)
+[[bus]]
+name = "lanes"
+nets = '.*DRAM_(D\d+|DQM\d|DQS\d_[PN])'
+topology = "point-to-point"
+layers = ["F.Cu", "In2.Cu", "B.Cu"]
 
 [length_groups.lane0]
 nets = ".*DRAM_(D[0-7]|DQM0|DQS0_[PN])"
@@ -184,3 +180,16 @@ net = "/IO/USB_HOST_VBUS"
 source = ["U17"]
 current = 1.0   # USB_HOST_VBUS: U17 AP2171W 1 A
 
+
+# VDD_ARM_CAP decaps off U1's DRAM dog-bone pockets (`kopt place --decap`, docs/ddr3-routing.md section 1).
+# max_loop is the owner's "farther from the balls, tied to the In3 area by their own via" option: the rail pad may
+# sit up to 10 mm from the nearest VDD_ARM_CAP ball. Result: C98 and C102 moved; C104 has no legal spot within
+# 10 mm (0 via-in-pad) and stays. tests/test_ddr_escape.py reads max_loop as the limit for the moved parts.
+[decap]
+parts = "C98|C102|C104"
+ic = "U1"
+reserve = '.*DRAM_(A\d+|D\d+|DQM\d|DQS\d_[PN]|SDBA\d|RAS_B|CAS_B|WE_B|CS0_B|SDCKE0|SDODT0|RESET_B|CLK1_[PN])'
+reserve_refs = "U1|U2|U3"
+max_loop = 10.0
+radius = 14.0
+stub_width = 0.20                # as tools/place_ddr_escape.py STUB_W (the default is the bga-fanout 0.076)
