@@ -4,8 +4,7 @@ Honest state: **placed, partially routed, NOT fab-ready.** Signal routing with `
 connections (kopt count; KiCad reports 499 unconnected items). The DDR3 nets, power rails, and many signals are still unrouted,
 so the gerbers below are a **mechanical/fab-pipeline check only, not an orderable board.**
 
-Tooling note: the available kopt (`~/src/kopt` master, Rust zoo CLI) has no `verify`, `route --escape/--align/--skip-nets` (the header of
-`kopt.toml` is out of date). Commands used: `kopt check . drc parity unrouted sides vias`, `kopt route --preset best --nets @list`.
+Tooling note: the available kopt (`~/src/kopt` master, Rust zoo CLI) has no `verify`, `route --escape/--align/--skip-nets`. Commands used: `kopt check . drc parity unrouted sides vias`, `kopt route --preset best --nets @list`.
 
 | Item | Result | Command / number |
 |---|---|---|
@@ -28,7 +27,6 @@ Tooling note: the available kopt (`~/src/kopt` master, Rust zoo CLI) has no `ver
 | Hardware | NOT VERIFIED | no board built |
 
 ## Open work
-1. Route DDR3 (fly-by U1->U2->U3, length groups in `kopt.toml`) with `tools/bus` / `tools/topo`; the zoo router does not meet the group rules.
+1. Route DDR3 (fly-by U1->U2->U3, length groups in `kopt.toml`). `kopt route --bus` reaches 42-46 of 72 nets on three signal layers; an owner decision is open (`docs/ddr3-routing.md` section 3).
 2. Route power rails (wide copper/pours; `kopt power`), then rerun `kicad-cli pcb drc` and `test_power_copper.py`.
 3. Re-route RTC_XTALI (<= 15 mm), remove router stubs (dangling tracks/vias).
-4. Fix the stale `kopt.toml` header commands.
